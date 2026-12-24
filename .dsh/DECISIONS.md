@@ -1,0 +1,19 @@
+# DECISIONS
+
+<!-- dsh-decision-log v1 -->
+
+## [2026-12-24T20:22:26+08:00] 技术形态选用层 1 原生主题起步、按需再叠加层 2，不走裁剪 fork
+- 状态: accepted
+- 上下文: 规划 dsh-cetacean-ui（参照 dsh-claude-style 自建 DSH Web GUI 主题插件）时，需确定起步形态与工程路线。
+- 备选: [直接按参考仓库整页 CSS/DOM 覆写起步（依赖宿主 DOM 选择器、升级易碎，参考仓库还有 15 处导入宿主 ui-primitives 违反现行规范）, 裁剪 fork 参考仓库（非 MIT 素材分散、构建/测试硬编码包名与素材、许可审计成本高）, 单点先行（后续扩展要重构骨架）]
+- 理由: DSH 0.3.0-rc.4 原生提供 `ctx.theme.overrideTokens`、`ThemeDefinition.icons`、`ctx.slots` 与自带明暗/字体设置，层 1 抗升级；需要整页重排或滚动控制（如聊天区滚动动画）时再按单个功能叠加层 2 并带开关。详见 docs/plan.md、docs/dsh-claude-style-reference.md。
+- 来源: session-97b69148 (用户拍板)
+- 遗留风险: 配色方案尚未定；层 2 功能需维护宿主选择器契约与失效保底。
+
+## [2026-12-24T20:22:26+08:00] 范围为外观主题 + 少量精选交互，优先聊天区滚动动画；品牌沿用 DSH，吉祥物做角色包不内置角色
+- 状态: accepted
+- 上下文: 用户拍板功能范围与主题方向（鲸豚主题，包名 dsh-cetacean-ui）。
+- 备选: [全量复刻参考仓库功能清单（替换全部非 MIT 资源，体量大）, 只做配色令牌不做交互（无可见交互收益）]
+- 理由: 聊天区滚动动画 `chat-follow` 源自 dsh-chat-ux（MIT），可移植并保留声明；角色包（本地目录/ZIP 导入、工坊）与播放代码为 MIT（fflate 亦 MIT），但不以内置 Clawd/Deepy/鲸娘的素材为角色；Gemini 预览图与索引为 CC BY-NC-SA 4.0 且需单独避开；参考品牌图形不可搬，沿用 DSH 自身品牌。
+- 来源: session-97b69148 (用户拍板)
+- 遗留风险: 角色包功能到 M6 才实现；如复用参考仓库 MIT 代码需保留 Nwflower 与上游作者（如 dsh-chat-ux © 2026 Alm）的版权与许可声明。
