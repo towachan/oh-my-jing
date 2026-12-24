@@ -19,7 +19,7 @@ node test/run.mjs thinking-long        # 当前插件
 E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
 ```
 
-场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>`、`E2E_VIEWPORT_WIDTH=<px>` 改视口尺寸；`E2E_CONTENT_WIDTH=<px>` 写宿主 `dsh.conversation.contentWidth` 模拟拖宽后的对话列。
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
@@ -65,12 +65,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 对照合成（ffmpeg hstack，左 ours 右 claude-style）：`.dsh/tmp/e2e/videos/compare-thinking-long.mp4`、`compare-text-overflow.mp4`；`compare-thinking-long-sheet.png` 是逐秒抽帧拼图。两次录制各自从页面创建开始，起始时刻不完全对齐，横向时间轴不能逐帧严格对齐。
 - 录屏命令：`ffmpeg -i ours.webm -i ref.webm -filter_complex "[0:v]scale=720:-2[a];[1:v]scale=720:-2[b];[a][b]hstack=inputs=2:shortest=1[v]" -map "[v]" -c:v libx264 -pix_fmt yuv420p out.mp4`。
 
-## 2026-12-24 第三轮：宽列未封顶思考的抖动
+## 2026-12-24 第三轮：宽列未封顶思考的抖动（修正结论）
 
-- 场景 `thinking-wide`：120 个单字 30ms/字，视口 420 让页面可滚动，思考窗口涨到 ~75px 未封顶。
-- 原因：逐字输出换行时列高一次涨一行（约 28–36px），chat-follow 每次换行对整列做 240ms 滑入；对话列越宽换行越稀，每次「下跳再滑回」越孤立显眼。参考插件同样会滑（flowFrames 23 / maxFlowY 35）。
-- 修复（有意与参考不同）：思考行处于「运行且展开」或思考流窗口仍存在（含结束后收起前的宽限）时，chat-follow 不做整列滑入；窗口自身增长与步进负责这段观感。
-- 复测：`thinking-wide` 我们 flowFrames 0（修复前 22）；`text-overflow` 输出阶段仍 77 帧滑入；`thinking-long` 封顶/步进不变（cappedFrames 132 / stepChanges 3）。
+- 场景：`thinking-wide`（120 单字 30ms/字，视口 420）、`thinking-wide-1900`（320 单字 25ms/字，视口宽 2400、列宽 1900，经 `E2E_CONTENT_WIDTH=1900` 写入宿主 `dsh.conversation.contentWidth`）。
+- 根因一：宿主在列每次换行时把 `scrollTop` 瞬间上移一行（约 20–28px）；`chat-follow` 的整列滑入正是把这个 pin 位移补回来（先下移再滑回）。此前「思考期不滑入」的抑制拿掉了补偿，换行变成 20px 瞬跳，列越宽换行越稀越显眼 → 已撤回抑制，恢复滑入补偿。
+- 根因二：折叠展开/收起动画用 `getBoundingClientRect().height`（border-box）作为 `height` 目标，而宿主盒子默认 content-box → 动画目标多算 8px 内边距，动画结束后回落 8px（采样 36→28）。已改为动画期间 `box-sizing: border-box`，结束恢复。
+- 复测（`thinking-wide-1900`）：`think` 行顶部每帧位移开场最大 6px（开口动画的平滑斜坡），换行处 4→3px/帧（参考 4→4→4→4）；flowFrames 23 / maxFlowY 29（参考 23 / 35）。
+- 保留的修复：提交后 1200ms 不滑（submission hold）、内容不足一屏不滑（scrollerCanScroll）、折叠忙碌窗口。
 
 ## 边界
 

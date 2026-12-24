@@ -126,7 +126,7 @@ window.__ModuleLoader__.load({
       )
 
       const startSlide = (grew) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll() || thinkingExpandedRunning()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll()) {
           stopGlide()
           return
         }
@@ -161,12 +161,6 @@ window.__ModuleLoader__.load({
         // still taking its place: leave the host's placement alone, as the
         // reference chat-follow does for 1200ms after a send.
         if (submissionHeld()) {
-          stopGlide()
-          lastGrowthAt = 0
-          every = 0
-          return
-        }
-        if (thinkingExpandedRunning()) {
           stopGlide()
           lastGrowthAt = 0
           every = 0
@@ -686,10 +680,20 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         const height = body.getBoundingClientRect().height
         if (height <= 0) return
         markFoldBusy(GLIDE_MS + 60)
-        body.animate(
+        // getBoundingClientRect is border-box; the host boxes are content-box by
+        // default, so animate under border-box and restore it afterwards.
+        const previousBox = body.style.boxSizing
+        body.style.boxSizing = 'border-box'
+        const restore = () => {
+          if (previousBox === '') body.style.removeProperty('box-sizing')
+          else body.style.boxSizing = previousBox
+        }
+        const anim = body.animate(
           [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
         )
+        anim.onfinish = restore
+        anim.oncancel = restore
       }
 
       const closeGlide = (owner, body, lookupControl, stillOpen) => {
@@ -698,6 +702,12 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         if (height <= 0) return false
         closing.add(owner)
         markFoldBusy(GLIDE_MS + 60)
+        const previousBox = body.style.boxSizing
+        body.style.boxSizing = 'border-box'
+        const restore = () => {
+          if (previousBox === '') body.style.removeProperty('box-sizing')
+          else body.style.boxSizing = previousBox
+        }
         const anim = body.animate(
           [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
@@ -706,6 +716,7 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         const replay = () => {
           if (replayed) return
           replayed = true
+          restore()
           closing.delete(owner)
           // The host may fold the finished turn's process group mid-glide and
           // take the body (cancelling the animation): replay the click at once

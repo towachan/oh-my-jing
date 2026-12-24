@@ -50,12 +50,19 @@ try {
   host = await startHost({ mockUrl: mock.url, plugin: process.env.E2E_PLUGIN || undefined })
   browser = await chromium.launch()
   const height = Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000)
+  const width = Number(process.env.E2E_VIEWPORT_WIDTH ?? 1440)
   const recordVideo = process.env.E2E_VIDEO === '1'
   context = await browser.newContext({
-    viewport: { width: 1440, height },
+    viewport: { width, height },
     locale: 'zh-CN',
-    ...(recordVideo ? { recordVideo: { dir: path.join(E2E, 'videos', artifact), size: { width: 1440, height } } } : {}),
+    ...(recordVideo ? { recordVideo: { dir: path.join(E2E, 'videos', artifact), size: { width, height } } } : {}),
   })
+  if (process.env.E2E_CONTENT_WIDTH) {
+    const contentWidth = process.env.E2E_CONTENT_WIDTH
+    await context.addInitScript((raw) => {
+      try { window.localStorage.setItem('dsh.conversation.contentWidth', raw) } catch {}
+    }, contentWidth)
+  }
   if (process.env.E2E_PREFS) {
     const prefs = process.env.E2E_PREFS
     await context.addInitScript((raw) => {
@@ -86,6 +93,7 @@ try {
     }
     const read = () => {
       const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const sc = flow === null ? null : flow.closest('[data-conversation-scroll]')
       const flowYs = [...document.querySelectorAll('[data-chat-flow]')].map((el) => ty(el) ?? 0)
       const maxFlow = flowYs.reduce((best, value) => Math.abs(value) > Math.abs(best) ? value : best, 0)
       const think = document.querySelector('[data-variant="think"]')
@@ -94,6 +102,9 @@ try {
       return {
         t: Math.round(performance.now()),
         flowY: maxFlow,
+        scrollTop: sc === null ? null : Math.round(sc.scrollTop),
+        scrollH: sc === null ? null : sc.scrollHeight,
+        clientH: sc === null ? null : sc.clientHeight,
         following: flow !== null && flow.closest('[data-chat-following-tail]') !== null,
         streaming: document.querySelectorAll('[data-streaming]').length,
         running: document.querySelectorAll('[data-state="running"]').length,
@@ -105,6 +116,7 @@ try {
           state: think.getAttribute('data-state'),
           expanded: think.hasAttribute('data-expanded'),
           h: Math.round(think.getBoundingClientRect().height),
+          top: Math.round(think.getBoundingClientRect().top),
         },
         win: win === null ? null : {
           height: Math.round(win.getBoundingClientRect().height),
