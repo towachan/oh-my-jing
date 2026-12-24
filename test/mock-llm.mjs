@@ -20,6 +20,11 @@ export const SCENARIOS = {
     text: ['好的，', '这是简短的回答。'],
     pieceDelayMs: 70,
   },
+  'thinking-uncapped': {
+    thinking: Array.from({ length: 10 }, (_, i) => `第${i + 1}步：检查这个问题的细节。\n\n`),
+    text: ['好的，', '这是回答。'],
+    pieceDelayMs: 150,
+  },
   'thinking-long': {
     thinking: longThinking,
     text: Array.from({ length: 12 }, () => '这是一段用来观察流式滚动动画的回答文本。'),

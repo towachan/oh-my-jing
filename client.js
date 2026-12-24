@@ -42,6 +42,9 @@ window.__ModuleLoader__.load({
       let calmCount = 0
       let glide = null
       let scanQueued = false
+      let submissionHoldUntil = 0
+      const SUBMISSION_ROWS = '[data-chat-flow-kind="user"], [data-submission-echo]'
+      const submissionHeld = () => performance.now() < submissionHoldUntil
 
       const timelineNow = () => document.timeline && document.timeline.currentTime != null
         ? Number(document.timeline.currentTime)
@@ -87,7 +90,7 @@ window.__ModuleLoader__.load({
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
 
       const startSlide = (grew) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || !scrollerCanScroll()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll()) {
           stopGlide()
           return
         }
@@ -116,6 +119,15 @@ window.__ModuleLoader__.load({
         if (delta === 0) return
         if (foldIsBusy()) {
           stopGlide()
+          return
+        }
+        // The reader's own message (and the rows the new turn opens with) is
+        // still taking its place: leave the host's placement alone, as the
+        // reference chat-follow does for 1200ms after a send.
+        if (submissionHeld()) {
+          stopGlide()
+          lastGrowthAt = 0
+          every = 0
           return
         }
         const at = timelineNow()
@@ -221,7 +233,18 @@ window.__ModuleLoader__.load({
         queueScan()
       }
 
-      const domObserver = new MutationObserver(queueScan)
+      const domObserver = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type !== 'childList') continue
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue
+            if (node.matches(SUBMISSION_ROWS) || node.querySelector(SUBMISSION_ROWS) !== null) {
+              submissionHoldUntil = performance.now() + 1200
+            }
+          }
+        }
+        queueScan()
+      })
       domObserver.observe(document.body, { childList: true, subtree: true })
       attributeObserver.observe(document.body, {
         attributes: true,

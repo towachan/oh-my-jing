@@ -19,7 +19,7 @@ node test/run.mjs thinking-long        # 当前插件
 E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
 ```
 
-场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`text-slow`、`text-long`、`text-overflow`、`text-fast`。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）。
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
@@ -40,12 +40,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 参考：`cappedFrames=137`、`maxWindowY=1413`、`stepChanges=3`；收起 273→…→32；手动展开 32→86→138→…→2188。
 - `text-overflow`（30 段 90ms/段，内容超出一屏）：我们 `flowFrames=73 / maxFlowY=40`，参考 `70 / 36`。
 - `text-long`（内容一屏内放得下）：两者 `flowFrames=0`（短内容不滑，避免抖动）。
+- `thinking-uncapped`（10 段思考 150ms/段、未到 280px 上限；视口 420 使其可滚动）：我们 `flowFrames=16`、`maxFlowY=25`；参考 `35`、`35`。
+- `thinking-short`（视口 420）：修复前我们 `flowFrames=3`（含提交瞬间单帧 124px 跳动），修复后 `0`；参考 `0`。
 
 对照中发现并修掉的差异：
 1. 参考只在 `scrollTop` 真的移动（内容可滚动且宿主上滚）时才滑；我们原先只要列变高就滑 → 短思考/短输出抖动。已加「滚动容器可滚动」判断（`scrollHeight - clientHeight > 1`）。
 2. 思考结束瞬间我们先把窗口清掉（全文高度铺开），下一帧自动收起才点击；参考在折叠期间保持窗口（`held.running` + `isChatFoldBusy`）。已加离开 `running` 后 600ms 宽限 + 折叠忙碌窗口。
 3. 自动收起被折叠动画拦截时，宿主在回合结束时折叠过程组会取消动画，导致重放点击丢失（`expanded` 残留 true）。已在动画 `cancel` 时也重放点击（换用仍连接的控件）。
 4. 展开动画的 `opening` 集合判断写反导致从不播放；已在 MutationObserver 回调里直接 `rollOpen` 启动。
+5. 提交后的等待阶段（用户行、上下文注入行、运行行一次性插入）没有提交宽限：参考在提交行（`user`/`data-submission-echo`）出现后 1200ms 内不滑；我们补了同样的 submission hold（DOM 观察新增提交行），修掉单帧 124px 的跳动。
+6. 思考未封顶时窗口随文本增长，每次增长会触发一次 ~25px 的列滑入（参考同样如此，曲线基本一致）；封顶后改为窗口内步进、列不再增长，所以观感更平滑。
 
 ## 边界
 

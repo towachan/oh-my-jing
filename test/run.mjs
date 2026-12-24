@@ -48,7 +48,7 @@ try {
   host = await startHost({ mockUrl: mock.url, plugin: process.env.E2E_PLUGIN || undefined })
   browser = await chromium.launch()
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
+    viewport: { width: 1440, height: Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000) },
     locale: 'zh-CN',
   })
   const page = await context.newPage()
@@ -87,6 +87,8 @@ try {
         streaming: document.querySelectorAll('[data-streaming]').length,
         running: document.querySelectorAll('[data-state="running"]').length,
         assistant: document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length,
+        users: document.querySelectorAll('[data-chat-flow-kind="user"], [data-submission-echo]').length,
+        chatRunning: document.querySelectorAll('[data-chat-running]').length,
         turnTail: document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length,
         think: think === null ? null : {
           state: think.getAttribute('data-state'),
