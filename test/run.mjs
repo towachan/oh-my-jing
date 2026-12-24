@@ -51,6 +51,12 @@ try {
     viewport: { width: 1440, height: Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000) },
     locale: 'zh-CN',
   })
+  if (process.env.E2E_PREFS) {
+    const prefs = process.env.E2E_PREFS
+    await context.addInitScript((raw) => {
+      try { window.localStorage.setItem('dsh-cetacean-ui:prefs', raw) } catch {}
+    }, prefs)
+  }
   const page = await context.newPage()
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()) })
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`))
@@ -117,7 +123,7 @@ try {
     requestAnimationFrame(sample)
   })
 
-  const prompt = `请给出简短回答（测试场景：${scenarioName}）。`
+  const prompt = SCENARIOS[scenarioName].prompt ?? `请给出简短回答（测试场景：${scenarioName}）。`
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type(prompt)
   await page.waitForTimeout(200)
@@ -213,6 +219,52 @@ try {
     }
   })
 
+
+  const extra = await page.evaluate(() => ({
+    groups: [...document.querySelectorAll('[data-step-process]')].map((group) => ({
+      kinds: [...(group.querySelector('[data-step-process-content]')?.children ?? [])].map((el) => el.getAttribute('data-chat-flow-kind')),
+      hidden: group.querySelector('[data-step-process-body]')?.hasAttribute('hidden') ?? null,
+      header: (group.querySelector('button[data-process-activity]')?.textContent ?? '').trim(),
+      summary: (group.querySelector('.dsh-cetacean-process-summary')?.textContent ?? ''),
+      replaced: group.querySelectorAll('[data-dsh-cetacean-summary-replaced]').length,
+    })),
+    processBodies: [...document.querySelectorAll('[data-step-process-body]')].map((body) => ({
+      hidden: body.hasAttribute('hidden'),
+      scrollH: body.scrollHeight,
+      clientH: body.clientHeight,
+      scrollTop: Math.round(body.scrollTop),
+    })),
+    messageFolds: [...document.querySelectorAll('[data-message-bubble]')].map((bubble) => ({
+      fold: bubble.getAttribute('data-dsh-cetacean-message-fold'),
+      scrollH: bubble.scrollHeight,
+      h: Math.round(bubble.getBoundingClientRect().height),
+    })),
+    foldToggles: [...document.querySelectorAll('.dsh-cetacean-message-fold-toggle')].map((toggle) => toggle.textContent),
+  }))
+
+
+  let messageToggle = null
+  try {
+    const toggle = page.locator('.dsh-cetacean-message-fold-toggle').first()
+    if (await toggle.count() > 0) {
+      const before = await page.evaluate(() => {
+        const bubble = document.querySelector('[data-message-bubble]')
+        return { fold: bubble?.getAttribute('data-dsh-cetacean-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0) }
+      })
+      await toggle.click()
+      await page.waitForTimeout(300)
+      const after = await page.evaluate(() => {
+        const bubble = document.querySelector('[data-message-bubble]')
+        const button = document.querySelector('.dsh-cetacean-message-fold-toggle')
+        return { fold: bubble?.getAttribute('data-dsh-cetacean-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0), label: button?.textContent ?? null }
+      })
+      await shot('09-message-expanded')
+      messageToggle = { before, after }
+    }
+  } catch (error) {
+    messageToggle = { error: String(error) }
+  }
+
   const afterTurn = await page.evaluate(() => ({
     thinks: [...document.querySelectorAll('[data-variant="think"]')].map((row) => ({
       state: row.getAttribute('data-state'),
@@ -248,6 +300,71 @@ try {
     manual = { error: String(error) }
   }
 
+
+  let follow = null
+  try {
+    await page.evaluate(() => {
+      const scroller = document.querySelector('[data-conversation-scroll]')
+      if (scroller !== null) scroller.scrollTop = Math.max(0, scroller.scrollTop - 400)
+    })
+    await page.waitForTimeout(500)
+    await shot('08-scrolled-up')
+    follow = await page.evaluate(() => {
+      const button = document.querySelector('[data-dsh-cetacean-follow-tail]')
+      const rect = button?.getBoundingClientRect()
+      const cards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => card.getBoundingClientRect().height > 0)
+      const card = cards.length === 0 ? null : cards.reduce((lowest, item) => item.getBoundingClientRect().top > lowest.getBoundingClientRect().top ? item : lowest)
+      const cardRect = card?.getBoundingClientRect()
+      const anyButton = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '回到底部' || b.getAttribute('aria-label') === 'Back to bottom')
+      const anyRect = anyButton?.getBoundingClientRect()
+      return {
+        attributed: button !== null,
+        anyButton: anyButton !== undefined,
+        anyRect: anyRect === undefined ? null : { cx: Math.round(anyRect.left + anyRect.width / 2), top: Math.round(anyRect.top), bottom: Math.round(anyRect.bottom) },
+        rect: rect === undefined ? null : { cx: Math.round(rect.left + rect.width / 2), top: Math.round(rect.top), bottom: Math.round(rect.bottom), w: Math.round(rect.width), h: Math.round(rect.height) },
+        cardTop: cardRect === undefined ? null : Math.round(cardRect.top),
+      }
+    })
+  } catch (error) {
+    follow = { error: String(error) }
+  }
+
+
+  let synthProcess = null
+  if (process.env.E2E_SYNTH_PROCESS) {
+    await page.evaluate(() => {
+      const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const group = document.createElement('div')
+      group.setAttribute('data-step-process', '')
+      group.setAttribute('data-chat-turn', 'synth')
+      const head = document.createElement('button')
+      head.type = 'button'
+      head.setAttribute('data-process-activity', 'thinking')
+      head.innerHTML = '<span data-shimmer>synth</span>'
+      const body = document.createElement('div')
+      body.setAttribute('data-step-process-body', '')
+      body.style.cssText = 'height:100px;overflow:auto'
+      const content = document.createElement('div')
+      content.setAttribute('data-step-process-content', '')
+      for (let i = 0; i < 40; i += 1) {
+        const line = document.createElement('div')
+        line.style.height = '20px'
+        line.textContent = 'line ' + i
+        content.appendChild(line)
+      }
+      body.appendChild(content)
+      group.appendChild(head)
+      group.appendChild(body)
+      flow.appendChild(group)
+    })
+    await page.waitForTimeout(900)
+    synthProcess = await page.evaluate(() => {
+      const body = document.querySelector('[data-step-process-body][style*="height:100px"]') ?? [...document.querySelectorAll('[data-step-process-body]')].pop()
+      return { scrollTop: Math.round(body.scrollTop), max: body.scrollHeight - body.clientHeight, hidden: body.hasAttribute('hidden') }
+    })
+    await shot('10-synth-process')
+  }
+
   const samples = await page.evaluate(() => window.__e2e.samples)
   fs.writeFileSync(path.join(SHOTS, `${artifact}-samples.json`), `${JSON.stringify(samples)}\n`)
   const summary = {
@@ -256,6 +373,10 @@ try {
     flags,
     debug,
     afterTurn,
+    extra,
+    messageToggle,
+    follow,
+    synthProcess,
     manual,
     samples: samples.length,
     flowFrames: samples.filter((s) => Math.abs(s.flowY ?? 0) > 0.5).length,

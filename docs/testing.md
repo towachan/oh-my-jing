@@ -19,7 +19,7 @@ node test/run.mjs thinking-long        # 当前插件
 E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
 ```
 
-场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
@@ -50,6 +50,14 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 4. 展开动画的 `opening` 集合判断写反导致从不播放；已在 MutationObserver 回调里直接 `rollOpen` 启动。
 5. 提交后的等待阶段（用户行、上下文注入行、运行行一次性插入）没有提交宽限：参考在提交行（`user`/`data-submission-echo`）出现后 1200ms 内不滑；我们补了同样的 submission hold（DOM 观察新增提交行），修掉单帧 124px 的跳动。
 6. 思考未封顶时窗口随文本增长，每次增长会触发一次 ~25px 的列滑入（参考同样如此，曲线基本一致）；封顶后改为窗口内步进、列不再增长，所以观感更平滑。
+
+## 2026-12-24 第二轮（chat-fold / chat-follow 补齐）
+
+- 过程组折叠/摘要（thinking-long）：结束后组 `hidden=true`，摘要「执行 1 次思考，记录 4 条」，宿主标签被替换（`replaced=1`）。
+- 长消息折叠（message-long）：气泡 `scrollH=724`、折叠高度 320、按钮「展开全文」；点击后高度 724、按钮变「收起」；与参考对照同样为 320 折叠。
+- 回到底部按钮（text-overflow，向上滚后）：我们按钮中心 x=859、底边=卡片顶(870)-12；参考同为 x=859，底边=其卡片顶-12；差异只是两边页面布局的卡片高度不同。
+- 偏好模式（thinking-long）：默认 stepped：cappedFrames 132/stepChanges 3；`collapsed`：不自动展开（manual 手动点开仍可）；`continuous`：自动展开但无窗口（cappedFrames 0）；`chatAnimations:false`：无任何 chat 动效。
+- 过程组内部追赶（合成 DOM）：scrollTop 达到 max（700/700）。
 
 ## 边界
 

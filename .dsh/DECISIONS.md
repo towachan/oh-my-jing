@@ -33,3 +33,11 @@
 - 理由: 隔离 `$DSH_HOME` 起真实 DSH Web、只把模型换成可控的本地 Messages mock（thinking/text 分片时序可控），Playwright 无头 Chromium 采集逐帧数据与关键帧截图；已与 `dsh-claude-style@0.23.5` 对照跑通 `thinking-long`/`text-overflow`/`text-long` 并对齐行为（数据见 docs/testing.md）。
 - 来源: session-97b69148 (用户拍板) + docs/testing.md
 - 遗留风险: mock 协议与场景脚本绑定 0.3.0-rc.4 的 Messages 协议与 DOM，升级 DSH 需复核；开发期辅助，不替代用户真实页面最终验收；Chromium 在 `~/.cache/ms-playwright`、`fonts-noto-cjk` 装在系统。
+
+## [2026-12-24T22:10:00+08:00] chat-fold/chat-follow 补齐的实现口径与临时偏好存储
+- 状态: accepted
+- 上下文: 用户要求把 chat-fold 与 chat-follow 剩余项都完成，并询问回到底部按钮是否需再评估。
+- 备选: [依赖 aria-label 定位回到底部按钮（多语言不稳，弃）, 把设置界面一并在此轮做完（属 M2，工作量大且用户未要求本轮做设置页，改由 localStorage 过渡）]
+- 理由: 回到底部按钮经核实可走结构定位（列 → 祖辈 .root 的下一个兄弟节点里的 button），宿主还提供 `[data-composer-card]` 与 `data-composer-seat`，无需 aria-label；chat-fold 剩余补齐过程组折叠/摘要、长消息折叠、reasoningDisplay 三档；chat-follow 补齐过程组内部追赶、按钮重定位、dsh-chat-ux 装载时让位。偏好暂存 `localStorage['dsh-cetacean-ui:prefs']`（刷新生效），M2 设置页接管。
+- 来源: 用户拍板本轮补齐 + docs/testing.md 第二轮对照
+- 遗留风险: 偏好与 dsh-chat-ux 让位只在装载时读一次（热启用需刷新）；过程组内部追赶仅合成 DOM 验证；过程组摘要计数口径与参考在 mock 场景有出入（参考 1 条 vs 我们按 DOM 行数 4 条）。

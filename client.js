@@ -14,6 +14,35 @@ window.__ModuleLoader__.load({
     }
     const foldIsBusy = () => performance.now() < foldBusyUntil
 
+    // Preferences live in localStorage until the settings page (M2) owns them.
+    const PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
+    const readPrefs = () => {
+      let stored = {}
+      try { stored = JSON.parse(window.localStorage.getItem(PREF_STORAGE_KEY) || '{}') || {} } catch {}
+      return {
+        chatAnimations: stored.chatAnimations !== false,
+        reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
+          ? stored.reasoningDisplay
+          : 'stepped',
+      }
+    }
+
+    // dsh-chat-ux owns the chat interactions ported here: yield when it is on the page.
+    const CHAT_UX_ENTRY = 'dsh-chat-ux'
+    const hasChatUxPeer = () => {
+      if (document.getElementById('dsh-chat-ux-style') !== null) return true
+      const entries = window.__DSH_BOOT__ && Array.isArray(window.__DSH_BOOT__.entries) ? window.__DSH_BOOT__.entries : []
+      return entries.some((entry) => {
+        const id = entry && typeof entry.id === 'string' ? entry.id : ''
+        return id === CHAT_UX_ENTRY
+          || id.endsWith(`/${CHAT_UX_ENTRY}`)
+          || id.startsWith(`${CHAT_UX_ENTRY}@`)
+          || id.includes(`/${CHAT_UX_ENTRY}@`)
+          || id.endsWith(`:${CHAT_UX_ENTRY}`)
+          || id.includes(`:${CHAT_UX_ENTRY}@`)
+      })
+    }
+
     /**
      * Chat-area streaming animation: as streamed content grows while the reader
      * follows the tail, the conversation column is drawn a little lower and
@@ -269,8 +298,9 @@ window.__ModuleLoader__.load({
      * state; rows the reader opens after settling are left alone. Behaviour
      * follows dsh-chat-ux / dsh-claude-style chat-fold (MIT, © 2026 Alm).
      */
-    function installReasoningAutoFold() {
+    function installReasoningAutoFold(prefs) {
       if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs.reasoningDisplay === 'collapsed') return () => {}
 
       const THINK_ROW = '[data-variant="think"]'
       const autoOpened = new WeakSet()
@@ -369,10 +399,18 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
     transition: none;
   }
 }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
+body[data-dsh-cetacean-ui] .dsh-cetacean-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-follow-tail] { position: fixed !important; left: var(--dsh-cetacean-follow-tail-left, 50vw) !important; bottom: var(--dsh-cetacean-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
+body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
 `
 
-    function installReasoningStream() {
+    function installReasoningStream(prefs) {
       if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs.reasoningDisplay !== 'stepped') return () => {}
 
       const THINK_ROW = '[data-variant="think"]'
       const TEXT = '[data-markdown-variant]'
@@ -630,10 +668,8 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         return next instanceof HTMLElement ? next : null
       }
 
-      const rollOpen = (row) => {
-        if (!row.isConnected || !row.hasAttribute('data-expanded') || reduceMotion.matches) return
-        const body = bodyOf(row)
-        if (body === null) return
+      const rollOpen = (body) => {
+        if (body === null || !body.isConnected || reduceMotion.matches) return
         const height = body.getBoundingClientRect().height
         if (height <= 0) return
         markFoldBusy(GLIDE_MS + 60)
@@ -643,21 +679,11 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         )
       }
 
-      const onClick = (event) => {
-        if (replaying || reduceMotion.matches) return
-        const target = event.target
-        if (!(target instanceof Element)) return
-        const control = target.closest('[data-disclosure-row][role="button"]')
-        if (control === null) return
-        const row = control.closest('[data-variant="think"]')
-        if (row === null || !row.hasAttribute('data-expanded') || closing.has(row)) return
-        const body = bodyOf(row)
-        if (body === null) return
+      const closeGlide = (owner, body, lookupControl, stillOpen) => {
+        if (closing.has(owner)) return false
         const height = body.getBoundingClientRect().height
-        if (height <= 0) return
-        event.preventDefault()
-        event.stopPropagation()
-        closing.add(row)
+        if (height <= 0) return false
+        closing.add(owner)
         markFoldBusy(GLIDE_MS + 60)
         const anim = body.animate(
           [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
@@ -667,42 +693,579 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         const replay = () => {
           if (replayed) return
           replayed = true
-          closing.delete(row)
+          closing.delete(owner)
           // The host may fold the finished turn's process group mid-glide and
           // take the body (cancelling the animation): replay the click at once
-          // so the row's own state still lands, through a live control if the
-          // original one was replaced.
-          if (!row.isConnected || !row.hasAttribute('data-expanded')) return
-          const live = control.isConnected ? control : row.querySelector('[data-disclosure-row][role="button"], [role="button"], button')
+          // so the state still lands, through a live control if it was replaced.
+          if (!owner.isConnected || !stillOpen()) return
+          const live = lookupControl()
           if (live === null) return
           replaying = true
           try { live.click() } finally { replaying = false }
         }
         anim.onfinish = replay
         anim.oncancel = replay
+        return true
+      }
+
+      const onClick = (event) => {
+        if (replaying || reduceMotion.matches) return
+        const target = event.target
+        if (!(target instanceof Element)) return
+        const processHeader = target.closest('button[data-process-activity]')
+        if (processHeader !== null) {
+          const group = processHeader.closest('[data-step-process]')
+          if (group === null || group.hasAttribute('data-group-expanded-mode')) return
+          const body = group.querySelector('[data-step-process-body]')
+          if (body === null || body.hasAttribute('hidden')) return
+          const started = closeGlide(group, body, () => processHeader.isConnected ? processHeader : group.querySelector('button[data-process-activity]'), () => !body.hasAttribute('hidden'))
+          if (started) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+          return
+        }
+        const control = target.closest('[data-disclosure-row][role="button"]')
+        if (control === null) return
+        const row = control.closest('[data-variant="think"]')
+        if (row === null || !row.hasAttribute('data-expanded')) return
+        const body = bodyOf(row)
+        if (body === null) return
+        const started = closeGlide(row, body, () => control.isConnected ? control : row.querySelector('[data-disclosure-row][role="button"], [role="button"], button'), () => row.hasAttribute('data-expanded'))
+        if (started) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
       }
 
       const observer = new MutationObserver((records) => {
         for (const record of records) {
-          if (record.type !== 'attributes' || record.attributeName !== 'data-expanded') continue
-          const row = record.target
-          if (!(row instanceof Element) || !row.matches('[data-variant="think"]')) continue
-          if (row.hasAttribute('data-expanded')) {
+          if (record.type !== 'attributes') continue
+          const target = record.target
+          if (!(target instanceof Element)) continue
+          if (record.attributeName === 'data-expanded') {
+            if (!target.matches('[data-variant="think"]') || !target.hasAttribute('data-expanded')) continue
             markFoldBusy(GLIDE_MS + 120)
-            rollOpen(row)
+            rollOpen(bodyOf(target))
+          } else if (record.attributeName === 'hidden') {
+            if (!target.matches('[data-step-process-body]') || target.hasAttribute('hidden')) continue
+            if (record.oldValue === null) continue
+            rollOpen(target)
           }
         }
       })
       observer.observe(document.body, {
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-expanded'],
+        attributeFilter: ['data-expanded', 'hidden'],
+        attributeOldValue: true,
       })
       document.addEventListener('click', onClick, true)
 
       return () => {
         observer.disconnect()
         document.removeEventListener('click', onClick, true)
+      }
+    }
+
+    /**
+     * Capped process-group catch-up (chat-follow): when a capped process body
+     * overflows and the reader is not holding it, ease its own scroll to the end
+     * as content grows. Behaviour after dsh-claude-style chat-follow (MIT).
+     */
+    function installProcessFollow() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const BODY = '[data-step-process-body]'
+      const CONTENT = '[data-step-process-content]'
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const CATCH_UP_GAP = 40
+      const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
+      const held = new WeakSet()
+      const live = new Map()
+      const pending = new Set()
+      let queued = false
+      let frame = 0
+
+      const gapOf = (body) => body.scrollHeight - body.clientHeight - body.scrollTop
+      const followable = (body) => body.isConnected
+        && body.closest('[hidden]') === null
+        && body.closest('[data-group-expanded-mode]') === null
+        && body.scrollHeight - body.clientHeight > 0
+      const check = (body) => {
+        if (!followable(body) || held.has(body)) return
+        if (gapOf(body) <= CATCH_UP_GAP) return
+        if (reduceMotion.matches) body.scrollTop = body.scrollHeight
+        else body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
+      }
+      const queue = (body) => {
+        if (!body.isConnected) return
+        pending.add(body)
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(() => {
+          queued = false
+          frame = 0
+          const list = [...pending]
+          pending.clear()
+          for (const item of list) check(item)
+        })
+      }
+      const onIntent = (event) => {
+        const body = event.currentTarget
+        if (event.type === 'keydown' && !(event instanceof KeyboardEvent && SCROLL_KEYS.has(event.key))) return
+        held.add(body)
+      }
+      const onScroll = (event) => {
+        const body = event.currentTarget
+        if (gapOf(body) <= 4) held.delete(body)
+      }
+      const watchContent = (state, body) => {
+        const content = body.querySelector(CONTENT)
+        if (content === state.content) return
+        if (state.content !== null) state.ro.unobserve(state.content)
+        state.content = content
+        if (content !== null) state.ro.observe(content)
+      }
+      const attach = (body) => {
+        if (live.has(body)) return
+        const ro = new ResizeObserver(() => queue(body))
+        live.set(body, { ro, content: null })
+        ro.observe(body)
+        watchContent(live.get(body), body)
+        body.addEventListener('scroll', onScroll, { passive: true })
+        body.addEventListener('wheel', onIntent, { passive: true })
+        body.addEventListener('touchstart', onIntent, { passive: true })
+        body.addEventListener('pointerdown', onIntent, { passive: true })
+        body.addEventListener('keydown', onIntent)
+        queue(body)
+      }
+      const detach = (body) => {
+        const state = live.get(body)
+        if (state === undefined) return
+        live.delete(body)
+        held.delete(body)
+        state.ro.disconnect()
+        body.removeEventListener('scroll', onScroll)
+        body.removeEventListener('wheel', onIntent)
+        body.removeEventListener('touchstart', onIntent)
+        body.removeEventListener('pointerdown', onIntent)
+        body.removeEventListener('keydown', onIntent)
+      }
+      const scan = () => {
+        for (const body of document.querySelectorAll(BODY)) attach(body)
+        for (const body of [...live.keys()]) {
+          if (!body.isConnected) detach(body)
+          else watchContent(live.get(body), body)
+        }
+      }
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === 'childList') {
+            const body = record.target instanceof Element ? record.target.closest(BODY) : null
+            if (body !== null) queue(body)
+          } else if (record.attributeName === 'hidden' || record.attributeName === 'data-group-expanded-mode') {
+            const target = record.target
+            const body = target instanceof Element && target.matches(BODY)
+              ? target
+              : target instanceof Element ? target.querySelector(BODY) : null
+            if (body !== null) queue(body)
+          }
+        }
+        scan()
+      })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'data-group-expanded-mode'],
+      })
+      scan()
+      return () => {
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (const body of [...live.keys()]) detach(body)
+        pending.clear()
+      }
+    }
+
+    /**
+     * Reposition the host's own "back to bottom" button above the lowest visible
+     * composer card, centred on the conversation column. The host keeps the
+     * button's visibility and click. (After dsh-claude-style chat-follow.)
+     */
+    function installFollowTail() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const ATTR = 'data-dsh-cetacean-follow-tail'
+      const LEFT = '--dsh-cetacean-follow-tail-left'
+      const BOTTOM = '--dsh-cetacean-follow-tail-bottom'
+      let queued = false
+      let frame = 0
+      let marked = null
+      let watchedScroller = null
+      let watchedCard = null
+      const sizeObserver = new ResizeObserver(() => queue())
+      const clearMark = (button) => {
+        if (button === null) return
+        button.removeAttribute(ATTR)
+        button.style.removeProperty(LEFT)
+        button.style.removeProperty(BOTTOM)
+      }
+      const update = () => {
+        queued = false
+        frame = 0
+        const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+        const scroller = flow === null ? null : flow.closest('[data-conversation-scroll]')
+        const root = flow === null || flow.parentElement === null ? null : flow.parentElement.parentElement
+        const slot = root === null ? null : root.nextElementSibling
+        const button = slot === null ? null : slot.querySelector('button')
+        if (marked !== null && marked !== button) {
+          clearMark(marked)
+          marked = null
+        }
+        if (button === null || scroller === null) return
+        const visibleCards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => {
+          const rect = card.getBoundingClientRect()
+          return rect.width > 0 && rect.height > 0
+        })
+        let card = visibleCards.length === 0 ? null
+          : visibleCards.reduce((lowest, item) => item.getBoundingClientRect().top > lowest.getBoundingClientRect().top ? item : lowest)
+        if (card === null) card = scroller.querySelector('[data-composer-seat]')
+        if (card === null) return
+        const scRect = scroller.getBoundingClientRect()
+        const cardRect = card.getBoundingClientRect()
+        const left = Math.round(scRect.left + scRect.width / 2)
+        const bottom = Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12)
+        button.setAttribute(ATTR, '')
+        button.style.setProperty(LEFT, `${left}px`)
+        button.style.setProperty(BOTTOM, `${bottom}px`)
+        marked = button
+        if (watchedScroller !== scroller) {
+          if (watchedScroller !== null) sizeObserver.unobserve(watchedScroller)
+          watchedScroller = scroller
+          sizeObserver.observe(scroller)
+        }
+        if (watchedCard !== card) {
+          if (watchedCard !== null) sizeObserver.unobserve(watchedCard)
+          watchedCard = card
+          sizeObserver.observe(card)
+        }
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(update)
+      }
+      const onScroll = () => queue()
+      document.addEventListener('scroll', onScroll, true)
+      window.addEventListener('resize', queue)
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, { childList: true, subtree: true })
+      queue()
+      return () => {
+        document.removeEventListener('scroll', onScroll, true)
+        window.removeEventListener('resize', queue)
+        observer.disconnect()
+        sizeObserver.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        clearMark(marked)
+      }
+    }
+
+    /**
+     * Process groups fold themselves: a running group stays open; a finished
+     * group closes, except the last group of a turn that has not produced its
+     * answer yet. A group the reader toggled in its current phase is left alone.
+     */
+    function installProcessAutoFold() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const GROUPS = '[data-step-process]'
+      const HEADER = 'button[data-process-activity]'
+      const BODY = '[data-step-process-body]'
+      const ANSWER = '[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])'
+      const CLOSED = 'closed'
+      const RUNNING = 'running'
+      const touched = new WeakMap()
+      const pending = new WeakMap()
+      let queued = false
+      let frame = 0
+
+      const phaseOf = (group) => {
+        const header = group.querySelector(HEADER)
+        return header !== null && header.querySelector('[data-shimmer]') !== null ? RUNNING : CLOSED
+      }
+      const hiddenWanted = (group) => {
+        if (group.hasAttribute('data-group-expanded-mode')) return null
+        if (phaseOf(group) === RUNNING) return false
+        const flow = group.closest('[data-chat-flow]')
+        const turn = group.getAttribute('data-chat-turn')
+        if (flow === null || turn === null) return true
+        const sameTurn = [...flow.querySelectorAll(GROUPS)].filter((item) => item.getAttribute('data-chat-turn') === turn)
+        const last = sameTurn[sameTurn.length - 1]
+        if (last === group) {
+          const answered = [...flow.querySelectorAll(ANSWER)].some((row) => row.getAttribute('data-chat-turn') === turn)
+          if (!answered) return false
+        }
+        return true
+      }
+      const reconcile = () => {
+        queued = false
+        frame = 0
+        for (const group of document.querySelectorAll(GROUPS)) {
+          if (!group.isConnected) continue
+          const header = group.querySelector(HEADER)
+          const body = group.querySelector(BODY)
+          if (header === null || body === null) continue
+          const phase = phaseOf(group)
+          if (touched.get(group) === phase) continue
+          const want = hiddenWanted(group)
+          if (want === null) continue
+          const hidden = body.hasAttribute('hidden')
+          if (pending.has(group)) {
+            if (hidden === pending.get(group)) pending.delete(group)
+            else continue
+          }
+          if (hidden === want) continue
+          const scroller = group.closest('[data-conversation-scroll]')
+          const previousTop = scroller === null ? null : scroller.scrollTop
+          const atBottom = scroller !== null
+            && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+          pending.set(group, want)
+          markFoldBusy(260)
+          header.click()
+          if (scroller !== null) {
+            requestAnimationFrame(() => {
+              if (!scroller.isConnected || previousTop === null) return
+              const max = scroller.scrollHeight - scroller.clientHeight
+              const target = atBottom ? max : previousTop
+              if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
+              if (document.activeElement === header) header.blur()
+            })
+          }
+        }
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(reconcile)
+      }
+      const onPress = (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return
+        const header = event.target.closest(HEADER)
+        if (header === null) return
+        const group = header.closest(GROUPS)
+        if (group !== null) touched.set(group, phaseOf(group))
+      }
+      document.addEventListener('click', onPress, true)
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'data-shimmer', 'data-group-expanded-mode', 'data-chat-flow-kind'],
+      })
+      reconcile()
+      return () => {
+        observer.disconnect()
+        document.removeEventListener('click', onPress, true)
+        if (frame !== 0) cancelAnimationFrame(frame)
+      }
+    }
+
+    /** Long reader messages fold to a 320px cap with a fade and a 展开全文/收起 toggle. */
+    function installMessageFold() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const ROW = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"], [data-submission-echo]'
+      const BUBBLE = '[data-message-bubble]'
+      const FOLD = 'data-dsh-cetacean-message-fold'
+      const TOGGLE = 'dsh-cetacean-message-fold-toggle'
+      const CAP = 320
+      const FADE = 40
+      const choices = new WeakMap()
+      const tallBy = new WeakMap()
+      const toggles = new Map()
+      const owners = new WeakMap()
+      let queued = false
+      let frame = 0
+
+      const label = (collapsed) => {
+        const zh = (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+        return collapsed ? (zh ? '展开全文' : 'Show the whole message') : (zh ? '收起' : 'Show less')
+      }
+      const dropToggle = (bubble) => {
+        const toggle = toggles.get(bubble)
+        if (toggle === undefined) return
+        toggles.delete(bubble)
+        owners.delete(toggle)
+        toggle.remove()
+      }
+      const decide = (bubble) => {
+        const tall = bubble.scrollHeight >= CAP + FADE
+        tallBy.set(bubble, tall)
+        return tall
+      }
+      const apply = (bubble, tall) => {
+        const collapsed = tall && choices.get(bubble) !== 'expanded'
+        if (collapsed) bubble.setAttribute(FOLD, 'collapsed')
+        else bubble.removeAttribute(FOLD)
+        if (!tall) {
+          dropToggle(bubble)
+          return
+        }
+        let toggle = toggles.get(bubble)
+        if (toggle === undefined || !toggle.isConnected) {
+          toggle = document.createElement('button')
+          toggle.type = 'button'
+          toggle.className = TOGGLE
+          toggles.set(bubble, toggle)
+          owners.set(toggle, bubble)
+          bubble.after(toggle)
+        }
+        const text = label(collapsed)
+        if (toggle.textContent !== text) toggle.textContent = text
+      }
+      const settleBubble = (bubble) => {
+        if (!bubble.isConnected) return
+        apply(bubble, decide(bubble))
+      }
+      const reconcile = () => {
+        queued = false
+        frame = 0
+        for (const row of document.querySelectorAll(ROW)) {
+          for (const bubble of row.querySelectorAll(BUBBLE)) settleBubble(bubble)
+        }
+        for (const [bubble] of toggles) {
+          if (!bubble.isConnected) dropToggle(bubble)
+        }
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(reconcile)
+      }
+      const onPress = (event) => {
+        if (!(event.target instanceof Element)) return
+        const toggle = event.target.closest('.' + TOGGLE)
+        if (toggle === null) return
+        const bubble = owners.get(toggle)
+        if (bubble === undefined) return
+        event.preventDefault()
+        event.stopPropagation()
+        choices.set(bubble, choices.get(bubble) === 'expanded' ? 'collapsed' : 'expanded')
+        apply(bubble, tallBy.get(bubble) === true || decide(bubble))
+      }
+      document.addEventListener('click', onPress, true)
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      window.addEventListener('resize', queue)
+      reconcile()
+      return () => {
+        document.removeEventListener('click', onPress, true)
+        window.removeEventListener('resize', queue)
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (const row of document.querySelectorAll(ROW)) {
+          for (const bubble of row.querySelectorAll(BUBBLE)) {
+            bubble.removeAttribute(FOLD)
+            dropToggle(bubble)
+          }
+        }
+      }
+    }
+
+    /** Replace a process group's header words with a count summary (思考×N · 输出×N …). */
+    function installProcessSummary() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const GROUPS = '[data-step-process]'
+      const HEADER = 'button[data-process-activity]'
+      const CONTENT = '[data-step-process-content]'
+      const SUMMARY_CLASS = 'dsh-cetacean-process-summary'
+      const REPLACED = 'data-dsh-cetacean-summary-replaced'
+      const states = new WeakMap()
+      let queued = false
+      let frame = 0
+
+      const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+      const fullWords = () => zh()
+        ? { thinking: (n) => `执行 ${n} 次思考`, output: (n) => `输出 ${n} 段文字`, tool: (n) => `调用 ${n} 次工具`, record: (n) => `记录 ${n} 条`, sep: '，' }
+        : { thinking: (n) => `${n} ${n === 1 ? 'thought' : 'thoughts'}`, output: (n) => `${n} ${n === 1 ? 'output' : 'outputs'}`, tool: (n) => `${n} ${n === 1 ? 'tool call' : 'tool calls'}`, record: (n) => `${n} ${n === 1 ? 'record' : 'records'}`, sep: ', ' }
+      const compactWords = () => zh()
+        ? { thinking: (n) => `思考×${n}`, output: (n) => `输出×${n}`, tool: (n) => `工具×${n}`, record: (n) => `记录×${n}`, sep: ' · ' }
+        : { thinking: (n) => `Thinking×${n}`, output: (n) => `Output×${n}`, tool: (n) => `Tools×${n}`, record: (n) => `Records×${n}`, sep: ' · ' }
+      const countsOf = (content) => {
+        const counts = { thinking: 0, output: 0, tool: 0, record: 0 }
+        for (const row of content.children) {
+          const kind = row.getAttribute('data-chat-flow-kind')
+          if (kind === null) continue
+          if (kind === 'assistant-step') {
+            if (row.getAttribute('data-chat-group-part') === 'reasoning') counts.thinking += 1
+            else counts.output += 1
+          } else if (kind === 'tool-call') counts.tool += 1
+          else counts.record += 1
+        }
+        return counts
+      }
+      const words = (table, counts) => {
+        const parts = []
+        for (const key of ['thinking', 'output', 'tool', 'record']) {
+          if (counts[key] > 0) parts.push(table[key](counts[key]))
+        }
+        return parts.join(table.sep)
+      }
+      const cleanupGroup = (state) => {
+        state.label.removeAttribute(REPLACED)
+        state.span.remove()
+      }
+      const reconcile = () => {
+        queued = false
+        frame = 0
+        for (const group of document.querySelectorAll(GROUPS)) {
+          if (!group.isConnected) continue
+          const header = group.querySelector(HEADER)
+          const content = group.querySelector(CONTENT)
+          if (header === null || content === null) continue
+          const counts = countsOf(content)
+          const total = counts.thinking + counts.output + counts.tool + counts.record
+          let state = states.get(group)
+          if (total === 0) {
+            if (state !== undefined) {
+              cleanupGroup(state)
+              states.delete(group)
+            }
+            continue
+          }
+          if (state === undefined) {
+            const label = header.querySelector(':scope > :not([aria-hidden="true"])')
+            if (label === null) continue
+            const span = document.createElement('span')
+            span.className = SUMMARY_CLASS
+            span.setAttribute('aria-hidden', 'true')
+            label.setAttribute(REPLACED, '')
+            header.appendChild(span)
+            state = { label, span, key: '' }
+            states.set(group, state)
+          }
+          const key = JSON.stringify(counts)
+          if (state.key === key) continue
+          state.key = key
+          state.span.textContent = words(fullWords(), counts)
+          if (header.scrollWidth > header.clientWidth + 1) state.span.textContent = words(compactWords(), counts)
+        }
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(reconcile)
+      }
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      reconcile()
+      return () => {
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (const group of document.querySelectorAll(GROUPS)) {
+          const state = states.get(group)
+          if (state !== undefined) cleanupGroup(state)
+        }
       }
     }
 
@@ -722,10 +1285,18 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
             document.body.removeAttribute('data-dsh-cetacean-ui')
           }
         })
-        ctx.effect(() => installChatFollow())
-        ctx.effect(() => installReasoningAutoFold())
-        ctx.effect(() => installReasoningStream())
-        ctx.effect(() => installFoldGlide())
+        const prefs = readPrefs()
+        if (prefs.chatAnimations && !hasChatUxPeer()) {
+          ctx.effect(() => installChatFollow())
+          ctx.effect(() => installProcessFollow())
+          ctx.effect(() => installFollowTail())
+          ctx.effect(() => installReasoningAutoFold(prefs))
+          ctx.effect(() => installReasoningStream(prefs))
+          ctx.effect(() => installFoldGlide())
+          ctx.effect(() => installProcessAutoFold())
+          ctx.effect(() => installMessageFold())
+          ctx.effect(() => installProcessSummary())
+        }
       },
     }
   },
