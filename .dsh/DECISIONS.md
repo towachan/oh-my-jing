@@ -41,3 +41,35 @@
 - 理由: 回到底部按钮经核实可走结构定位（列 → 祖辈 .root 的下一个兄弟节点里的 button），宿主还提供 `[data-composer-card]` 与 `data-composer-seat`，无需 aria-label；chat-fold 剩余补齐过程组折叠/摘要、长消息折叠、reasoningDisplay 三档；chat-follow 补齐过程组内部追赶、按钮重定位、dsh-chat-ux 装载时让位。偏好暂存 `localStorage['dsh-cetacean-ui:prefs']`（刷新生效），M2 设置页接管。
 - 来源: 用户拍板本轮补齐 + docs/testing.md 第二轮对照
 - 遗留风险: 偏好与 dsh-chat-ux 让位只在装载时读一次（热启用需刷新）；过程组内部追赶仅合成 DOM 验证；过程组摘要计数口径与参考在 mock 场景有出入（参考 1 条 vs 我们按 DOM 行数 4 条）。
+
+## [2026-12-24T23:53:17+08:00] 运行状态行沿用宿主 RunningStatus 行，不整行接管；活动词同步 + 上下切换 + 吸附
+- 状态: accepted
+- 上下文: 用户要求底部「小鲸尾 + 深度求索中」随当前行动（运行命令/工具调用等）切换文字，随后要求切换用参考那种上下滚动动画，并保留小鲸尾、放大到 24px、旁文字下移 2px。
+- 备选: [照参考 chat-wait 整行替换（自绘 loader/词表/计时/徽标；工作量大且会丢宿主小鲸尾与计时）, 只替换文本不加动画（用户明确要上下切换）]
+- 理由: 保留宿主 `[data-chat-running]` 行、计时、扫光与小鲸尾；读 `[data-tool]`/`[data-program-call]`/`[data-sample="bash"]`/`[data-team-command]` 的 `data-state` 映射活动大类（沿用宿主 `activity(name)` 规则），在宿主 TextShimmer 文本节点与 `data-shimmer-text` 上替换默认短语；用 WAAPI 对 `[data-shimmer]` 做旧词上移淡出/新词下方上移淡入（120+150ms、8px、blur 2px），跨 step 边界重建行用 `lastWord` 延续；sticky 吸附 + 列滑入反向 translateY + foldBusy 保持吸附，消除流式时状态行抖动。实测：`tool-bash` 运行期显示「正在运行命令」；swap-check/rebuild-check 逐帧验证；`thinking-long` 稳态 top 522→526。详见 docs/testing.md 第十五至十七轮。
+- 来源: 本轮用户需求 + 实测（.dsh/tmp/tool-debug.mjs、swap-check.mjs、rebuild-check.mjs）
+- 遗留风险: 依赖宿主 TextShimmer/`data-shimmer` 与行类名 `[class*="_runningIcon"]`/`_runningText`，升级需复核；未做超时「暂未响应」与精确 detail。
+
+## [2026-12-24T23:53:17+08:00] 折叠/展开动画按距离放慢到 180–380ms，运行中思考行展开不做固定高度动画
+- 状态: accepted
+- 上下文: 用户反馈固定 180ms 折叠太快、思考收起尾部停顿、运行中的思考大段内容/状态行抖动，以及命令等其它行没有折叠动画。
+- 备选: [沿参考 120–200ms（用户实测偏急，且宿主内容盒 padding 会使尾部静止）]
+- 理由: `durationFor(distance) = clamp(180, 380, 260*sqrt(d/150))`（170px≈270ms）；展开/收起同时动画 padding/margin，消除盒模型尾部平台期；宿主突然折叠（data-expanded 移除/过程组 hidden）用 FLIP + 缓存 scrollTop；所有 DisclosureRow 与 `button[data-turn-process]` 成员行走同一套；运行中思考行展开跳过高度动画（目标高度按插入时测量会落后，曾造成 144px 跳变，改由自然增长 + CSS 淡入）；会话行入场 180ms 淡入 + 4px 上移。
+- 来源: 本轮用户反馈 + 逐帧采样（docs/testing.md 第四、九至十三、十八轮）
+- 遗留风险: 折叠动画时长仍比参考上限（200ms）长，是用户接受的主观取舍；长列表批量折叠未单独优化。
+
+## [2026-12-24T23:53:17+08:00] chat-reveal 用 CSS Custom Highlight + 容器级文本 diff 的简化实现
+- 状态: accepted
+- 上下文: 用户发现参考有新文字淡入；实现后出现代码块/行内代码整片透明、快速流式尾部长时间透明等问题。
+- 备选: [包裹 span 逐字（会干扰 React 管理的流式 DOM）, 照搬参考完整 reveal 引擎（LCS diff、多文件、~1200 行）]
+- 理由: 不写流式 DOM，只用 `CSS.highlights` + StaticRange；容器级文本 diff（共同前后缀；新节点/纯插入 >200 字不淡入，重写中间 >64 字或旧×新>4096 不淡入等阈值对齐参考）；每批错峰 ≤24ms 且不跨批累积 cursor（曾导致快速流式 bornAt 跑到未来数秒）；240ms / 8 步 / alpha curve 2；`chatReveal: "off"` 可关。实测 spanner-session/inline-code/code/rapid 无 console 错误。详见 docs/testing.md 第六至八、十三轮。
+- 来源: 本轮用户对照 + 实测（test/mock-llm.mjs 新增场景）
+- 遗留风险: 简化版按文本片段而非逐字符分配高亮（maxReveal 少于参考，观感已对齐）；未照搬参考的大块重写 LCS 对齐。
+
+## [2026-12-24T23:53:17+08:00] 项目命名暂缓，维持 dsh-cetacean-ui / ui-skin-cetacean
+- 状态: accepted
+- 上下文: 用户询问 cetacean 是否有更好命名并让联网查；社区已有 whale-song、orca-link、dsh-ascii-whales、open-sea-skin-dsh 等鲸类主题，npm 上 dsh-cetacean-ui 未占用；随后用户决定命名先放一边（尚未建仓）。
+- 备选: [立即改名 dsh-beluga-ui / dsh-moyin-ui / dsh-lagoon-ui / dsh-fluke-ui（需改 package/plugin id/localStorage/prefs/属性/测试/文档并重装插件）, 只改显示名保留内部前缀（半改后更乱）]
+- 理由: 尚无发布与建仓压力，改名收益低、成本高（一次全局替换 + 用户 prefs 迁移 + 重新安装）；cetacean 难读是缺点但可接受。候选已记录在 docs/plan.md「六、下一步」。
+- 来源: 本轮用户拍板
+- 遗留风险: 若将来对外发布，建议先改短名（如 dsh-beluga-ui）再建仓。

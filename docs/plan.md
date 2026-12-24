@@ -1,6 +1,6 @@
 # 规划：dsh-cetacean-ui
 
-> 状态：已拍板（2026-12-24）；M1 骨架已装并获用户确认页面效果生效；下一步实现 M3 聊天区滚动动画。
+> 状态（2026-12-24 晚）：M1 骨架已装并获用户确认；M3 会话区动画基本对齐参考（chat-fold/chat-follow/chat-reveal/chat-wait 精简/折叠动画/行入场/状态行），详见 README 与 docs/testing.md。下一步候选见「六、下一步（2026-12-25）」；命名暂缓（D 类未定，尚未建仓）。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -77,3 +77,22 @@
 - 0.4.0-alpha.1 只下载核对了 30 个与客户端/主题/对话相关的包，其余 alpha 依赖（工具、API 等）未逐个 diff；0.4 的运行态加载未实测（当前只跑 0.3.0-rc.4）。
 - 层 2 的宿主 DOM 选择器随 DSH 升级可能失效；需要维护一张选择器契约表与失败归还原生布局的保底逻辑。
 - 参考仓库 v0.17.0 历史树未核验（本地为浅克隆）；走 A 且不用 Sodium 时不影响。
+
+## 六、下一步（2026-12-25 候选，按建议优先级）
+
+用户要求先记下、明天再做；未选定做哪个之前不要动手。
+
+1. **chat-send 消息气泡入场**（参考 `features/chat-send`，MIT 部分）：发送后用户气泡「原地长出来」/「从输入框飞上来」两种入场；我们目前 user 行在行入场动画里被跳过、直接出现。需处理 composer 快照、飞行动画与提交 hold 的协调。
+2. **chat-anchor 回答首行定位**（参考 `features/chat-anchor`）：回答开始生成时，跟随尾部的读者被带到回答第一行并停在那里阅读，而不是一路追尾；需与 chat-follow / 滚动归属协调。
+3. **chat-wait 剩余件**：超时「暂未响应」徽标、精确 detail（工具/文件/命令细节）、等待词轮换等（参考 `features/chat-wait`）；当前已做活动词映射 + 上下切换 + 重建行延续 + 吸附 + 小鲸尾 24px/文字下移 2px。
+4. **过程摘要数字滚动 + 计数口径**：参考 `chat-fold` 计数按语义节点统计（mock 场景参考 1 条 vs 我们按 DOM 行 4 条）且数字有滚动动画；我们目前直接换数字且按行计数。
+5. **M2 设置界面 + 配色**：prefs 目前只有 localStorage（`chatAnimations`/`reasoningDisplay`/`chatReveal`）；需设置页开关/预览 + 主题配色（四候选：深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c，未拍板）。
+6. **其它非动画**：process-column 过程行单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip 离屏行跳过排版。
+7. **收尾待办**：0.4 运行态复核（升级 DSH 后按 dsh-upgrade-plugin）；命名暂缓（候选 `dsh-beluga-ui` / `dsh-moyin-ui` / `dsh-lagoon-ui` / `dsh-fluke-ui`，对外/建仓前再定）；e2e 场景与选择器契约表随新功能同步扩充。
+
+## 七、2026-12-24 晚补充事实
+
+- 测试场景新增：`spanner-session`/`spanner-long`（test/fixtures/spanner-session.json 抽取的真实会话文本）、`thinking-inline-code`、`thinking-code`、`thinking-burst`、`thinking-rapid`、`tool-bash`（mock-llm 支持 tool_use + 工具结果后第二轮 `after` 回复）。
+- 本插件在 `web` profile 为 linked 包，`dsh-hmr` 会纳入 linked 源码：改完保存后刷新页面即可生效，无需重复 install；不要再每轮调 install/重载。
+- 真实 bash 运行行 DOM：`[data-inspect-scope][data-sample="bash"][data-variant="bash"][data-state="running"]`（无 `data-tool`）；通用工具行 `[data-tool]`、程序调用 `[data-program-call]`、命令状态 `[data-variant="others"]`、team 命令 `[data-team-command]`。
+- 运行状态行选择器依赖：`[data-chat-running]`、`[data-shimmer]`、`[class*="_runningIcon"]`、`[class*="_runningText"]`；宿主每秒重渲染文本，替换需在 MutationObserver 微任务内完成。

@@ -5,38 +5,24 @@ DeepSeek Harness（dsh）Web GUI 的鲸豚主题插件：**层 1 原生主题（
 - 参照 `dsh-claude-style` 的架构与功能清单自建；不搬用其非 MIT 代码与素材。
 - 调研与规划：[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/plan.md](docs/plan.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
 - 测试设施：[docs/testing.md](docs/testing.md)（隔离真实 DSH + 本地 mock LLM + Playwright e2e，支持用 dsh-claude-style 对照）
-- 决策记录：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)
+- 决策记录：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)、交接：`.dsh/handoff.md`
 
 ## 当前状态
 
-M1 最小可装载骨架 + M3 第一版聊天区滚动动画：
+M1 骨架 + M3 会话区动画基本对齐参考（`client.js` 单文件实现）：
 
-- `package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`）；版本约束写在顶层 `engines.dsh`（`^0.3.0-rc.4 || ^0.4.0-alpha.1`，兼容 0.3.x 与 0.4.x）。
-- `cordis.patch.yml` 插入 `ui-skin-cetacean` 一行；`index.js` 是空 host 入口壳。
-- `client.js` 使用 `window.__ModuleLoader__.load` 注册客户端模块，经 `ctx.theme.overrideTokens` 覆写一组主题令牌（占位配色，待配色方案确定后替换）。
-- `client.js` 内实现聊天区流式滑入动画（chat-follow 第一版）：流式输出且跟随尾部时，对话列自下向上滑回（`translateY` WAAPI 替换动画），含到达间隔自适应时长、密集到达退让、读者接管/减弱动效时停滑；不写滚动位置。行为参考 `dsh-chat-ux` / `dsh-claude-style` 的 `chat-follow`（MIT，© 2026 Alm），为独立改写。
-- `client.js` 内实现思考行自动展开/收起（chat-fold）：`[data-variant="think"]` 行在 `data-state="running"` 时自动点开宿主折叠控件，`data-state` 变为 `ok` 后自动收起；只自动收起自己展开的行，读者在结束后手动展开的行不动。
-- 思考流窗口（两行步进）：运行中展开的思考正文外套高度上限 280px 的裁切窗口（步长 2 行，每 840ms 向上推进到最新行，过渡 500ms），超限时上下渐隐；`prefers-reduced-motion` 下不启用。
-- 折叠高度动画：展开时正文从 0 滚到实际高度（180ms）；收起时拦截宿主控件点击，先滚到 0 再重放点击让 React 真正卸载；仅覆盖思考行的鼠标点击（键盘触发不拦截）。
-- 折叠与滚动的协调：折叠滚动期间（`foldBusy` 窗口）思考流窗口保持上限高度、聊天区滑入暂停，避免收起前正文突然铺开造成跳动。
-- 过程组折叠与摘要：运行中的过程组保持展开，结束的收起（该轮尚未出现回答时最后一组保持展开）；读者在当前阶段手动切换过的组不被自动改动；组头文字替换为计数摘要（执行 N 次思考，输出 N 段文字，调用 N 次工具，记录 N 条；放不下时用「思考×N」紧凑式）。
-- 长消息折叠：读者消息（user/steering/echo）气泡超过 320px 时折叠并加底部渐隐，下面出现「展开全文 / 收起」按钮，选择按气泡记住。
-- 过程组展开/收起也走折叠高度动画（180ms）。
-- `reasoningDisplay` 三档已实现：`stepped`（默认，两行步进窗口）、`continuous`（逐字跟随，全展开无窗口）、`collapsed`（保持折叠不自动展开）；目前从 `localStorage` 的 `dsh-cetacean-ui:prefs` 读取（刷新生效），设置界面留到 M2。
-- 被限高过程组内部追赶：正文超出且读者未在其上滚动时，平滑滚到底（读者滚轮/触摸/按键即停，回到末端 4px 内解除）。
-- 「回到底部」按钮重定位：按宿主 `.root` 的下一个兄弟节点里的 button 定位（不依赖 aria-label），用 `[data-composer-card]` 最低可见卡片顶部 +12px、对话列水平中心固定定位。
-- 与 `dsh-chat-ux` 同场时让位：页面已存在 `#dsh-chat-ux-style` 或 boot 列表里有该插件时，不安装 chat-fold/chat-follow 全部功能。
-- 尚未实现：设置开关（等 M2）；同场让位只在装载时判断一次（运行中热启用 dsh-chat-ux 需刷新）。
-- `locale/zh.json`、`locale/en.json` 提供插件标题与描述；`icon.svg` 为原创鲸豚图标。
+- `package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`）；版本约束在顶层 `engines.dsh`（`^0.3.0-rc.4 || ^0.4.0-alpha.1`）。`cordis.patch.yml` 插入 `ui-skin-cetacean`；`index.js` 是空 host 入口壳；`client.js` 经 `window.__ModuleLoader__.load` 注册；主题令牌目前是占位配色（M2 待定）。
+- **chat-fold**：思考行自动展开/收起（只收自己展开的）；思考流窗口（上限 280px，2 行/步、840ms 节奏、500ms 过渡）；过程组自动折叠 + 计数摘要（放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；`reasoningDisplay` 三档（`stepped`/`continuous`/`collapsed`）；所有 `DisclosureRow` 与 `button[data-turn-process]` 成员行点击收起/展开走高度动画（时长按距离 180–380ms，连同 padding/margin 一起收），宿主突然折叠（思考结束/过程组隐藏）用 FLIP + 缓存 scrollTop 平滑；展开内容带 120ms 淡入上移；运行中的思考行展开不做固定高度动画；会话流新行 180ms 淡入 + 4px 上移入场。
+- **chat-follow**：流式整列滑入按宿主实际 `scrollTop` 位移补偿（`ResizeObserver` 晚于宿主创建）；运行状态行反向 transform 抵消滑入并 sticky 吸附在输入框上方；过程组内部追赶；「回到底部」按钮结构定位（`[data-composer-card]` + 12px）；长消息折叠与 `dsh-chat-ux` 装载时让位。
+- **chat-reveal**：`[data-streaming]` 内新文字用 CSS Custom Highlight API 淡入（8 步 / 240ms / 错峰 ≤24ms，容器级文本 diff + 阈值 200/64/4096，不改写流式 DOM）；`chatReveal: "off"` 可关。
+- **chat-wait（精简）**：底部「小鲸尾 + 深度求索中，用时…」保留宿主行、计时与扫光；按当前运行行（`[data-tool]`/`[data-program-call]`/`[data-sample="bash"]`/`[data-team-command]` + `data-state`）把默认词换成「正在运行命令 / 正在调用工具 / 读取文件…」；切换用上下滚动淡入淡出（旧词上移 8px 淡出、新词从下方上移淡入，120/150ms），跨 step 边界重建行用 `lastWord` 延续；小鲸尾 24px、旁文字下移 2px。未做：超时「暂未响应」、精确 detail。
+- **偏好**：`localStorage['dsh-cetacean-ui:prefs']`（`chatAnimations`、`reasoningDisplay`、`chatReveal`），刷新生效；M2 设置界面待做。
+- **尚未实现**：chat-send 消息气泡入场、chat-anchor 回答首行定位、过程摘要数字滚动/计数口径对齐、process-column 单列布局、chat-files 合并、question-card、message-actions、row-skip；0.4 运行态复核未做；命名暂缓（见 `docs/plan.md`）。
 
 ## 本地安装与重载
 
-本地目录安装须用绝对路径，经插件管理的「添加插件」或 `plugin_manager` 的 `install_bundle` 完成；不要手改 profile 的 `package.json` 或 `cordis.patch.yml`。
-
-改盘后重复 `install_bundle` 返回 `already-installed` 不重载；用 `set_plugin` 对已安装行重新启用（重组）或等 Client HMR 推送。
-
-同一时刻只启用一个主题：启用本插件前先禁用其他主题插件（如 `dsh-claude-style`），避免两套主题样式互相覆盖。
+首次安装用绝对路径经插件管理或 `plugin_manager install_bundle`；不要手改 profile 的 `package.json` / `cordis.patch.yml`。本插件在 `web` profile 以 linked 包安装，`dsh-hmr` 会纳入 linked 源码：改完保存后刷新页面即可生效，无需重复安装。同一时刻只启用一个主题（本插件启用前先禁用 `dsh-claude-style` 等其他主题）。
 
 ## 许可边界
 
-本插件代码原创，采用 MIT。参考仓库中不属于 MIT 的部分（Sodium 渲染引擎、Anthropic 字体、Clawd/Deepy/鲸娘素材、Gemini 预览与索引、品牌/厂商图形等）不得搬入；聊天区滚动动画若移植自 `dsh-chat-ux`（MIT）须保留其版权与许可声明。
+本插件代码原创，采用 MIT。参考仓库中不属于 MIT 的部分（Sodium 渲染引擎、Anthropic 字体、Clawd/Deepy/鲸娘素材、Gemini 预览与索引、品牌/厂商图形等）不得搬入；聊天区滚动动画/新文字淡入等行为参考自 `dsh-chat-ux`（MIT，© 2026 Alm）与 `dsh-claude-style` 的地方须保留声明。
