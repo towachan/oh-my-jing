@@ -92,6 +92,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - `test/fixtures/spanner-session.json`：从用户会话「查询 Google Spanner CG 的作用」抽取的 7 轮 `prompt` / `reasoning` / `text`（只取文本，不含工具调用与路径）。
 - 对应场景：`spanner-session`（第 7 轮：reasoning 809 字、text 1339 字，4/8 字分片 20ms）、`spanner-long`（第 3 轮：reasoning 1850 字、text 2746 字）。宽列 1900 下 `spanner-session`：flowFrames 93、运行期 think 顶部每帧 ≤7px、结束收合 278→…→32 平滑（180ms）。
 
+## 2026-12-24 第六轮：新文字淡入（chat-reveal）
+
+- 用户看对照视频发现 claude-style 有轻微淡入：参考的 chat-reveal 默认开，对 [data-streaming] 内新到的字符用 CSS Custom Highlight API 分 8 步、240ms 由淡到实。
+- 我们补了简化版：MutationObserver 看 [data-streaming] 容器内文本增量 → 记录新增片段 → 每帧按年龄放进 8 个 Highlight（dsh-cetacean-tok-0..7），CSS 用 color-mix(..., var(--dsh-cetacean-run-color) X%, transparent)；不改写流式 DOM。首见容器 ≤200 字才淡入；重写 ≤64 字的尾部增量也淡入；减弱动效时不启用；偏好 chatReveal: "off" 关闭（localStorage，刷新生效）。
+- 采样指标：reveal（活跃 highlight 片段数）、revealFrames、maxReveal。spanner-session 对照：我们 revealFrames 444 / maxReveal 12，参考 436 / 34；flowFrames 86 vs 83。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
