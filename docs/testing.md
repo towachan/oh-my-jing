@@ -103,6 +103,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 现象：思考里的代码块从透明淡入 / 一大片不可见。原因：dsH 的流式 markdown 解析器每来一块会重建代码块的文本节点；我们的 chat-reveal 把所有新文本节点都当新字符整段淡入（from 0% alpha），整块代码反复透明。
 - 修复（阈值对齐参考）：新文本节点只在 ≤200 字时淡入（FIRST_SIGHT_LIMIT）；重写按公共前缀/后缀剥离中间，中间为空不算新文本；旧中间×新中间 >4096 或新中间 >64 字时不淡入。
 - 新场景 `thinking-code`（思考里带 16 行 fenced 代码块，3 字分片 25ms），宽列 1900 对照：我们 revealFrames 273 / maxReveal 14，参考 265 / 17；无 console 错误。
+## 2026-12-24 第八轮：截图里行内代码整片透明
+
+- 用户截图：思考里大量行内代码（灰底圆角芯片）文字全部不可见，只剩普通文字。原因：流式 markdown 解析器在每来一块时会重建行内代码的文本节点（短节点 ≤200 字仍符合新文本节点条件），chat-reveal 每帧都把它们当新字从 0% alpha 淡入，于是反复透明。
+- 修复：chat-reveal 改为容器级文本 diff——把容器内全部文本节点拼成字符串与上一次快照比较：相同则完全不动；公共前缀/后缀外的纯插入 ≤200 字才淡入；重写中间 ≤64 字且旧中间×新中间 ≤4096 才淡入。重渲染但字符未动的节点不再淡入。
+- 新场景 `thinking-inline-code`（思考含多个行内代码，2 字分片 30ms）：我们 revealFrames 113 / maxReveal 6，无 console 错误。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

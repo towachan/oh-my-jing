@@ -1503,59 +1503,58 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         if (runs.length > 0) schedule()
       }
+      const addFresh = (entries, from, to) => {
+        if (to <= from) return
+        cursor = Math.max(cursor, performance.now())
+        for (const entry of entries) {
+          const start = Math.max(from, entry.start)
+          const end = Math.min(to, entry.end)
+          if (end <= start) continue
+          runs.push({ node: entry.node, start: start - entry.start, end: end - entry.start, bornAt: cursor })
+          cursor += Math.min(40, Math.max(1, (end - start) * STAGGER_MS))
+        }
+      }
       const scanContainer = (container) => {
         const previous = snapshots.get(container) ?? null
-        const next = new Map()
-        let total = 0
+        const entries = []
+        let cur = ''
         const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
         let node = walker.nextNode()
         while (node !== null) {
-          total += node.data.length
-          next.set(node, node.data)
+          const start = cur.length
+          cur += node.data
+          entries.push({ node, start, end: cur.length })
           node = walker.nextNode()
         }
-        const fresh = []
+        snapshots.set(container, { text: cur, entries })
         if (previous === null) {
-          snapshots.set(container, next)
-          if (total <= FIRST_SIGHT_LIMIT) {
-            for (const [textNode, data] of next) {
-              if (data.length > 0) fresh.push({ node: textNode, start: 0, end: data.length })
-            }
-          }
-        } else {
-          for (const [textNode, data] of next) {
-            const old = previous.get(textNode)
-            if (old === undefined) {
-              // A text node the parser (re)created: only short arrivals count as new
-              // text; a whole code block rebuilt by the streaming parser is layout,
-              // not typing, and must not fade in from transparent.
-              if (data.length > 0 && data.length <= FIRST_SIGHT_LIMIT) fresh.push({ node: textNode, start: 0, end: data.length })
-            } else if (data.length > old.length && data.startsWith(old)) {
-              fresh.push({ node: textNode, start: old.length, end: data.length })
-            } else if (data !== old) {
-              // Rewrite: strip the common prefix and suffix; only a small changed
-              // middle (or a pure middle insertion) is new text.
-              let i = 0
-              while (i < Math.min(old.length, data.length) && old[i] === data[i]) i += 1
-              let j = 0
-              while (j < old.length - i && j < data.length - i && old[old.length - 1 - j] === data[data.length - 1 - j]) j += 1
-              const oldMiddle = old.length - i - j
-              const newMiddle = data.length - i - j
-              if (newMiddle <= 0) continue
-              if (oldMiddle > 0 && oldMiddle * newMiddle > 4096) continue
-              if (newMiddle > REWRITE_LIMIT) continue
-              fresh.push({ node: textNode, start: i, end: i + newMiddle })
-            }
-          }
-          snapshots.set(container, next)
+          // A container first seen after install with little text is a new answer:
+          // its opening characters count as new. A long one is history (or a
+          // re-rendered code block) and is not replayed.
+          if (cur.length > 0 && cur.length <= FIRST_SIGHT_LIMIT) addFresh(entries, 0, cur.length)
+          return
         }
-        if (fresh.length === 0) return
-        cursor = Math.max(cursor, performance.now())
-        for (const part of fresh) {
-          const length = part.end - part.start
-          runs.push({ node: part.node, start: part.start, end: part.end, bornAt: cursor })
-          cursor += Math.min(40, Math.max(1, length * STAGGER_MS))
+        const oldText = previous.text
+        if (cur === oldText) return
+        // Compare the container's whole text, not per-node: a re-rendered node
+        // (inline code spans are rebuilt by the streaming markdown parser) whose
+        // characters did not move is layout, not new text, and must not fade again.
+        let p = 0
+        const maxPrefix = Math.min(oldText.length, cur.length)
+        while (p < maxPrefix && oldText[p] === cur[p]) p += 1
+        let suffix = 0
+        while (suffix < oldText.length - p && suffix < cur.length - p
+          && oldText[oldText.length - 1 - suffix] === cur[cur.length - 1 - suffix]) suffix += 1
+        const oldMiddle = oldText.length - p - suffix
+        const newMiddle = cur.length - p - suffix
+        if (newMiddle <= 0) return
+        if (oldMiddle === 0) {
+          if (newMiddle > FIRST_SIGHT_LIMIT) return
+          addFresh(entries, p, cur.length - suffix)
+          return
         }
+        if (oldMiddle * newMiddle > 4096 || newMiddle > REWRITE_LIMIT) return
+        addFresh(entries, p, cur.length - suffix)
       }
       const scanAll = () => {
         for (const container of document.querySelectorAll(CONTAINER)) scanContainer(container)
