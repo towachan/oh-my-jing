@@ -19,7 +19,8 @@
 | 标记 | 用途 | 备注 |
 | --- | --- | --- |
 | `[data-step-process-body]`、`[data-step-process-content]`、`[data-step-process]`、`[data-group-expanded-mode]` | 被限高过程组内部追赶 | 0.3/0.4 一致；`data-group-expanded-mode` 仅不封顶（`!grouped`）时写 |
-| `[data-variant="think"]`、`[data-expanded]`、`[data-state="running"]` | 思考行状态与吸顶标题抵消 | `data-expanded` 只在 `ReasoningRow` 根；`DisclosureRow` 用 `data-open` |
+| `[data-variant="think"]`、`[data-expanded]`、`[data-state="running"]` | 思考行状态与吸顶标题抵消；chat-fold 自动展开/收起 | `data-expanded` 只在 `ReasoningRow` 根；`DisclosureRow` 用 `data-open` |
+| `[data-disclosure-row][role="button"]`、`aria-expanded`、`[data-open]` | chat-fold 第一版点击的宿主折叠控件 | `ReasoningRow` 传 `expandOnRowClick`，所以 `data-disclosure-row` 自身是 `role="button"`；无单独 button |
 | `[data-disclosure-header]`、`[data-disclosure-row]` | 吸顶思考标题 | 0.3/0.4 一致 |
 | 回到底部按钮 | 重新定位到输入框上方 | **无 data 属性与稳定类名**，唯一稳定定位是 `aria-label`（「回到底部」/`Back to bottom`）；多语言下不稳，做之前需再评估 |
 

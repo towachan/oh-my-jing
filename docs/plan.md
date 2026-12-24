@@ -42,6 +42,7 @@
   - 验收（用户浏览器确认）：用户已确认页面效果生效（2026-12-24）。Console 里唯一一条 `Manifest: Line: 1, column: 1, Syntax error.` 已定位为 front-door 对无凭据 `/manifest.webmanifest` 请求返回登录页 HTML 所致（与插件无关），用户决定暂不处理。
 - **M2 主题令牌与设置**：主题配色（五色种子 → 明暗派生）与 `ctx.theme.overrideTokens` 接入（配色方案待讨论）；设置持久化先用宿主 `Config` 或 `localStorage`；品牌沿用 DSH 原生（不换 logo/名称）。
 - **M3 首个层 2 功能：聊天区滚动动画（`chat-follow`，优先做，第一版已落地）**：源自 `dsh-chat-ux`（MIT，© 2026 Alm）/ 参考仓库 `chat-follow`，为独立改写（未拷贝代码）。第一版已实现流式整列滑入（`translateY` WAAPI 替换动画、到达间隔自适应时长、密集到达退让、读者接管/减弱动效停滑、不写滚动位置），使用 0.3.0-rc.4 与 0.4.0-alpha.1 共有的宿主 DOM 属性：`[data-conversation-scroll]`、`[data-chat-flow]`、`[data-chat-following-tail]`、`[data-streaming]`、`[data-shimmer]`、`[data-chat-running]`。尚未做：被限高过程组内部追赶、回到底部按钮重定位、设置开关（等 M2）、与 `dsh-chat-ux` 同场时让位；这些列入下一迭代。行为与选择器事实见 `docs/chat-dom-contract.md` 与 `dsh-claude-style` 的 `features/chat-follow`。
+- **M3 第二项（chat-fold 第一版，已落地）**：`client.js` 内思考行自动展开/收起——`[data-variant="think"]` 行在 `data-state="running"` 时点击宿主 `[data-disclosure-row][role="button"]` 展开、`ok` 后自动收起；只收起自己展开的行。尚未做：两行步进窗口（`reasoning-stream`）、折叠高度动画（`fold-glide`）、过程组折叠与摘要（`process-fold`/`process-summary`）、长消息折叠（`message-fold`）、`reasoningDisplay` 设置项。
 - **M4 其余核心外观与交互增强**：按需逐项做（输入区、侧栏、首页等；消息操作/搜索/会话面板等），每项独立开关、独立设置行、自己的样式表（带唯一 id / `data-plugin`，装在 `ctx.effect` 里）。
 - **M5 宿主半边能力**：只在需要读文件/私有路由时加（角色包路由等）；复用参考仓库「每条路由前同一道校验」的做法。
 - **M6 角色包（不内置角色）**：只做本地角色包导入与工坊/播放（参考仓库的 `pack-*`、`workshop`、`studio` 等为 MIT，`fflate` 为 MIT）；不搬内置 Clawd/Deepy/鲸娘素材，不做「发现角色」Gemini 预览（`gemini-preview.webp` 为 CC BY-NC-SA 4.0，`gemini-index.json` 为其素材索引，均排除）。

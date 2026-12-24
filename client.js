@@ -226,11 +226,81 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Reasoning auto-fold (chat-fold, first cut): a thinking row opens while the
+     * model is working and closes itself when the row settles. It works through
+     * the host's own disclosure control, so the host keeps owning the revealed
+     * state; rows the reader opens after settling are left alone. Behaviour
+     * follows dsh-chat-ux / dsh-claude-style chat-fold (MIT, © 2026 Alm).
+     */
+    function installReasoningAutoFold() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+
+      const THINK_ROW = '[data-variant="think"]'
+      const autoOpened = new WeakSet()
+      const pending = new WeakMap()
+      let queued = false
+      let frame = 0
+
+      const controlOf = (row) => row.querySelector('[data-disclosure-row][role="button"], [role="button"], button')
+
+      const clickControl = (row, want) => {
+        const control = controlOf(row)
+        if (control === null || typeof control.click !== 'function') return false
+        pending.set(row, want)
+        control.click()
+        return true
+      }
+
+      const reconcile = () => {
+        queued = false
+        frame = 0
+        for (const row of document.querySelectorAll(THINK_ROW)) {
+          const running = row.getAttribute('data-state') === 'running'
+          const expanded = row.hasAttribute('data-expanded')
+          if (pending.has(row)) {
+            if (expanded === pending.get(row)) pending.delete(row)
+            else continue
+          }
+          if (running) {
+            if (!expanded) {
+              if (clickControl(row, true)) autoOpened.add(row)
+            } else {
+              autoOpened.add(row)
+            }
+          } else if (expanded && autoOpened.has(row)) {
+            if (clickControl(row, false)) autoOpened.delete(row)
+          }
+        }
+      }
+
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(reconcile)
+      }
+
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-state', 'data-expanded'],
+      })
+      reconcile()
+
+      return () => {
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+      }
+    }
+
     return {
       inject: ['theme'],
       apply(ctx) {
         ctx.effect(() => ctx.theme.overrideTokens('dsh-cetacean-ui', THEME_TOKENS))
         ctx.effect(() => installChatFollow())
+        ctx.effect(() => installReasoningAutoFold())
       },
     }
   },
