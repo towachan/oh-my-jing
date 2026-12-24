@@ -108,6 +108,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 用户截图：思考里大量行内代码（灰底圆角芯片）文字全部不可见，只剩普通文字。原因：流式 markdown 解析器在每来一块时会重建行内代码的文本节点（短节点 ≤200 字仍符合新文本节点条件），chat-reveal 每帧都把它们当新字从 0% alpha 淡入，于是反复透明。
 - 修复：chat-reveal 改为容器级文本 diff——把容器内全部文本节点拼成字符串与上一次快照比较：相同则完全不动；公共前缀/后缀外的纯插入 ≤200 字才淡入；重写中间 ≤64 字且旧中间×新中间 ≤4096 才淡入。重渲染但字符未动的节点不再淡入。
 - 新场景 `thinking-inline-code`（思考含多个行内代码，2 字分片 30ms）：我们 revealFrames 113 / maxReveal 6，无 console 错误。
+## 2026-12-24 第九轮：命令/工具等其他可展开行也加折叠动画
+
+- 原先 fold-glide 只接 `[data-variant="think"]` 的 DisclosureRow 与过程组头 `button[data-process-activity]`；命令（CommandStatusRow）、工具（ToolRow/bash 视图）、上下文注入（ContextInjectionRow）、重试、系统提示等行都是 DisclosureRow 但没有动画。
+- 改为通用处理：点击任意打开的 `[data-disclosure-row][role="button"]`（其祖先 `[data-open]`），对 `[data-disclosure-header]` 后面的内容做高度收起（180–380ms 按距离），再重放点击；观察 `data-open` 出现时对内容做 0→高度展开；淡入 CSS 也从 think 专用改为 `[data-open] > [data-disclosure-header] + :is(div, section, pre, ul)`。
+- 未覆盖：`button[data-turn-process]`（「已完成，用时…」）展开/收起的是多个成员行（`data-turn-process-hidden`），不是单个 body，暂未加动画。thinking-long 回归通过（flags 全 true、cappedFrames 143、stepChanges 3）。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

@@ -424,7 +424,7 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle { margin-top: 2px; 
 body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
 @starting-style {
-  body[data-dsh-cetacean-ui] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul) {
+  body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
     opacity: 0;
     translate: 0 -2px;
   }
@@ -433,14 +433,14 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
     translate: 0 -2px;
   }
 }
-body[data-dsh-cetacean-ui] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul) {
+body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
 body[data-dsh-cetacean-ui] [data-step-process] > [data-step-process-body] {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-dsh-cetacean-ui] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul),
+  body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul),
   body[data-dsh-cetacean-ui] [data-step-process] > [data-step-process-body] {
     opacity: 1;
     translate: none;
@@ -857,13 +857,14 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           }
           return
         }
-        const control = target.closest('[data-disclosure-row][role="button"]')
+        const control = target.closest('[data-disclosure-row][role="button"], [data-disclosure-row][data-expandable="true"]')
         if (control === null) return
-        const row = control.closest('[data-variant="think"]')
-        if (row === null || !row.hasAttribute('data-expanded')) return
-        const body = bodyOf(row)
-        if (body === null) return
-        const started = closeGlide(row, body, () => control.isConnected ? control : row.querySelector('[data-disclosure-row][role="button"], [role="button"], button'), () => row.hasAttribute('data-expanded'))
+        const root = control.closest('[data-open]')
+        if (root === null) return
+        const header = root.querySelector(':scope > [data-disclosure-header]')
+        const body = header === null ? null : header.nextElementSibling
+        if (!(body instanceof HTMLElement)) return
+        const started = closeGlide(root, body, () => control.isConnected ? control : root.querySelector('[data-disclosure-row][role="button"], [role="button"], button'), () => root.hasAttribute('data-open'))
         if (started) {
           event.preventDefault()
           event.stopPropagation()
@@ -878,12 +879,15 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           if (!(target instanceof Element)) continue
           if (record.attributeName === 'data-expanded') {
             if (!target.matches('[data-variant="think"]')) continue
-            if (!target.hasAttribute('data-expanded')) {
-              if (target.closest('[data-step-process-body][hidden]') === null) smoothCollapse(target)
-              continue
+            if (!target.hasAttribute('data-expanded') && target.closest('[data-step-process-body][hidden]') === null) smoothCollapse(target)
+          } else if (record.attributeName === 'data-open') {
+            if (!target.hasAttribute('data-open')) continue
+            const header = target.querySelector(':scope > [data-disclosure-header]')
+            const body = header === null ? null : header.nextElementSibling
+            if (body instanceof HTMLElement) {
+              markFoldBusy(GLIDE_MS + 120)
+              rollOpen(body)
             }
-            markFoldBusy(GLIDE_MS + 120)
-            rollOpen(bodyOf(target))
           } else if (record.attributeName === 'hidden') {
             if (!target.matches('[data-step-process-body]')) continue
             if (!target.hasAttribute('hidden')) {
@@ -900,7 +904,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ['data-expanded', 'hidden'],
+        attributeFilter: ['data-expanded', 'hidden', 'data-open'],
         attributeOldValue: true,
       })
       document.addEventListener('click', onClick, true)
