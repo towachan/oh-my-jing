@@ -142,6 +142,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 原因 2：运行行是 flow 最后一行，流式换行时：宿主 pin 滚动把列上移 + 我们的 chat-follow 给列加 translateY（再滑回），运行行没抵消这段位移；另外运行中的思考行展开时我们用固定高度动画（按插入时高度），文字在动画期间继续变长，动画一结束高度从 76 跳到 220，运行行也跟着跳 144px。
 - 修复：① chat-follow 的滑入同时给 `[data-chat-running]` 做反向 transform（参考 chat-follow 的 counter-slide），列停它也停；② 新增 `installRunningPin`：跟随尾部时给运行行加 `data-dsh-cetacean-pin`（CSS sticky 到底部，位置按 composer 卡片上沿-12px 算，与回到底部按钮同口径），并加 17px 背景条遮住缝隙；折叠忙碌期间（foldIsBusy）保持吸附，滚动/缩放/属性变化/180ms 轮询刷新；③ 运行中的思考行展开（data-open 且 state=running）不做高度动画，只保留 CSS 淡入，内容自然长高。
 - 复测（thinking-long，1900px 列宽）：稳态流式期间运行行 top 从 522 变化到 526 共 4px（此前每换行上下抖）；运行行 1797→1997 随内容自然下移后吸底稳定；结束收起阶段随内容回缩上移，无中间回弹。thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3。
+## 2026-12-24 第十六轮：状态文字切换的上下滚动淡入淡出
+
+- 需求：思考↔运行命令/工具等状态切换时，像 claude-style 一样旧文字上移淡出、新文字从下方上移淡入。
+- 实现：installRunningStatus 改为 state machine（applied/swap/pending）；活动词变化时对宿主 TextShimmer 根 `[data-shimmer]` 做 WAAPI：旧词 translateY 0→-8px、opacity 1→0、blur 0→2px（120ms ease-in-out），再写新词并 translateY +8px→0、opacity 0→1、blur 2px→0（150ms ease-in-out）；参考是 150ms+50ms 错峰/150ms。宿主每秒重渲染期间，swap 进行中按当前阶段保持文字；特殊状态用 pending 排队。减弱动效时直接替换无动画。
+- 验证（.dsh/tmp/swap-check.mjs 合成运行行）：深度求索中→正在运行命令、正在运行命令→正在读取文件、→恢复深度求索中，逐帧都为旧词 opacity 1→0、新词 0→1 的 8px 上移过程，约 290ms 完成；宿主每秒 tick 不触发动画。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

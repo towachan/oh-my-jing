@@ -1892,6 +1892,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
      */
     function installRunningStatus() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const RUNNING = '[data-chat-running]'
       const PHRASES = ['深度求索中', 'Deep diving', '深掘り中']
       const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
@@ -1952,6 +1953,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         return null
       }
       const raws = new WeakMap()
+      const states = new WeakMap()
       const replacePhrase = (raw, word) => {
         if (word === null) return raw
         for (const phrase of PHRASES) {
@@ -1960,13 +1962,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         return raw
       }
-      const update = () => {
-        const running = document.querySelector(RUNNING)
-        if (running === null) return
-        const act = activityNow()
-        const table = wordsOf()
-        const word = act === null ? null
-          : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
+      const writeTexts = (running, word) => {
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
         let textNode = walker.nextNode()
         while (textNode !== null) {
@@ -1998,6 +1994,108 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
             if (value !== desired) element.setAttribute('data-shimmer-text', desired)
           }
         }
+      }
+      const labelOf = (running) => running.querySelector('[data-shimmer]')
+      const beginSwap = (running, from, to, state) => {
+        const label = labelOf(running)
+        if (label === null || reduceMotion.matches) {
+          state.applied = to
+          state.swap = null
+          writeTexts(running, to)
+          return
+        }
+        const swap = {
+          from,
+          to,
+          phase: 'out',
+          outAnim: label.animate(
+            [
+              { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+              { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
+            ],
+            { duration: 120, easing: 'ease-in-out', fill: 'forwards' },
+          ),
+          inAnim: null,
+        }
+        state.swap = swap
+        writeTexts(running, from)
+        swap.outAnim.finished.then(() => {
+          if (state.swap !== swap || !running.isConnected) return undefined
+          // The arriving wording starts from below its place, like the
+          // reference waiting line's text-state swap.
+          swap.phase = 'in'
+          state.applied = to
+          writeTexts(running, to)
+          swap.inAnim = label.animate(
+            [
+              { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
+              { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+            ],
+            { duration: 150, easing: 'ease-in-out' },
+          )
+          return swap.inAnim.finished
+        }).then(() => {
+          if (state.swap !== swap) return
+          try { swap.outAnim.cancel() } catch {}
+          if (swap.inAnim !== null) {
+            try { swap.inAnim.cancel() } catch {}
+          }
+          state.swap = null
+          const next = state.pending
+          state.pending = undefined
+          if (running.isConnected && next !== undefined && next !== state.applied) {
+            const previous = state.applied
+            state.applied = next
+            beginSwap(running, previous, next, state)
+          } else {
+            writeTexts(running, state.applied)
+          }
+        }).catch(() => {
+          if (state.swap !== swap) return
+          state.swap = null
+          try { swap.outAnim.cancel() } catch {}
+          if (swap.inAnim !== null) {
+            try { swap.inAnim.cancel() } catch {}
+          }
+        })
+      }
+      const stateOf = (running) => {
+        let state = states.get(running)
+        if (state === undefined) {
+          state = { applied: undefined, swap: null, pending: undefined }
+          states.set(running, state)
+        }
+        return state
+      }
+      const update = () => {
+        const running = document.querySelector(RUNNING)
+        if (running === null) return
+        const act = activityNow()
+        const table = wordsOf()
+        const word = act === null ? null
+          : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
+        const state = stateOf(running)
+        if (state.swap !== null) {
+          // Hold the visible half's wording against the host's once-a-second
+          // re-render while the swap is in flight.
+          writeTexts(running, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
+          if (word !== state.swap.to) state.pending = word
+          return
+        }
+        if (state.applied === undefined) {
+          state.applied = word
+          writeTexts(running, word)
+          return
+        }
+        if (state.applied === word) {
+          state.pending = undefined
+          writeTexts(running, word)
+          return
+        }
+        const from = state.applied
+        state.applied = word
+        state.pending = undefined
+        beginSwap(running, from, word, state)
       }
       const observer = new MutationObserver((records) => {
         let relevant = false
@@ -2042,6 +2140,14 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         observer.disconnect()
         const running = document.querySelector(RUNNING)
         if (running === null) return
+        const state = states.get(running)
+        if (state !== undefined && state.swap !== null) {
+          try { state.swap.outAnim.cancel() } catch {}
+          if (state.swap.inAnim !== null) {
+            try { state.swap.inAnim.cancel() } catch {}
+          }
+          state.swap = null
+        }
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
         let textNode = walker.nextNode()
         while (textNode !== null) {
