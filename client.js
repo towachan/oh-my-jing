@@ -432,8 +432,8 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
 }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
 body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningIcon"] {
-  width: calc(20px + var(--dsh-content-font-delta, 0px));
-  height: calc(20px + var(--dsh-content-font-delta, 0px));
+  width: calc(24px + var(--dsh-content-font-delta, 0px));
+  height: calc(24px + var(--dsh-content-font-delta, 0px));
 }
 body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin] {
   position: sticky;
