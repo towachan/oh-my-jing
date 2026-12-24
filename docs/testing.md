@@ -129,6 +129,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 根因：chat-reveal 的 `addFresh` 用跨批次的 `cursor = max(cursor, now) + spread`（spread 每批最多 40ms）排出生时间；当批次来得比 spread 快（例如 50 字/5ms 快速流式），cursor 以数倍实时速度往前跑，bornAt 落在未来数秒；paint 对这些 run 的 age 为负 → step 0（0% alpha）→ 整段透明直到 cursor 追上。之前两轮只限制了单批 spread，没堵住跨批累积。
 - 修复：每批改为从 `performance.now()` 起算，不再跨批携带 cursor；每批总错峰 ≤24ms。任何新字符最多透明 240+24ms。
 - 新增 `thinking-rapid` 场景（50 字/片、5ms 间隔）回归：无 console 错误；spanner-session / thinking-inline-code / thinking-long 回归通过。
+## 2026-12-24 第十四轮：小鲸尾运行状态文字随当前行动同步
+
+- 需求：底部「小鲸尾 + 深度求索中，用时 …」不只显示深度求索，按当前在跑的行动显示运行命令、调用工具等。
+- 实现：`installRunningStatus`（不依赖 chatAnimations，`dsh-chat-ux` 同场让位）读 `[data-chat-flow]` 里最后的 `[data-tool][data-state]`/`[data-program-call][data-state]`/`[data-variant="others"][data-state]` 运行行：按宿主 `activity(name)` 规则把工具名映射到 read/readImage/search/write/edit/commands/code/webSearch/webFetch/subagents/plan/questions/tools，preparing 状态用对应准备文案；无运行工具行时保持宿主「深度求索中」。
+- 改的是宿主 RunningStatus 的文本节点与装饰副本的 `data-shimmer-text` 属性（保留小鲸尾、计时、扫光结构）：记住宿主原文，替换其中的默认短语（深度求索中 / Deep diving / 深掘り中）；宿主每秒重渲染后由 MutationObserver 在同一微任务里再次替换，卸载时恢复原文。
+- 合成 DOM 验证（.dsh/tmp/status-debug.mjs，thinking-long 运行中注入 `#dbg-tool`）：初始「深度求索中，用时 1秒 ···」→ bash running「正在运行命令…」→ 1.3s 后仍是「正在运行命令…」→ read running「正在读取文件…」→ 未知工具「正在调用工具…」→ bash preparing「准备运行命令…」→ ok「深度求索中…」→ 移除仍「深度求索中…」。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

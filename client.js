@@ -1751,6 +1751,179 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
     }
 
+    /**
+     * Keep the live "深度求索中，用时 …" line in step with what the turn is
+     * actually doing: running a command, calling a tool, reading a file, ...
+     * The host keeps the row, the whale tail and the running clock; only the
+     * default phrase is swapped for the current activity (the host re-renders
+     * its own text every second, so the swap is re-applied right after each
+     * render, before the browser paints).
+     */
+    function installRunningStatus() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const RUNNING = '[data-chat-running]'
+      const PHRASES = ['深度求索中', 'Deep diving', '深掘り中']
+      const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+      const wordsOf = () => zh()
+        ? {
+            read: '正在读取文件', readImage: '正在读取图片', search: '正在搜索代码', write: '正在写入文件',
+            edit: '正在编辑文件', commands: '正在运行命令', code: '正在运行代码', webSearch: '正在搜索网页',
+            webFetch: '正在访问网页', subagents: '正在协调子智能体', plan: '正在更新计划', questions: '等待你的操作',
+            tools: '正在调用工具',
+            'preparing.read': '准备读取文件', 'preparing.readImage': '准备读取图片', 'preparing.search': '准备搜索代码',
+            'preparing.write': '准备写入文件', 'preparing.edit': '准备编辑文件', 'preparing.commands': '准备运行命令',
+            'preparing.code': '准备运行代码', 'preparing.webSearch': '准备搜索网页', 'preparing.webFetch': '准备访问网页',
+            'preparing.subagents': '准备协调子智能体', 'preparing.plan': '准备更新计划',
+            'preparing.questions': '准备提问', 'preparing.tools': '准备调用工具',
+          }
+        : {
+            read: 'Reading files', readImage: 'Reading images', search: 'Searching code', write: 'Writing files',
+            edit: 'Editing files', commands: 'Running commands', code: 'Running code',
+            webSearch: 'Searching the web', webFetch: 'Visiting web pages', subagents: 'Coordinating subagents',
+            plan: 'Updating the plan', questions: 'Waiting for your action', tools: 'Calling tools',
+            'preparing.read': 'Preparing to read files', 'preparing.readImage': 'Preparing to read images',
+            'preparing.search': 'Preparing to search code', 'preparing.write': 'Preparing to write files',
+            'preparing.edit': 'Preparing to edit files', 'preparing.commands': 'Preparing to run commands',
+            'preparing.code': 'Preparing to run code', 'preparing.webSearch': 'Preparing to search the web',
+            'preparing.webFetch': 'Preparing to visit web pages', 'preparing.subagents': 'Preparing to coordinate subagents',
+            'preparing.plan': 'Preparing to update the plan', 'preparing.questions': 'Preparing questions',
+            'preparing.tools': 'Preparing tool calls',
+          }
+      const activityOf = (name) => {
+        if (name === 'read') return 'read'
+        if (name === 'read_image') return 'readImage'
+        if (name === 'grep' || name === 'glob' || name.endsWith('_inspect')) return 'search'
+        if (name === 'write') return 'write'
+        if (name === 'edit' || name === 'apply_patch') return 'edit'
+        if (['bash', 'pwsh', 'exec_command', 'write_stdin'].includes(name) || name.startsWith('terminal_')) return 'commands'
+        if (name === 'run_code' || name === 'cua_run_code') return 'code'
+        if (name === 'web_search') return 'webSearch'
+        if (name === 'web_fetch') return 'webFetch'
+        if (name === 'subagent' || name.startsWith('subagent_')) return 'subagents'
+        if (['todo_write', 'create_goal', 'update_goal', 'get_goal'].includes(name)) return 'plan'
+        if (name === 'ask_user_question' || name === 'request_user_input') return 'questions'
+        return 'tools'
+      }
+      const activityNow = () => {
+        const flow = document.querySelector('[data-chat-flow]')
+        if (flow === null) return null
+        const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state]')
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+          const row = rows[i]
+          const state = row.getAttribute('data-state')
+          if (state !== 'running' && state !== 'preparing') continue
+          let activity = 'commands'
+          if (row.hasAttribute('data-tool')) activity = activityOf(row.getAttribute('data-tool') || '')
+          else if (row.hasAttribute('data-program-call')) activity = activityOf(row.getAttribute('data-program-call') || '')
+          return { activity, preparing: state === 'preparing' }
+        }
+        return null
+      }
+      const raws = new WeakMap()
+      const replacePhrase = (raw, word) => {
+        if (word === null) return raw
+        for (const phrase of PHRASES) {
+          const at = raw.indexOf(phrase)
+          if (at >= 0) return raw.slice(0, at) + word + raw.slice(at + phrase.length)
+        }
+        return raw
+      }
+      const update = () => {
+        const running = document.querySelector(RUNNING)
+        if (running === null) return
+        const act = activityNow()
+        const table = wordsOf()
+        const word = act === null ? null
+          : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
+        const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
+        let textNode = walker.nextNode()
+        while (textNode !== null) {
+          if (textNode.parentElement !== null && textNode.parentElement.closest('[role="status"]') !== null) {
+            textNode = walker.nextNode()
+            continue
+          }
+          const value = textNode.data
+          let raw = raws.get(textNode)
+          if (PHRASES.some((phrase) => value.includes(phrase))) {
+            raw = value
+            raws.set(textNode, raw)
+          }
+          if (raw !== undefined) {
+            const desired = replacePhrase(raw, word)
+            if (value !== desired) textNode.data = desired
+          }
+          textNode = walker.nextNode()
+        }
+        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
+          const value = element.getAttribute('data-shimmer-text') ?? ''
+          let raw = raws.get(element)
+          if (PHRASES.some((phrase) => value.includes(phrase))) {
+            raw = value
+            raws.set(element, raw)
+          }
+          if (raw !== undefined) {
+            const desired = replacePhrase(raw, word)
+            if (value !== desired) element.setAttribute('data-shimmer-text', desired)
+          }
+        }
+      }
+      const observer = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          const target = record.target
+          const element = target instanceof Element ? target : target.parentElement
+          if (element !== null && element.closest(RUNNING) !== null) {
+            relevant = true
+            break
+          }
+          if (record.type === 'attributes') {
+            const name = record.attributeName
+            if (name === 'data-state' || name === 'data-tool' || name === 'data-program-call'
+              || name === 'hidden' || name === 'data-chat-running') {
+              relevant = true
+              break
+            }
+          } else if (record.type === 'childList') {
+            for (const node of [...record.addedNodes, ...record.removedNodes]) {
+              if (!(node instanceof Element)) continue
+              if (node.matches(RUNNING) || node.querySelector(RUNNING) !== null
+                || node.matches('[data-tool],[data-program-call],[data-variant="others"]')
+                || node.querySelector('[data-tool],[data-program-call],[data-variant="others"]') !== null) {
+                relevant = true
+                break
+              }
+            }
+            if (relevant) break
+          }
+        }
+        if (relevant) update()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-shimmer-text', 'data-state', 'data-tool', 'data-program-call', 'data-chat-running', 'hidden'],
+      })
+      update()
+      return () => {
+        observer.disconnect()
+        const running = document.querySelector(RUNNING)
+        if (running === null) return
+        const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
+        let textNode = walker.nextNode()
+        while (textNode !== null) {
+          const raw = raws.get(textNode)
+          if (raw !== undefined && textNode.data !== raw) textNode.data = raw
+          textNode = walker.nextNode()
+        }
+        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
+          const raw = raws.get(element)
+          if (raw !== undefined && element.getAttribute('data-shimmer-text') !== raw) element.setAttribute('data-shimmer-text', raw)
+        }
+      }
+    }
+
     return {
       inject: ['theme'],
       apply(ctx) {
@@ -1781,6 +1954,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
           ctx.effect(() => installChatReveal())
+        }
+        if (!hasChatUxPeer()) {
+          ctx.effect(() => installRunningStatus())
         }
       },
     }
