@@ -814,6 +814,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (reduceMotion.matches || !row.isConnected || row.hasAttribute('hidden')) return
         const height = row.getBoundingClientRect().height
         if (height <= 0) return
+        const gap = Number.parseFloat(getComputedStyle(row).marginTop) || 0
         const duration = durationFor(height)
         markFoldBusy(duration + 60)
         const previousBox = row.style.boxSizing
@@ -823,7 +824,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           else row.style.boxSizing = previousBox
         }
         const anim = row.animate(
-          [{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: `${height}px`, opacity: 1, overflow: 'hidden' }],
+          [{ height: '0px', marginTop: '0px', opacity: 0, overflow: 'hidden' }, { height: `${height}px`, marginTop: `${gap}px`, opacity: 1, overflow: 'hidden' }],
           { duration, easing: GLIDE_EASE },
         )
         anim.onfinish = restore
@@ -837,8 +838,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         for (const row of rows) {
           const height = row.getBoundingClientRect().height
           if (height <= 0) continue
-          parts.push({ row, height, previousBox: row.style.boxSizing })
-          total += height
+          const gap = Number.parseFloat(getComputedStyle(row).marginTop) || 0
+          parts.push({ row, height, gap, previousBox: row.style.boxSizing })
+          total += height + gap
         }
         if (parts.length === 0) return false
         closing.add(owner)
@@ -846,10 +848,10 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         markFoldBusy(duration + 60)
         const animations = []
         for (const part of parts) {
-          const { row, height, previousBox } = part
+          const { row, height, gap, previousBox } = part
           row.style.boxSizing = 'border-box'
           const anim = row.animate(
-            [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
+            [{ height: `${height}px`, marginTop: `${gap}px`, overflow: 'hidden' }, { height: '0px', marginTop: '0px', overflow: 'hidden' }],
             { duration, easing: GLIDE_EASE, fill: 'forwards' },
           )
           const restore = () => {
@@ -1626,13 +1628,25 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const addFresh = (entries, from, to) => {
         if (to <= from) return
-        cursor = Math.max(cursor, performance.now())
+        const base = Math.max(cursor, performance.now())
+        const pieces = []
+        let total = 0
         for (const entry of entries) {
           const start = Math.max(from, entry.start)
           const end = Math.min(to, entry.end)
           if (end <= start) continue
-          runs.push({ node: entry.node, start: start - entry.start, end: end - entry.start, bornAt: cursor })
-          cursor += Math.min(40, Math.max(1, (end - start) * STAGGER_MS))
+          pieces.push({ node: entry.node, start: start - entry.start, end: end - entry.start, length: end - start })
+          total += end - start
+        }
+        if (pieces.length === 0) return
+        // Stagger is bounded for the whole batch: one large chunk rendered as many
+        // small text nodes must not leave its tail transparent for seconds.
+        const spread = Math.min(40, total * STAGGER_MS)
+        cursor = base + spread
+        let offset = 0
+        for (const piece of pieces) {
+          runs.push({ node: piece.node, start: piece.start, end: piece.end, bornAt: base + (total > 0 ? spread * (offset / total) : 0) })
+          offset += piece.length
         }
       }
       const scanContainer = (container) => {

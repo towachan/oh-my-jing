@@ -113,6 +113,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 原先 fold-glide 只接 `[data-variant="think"]` 的 DisclosureRow 与过程组头 `button[data-process-activity]`；命令（CommandStatusRow）、工具（ToolRow/bash 视图）、上下文注入（ContextInjectionRow）、重试、系统提示等行都是 DisclosureRow 但没有动画。
 - 改为通用处理：点击任意打开的 `[data-disclosure-row][role="button"]`（其祖先 `[data-open]`），对 `[data-disclosure-header]` 后面的内容做高度收起（180–380ms 按距离），再重放点击；观察 `data-open` 出现时对内容做 0→高度展开；淡入 CSS 也从 think 专用改为 `[data-open] > [data-disclosure-header] + :is(div, section, pre, ul)`。
 - 未覆盖：`button[data-turn-process]`（「已完成，用时…」）展开/收起的是多个成员行（`data-turn-process-hidden`），不是单个 body，暂未加动画。thinking-long 回归通过（flags 全 true、cappedFrames 143、stepChanges 3）。
+## 2026-12-24 第十一轮：收起停顿与大段内容部分透明
+
+- 收起停顿：宿主用 flowItem 的 `margin-top: var(--dsh-chat-flow-gap, 4px)` 充当行间距；`closeRows` 只动画 height→0，margins 留到重放点击加 `hidden` 时才消失，动画末尾像停一下再跳。修复：`closeRows`/`rollOpenRow` 的 keyframes 同时动画 `margin-top`（0 ↔ 计算值），duration 总量也计入 gap。
+- 大段内容部分不显示：chat-reveal 的 `addFresh` 之前每个文本节点片段都把出生时间往后推最多 40ms；一大段内容被拆成很多小文本节点时，末尾片段要排队几百毫秒到数秒，期间 bornAt 在未来、step=0（0% alpha）一直透明。修复：整批总错峰限制在 ≤40ms 内按字符比例摊开，整段在 240ms 内淡入完。
+- 回归：thinking-inline-code（revealFrames 113 / maxReveal 6）、thinking-long（flags 全 true、cappedFrames 143、stepChanges 3）均通过。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
