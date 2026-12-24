@@ -157,6 +157,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求：截图里展开的「已完成，用时 42 秒」过程组中，新出现的「运行命令」等行是一瞬间出现的，没有动画。
 - 实现：新增 `installRowEnter`（chatAnimations 且非 dsh-chat-ux 时安装）：MutationObserver 监听 `[data-chat-flow]` 内新增的 `[data-chat-flow-kind]` 行，跳过用户/steering/尾部行与隐藏行、跳过整列挂载（会话切换），对其做 180ms 淡入 + 从 translateY(4px) 上移归位（cubic-bezier(0.22,0.61,0.36,1)）；卸载时取消动画。
 - 实测（.dsh/tmp/row-enter-check.mjs，tool-bash）：发送后新出现的 context / assistant-step / tool-call 行逐帧 opacity 0→0.25→0.47→…→1、transform translateY 4→3→2.1→…→0，验证入场生效。
+## 2026-12-24 第十九轮：运行行小鲸尾放大
+
+- 需求：底部「深度求索中」行里会动的小尾巴大一点。
+- 实现：CSS 覆盖 `[data-chat-running] [class*="_runningIcon"]` 的宽高为 `calc(20px + var(--dsh-content-font-delta, 0px))`（宿主默认 14px），动画遮罩 `background / mask center 100% 100%` 随容器自动缩放。
+- 验证（.dsh/tmp/pin-check.mjs）：运行行图标 getBoundingClientRect 20×20，运行行仍吸附正常。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
