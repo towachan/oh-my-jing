@@ -7,6 +7,13 @@ window.__ModuleLoader__.load({
       '--dsw-specific-sidebar-fill': { light: '#f2fbfd', dark: '#0e1a20' },
     }
 
+    // A fold is rolling: the stream window holds its height and the stream slide stays off.
+    let foldBusyUntil = 0
+    const markFoldBusy = (ms) => {
+      foldBusyUntil = Math.max(foldBusyUntil, performance.now() + ms)
+    }
+    const foldIsBusy = () => performance.now() < foldBusyUntil
+
     /**
      * Chat-area streaming animation: as streamed content grows while the reader
      * follows the tail, the conversation column is drawn a little lower and
@@ -78,7 +85,7 @@ window.__ModuleLoader__.load({
       const following = () => column !== null && column.closest('[data-chat-following-tail]') !== null
 
       const startSlide = (grew) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy()) {
           stopGlide()
           return
         }
@@ -105,6 +112,10 @@ window.__ModuleLoader__.load({
           return
         }
         if (delta === 0) return
+        if (foldIsBusy()) {
+          stopGlide()
+          return
+        }
         const at = timelineNow()
         const gap = lastGrowthAt === 0 ? 0 : at - lastGrowthAt
         lastGrowthAt = at
@@ -248,6 +259,7 @@ window.__ModuleLoader__.load({
         const control = controlOf(row)
         if (control === null || typeof control.click !== 'function') return false
         pending.set(row, want)
+        markFoldBusy(260)
         control.click()
         return true
       }
@@ -439,11 +451,17 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         state.timer = setTimeout(() => {
           state.timer = 0
           if (windows.get(row) !== state) return
+          const expanded = row.hasAttribute('data-expanded')
           const active = row.getAttribute('data-state') === 'running'
-            && row.hasAttribute('data-expanded')
+            && expanded
             && !reduceMotion.matches
-          if (!active || !row.isConnected) {
-            clearWindow(row)
+          if (!active) {
+            // Hold the window while a fold is rolling; the replayed collapse ends it.
+            if (row.isConnected && expanded && foldIsBusy()) {
+              scheduleTick(row, state)
+            } else {
+              clearWindow(row)
+            }
             return
           }
           settle(state, true)
@@ -455,11 +473,20 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         queued = false
         frame = 0
         for (const row of document.querySelectorAll(THINK_ROW)) {
+          const expanded = row.hasAttribute('data-expanded')
           const active = row.getAttribute('data-state') === 'running'
-            && row.hasAttribute('data-expanded')
+            && expanded
             && !reduceMotion.matches
           if (!active) {
-            clearWindow(row)
+            // A fold is rolling: keep the capped window until the fold lands.
+            const holding = expanded && foldIsBusy() && windows.has(row)
+            if (!holding) {
+              clearWindow(row)
+              continue
+            }
+            const held = windows.get(row)
+            settle(held, false)
+            scheduleTick(row, held)
             continue
           }
           const text = textOf(row)
@@ -573,6 +600,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         if (body === null) return
         const height = body.getBoundingClientRect().height
         if (height <= 0) return
+        markFoldBusy(GLIDE_MS + 60)
         const anim = body.animate(
           [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
@@ -611,6 +639,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
         event.preventDefault()
         event.stopPropagation()
         closing.add(row)
+        markFoldBusy(GLIDE_MS + 60)
         const anim = body.animate(
           [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
@@ -630,6 +659,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
           if (!(row instanceof Element) || !row.matches('[data-variant="think"]')) continue
           if (row.hasAttribute('data-expanded')) {
             opening.add(row)
+            markFoldBusy(GLIDE_MS + 120)
             queueOpen(row)
           } else {
             toOpen.delete(row)
