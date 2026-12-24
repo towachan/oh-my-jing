@@ -24,6 +24,7 @@ window.__ModuleLoader__.load({
         reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
           ? stored.reasoningDisplay
           : 'stepped',
+        chatReveal: stored.chatReveal === 'off' ? 'off' : 'on',
       }
     }
 
@@ -422,6 +423,14 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-message-fold="collapsed"] { box-si
 body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
 body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-0) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 0%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-1) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 26.53%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-2) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 48.98%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-3) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 67.35%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-4) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 82.65%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-5) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 94.9%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-6) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 97.96%, transparent); }
+body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-7) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 100%, transparent); }
 `
 
     function installReasoningStream(prefs) {
@@ -1389,6 +1398,175 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
       }
     }
 
+    /**
+     * New-text fade (chat-reveal): characters arriving in a streaming container
+     * start faint and settle to their own colour. Uses the CSS Custom Highlight
+     * API so the streamed text itself is never rewritten. Behaviour after
+     * dsh-claude-style chat-reveal (MIT, ported from dsh-chat-ux).
+     */
+    function installChatReveal() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const registry = typeof CSS !== 'undefined' ? CSS.highlights : null
+      const HighlightCtor = typeof Highlight === 'function' ? Highlight : null
+      if (registry == null || HighlightCtor === null) return () => {}
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      if (reduceMotion.matches) return () => {}
+      const STEPS = 8
+      const FADE_MS = 240
+      const STAGGER_MS = 4.8
+      const FIRST_SIGHT_LIMIT = 200
+      const REWRITE_LIMIT = 64
+      const PREFIX = 'dsh-cetacean-tok-'
+      const RUN_ATTR = 'data-dsh-cetacean-reveal-run'
+      const RUN_COLOR = '--dsh-cetacean-run-color'
+      const CONTAINER = '[data-streaming]'
+      const snapshots = new WeakMap()
+      const runs = []
+      const highlights = new Array(STEPS).fill(null)
+      let cursor = 0
+      let frame = 0
+      let stopped = false
+
+      const markParent = (node) => {
+        const parent = node.parentElement
+        if (parent === null || parent.hasAttribute(RUN_ATTR)) return
+        parent.setAttribute(RUN_ATTR, '')
+        parent.style.setProperty(RUN_COLOR, getComputedStyle(parent).color)
+      }
+      const schedule = () => {
+        if (frame !== 0 || stopped) return
+        frame = requestAnimationFrame(() => { frame = 0; paint() })
+      }
+      const paint = () => {
+        const at = performance.now()
+        const buckets = Array.from({ length: STEPS }, () => [])
+        for (let i = runs.length - 1; i >= 0; i -= 1) {
+          const run = runs[i]
+          if (!run.node.isConnected || run.node.parentElement === null || run.node.parentElement.closest(CONTAINER) === null) {
+            runs.splice(i, 1)
+            continue
+          }
+          const age = at - run.bornAt
+          if (age >= FADE_MS) {
+            runs.splice(i, 1)
+            continue
+          }
+          const step = Math.max(0, Math.min(STEPS - 1, Math.floor((Math.max(age, 0) / FADE_MS) * STEPS)))
+          buckets[step].push(run)
+        }
+        for (let step = 0; step < STEPS; step += 1) {
+          let highlight = highlights[step]
+          if (buckets[step].length === 0) {
+            if (highlight !== null && highlight.size > 0) highlight.clear()
+            continue
+          }
+          if (highlight === null) {
+            highlight = new HighlightCtor()
+            highlights[step] = highlight
+            registry.set(PREFIX + step, highlight)
+          } else {
+            highlight.clear()
+          }
+          for (const run of buckets[step]) {
+            markParent(run.node)
+            try {
+              highlight.add(new StaticRange({
+                startContainer: run.node, startOffset: run.start,
+                endContainer: run.node, endOffset: run.end,
+              }))
+            } catch {}
+          }
+        }
+        if (runs.length > 0) schedule()
+      }
+      const scanContainer = (container) => {
+        const previous = snapshots.get(container) ?? null
+        const next = new Map()
+        let total = 0
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+        let node = walker.nextNode()
+        while (node !== null) {
+          total += node.data.length
+          next.set(node, node.data)
+          node = walker.nextNode()
+        }
+        const fresh = []
+        if (previous === null) {
+          snapshots.set(container, next)
+          if (total <= FIRST_SIGHT_LIMIT) {
+            for (const [textNode, data] of next) {
+              if (data.length > 0) fresh.push({ node: textNode, start: 0, end: data.length })
+            }
+          }
+        } else {
+          for (const [textNode, data] of next) {
+            const old = previous.get(textNode)
+            if (old === undefined) {
+              if (data.length > 0) fresh.push({ node: textNode, start: 0, end: data.length })
+            } else if (data.length > old.length && data.startsWith(old)) {
+              fresh.push({ node: textNode, start: old.length, end: data.length })
+            } else if (data !== old) {
+              let i = 0
+              while (i < Math.min(old.length, data.length) && old[i] === data[i]) i += 1
+              if (data.length > i && data.length - i <= REWRITE_LIMIT) fresh.push({ node: textNode, start: i, end: data.length })
+            }
+          }
+          snapshots.set(container, next)
+        }
+        if (fresh.length === 0) return
+        cursor = Math.max(cursor, performance.now())
+        for (const part of fresh) {
+          const length = part.end - part.start
+          runs.push({ node: part.node, start: part.start, end: part.end, bornAt: cursor })
+          cursor += Math.min(40, Math.max(1, length * STAGGER_MS))
+        }
+      }
+      const scanAll = () => {
+        for (const container of document.querySelectorAll(CONTAINER)) scanContainer(container)
+        if (runs.length > 0) paint()
+      }
+      const observer = new MutationObserver((records) => {
+        let inside = false
+        for (const record of records) {
+          if (record.type === 'attributes') { inside = true; break }
+          const target = record.target
+          const element = target instanceof Element ? target : target.parentElement
+          if (element !== null && (element.matches(CONTAINER) || element.closest(CONTAINER) !== null)) { inside = true; break }
+          for (const node of record.addedNodes) {
+            if (node instanceof Element && (node.matches(CONTAINER) || node.querySelector(CONTAINER) !== null)) { inside = true; break }
+          }
+          if (inside) break
+        }
+        if (inside) scanAll()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-streaming'],
+      })
+      scanAll()
+      return () => {
+        stopped = true
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (let step = 0; step < STEPS; step += 1) {
+          const highlight = highlights[step]
+          if (highlight !== null) {
+            highlight.clear()
+            registry.delete(PREFIX + step)
+          }
+          highlights[step] = null
+        }
+        runs.length = 0
+        for (const parent of document.querySelectorAll(`[${RUN_ATTR}]`)) {
+          parent.removeAttribute(RUN_ATTR)
+          parent.style.removeProperty(RUN_COLOR)
+        }
+      }
+    }
+
     return {
       inject: ['theme'],
       apply(ctx) {
@@ -1416,6 +1594,9 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
           ctx.effect(() => installProcessAutoFold())
           ctx.effect(() => installMessageFold())
           ctx.effect(() => installProcessSummary())
+        }
+        if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
+          ctx.effect(() => installChatReveal())
         }
       },
     }
