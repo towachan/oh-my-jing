@@ -1526,13 +1526,25 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           for (const [textNode, data] of next) {
             const old = previous.get(textNode)
             if (old === undefined) {
-              if (data.length > 0) fresh.push({ node: textNode, start: 0, end: data.length })
+              // A text node the parser (re)created: only short arrivals count as new
+              // text; a whole code block rebuilt by the streaming parser is layout,
+              // not typing, and must not fade in from transparent.
+              if (data.length > 0 && data.length <= FIRST_SIGHT_LIMIT) fresh.push({ node: textNode, start: 0, end: data.length })
             } else if (data.length > old.length && data.startsWith(old)) {
               fresh.push({ node: textNode, start: old.length, end: data.length })
             } else if (data !== old) {
+              // Rewrite: strip the common prefix and suffix; only a small changed
+              // middle (or a pure middle insertion) is new text.
               let i = 0
               while (i < Math.min(old.length, data.length) && old[i] === data[i]) i += 1
-              if (data.length > i && data.length - i <= REWRITE_LIMIT) fresh.push({ node: textNode, start: i, end: data.length })
+              let j = 0
+              while (j < old.length - i && j < data.length - i && old[old.length - 1 - j] === data[data.length - 1 - j]) j += 1
+              const oldMiddle = old.length - i - j
+              const newMiddle = data.length - i - j
+              if (newMiddle <= 0) continue
+              if (oldMiddle > 0 && oldMiddle * newMiddle > 4096) continue
+              if (newMiddle > REWRITE_LIMIT) continue
+              fresh.push({ node: textNode, start: i, end: i + newMiddle })
             }
           }
           snapshots.set(container, next)

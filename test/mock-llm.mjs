@@ -55,6 +55,11 @@ export const SCENARIOS = {
     text: ['好的，', '这是回答。'],
     pieceDelayMs: 25,
   },
+  'thinking-code': {
+    thinking: chunks("我先看一下这段代码的写法，再说明一下。\n\n```js\nconst item1 = computeValue(1)\nconst item2 = computeValue(2)\nconst item3 = computeValue(3)\nconst item4 = computeValue(4)\nconst item5 = computeValue(5)\nconst item6 = computeValue(6)\nconst item7 = computeValue(7)\nconst item8 = computeValue(8)\nconst item9 = computeValue(9)\nconst item10 = computeValue(10)\nconst item11 = computeValue(11)\nconst item12 = computeValue(12)\nconst item13 = computeValue(13)\nconst item14 = computeValue(14)\nconst item15 = computeValue(15)\nconst item16 = computeValue(16)\n```\n\n这段代码用来测试思考里的代码块渲染。", 3),
+    text: ['好的，', '这是回答。'],
+    pieceDelayMs: 25,
+  },
   'thinking-long': {
     thinking: longThinking,
     text: Array.from({ length: 12 }, () => '这是一段用来观察流式滚动动画的回答文本。'),

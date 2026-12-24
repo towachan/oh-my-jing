@@ -98,6 +98,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 我们补了简化版：MutationObserver 看 [data-streaming] 容器内文本增量 → 记录新增片段 → 每帧按年龄放进 8 个 Highlight（dsh-cetacean-tok-0..7），CSS 用 color-mix(..., var(--dsh-cetacean-run-color) X%, transparent)；不改写流式 DOM。首见容器 ≤200 字才淡入；重写 ≤64 字的尾部增量也淡入；减弱动效时不启用；偏好 chatReveal: "off" 关闭（localStorage，刷新生效）。
 - 采样指标：reveal（活跃 highlight 片段数）、revealFrames、maxReveal。spanner-session 对照：我们 revealFrames 444 / maxReveal 12，参考 436 / 34；flowFrames 86 vs 83。
 
+## 2026-12-24 第七轮：思考代码块整片不可见（chat-reveal 误判重写）
+
+- 现象：思考里的代码块从透明淡入 / 一大片不可见。原因：dsH 的流式 markdown 解析器每来一块会重建代码块的文本节点；我们的 chat-reveal 把所有新文本节点都当新字符整段淡入（from 0% alpha），整块代码反复透明。
+- 修复（阈值对齐参考）：新文本节点只在 ≤200 字时淡入（FIRST_SIGHT_LIMIT）；重写按公共前缀/后缀剥离中间，中间为空不算新文本；旧中间×新中间 >4096 或新中间 >64 字时不淡入。
+- 新场景 `thinking-code`（思考里带 16 行 fenced 代码块，3 字分片 25ms），宽列 1900 对照：我们 revealFrames 273 / maxReveal 14，参考 265 / 17；无 console 错误。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
