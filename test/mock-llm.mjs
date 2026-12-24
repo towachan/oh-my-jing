@@ -6,6 +6,14 @@
  * scenario controls exactly when and how fast a reply arrives.
  */
 import http from 'node:http'
+import { readFileSync } from 'node:fs'
+
+const spanner = JSON.parse(readFileSync(new URL('./fixtures/spanner-session.json', import.meta.url), 'utf8'))
+const chunks = (text, size) => {
+  const out = []
+  for (let i = 0; i < text.length; i += size) out.push(text.slice(i, i + size))
+  return out
+}
 
 const AUXILIARY_TEXT = '测试会话标题'
 
@@ -15,6 +23,18 @@ const longThinking = Array.from(
 )
 
 export const SCENARIOS = {
+  'spanner-session': {
+    prompt: spanner.find((t) => t.turn === 7).prompt,
+    thinking: chunks(spanner.find((t) => t.turn === 7).reasoning, 4),
+    text: chunks(spanner.find((t) => t.turn === 7).text, 8),
+    pieceDelayMs: 20,
+  },
+  'spanner-long': {
+    prompt: spanner.find((t) => t.turn === 3).prompt,
+    thinking: chunks(spanner.find((t) => t.turn === 3).reasoning, 6),
+    text: chunks(spanner.find((t) => t.turn === 3).text, 10),
+    pieceDelayMs: 15,
+  },
   'thinking-short': {
     thinking: ['嗯，', '先看看这个问题，', '再给出简短的回答。'],
     text: ['好的，', '这是简短的回答。'],

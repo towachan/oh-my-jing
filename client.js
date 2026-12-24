@@ -667,6 +667,67 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
       const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
       const closing = new WeakSet()
       let replaying = false
+      // Host-driven collapses (a thinking disclosure reset, a turn process group
+      // folding at the answer) land in one frame. Keep the last laid-out height of
+      // each fold root and FLIP it from the old height down to the new one.
+      const lastHeights = new WeakMap()
+      const lastScrollTops = new WeakMap()
+      const collapsing = new WeakSet()
+      const tracked = new WeakSet()
+      const heightObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target instanceof HTMLElement) lastHeights.set(entry.target, entry.target.getBoundingClientRect().height)
+        }
+      })
+      const track = (element) => {
+        if (tracked.has(element)) return
+        tracked.add(element)
+        heightObserver.observe(element)
+        lastHeights.set(element, element.getBoundingClientRect().height)
+      }
+      const trackNode = (node) => {
+        if (!(node instanceof Element)) return
+        if (node.matches('[data-variant="think"], [data-step-process]')) track(node)
+        for (const element of node.querySelectorAll('[data-variant="think"], [data-step-process]')) track(element)
+      }
+      const smoothCollapse = (root) => {
+        if (reduceMotion.matches || collapsing.has(root)) return
+        const previous = lastHeights.get(root)
+        if (previous === undefined) return
+        const scroller = root.closest('[data-conversation-scroll]')
+        const savedTop = scroller === null ? null : (lastScrollTops.get(scroller) ?? scroller.scrollTop)
+        const current = root.getBoundingClientRect().height
+        if (!(previous - current > 4)) return
+        collapsing.add(root)
+        const previousBox = root.style.boxSizing
+        root.style.boxSizing = 'border-box'
+        const anim = root.animate(
+          [{ height: `${previous}px`, overflow: 'hidden' }, { height: `${current}px`, overflow: 'hidden' }],
+          { duration: GLIDE_MS, easing: GLIDE_EASE },
+        )
+        if (scroller !== null && savedTop !== null) {
+          // Reading the collapsed height above made the browser clamp scrollTop
+          // to the shorter content; once the first animated frame restores the
+          // old height, put the reader's position back before this frame paints.
+          void root.getBoundingClientRect()
+          const max = scroller.scrollHeight - scroller.clientHeight
+          scroller.scrollTop = Math.max(0, Math.min(savedTop, max))
+        }
+        const done = () => {
+          collapsing.delete(root)
+          if (previousBox === '') root.style.removeProperty('box-sizing')
+          else root.style.boxSizing = previousBox
+          lastHeights.set(root, root.getBoundingClientRect().height)
+        }
+        anim.onfinish = done
+        anim.oncancel = done
+      }
+      const onScrollCapture = (event) => {
+        const target = event.target
+        if (target instanceof Element && target.matches('[data-conversation-scroll]')) {
+          lastScrollTops.set(target, target.scrollTop)
+        }
+      }
 
       const bodyOf = (row) => {
         const header = row.querySelector('[data-disclosure-header]')
@@ -764,31 +825,46 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
 
       const observer = new MutationObserver((records) => {
         for (const record of records) {
+          for (const node of record.addedNodes) trackNode(node)
           if (record.type !== 'attributes') continue
           const target = record.target
           if (!(target instanceof Element)) continue
           if (record.attributeName === 'data-expanded') {
-            if (!target.matches('[data-variant="think"]') || !target.hasAttribute('data-expanded')) continue
+            if (!target.matches('[data-variant="think"]')) continue
+            if (!target.hasAttribute('data-expanded')) {
+              if (target.closest('[data-step-process-body][hidden]') === null) smoothCollapse(target)
+              continue
+            }
             markFoldBusy(GLIDE_MS + 120)
             rollOpen(bodyOf(target))
           } else if (record.attributeName === 'hidden') {
-            if (!target.matches('[data-step-process-body]') || target.hasAttribute('hidden')) continue
-            if (record.oldValue === null) continue
-            rollOpen(target)
+            if (!target.matches('[data-step-process-body]')) continue
+            if (!target.hasAttribute('hidden')) {
+              if (record.oldValue === null) continue
+              rollOpen(target)
+            } else {
+              const group = target.closest('[data-step-process]')
+              if (group !== null) smoothCollapse(group)
+            }
           }
         }
       })
       observer.observe(document.body, {
         subtree: true,
+        childList: true,
         attributes: true,
         attributeFilter: ['data-expanded', 'hidden'],
         attributeOldValue: true,
       })
       document.addEventListener('click', onClick, true)
+      document.addEventListener('scroll', onScrollCapture, true)
+      for (const element of document.querySelectorAll('[data-variant="think"], [data-step-process]')) track(element)
 
       return () => {
         observer.disconnect()
+        heightObserver.disconnect()
         document.removeEventListener('click', onClick, true)
+        document.removeEventListener('scroll', onScrollCapture, true)
       }
     }
 
@@ -1057,11 +1133,17 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
           markFoldBusy(260)
           header.click()
           if (scroller !== null) {
-            requestAnimationFrame(() => {
+            const restore = () => {
               if (!scroller.isConnected || previousTop === null) return
               const max = scroller.scrollHeight - scroller.clientHeight
               const target = atBottom ? max : previousTop
               if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
+            }
+            // The host focuses the header inside its click handler, which scrolls the
+            // transcript to it; put the position back in the same task and again next frame.
+            restore()
+            requestAnimationFrame(() => {
+              restore()
               if (document.activeElement === header) header.blur()
             })
           }

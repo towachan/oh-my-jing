@@ -73,6 +73,17 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 复测（`thinking-wide-1900`）：`think` 行顶部每帧位移开场最大 6px（开口动画的平滑斜坡），换行处 4→3px/帧（参考 4→4→4→4）；flowFrames 23 / maxFlowY 29（参考 23 / 35）。
 - 保留的修复：提交后 1200ms 不滑（submission hold）、内容不足一屏不滑（scrollerCanScroll）、折叠忙碌窗口。
 
+## 2026-12-24 第四轮：结束阶段的折叠平滑
+
+- 现象：思考结束、回答出现时，宿主把思考步骤折进过程组并重置展开状态（`data-expanded` 移除、`[data-step-process-body]` 加 `hidden`），列高在一帧内掉约 170px，`scrollTop` 被压到新的最大值（193→23），体感是结束一瞬间抖。
+- 修复：`installFoldGlide` 持续用 ResizeObserver 记录 `[data-variant="think"]` 与 `[data-step-process]` 根的已布局高度；看到宿主突然折叠时用 FLIP 把根高度从旧值动画到新值（180ms，`box-sizing: border-box` 后恢复）。折叠导致浏览器把 `scrollTop` 夹到新最大值时，用滚动事件缓存的旧 `scrollTop` 在第一帧动画布局恢复后写回，再随动画平滑回落。过程组自动折叠点击后同一任务先 `restore()` 一次 `scrollTop`（宿主 `focus()` 会把列表滚到表头）再 rAF 一次并 blur。
+- 复测（thinking-wide-1900）：结束阶段 `think` 根高 278→273→250→200→139→94→66→47→35→32 平滑回落（此前一帧 92→24），`scrollTop` 194→163→114→79→56→41→32→26→24→23 平滑回落（此前一帧 193→23）；运行阶段换行时 `think` 顶部 4→3px/帧（参考 4→4→4→4）。
+
+## 真实会话夹具
+
+- `test/fixtures/spanner-session.json`：从用户会话「查询 Google Spanner CG 的作用」抽取的 7 轮 `prompt` / `reasoning` / `text`（只取文本，不含工具调用与路径）。
+- 对应场景：`spanner-session`（第 7 轮：reasoning 809 字、text 1339 字，4/8 字分片 20ms）、`spanner-long`（第 3 轮：reasoning 1850 字、text 2746 字）。宽列 1900 下 `spanner-session`：flowFrames 93、运行期 think 顶部每帧 ≤7px、结束收合 278→…→32 平滑（180ms）。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
