@@ -118,6 +118,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 收起停顿：宿主用 flowItem 的 `margin-top: var(--dsh-chat-flow-gap, 4px)` 充当行间距；`closeRows` 只动画 height→0，margins 留到重放点击加 `hidden` 时才消失，动画末尾像停一下再跳。修复：`closeRows`/`rollOpenRow` 的 keyframes 同时动画 `margin-top`（0 ↔ 计算值），duration 总量也计入 gap。
 - 大段内容部分不显示：chat-reveal 的 `addFresh` 之前每个文本节点片段都把出生时间往后推最多 40ms；一大段内容被拆成很多小文本节点时，末尾片段要排队几百毫秒到数秒，期间 bornAt 在未来、step=0（0% alpha）一直透明。修复：整批总错峰限制在 ≤40ms 内按字符比例摊开，整段在 240ms 内淡入完。
 - 回归：thinking-inline-code（revealFrames 113 / maxReveal 6）、thinking-long（flags 全 true、cappedFrames 143、stepChanges 3）均通过。
+## 2026-12-24 第十二轮：思考收起尾部卡顿（内边距不能随 border-box 高度归零）
+
+- 现象：回合过程收起已平滑，但思考行收起在末尾停一下。数据：think 行高 278→…→32 后停约 5 帧（win 被挤到 8px），随后 expanded 翻 false 到 24。
+- 原因：思考正文容器有上下 padding（约 8px）；`box-sizing: border-box` 下 height 动画到 0 也最多缩到 padding-box 高度 8px，于是最后约 70ms 动画尾部视觉无变化，等到重放点击卸载内容时这 8px 才消失，形成停顿。
+- 修复：`closeGlide` 关键帧同时把 paddingTop/paddingBottom/marginTop/marginBottom 收到 0；`rollOpen` 展开反向从 0 恢复。复测 spanner-session：278→277→272→…→26→25→24 连续变化，到 24 后下一帧 expanded 翻 false，无平台期。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

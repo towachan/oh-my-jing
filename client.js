@@ -795,8 +795,16 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           if (previousBox === '') body.style.removeProperty('box-sizing')
           else body.style.boxSizing = previousBox
         }
+        const style = getComputedStyle(body)
+        const box = {
+          paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
+          marginTop: style.marginTop, marginBottom: style.marginBottom,
+        }
         const anim = body.animate(
-          [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
+          [
+            { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', overflow: 'hidden' },
+            { height: `${height}px`, ...box, overflow: 'hidden' },
+          ],
           { duration, easing: GLIDE_EASE },
         )
         anim.onfinish = restore
@@ -912,8 +920,12 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           if (previousBox === '') body.style.removeProperty('box-sizing')
           else body.style.boxSizing = previousBox
         }
+        const style = getComputedStyle(body)
         const anim = body.animate(
-          [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
+          [
+            { height: `${height}px`, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, marginBottom: style.marginBottom, overflow: 'hidden' },
+            { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', overflow: 'hidden' },
+          ],
           { duration, easing: GLIDE_EASE },
         )
         let replayed = false
