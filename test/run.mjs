@@ -37,6 +37,8 @@ const consoleErrors = []
 let mock
 let host
 let browser
+let context
+let page
 
 try {
   fs.mkdirSync(SHOTS, { recursive: true })
@@ -47,9 +49,12 @@ try {
   mock.setScenario(scenarioName)
   host = await startHost({ mockUrl: mock.url, plugin: process.env.E2E_PLUGIN || undefined })
   browser = await chromium.launch()
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000) },
+  const height = Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000)
+  const recordVideo = process.env.E2E_VIDEO === '1'
+  context = await browser.newContext({
+    viewport: { width: 1440, height },
     locale: 'zh-CN',
+    ...(recordVideo ? { recordVideo: { dir: path.join(E2E, 'videos', artifact), size: { width: 1440, height } } } : {}),
   })
   if (process.env.E2E_PREFS) {
     const prefs = process.env.E2E_PREFS
@@ -57,7 +62,7 @@ try {
       try { window.localStorage.setItem('dsh-cetacean-ui:prefs', raw) } catch {}
     }, prefs)
   }
-  const page = await context.newPage()
+  page = await context.newPage()
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()) })
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`))
 
@@ -366,9 +371,20 @@ try {
   }
 
   const samples = await page.evaluate(() => window.__e2e.samples)
+  let videoFile = null
+  if (process.env.E2E_VIDEO === '1') {
+    const video = page.video()
+    if (video !== null) {
+      await context.close()
+      videoFile = path.join(E2E, 'videos', `${artifact}.webm`)
+      fs.mkdirSync(path.dirname(videoFile), { recursive: true })
+      await video.saveAs(videoFile)
+    }
+  }
   fs.writeFileSync(path.join(SHOTS, `${artifact}-samples.json`), `${JSON.stringify(samples)}\n`)
   const summary = {
     scenario: scenarioName,
+    video: videoFile,
     debugStream,
     flags,
     debug,

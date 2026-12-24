@@ -19,7 +19,7 @@ node test/run.mjs thinking-long        # 当前插件
 E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
 ```
 
-场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>` 改视口高度（用小视口让短会话可滚动，复现长会话）。
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
@@ -58,6 +58,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 回到底部按钮（text-overflow，向上滚后）：我们按钮中心 x=859、底边=卡片顶(870)-12；参考同为 x=859，底边=其卡片顶-12；差异只是两边页面布局的卡片高度不同。
 - 偏好模式（thinking-long）：默认 stepped：cappedFrames 132/stepChanges 3；`collapsed`：不自动展开（manual 手动点开仍可）；`continuous`：自动展开但无窗口（cappedFrames 0）；`chatAnimations:false`：无任何 chat 动效。
 - 过程组内部追赶（合成 DOM）：scrollTop 达到 max（700/700）。
+
+## 录屏与对照视频
+
+- `E2E_VIDEO=1 node test/run.mjs <scenario>`：Playwright 的 `recordVideo`（Chromium 自带 ffmpeg）录成 webm；`E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5` 录参考插件。
+- 对照合成（ffmpeg hstack，左 ours 右 claude-style）：`.dsh/tmp/e2e/videos/compare-thinking-long.mp4`、`compare-text-overflow.mp4`；`compare-thinking-long-sheet.png` 是逐秒抽帧拼图。两次录制各自从页面创建开始，起始时刻不完全对齐，横向时间轴不能逐帧严格对齐。
+- 录屏命令：`ffmpeg -i ours.webm -i ref.webm -filter_complex "[0:v]scale=720:-2[a];[1:v]scale=720:-2[b];[a][b]hstack=inputs=2:shortest=1[v]" -map "[v]" -c:v libx264 -pix_fmt yuv420p out.mp4`。
 
 ## 边界
 
