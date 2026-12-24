@@ -160,8 +160,8 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 ## 2026-12-24 第十九轮：运行行小鲸尾放大
 
 - 需求：底部「深度求索中」行里会动的小尾巴大一点。
-- 实现：CSS 覆盖 `[data-chat-running] [class*="_runningIcon"]` 的宽高为 `calc(20px + var(--dsh-content-font-delta, 0px))`（宿主默认 14px），动画遮罩 `background / mask center 100% 100%` 随容器自动缩放。
-- 验证（.dsh/tmp/pin-check.mjs）：运行行图标 getBoundingClientRect 20×20，运行行仍吸附正常。
+- 实现：CSS 覆盖 `[data-chat-running] [class*="_runningIcon"]` 的宽高为 `calc(24px + var(--dsh-content-font-delta, 0px))`（宿主默认 14px），动画遮罩 `background / mask center 100% 100%` 随容器自动缩放。
+- 验证（.dsh/tmp/pin-check.mjs）：运行行图标 getBoundingClientRect 24×24，运行行仍吸附正常。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
