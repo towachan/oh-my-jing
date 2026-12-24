@@ -423,6 +423,30 @@ body[data-oh-my-jing] [data-dsh-jing-message-fold="collapsed"] { box-sizing: bor
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
+@starting-style {
+  body[data-oh-my-jing] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul) {
+    opacity: 0;
+    translate: 0 -2px;
+  }
+  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+    opacity: 0;
+    translate: 0 -2px;
+  }
+}
+body[data-oh-my-jing] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul) {
+  transition: opacity 120ms ease-out, translate 120ms ease-out;
+}
+body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+  transition: opacity 120ms ease-out, translate 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing] [data-variant="think"] [data-disclosure-header] + :is(div, section, pre, ul),
+  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+}
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-0) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 0%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-1) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 26.53%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-2) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 48.98%, transparent); }
