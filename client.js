@@ -71,6 +71,8 @@ window.__ModuleLoader__.load({
       let calmCount = 0
       let glide = null
       let scanQueued = false
+      let lastScrollTop = null
+      let resizeObserver = null
       let submissionHoldUntil = 0
       const SUBMISSION_ROWS = '[data-chat-flow-kind="user"], [data-submission-echo]'
       const submissionHeld = () => performance.now() < submissionHoldUntil
@@ -117,20 +119,12 @@ window.__ModuleLoader__.load({
       const following = () => column !== null && column.closest('[data-chat-following-tail]') !== null
 
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
-      // An expanded running thinking row grows its window line by line; sliding
-      // the whole column on every wrap reads as a jitter on a wide column. The
-      // window's own growth (and its stepped roll once capped) carries that text.
-      const thinkingExpandedRunning = () => column !== null && (
-        column.querySelector('[data-variant="think"][data-state="running"][data-expanded]') !== null
-        || column.querySelector('[data-dsh-cetacean-reason-window]') !== null
-      )
-
-      const startSlide = (grew) => {
+      const startSlide = (distance) => {
         if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll()) {
           stopGlide()
           return
         }
-        const from = Math.min(MAX_LEAD, carried() + grew)
+        const from = Math.min(MAX_LEAD, carried() + distance)
         const duration = every > 0 ? Math.min(SLIDE_MS, Math.max(every, 1)) : SLIDE_MS
         stopGlide()
         const anim = column.animate(
@@ -148,6 +142,13 @@ window.__ModuleLoader__.load({
         const height = column.getBoundingClientRect().height
         const delta = height - lastHeight
         lastHeight = height
+        const scrollTop = scroller === null ? null : scroller.scrollTop
+        const previousScrollTop = lastScrollTop
+        lastScrollTop = scrollTop
+        // The host pins the end in its own ResizeObserver before ours runs (our
+        // observer is created when the column attaches): the scroll movement is
+        // what the column slide must give back, not the column's own growth.
+        const moved = previousScrollTop === null || scrollTop === null ? 0 : scrollTop - previousScrollTop
         if (delta < 0) {
           stopGlide()
           return
@@ -189,10 +190,12 @@ window.__ModuleLoader__.load({
           stopGlide()
           return
         }
-        startSlide(delta)
+        if (moved < 0) stopGlide()
+        if (moved > 0) startSlide(moved)
       }
 
       const onScroll = () => {
+        if (scroller !== null) lastScrollTop = scroller.scrollTop
         if (!following() || reduceMotion.matches) stopGlide()
       }
 
@@ -200,11 +203,6 @@ window.__ModuleLoader__.load({
         if (!following()) stopGlide()
       }
 
-      const resizeObserver = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          if (entry.target === column) onResize()
-        }
-      })
       const attributeObserver = new MutationObserver(onAttribute)
 
       const bindScroll = () => {
@@ -226,15 +224,26 @@ window.__ModuleLoader__.load({
         dense = false
         denseCount = 0
         calmCount = 0
+        lastScrollTop = scroller === null ? null : scroller.scrollTop
+        // Created here, after the host's ChatView has created its own observers,
+        // so our callback runs after the host's scroll pin in the same frame.
+        if (resizeObserver === null) {
+          resizeObserver = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              if (entry.target === column) onResize()
+            }
+          })
+        }
         resizeObserver.observe(column)
       }
 
       const detach = () => {
         stopGlide()
         unbindScroll()
-        if (column !== null) resizeObserver.unobserve(column)
+        if (column !== null && resizeObserver !== null) resizeObserver.unobserve(column)
         column = null
         scroller = null
+        lastScrollTop = null
       }
 
       const scan = () => {

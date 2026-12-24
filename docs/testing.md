@@ -80,6 +80,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 速度：原先所有折叠固定 180ms，170px 的收合只需 180ms，观感偏快；现按距离缩放 `durationFor`（180–380ms：170px 约 270ms，spanner-session 的 278px 约 330ms），展开/收起/宿主突然收合同一套。
 - 复测（thinking-wide-1900）：结束阶段 `think` 根高 278→273→250→200→139→94→66→47→35→32 平滑回落（此前一帧 92→24），`scrollTop` 194→163→114→79→56→41→32→26→24→23 平滑回落（此前一帧 193→23）；运行阶段换行时 `think` 顶部 4→3px/帧（参考 4→4→4→4）。
 
+## 2026-12-24 第五轮：滑入按实际滚动位移补偿（对照视频发现）
+
+- 对照 spanner-session 视频：逐字输出时 ours 的换行为「列被宿主上滚 18px + 我们滑入 22px」→ 净下探 4px 再滑回（think 顶部 296→300→296→…）；参考用宿主实际滚动位移（moved=16-19px）作滑入距离，顶部直接单调上移（279→276→273→271→…）。
+- 原因：我们滑入用列高增量 grew，而宿主 pin 的 scrollTop 增量在不同情况下不等于列高增量；且我们的 ResizeObserver 创建早于宿主 ChatView 的观察者，回调先于宿主 pin 运行。
+- 修复：ResizeObserver 改为在对话列 attach 时才创建（晚于宿主观察者，同帧在宿主 pin 之后回调）；记录 `lastScrollTop`，用 `moved = scrollTop - lastScrollTop` 作为滑入距离；读者滚动时同步更新 `lastScrollTop`，`moved<0` 停滑。
+- 复测（spanner-session，1900px 列宽）：换行处顶部 296→293→289→287→284→283→281→280→279 单调平滑（参考 279→276→273→271→269→267→266→265）；flowFrames 97 / maxFlowY 64（参考 83 / 60）；回归 thinking-wide-1900 22/29、thinking-long cappedFrames 142 / stepChanges 3、text-overflow 77/41。
+
 ## 真实会话夹具
 
 - `test/fixtures/spanner-session.json`：从用户会话「查询 Google Spanner CG 的作用」抽取的 7 轮 `prompt` / `reasoning` / `text`（只取文本，不含工具调用与路径）。
