@@ -732,8 +732,8 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const trackNode = (node) => {
         if (!(node instanceof Element)) return
-        if (node.matches('[data-variant="think"], [data-step-process]')) track(node)
-        for (const element of node.querySelectorAll('[data-variant="think"], [data-step-process]')) track(element)
+        if (node.matches('[data-variant="think"], [data-step-process], [data-turn-process-member]')) track(node)
+        for (const element of node.querySelectorAll('[data-variant="think"], [data-step-process], [data-turn-process-member]')) track(element)
       }
       const smoothCollapse = (root) => {
         if (reduceMotion.matches || collapsing.has(root)) return
@@ -803,6 +803,100 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         anim.oncancel = restore
       }
 
+      const turnMembers = (button) => {
+        const flow = button.closest('[data-chat-flow]')
+        const turn = button.getAttribute('data-turn-process')
+        if (flow === null || turn === null) return []
+        return [...flow.querySelectorAll('[data-turn-process-member]')].filter((row) => row.getAttribute('data-chat-turn') === turn)
+      }
+
+      const rollOpenRow = (row) => {
+        if (reduceMotion.matches || !row.isConnected || row.hasAttribute('hidden')) return
+        const height = row.getBoundingClientRect().height
+        if (height <= 0) return
+        const duration = durationFor(height)
+        markFoldBusy(duration + 60)
+        const previousBox = row.style.boxSizing
+        row.style.boxSizing = 'border-box'
+        const restore = () => {
+          if (previousBox === '') row.style.removeProperty('box-sizing')
+          else row.style.boxSizing = previousBox
+        }
+        const anim = row.animate(
+          [{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: `${height}px`, opacity: 1, overflow: 'hidden' }],
+          { duration, easing: GLIDE_EASE },
+        )
+        anim.onfinish = restore
+        anim.oncancel = restore
+      }
+
+      const closeRows = (owner, rows, scroller, savedTop, atBottom) => {
+        if (closing.has(owner)) return false
+        const parts = []
+        let total = 0
+        for (const row of rows) {
+          const height = row.getBoundingClientRect().height
+          if (height <= 0) continue
+          parts.push({ row, height, previousBox: row.style.boxSizing })
+          total += height
+        }
+        if (parts.length === 0) return false
+        closing.add(owner)
+        const duration = durationFor(total)
+        markFoldBusy(duration + 60)
+        const animations = []
+        for (const part of parts) {
+          const { row, height, previousBox } = part
+          row.style.boxSizing = 'border-box'
+          const anim = row.animate(
+            [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
+            { duration, easing: GLIDE_EASE, fill: 'forwards' },
+          )
+          const restore = () => {
+            if (previousBox === '') row.style.removeProperty('box-sizing')
+            else row.style.boxSizing = previousBox
+          }
+          animations.push({ anim, restore })
+        }
+        const cleanup = () => {
+          for (const { anim, restore } of animations) {
+            try { anim.cancel() } catch {}
+            restore()
+          }
+        }
+        let replayed = false
+        const replay = () => {
+          if (replayed) return
+          replayed = true
+          closing.delete(owner)
+          if (!owner.isConnected || owner.getAttribute('aria-expanded') !== 'true') {
+            cleanup()
+            return
+          }
+          replaying = true
+          try { owner.click() } finally { replaying = false }
+          // Keep the zero height until the host's hidden attribute lands, then clean up.
+          requestAnimationFrame(cleanup)
+        }
+        const last = animations[animations.length - 1].anim
+        last.onfinish = replay
+        last.oncancel = replay
+        if (scroller !== null && savedTop !== null) {
+          const restoreScroll = () => {
+            if (!scroller.isConnected) return
+            const max = scroller.scrollHeight - scroller.clientHeight
+            const target = atBottom ? max : savedTop
+            if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
+          }
+          restoreScroll()
+          requestAnimationFrame(() => {
+            restoreScroll()
+            if (document.activeElement === owner) owner.blur()
+          })
+        }
+        return true
+      }
+
       const closeGlide = (owner, body, lookupControl, stillOpen) => {
         if (closing.has(owner)) return false
         const height = body.getBoundingClientRect().height
@@ -844,6 +938,21 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (replaying || reduceMotion.matches) return
         const target = event.target
         if (!(target instanceof Element)) return
+        const turnButton = target.closest('button[data-turn-process]')
+        if (turnButton !== null) {
+          if (turnButton.disabled || turnButton.getAttribute('aria-expanded') !== 'true') return
+          const rows = turnMembers(turnButton).filter((row) => !row.hasAttribute('hidden'))
+          if (rows.length === 0) return
+          const scroller = turnButton.closest('[data-conversation-scroll]')
+          const savedTop = scroller === null ? null : scroller.scrollTop
+          const atBottom = scroller !== null && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+          const started = closeRows(turnButton, rows, scroller, savedTop, atBottom)
+          if (started) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+          return
+        }
         const processHeader = target.closest('button[data-process-activity]')
         if (processHeader !== null) {
           const group = processHeader.closest('[data-step-process]')
@@ -889,6 +998,14 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
               rollOpen(body)
             }
           } else if (record.attributeName === 'hidden') {
+            if (target.matches('[data-turn-process-member]')) {
+              if (!target.hasAttribute('hidden')) {
+                if (record.oldValue !== null) rollOpenRow(target)
+              } else if (target.closest('[data-step-process-body][hidden]') === null) {
+                smoothCollapse(target)
+              }
+              continue
+            }
             if (!target.matches('[data-step-process-body]')) continue
             if (!target.hasAttribute('hidden')) {
               if (record.oldValue === null) continue
@@ -909,7 +1026,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       })
       document.addEventListener('click', onClick, true)
       document.addEventListener('scroll', onScrollCapture, true)
-      for (const element of document.querySelectorAll('[data-variant="think"], [data-step-process]')) track(element)
+      for (const element of document.querySelectorAll('[data-variant="think"], [data-step-process], [data-turn-process-member]')) track(element)
 
       return () => {
         observer.disconnect()
