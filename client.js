@@ -117,9 +117,16 @@ window.__ModuleLoader__.load({
       const following = () => column !== null && column.closest('[data-chat-following-tail]') !== null
 
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
+      // An expanded running thinking row grows its window line by line; sliding
+      // the whole column on every wrap reads as a jitter on a wide column. The
+      // window's own growth (and its stepped roll once capped) carries that text.
+      const thinkingExpandedRunning = () => column !== null && (
+        column.querySelector('[data-variant="think"][data-state="running"][data-expanded]') !== null
+        || column.querySelector('[data-dsh-cetacean-reason-window]') !== null
+      )
 
       const startSlide = (grew) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll() || thinkingExpandedRunning()) {
           stopGlide()
           return
         }
@@ -154,6 +161,12 @@ window.__ModuleLoader__.load({
         // still taking its place: leave the host's placement alone, as the
         // reference chat-follow does for 1200ms after a send.
         if (submissionHeld()) {
+          stopGlide()
+          lastGrowthAt = 0
+          every = 0
+          return
+        }
+        if (thinkingExpandedRunning()) {
           stopGlide()
           lastGrowthAt = 0
           every = 0

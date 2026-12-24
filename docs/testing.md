@@ -65,6 +65,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 对照合成（ffmpeg hstack，左 ours 右 claude-style）：`.dsh/tmp/e2e/videos/compare-thinking-long.mp4`、`compare-text-overflow.mp4`；`compare-thinking-long-sheet.png` 是逐秒抽帧拼图。两次录制各自从页面创建开始，起始时刻不完全对齐，横向时间轴不能逐帧严格对齐。
 - 录屏命令：`ffmpeg -i ours.webm -i ref.webm -filter_complex "[0:v]scale=720:-2[a];[1:v]scale=720:-2[b];[a][b]hstack=inputs=2:shortest=1[v]" -map "[v]" -c:v libx264 -pix_fmt yuv420p out.mp4`。
 
+## 2026-12-24 第三轮：宽列未封顶思考的抖动
+
+- 场景 `thinking-wide`：120 个单字 30ms/字，视口 420 让页面可滚动，思考窗口涨到 ~75px 未封顶。
+- 原因：逐字输出换行时列高一次涨一行（约 28–36px），chat-follow 每次换行对整列做 240ms 滑入；对话列越宽换行越稀，每次「下跳再滑回」越孤立显眼。参考插件同样会滑（flowFrames 23 / maxFlowY 35）。
+- 修复（有意与参考不同）：思考行处于「运行且展开」或思考流窗口仍存在（含结束后收起前的宽限）时，chat-follow 不做整列滑入；窗口自身增长与步进负责这段观感。
+- 复测：`thinking-wide` 我们 flowFrames 0（修复前 22）；`text-overflow` 输出阶段仍 77 帧滑入；`thinking-long` 封顶/步进不变（cappedFrames 132 / stepChanges 3）。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
