@@ -46,7 +46,7 @@
 - **M4 其余核心外观与交互增强**：按需逐项做（输入区、侧栏、首页等；消息操作/搜索/会话面板等），每项独立开关、独立设置行、自己的样式表（带唯一 id / `data-plugin`，装在 `ctx.effect` 里）。
 - **M5 宿主半边能力**：只在需要读文件/私有路由时加（角色包路由等）；复用参考仓库「每条路由前同一道校验」的做法。
 - **M6 角色包（不内置角色）**：只做本地角色包导入与工坊/播放（参考仓库的 `pack-*`、`workshop`、`studio` 等为 MIT，`fflate` 为 MIT）；不搬内置 Clawd/Deepy/鲸娘素材，不做「发现角色」Gemini 预览（`gemini-preview.webp` 为 CC BY-NC-SA 4.0，`gemini-index.json` 为其素材索引，均排除）。
-- **测试设施（2026-12-24 已落地）**： 下隔离真实 DSH + 本地 mock LLM + Playwright 无头 Chromium（）；可用  做对照。仅开发期辅助，不替代真实页面最终验收。
+- **测试设施（2026-12-24 已落地）**：`test/` 下隔离真实 DSH + 本地 mock LLM + Playwright 无头 Chromium（见 `docs/testing.md`）；可用 `E2E_PLUGIN=dsh-claude-style@0.23.5` 做对照。仅开发期辅助，不替代真实页面最终验收。
 - **M7 验证与收尾**：类型检查与纯逻辑单测（配色派生、状态机、开关清理）；视觉验证只在已装真实 Web GUI 上做（不自建 mock 页面或截图脚本代替）；交付前按 dsh-doc `verification.md` 做一次 UX 复核；README 与实际能力逐条对齐。
 
 ## 四、已拍板结论（2026-12-24）
