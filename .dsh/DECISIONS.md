@@ -25,3 +25,11 @@
 - 理由: 对比 0.3.0-rc.4 与 0.4.0-alpha.1 的 30 个客户端/主题/对话相关包源码，`ctx.theme.overrideTokens`、client 模块加载、聊天 DOM 契约一致（实质变化仅在 primitives 三个组件、session-panel 的 ProjectEnvironmentRow、host-webserver types）；`engines.dsh` 写 `^0.3.0-rc.4 || ^0.4.0-alpha.1` 经 semver 实测匹配 0.3.0-rc.4..0.3.x 与 0.4.0-alpha.1..0.4.x（排除 0.3.0-rc.3、0.5.0）。详见 docs/plan.md §4.1。
 - 来源: session-97b69148 (用户要求) + 源码核对
 - 遗留风险: 0.4 仅源码级核对、未在运行态实测；未下载的其余 alpha 包未逐个 diff；升级到 0.4 后需按 `dsh-upgrade-plugin` 流程复核。
+
+## [2026-12-24T21:20:00+08:00] 建立隔离真实 DSH + 本地 mock LLM + Playwright 的开发期 e2e 测试通道
+- 状态: accepted
+- 上下文: 视觉/交互每次迭代发真实对话费 token、慢；用户拍板自建可重复测试设施，并同意安装 Playwright+Chromium 与中文字体。
+- 备选: [替身页 stand-in（合成 DOM 维护成本高、与宿主漂移会误判）, 纯逻辑单测（不验视觉与真实动画）, 真实模型 + Playwright（仍费 token，只适合发布前）]
+- 理由: 隔离 `$DSH_HOME` 起真实 DSH Web、只把模型换成可控的本地 Messages mock（thinking/text 分片时序可控），Playwright 无头 Chromium 采集逐帧数据与关键帧截图；已与 `dsh-claude-style@0.23.5` 对照跑通 `thinking-long`/`text-overflow`/`text-long` 并对齐行为（数据见 docs/testing.md）。
+- 来源: session-97b69148 (用户拍板) + docs/testing.md
+- 遗留风险: mock 协议与场景脚本绑定 0.3.0-rc.4 的 Messages 协议与 DOM，升级 DSH 需复核；开发期辅助，不替代用户真实页面最终验收；Chromium 在 `~/.cache/ms-playwright`、`fonts-noto-cjk` 装在系统。

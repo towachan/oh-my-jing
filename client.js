@@ -84,8 +84,10 @@ window.__ModuleLoader__.load({
 
       const following = () => column !== null && column.closest('[data-chat-following-tail]') !== null
 
+      const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
+
       const startSlide = (grew) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || !scrollerCanScroll()) {
           stopGlide()
           return
         }
@@ -456,14 +458,20 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
             && expanded
             && !reduceMotion.matches
           if (!active) {
-            // Hold the window while a fold is rolling; the replayed collapse ends it.
-            if (row.isConnected && expanded && foldIsBusy()) {
+            if (state.active) {
+              state.active = false
+              state.holdUntil = performance.now() + 600
+            }
+            // Hold the window until the auto-fold's collapse lands (busy) or the grace runs out.
+            if (row.isConnected && expanded && (foldIsBusy() || performance.now() < state.holdUntil)) {
               scheduleTick(row, state)
             } else {
               clearWindow(row)
             }
             return
           }
+          state.active = true
+          state.holdUntil = 0
           settle(state, true)
           scheduleTick(row, state)
         }, HOLD_MS)
@@ -478,16 +486,26 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
             && expanded
             && !reduceMotion.matches
           if (!active) {
-            // A fold is rolling: keep the capped window until the fold lands.
-            const holding = expanded && foldIsBusy() && windows.has(row)
+            const state = windows.get(row)
+            if (state === undefined) continue
+            if (state.active) {
+              state.active = false
+              state.holdUntil = performance.now() + 600
+            }
+            // A fold is rolling (or about to): keep the capped window until the fold lands.
+            const holding = expanded && (foldIsBusy() || performance.now() < state.holdUntil)
             if (!holding) {
               clearWindow(row)
               continue
             }
-            const held = windows.get(row)
-            settle(held, false)
-            scheduleTick(row, held)
+            settle(state, false)
+            scheduleTick(row, state)
             continue
+          }
+          const existing = windows.get(row)
+          if (existing !== undefined) {
+            existing.active = true
+            existing.holdUntil = 0
           }
           const text = textOf(row)
           if (text === null) {
@@ -505,7 +523,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
             state = undefined
           }
           if (state === undefined) {
-            state = { window: win, text, timer: 0, offset: 0, lineHeight: 0 }
+            state = { window: win, text, timer: 0, offset: 0, lineHeight: 0, active: true, holdUntil: 0 }
             windows.set(row, state)
             win.setAttribute(WINDOW, '')
             text.setAttribute(TEXT_ATTR, '')
@@ -580,11 +598,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
       const GLIDE_MS = 180
       const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
       const closing = new WeakSet()
-      const opening = new WeakSet()
       let replaying = false
-      let queued = false
-      let frame = 0
-      const toOpen = new Set()
 
       const bodyOf = (row) => {
         const header = row.querySelector('[data-disclosure-header]')
@@ -594,34 +608,16 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
       }
 
       const rollOpen = (row) => {
-        opening.delete(row)
         if (!row.isConnected || !row.hasAttribute('data-expanded') || reduceMotion.matches) return
         const body = bodyOf(row)
         if (body === null) return
         const height = body.getBoundingClientRect().height
         if (height <= 0) return
         markFoldBusy(GLIDE_MS + 60)
-        const anim = body.animate(
+        body.animate(
           [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
         )
-        anim.onfinish = () => { opening.delete(row) }
-        anim.oncancel = () => { opening.delete(row) }
-      }
-
-      const flushOpen = () => {
-        queued = false
-        frame = 0
-        const rows = [...toOpen]
-        toOpen.clear()
-        for (const row of rows) rollOpen(row)
-      }
-
-      const queueOpen = (row) => {
-        if (!opening.has(row)) toOpen.add(row)
-        if (queued) return
-        queued = true
-        frame = requestAnimationFrame(flushOpen)
       }
 
       const onClick = (event) => {
@@ -644,12 +640,23 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
           [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
           { duration: GLIDE_MS, easing: GLIDE_EASE },
         )
-        anim.onfinish = () => {
+        let replayed = false
+        const replay = () => {
+          if (replayed) return
+          replayed = true
           closing.delete(row)
+          // The host may fold the finished turn's process group mid-glide and
+          // take the body (cancelling the animation): replay the click at once
+          // so the row's own state still lands, through a live control if the
+          // original one was replaced.
+          if (!row.isConnected || !row.hasAttribute('data-expanded')) return
+          const live = control.isConnected ? control : row.querySelector('[data-disclosure-row][role="button"], [role="button"], button')
+          if (live === null) return
           replaying = true
-          try { control.click() } finally { replaying = false }
+          try { live.click() } finally { replaying = false }
         }
-        anim.oncancel = () => { closing.delete(row) }
+        anim.onfinish = replay
+        anim.oncancel = replay
       }
 
       const observer = new MutationObserver((records) => {
@@ -658,12 +665,8 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
           const row = record.target
           if (!(row instanceof Element) || !row.matches('[data-variant="think"]')) continue
           if (row.hasAttribute('data-expanded')) {
-            opening.add(row)
             markFoldBusy(GLIDE_MS + 120)
-            queueOpen(row)
-          } else {
-            toOpen.delete(row)
-            opening.delete(row)
+            rollOpen(row)
           }
         }
       })
@@ -677,8 +680,6 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
       return () => {
         observer.disconnect()
         document.removeEventListener('click', onClick, true)
-        if (frame !== 0) cancelAnimationFrame(frame)
-        toOpen.clear()
       }
     }
 

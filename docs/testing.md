@@ -1,0 +1,54 @@
+# 测试设施：e2e lane
+
+> 2026-12-24 落地。用来在真实 DSH Web 里重复触发「思考 / 流式输出 / 折叠」并截图断言，不用每次发真实对话、不消耗真实 token。开发期自动化测试，不替代交付前在用户真实页面上的最终验收（`dsh-doc` verification.md 的 mock 页不算验证）。
+
+## 组成
+
+| 文件 | 作用 |
+| --- | --- |
+| `test/mock-llm.mjs` | 本地假模型服务（Messages 协议 SSE），按场景吐 `thinking_delta`/`text_delta`，控制分片与间隔；标题生成等辅助请求（无 `tools`）单独回固定文本 |
+| `test/dsh-host.mjs` | 隔离 `$DSH_HOME`（`.dsh/tmp/e2e/home`）+ 预置 `workspace.json` + `dsh plugin --profile web add <插件>` + `--patch` 把 `llm-deepseek` 的 `baseURL` 指到 mock、静默 onboarding + `dsh --profile web --port 0 --no-open --host 127.0.0.1`，从 stdout 取带 token 的 URL |
+| `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
+
+依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+
+## 用法
+
+```bash
+node test/run.mjs thinking-long        # 当前插件
+E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
+```
+
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`text-slow`、`text-long`、`text-overflow`、`text-fast`。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）。
+
+产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
+
+## 读数说明（summary）
+
+- `flags`：本次采到的节点（`open` 思考行自动展开、`capped` 窗口封顶、`stepped` 文本步进、`output` 输出开始）。
+- `flowFrames` / `maxFlowY`：对话列 `transform` 位移的帧数与最大位移（聊天区滑入）。
+- `cappedFrames` / `maxWindowY` / `stepChanges`：思考窗口封顶帧数、文本最大平移、目标位移变化次数（步进）。
+- `afterTurn.thinks[].expanded`：回合结束后思考行是否自动收起；`afterTurn.windows` 应为 0。
+- `manual`：手动点开已结束的思考行后（等 1.2s）仍保持展开。
+- `okExpandedHeights`（在 summary 中未直接导出，可在 `-samples.json` 的 `think.h` 序列观察折叠/展开的高度动画过程）。
+- `consoleErrors`：页面 console error 与 pageerror。
+
+## 2026-12-24 对照结果（本机 DSH 0.3.0-rc.4，Chromium 153）
+
+- `thinking-long`（80 段思考 30ms/段）：
+  - 我们：`cappedFrames=133`、`maxWindowY=1120`、`stepChanges=3`；收起高度 288→232→162→111→79→58→45→37→33（平滑）；手动展开 32→74→245→…→1950（180ms 平滑）；`flowFrames=0`（思考期间内容未超出一屏，不滑）。
+  - 参考：`cappedFrames=137`、`maxWindowY=1413`、`stepChanges=3`；收起 273→…→32；手动展开 32→86→138→…→2188。
+- `text-overflow`（30 段 90ms/段，内容超出一屏）：我们 `flowFrames=73 / maxFlowY=40`，参考 `70 / 36`。
+- `text-long`（内容一屏内放得下）：两者 `flowFrames=0`（短内容不滑，避免抖动）。
+
+对照中发现并修掉的差异：
+1. 参考只在 `scrollTop` 真的移动（内容可滚动且宿主上滚）时才滑；我们原先只要列变高就滑 → 短思考/短输出抖动。已加「滚动容器可滚动」判断（`scrollHeight - clientHeight > 1`）。
+2. 思考结束瞬间我们先把窗口清掉（全文高度铺开），下一帧自动收起才点击；参考在折叠期间保持窗口（`held.running` + `isChatFoldBusy`）。已加离开 `running` 后 600ms 宽限 + 折叠忙碌窗口。
+3. 自动收起被折叠动画拦截时，宿主在回合结束时折叠过程组会取消动画，导致重放点击丢失（`expanded` 残留 true）。已在动画 `cancel` 时也重放点击（换用仍连接的控件）。
+4. 展开动画的 `opening` 集合判断写反导致从不播放；已在 MutationObserver 回调里直接 `rollOpen` 启动。
+
+## 边界
+
+- 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
+- 测试会写 `.dsh/tmp/e2e/home`（每次运行重建，gitignored）；不触碰用户 `~/.dsh/profiles/web`。
+- 参考插件对照会从 npm 安装 `dsh-claude-style@0.23.5` 到临时 home（网络）。

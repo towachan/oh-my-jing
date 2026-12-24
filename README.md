@@ -3,7 +3,8 @@
 DeepSeek Harness（dsh）Web GUI 的鲸豚主题插件：**层 1 原生主题（`ctx.theme.overrideTokens`）起步，按需叠加层 2 的 CSS/DOM 外观覆盖**。
 
 - 参照 `dsh-claude-style` 的架构与功能清单自建；不搬用其非 MIT 代码与素材。
-- 调研与规划：[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/plan.md](docs/plan.md)
+- 调研与规划：[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/plan.md](docs/plan.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
+- 测试设施：[docs/testing.md](docs/testing.md)（隔离真实 DSH + 本地 mock LLM + Playwright e2e，支持用 dsh-claude-style 对照）
 - 决策记录：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)
 
 ## 当前状态

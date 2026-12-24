@@ -1,0 +1,281 @@
+/**
+ * Drives one scripted chat turn against the scratch DSH Web host and reports
+ * what the plugin did while streaming. Usage: node test/run.mjs <scenario>
+ * Artifacts: .dsh/tmp/e2e/shots/<scenario>-*.png, <scenario>-summary.json and
+ * <scenario>-samples.json (per-frame readings).
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { startMockLlm, SCENARIOS } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const SHOTS = path.join(E2E, 'shots')
+
+const scenarioName = process.argv[2] ?? 'thinking-long'
+const label = process.env.E2E_LABEL ?? ''
+const artifact = label === '' ? scenarioName : `${label}-${scenarioName}`
+if (!SCENARIOS[scenarioName]) {
+  console.error(`unknown scenario "${scenarioName}"; known: ${Object.keys(SCENARIOS).join(', ')}`)
+  process.exit(2)
+}
+
+const countChanges = (list) => {
+  let changes = 0
+  let prev
+  for (const value of list) {
+    if (prev !== undefined && value !== prev) changes += 1
+    prev = value
+  }
+  return changes
+}
+
+const consoleErrors = []
+let mock
+let host
+let browser
+
+try {
+  fs.mkdirSync(SHOTS, { recursive: true })
+  for (const file of fs.readdirSync(SHOTS)) {
+    if (file.startsWith(`${artifact}-`)) fs.rmSync(path.join(SHOTS, file))
+  }
+  mock = await startMockLlm()
+  mock.setScenario(scenarioName)
+  host = await startHost({ mockUrl: mock.url, plugin: process.env.E2E_PLUGIN || undefined })
+  browser = await chromium.launch()
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    locale: 'zh-CN',
+  })
+  const page = await context.newPage()
+  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()) })
+  page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`))
+
+  const shot = (tag) => page.screenshot({ path: path.join(SHOTS, `${artifact}-${tag}.png`) })
+
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(1500)
+  await shot('00-before')
+
+  await page.evaluate(() => {
+    window.__e2e = { samples: [] }
+    const ty = (el) => {
+      if (el === null) return null
+      const transform = getComputedStyle(el).transform
+      if (!transform || transform === 'none') return 0
+      const match = /matrix\(([^)]+)\)/.exec(transform)
+      if (match === null) return 0
+      const value = Number.parseFloat(match[1].split(',')[5])
+      return Number.isFinite(value) ? value : 0
+    }
+    const read = () => {
+      const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const flowYs = [...document.querySelectorAll('[data-chat-flow]')].map((el) => ty(el) ?? 0)
+      const maxFlow = flowYs.reduce((best, value) => Math.abs(value) > Math.abs(best) ? value : best, 0)
+      const think = document.querySelector('[data-variant="think"]')
+      const win = think === null ? null : think.querySelector('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]')
+      const text = win === null ? null : win.querySelector('[data-dsh-cetacean-reason-text], [data-dsh-claude-reason-text]')
+      return {
+        t: Math.round(performance.now()),
+        flowY: maxFlow,
+        following: flow !== null && flow.closest('[data-chat-following-tail]') !== null,
+        streaming: document.querySelectorAll('[data-streaming]').length,
+        running: document.querySelectorAll('[data-state="running"]').length,
+        assistant: document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length,
+        turnTail: document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length,
+        think: think === null ? null : {
+          state: think.getAttribute('data-state'),
+          expanded: think.hasAttribute('data-expanded'),
+          h: Math.round(think.getBoundingClientRect().height),
+        },
+        win: win === null ? null : {
+          height: Math.round(win.getBoundingClientRect().height),
+          styleHeight: win.style.getPropertyValue('--dsh-cetacean-reason-window-height'),
+          capped: (win.hasAttribute('data-dsh-cetacean-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
+          y: ty(text),
+        },
+        text: text === null ? null : {
+          h: text.offsetHeight,
+          rectH: Math.round(text.getBoundingClientRect().height),
+          lineHeight: getComputedStyle(text).lineHeight,
+          transform: text.style.transform,
+          transition: text.style.transitionDuration,
+        },
+      }
+    }
+    const sample = () => {
+      window.__e2e.samples.push(read())
+      if (window.__e2e.samples.length < 3600) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+
+  const prompt = `请给出简短回答（测试场景：${scenarioName}）。`
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type(prompt)
+  await page.waitForTimeout(200)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-chat-flow-kind="user"]', { state: 'attached', timeout: 20000 })
+
+  const flags = {}
+  let debugStream = null
+  const deadline = Date.now() + 60000
+  let settled = false
+  while (Date.now() < deadline) {
+    const state = await page.evaluate(() => {
+      const think = document.querySelector('[data-variant="think"]')
+      const win = document.querySelector('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]')
+      const text = win === null ? null : win.querySelector('[data-dsh-cetacean-reason-text], [data-dsh-claude-reason-text]')
+      const transform = text === null ? '' : getComputedStyle(text).transform
+      const match = /matrix\(([^)]+)\)/.exec(transform)
+      return {
+        thinkRunning: think !== null && think.getAttribute('data-state') === 'running',
+        thinkExpanded: think !== null && think.hasAttribute('data-expanded'),
+        capped: win !== null && (win.hasAttribute('data-dsh-cetacean-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
+        y: match === null ? 0 : Math.abs(Number.parseFloat(match[1].split(',')[5])) || 0,
+        assistant: document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length > 0,
+        turnTail: document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length > 0,
+        running: document.querySelectorAll('[data-state="running"]').length,
+        streaming: document.querySelectorAll('[data-streaming]').length,
+      }
+    })
+    if (!flags.open && state.thinkRunning && state.thinkExpanded) {
+      flags.open = true
+      await shot('01-thinking-open')
+    }
+    if (!flags.capped && state.capped) {
+      flags.capped = true
+      await shot('02-thinking-capped')
+    }
+    if (!flags.stepped && state.y > 2) {
+      flags.stepped = true
+      await shot('03-thinking-step')
+    }
+    if (!flags.output && state.assistant) {
+      flags.output = true
+      debugStream = await page.evaluate(() => {
+        const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+        const kids = flow === null ? [] : [...flow.children]
+        return {
+          bodyAttrs: [...document.body.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(' '),
+          motion: document.body.getAttribute('data-dsh-claude-motion'),
+          flows: document.querySelectorAll('[data-chat-flow]').length,
+          kids: kids.length,
+          lastKids: kids.slice(-4).map((el) => ({ streaming: el.querySelector('[data-streaming]') !== null, shimmer: el.querySelector('[data-shimmer]') !== null, kind: el.getAttribute('data-chat-flow-kind') })),
+          following: flow !== null && flow.closest('[data-chat-following-tail]') !== null,
+          flowTransform: flow === null ? null : getComputedStyle(flow).transform,
+        }
+      })
+      await shot('04-output')
+    }
+    if (state.turnTail && state.running === 0 && state.streaming === 0) {
+      settled = true
+      break
+    }
+    await page.waitForTimeout(100)
+  }
+  if (!settled) throw new Error('turn did not settle in time')
+  await page.waitForTimeout(500)
+  await shot('05-after-turn')
+
+  const debug = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect()
+      return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }
+    }
+    const visible = (el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0
+    }
+    return {
+      groups: [...document.querySelectorAll('button[data-turn-process], button[data-process-activity]')].map((b) => ({
+        attrs: [...b.attributes].map((a) => `${a.name}=${a.value}`).join(' '),
+        box: box(b),
+      })),
+      thinks: [...document.querySelectorAll('[data-variant="think"]')].map((row) => {
+        const control = row.querySelector('[data-disclosure-row][role="button"]')
+        return {
+          state: row.getAttribute('data-state'),
+          expanded: row.hasAttribute('data-expanded'),
+          visible: visible(row),
+          box: box(row),
+          controlVisible: control !== null && visible(control),
+          parentHidden: row.closest('[hidden]') !== null,
+        }
+      }),
+    }
+  })
+
+  const afterTurn = await page.evaluate(() => ({
+    thinks: [...document.querySelectorAll('[data-variant="think"]')].map((row) => ({
+      state: row.getAttribute('data-state'),
+      expanded: row.hasAttribute('data-expanded'),
+    })),
+    windows: document.querySelectorAll('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]').length,
+  }))
+
+  // Manual open after settle must stay open (never auto-collapsed). The host
+  // folds the finished turn's process group by default; open both levels first.
+  let manual = null
+  try {
+    for (const selector of ['button[data-turn-process]', 'button[data-process-activity]']) {
+      const button = page.locator(`${selector}[aria-expanded="false"]`).first()
+      if (await button.count() > 0) {
+        await button.click({ timeout: 5000 })
+        await page.waitForTimeout(400)
+      }
+    }
+    const control = page.locator('[data-variant="think"] [data-disclosure-row][role="button"]:visible').first()
+    if (await control.count() > 0) {
+      await control.click({ timeout: 5000 })
+      await page.waitForTimeout(800)
+      await shot('06-manual-open')
+      await page.waitForTimeout(1200)
+      manual = await page.evaluate(() => [...document.querySelectorAll('[data-variant="think"]')].map((row) => ({
+        state: row.getAttribute('data-state'),
+        expanded: row.hasAttribute('data-expanded'),
+      })))
+      await shot('07-manual-open-still')
+    }
+  } catch (error) {
+    manual = { error: String(error) }
+  }
+
+  const samples = await page.evaluate(() => window.__e2e.samples)
+  fs.writeFileSync(path.join(SHOTS, `${artifact}-samples.json`), `${JSON.stringify(samples)}\n`)
+  const summary = {
+    scenario: scenarioName,
+    debugStream,
+    flags,
+    debug,
+    afterTurn,
+    manual,
+    samples: samples.length,
+    flowFrames: samples.filter((s) => Math.abs(s.flowY ?? 0) > 0.5).length,
+    maxFlowY: Math.round(Math.max(0, ...samples.map((s) => s.flowY ?? 0))),
+    thinkRunningFrames: samples.filter((s) => s.think?.state === 'running').length,
+    autoExpandedRunningFrames: samples.filter((s) => s.think?.state === 'running' && s.think?.expanded).length,
+    maxWindowHeight: Math.round(Math.max(0, ...samples.map((s) => s.win?.height ?? 0))),
+    cappedFrames: samples.filter((s) => s.win?.capped).length,
+    maxWindowY: Math.round(Math.max(0, ...samples.map((s) => Math.abs(s.win?.y ?? 0)))),
+    stepChanges: countChanges(samples.map((s) => s.text?.transform ?? '')),
+    okExpandedHeights: [...new Set(samples.filter((s) => s.think?.state === 'ok' && s.think?.expanded).map((s) => s.think.h))].sort((a, b) => a - b),
+    consoleErrors,
+    requests: mock.requests.length,
+    shots: fs.readdirSync(SHOTS).filter((file) => file.startsWith(`${artifact}-`) && file.endsWith('.png')).sort(),
+  }
+  fs.writeFileSync(path.join(SHOTS, `${artifact}-summary.json`), `${JSON.stringify(summary, null, 2)}\n`)
+  console.log(JSON.stringify(summary, null, 2))
+} catch (error) {
+  console.error('E2E failed:', error)
+  process.exitCode = 1
+} finally {
+  await browser?.close().catch(() => {})
+  await host?.stop().catch(() => {})
+  await mock?.stop().catch(() => {})
+}

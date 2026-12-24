@@ -1,0 +1,190 @@
+/**
+ * Scripted local model service for the e2e lane (Messages protocol over SSE).
+ *
+ * Adapted from dsh-claude-style's packages/testing/mock-llm.mjs
+ * (MIT, Copyright (c) 2026 Nwflower); reduced to thinking/text pieces so a
+ * scenario controls exactly when and how fast a reply arrives.
+ */
+import http from 'node:http'
+
+const AUXILIARY_TEXT = '测试会话标题'
+
+const longThinking = Array.from(
+  { length: 80 },
+  (_, i) => `第${i + 1}步：检查滚动与折叠在真实宿主中的表现，确认窗口高度与步进位置。\n\n`,
+)
+
+export const SCENARIOS = {
+  'thinking-short': {
+    thinking: ['嗯，', '先看看这个问题，', '再给出简短的回答。'],
+    text: ['好的，', '这是简短的回答。'],
+    pieceDelayMs: 70,
+  },
+  'thinking-long': {
+    thinking: longThinking,
+    text: Array.from({ length: 12 }, () => '这是一段用来观察流式滚动动画的回答文本。'),
+    pieceDelayMs: 30,
+  },
+  'text-slow': {
+    text: Array.from({ length: 12 }, () => '慢速到达的一段回答文本，用来观察滚动滑入。'),
+    pieceDelayMs: 120,
+  },
+  'text-long': {
+    text: Array.from({ length: 24 }, () => '慢速到达的一段回答文本，用来观察滚动滑入。'),
+    pieceDelayMs: 120,
+  },
+  'text-overflow': {
+    text: Array.from({ length: 30 }, (_, i) => `第${i + 1}段：慢速到达的回答文本，用来观察滚动滑入效果。\n\n`),
+    pieceDelayMs: 90,
+  },
+  'text-fast': {
+    text: Array.from({ length: 25 }, () => '快速到达的回答文本。'),
+    pieceDelayMs: 20,
+  },
+}
+
+const tokensOf = (text) => Math.max(1, Math.round(text.length / 4))
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function send(res, event) {
+  res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
+}
+
+async function streamReply(res, reply, delayMs) {
+  // The incoming request stream auto-destroys after its body is read; only the response tells us the client is gone.
+  const closed = () => res.destroyed || res.writableEnded || (res.socket !== null && res.socket.destroyed)
+  if (reply.holdMs !== undefined) await pause(reply.holdMs)
+  if (closed()) return
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache',
+    connection: 'keep-alive',
+  })
+  let outputTokens = 0
+  send(res, {
+    type: 'message_start',
+    message: {
+      id: `msg_mock_${Date.now()}`,
+      type: 'message',
+      role: 'assistant',
+      model: 'deepseek-flash',
+      content: [],
+      stop_reason: null,
+      stop_sequence: null,
+      usage: { input_tokens: 1024, output_tokens: 0 },
+    },
+  })
+  let index = 0
+  const delay = reply.pieceDelayMs ?? delayMs
+  if (Array.isArray(reply.thinking) && reply.thinking.length > 0) {
+    send(res, { type: 'content_block_start', index, content_block: { type: 'thinking', thinking: '' } })
+    for (const piece of reply.thinking) {
+      if (closed()) return
+      send(res, { type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: piece } })
+      outputTokens += tokensOf(piece)
+      await pause(delay)
+    }
+    if (closed()) return
+    send(res, { type: 'content_block_delta', index, delta: { type: 'signature_delta', signature: 'mock-signature' } })
+    send(res, { type: 'content_block_stop', index })
+    index += 1
+  }
+  if (Array.isArray(reply.text) && reply.text.length > 0) {
+    send(res, { type: 'content_block_start', index, content_block: { type: 'text', text: '' } })
+    for (const piece of reply.text) {
+      if (closed()) return
+      send(res, { type: 'content_block_delta', index, delta: { type: 'text_delta', text: piece } })
+      outputTokens += tokensOf(piece)
+      await pause(delay)
+    }
+    if (closed()) return
+    send(res, { type: 'content_block_stop', index })
+    index += 1
+  }
+  send(res, {
+    type: 'message_delta',
+    delta: { stop_reason: 'end_turn', stop_sequence: null },
+    usage: { output_tokens: outputTokens, input_tokens: 1024 },
+  })
+  send(res, { type: 'message_stop' })
+  res.end()
+}
+
+/**
+ * Start the scripted model. `setScenario(name)` switches the reply of the next
+ * conversation request without restarting the server.
+ */
+export async function startMockLlm({ port = 0, log = null } = {}) {
+  let scenarioName = 'thinking-long'
+  let scenario = SCENARIOS[scenarioName]
+  let conversation = 0
+  const requests = []
+
+  const server = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', (part) => chunks.push(part))
+    req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf8')
+      const url = req.url ?? '/'
+      if (url.startsWith('/__scenario') && req.method === 'POST') {
+        try {
+          const parsed = JSON.parse(body || '{}')
+          if (typeof parsed.name === 'string' && SCENARIOS[parsed.name]) {
+            scenarioName = parsed.name
+            scenario = SCENARIOS[parsed.name]
+          } else if (parsed.scenario && typeof parsed.scenario === 'object') {
+            scenarioName = 'inline'
+            scenario = parsed.scenario
+          }
+          conversation = 0
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ ok: true, scenario: scenarioName }))
+        } catch (error) {
+          res.writeHead(400, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ ok: false, error: String(error) }))
+        }
+        return
+      }
+      if (req.method !== 'POST' || !url.startsWith('/v1/messages')) {
+        res.writeHead(404, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: { type: 'not_found_error', message: `mock serves /v1/messages only, not ${req.method} ${url}` } }))
+        return
+      }
+      let request
+      try {
+        request = JSON.parse(body || '{}')
+      } catch {
+        res.writeHead(400, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: { type: 'invalid_request_error', message: 'bad json' } }))
+        return
+      }
+      requests.push({ at: Date.now(), tools: Array.isArray(request.tools) ? request.tools.length : 0, thinking: request.thinking })
+      const auxiliary = !Array.isArray(request.tools) || request.tools.length === 0
+      let reply
+      if (auxiliary) {
+        reply = { text: [AUXILIARY_TEXT], pieceDelayMs: 0 }
+      } else {
+        reply = scenario
+        conversation += 1
+      }
+      if (log !== null) {
+        import('node:fs').then((fs) => fs.appendFileSync(log, `${JSON.stringify({ scenario: scenarioName, auxiliary, request })}\n`)).catch(() => {})
+      }
+      streamReply(res, reply, 50).catch((error) => res.destroy(error))
+    })
+  })
+
+  const actualPort = await new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server.address().port)))
+  return {
+    url: `http://127.0.0.1:${actualPort}`,
+    port: actualPort,
+    requests,
+    setScenario(name) {
+      if (!SCENARIOS[name]) throw new Error(`unknown scenario: ${name}`)
+      scenarioName = name
+      scenario = SCENARIOS[name]
+      conversation = 0
+    },
+    stop: () => new Promise((resolve) => server.close(() => resolve())),
+  }
+}
