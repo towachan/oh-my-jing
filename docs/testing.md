@@ -77,6 +77,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 现象：思考结束、回答出现时，宿主把思考步骤折进过程组并重置展开状态（`data-expanded` 移除、`[data-step-process-body]` 加 `hidden`），列高在一帧内掉约 170px，`scrollTop` 被压到新的最大值（193→23），体感是结束一瞬间抖。
 - 修复：`installFoldGlide` 持续用 ResizeObserver 记录 `[data-variant="think"]` 与 `[data-step-process]` 根的已布局高度；看到宿主突然折叠时用 FLIP 把根高度从旧值动画到新值（180ms，`box-sizing: border-box` 后恢复）。折叠导致浏览器把 `scrollTop` 夹到新最大值时，用滚动事件缓存的旧 `scrollTop` 在第一帧动画布局恢复后写回，再随动画平滑回落。过程组自动折叠点击后同一任务先 `restore()` 一次 `scrollTop`（宿主 `focus()` 会把列表滚到表头）再 rAF 一次并 blur。
+- 速度：原先所有折叠固定 180ms，170px 的收合只需 180ms，观感偏快；现按距离缩放 `durationFor`（180–380ms：170px 约 270ms，spanner-session 的 278px 约 330ms），展开/收起/宿主突然收合同一套。
 - 复测（thinking-wide-1900）：结束阶段 `think` 根高 278→273→250→200→139→94→66→47→35→32 平滑回落（此前一帧 92→24），`scrollTop` 194→163→114→79→56→41→32→26→24→23 平滑回落（此前一帧 193→23）；运行阶段换行时 `think` 顶部 4→3px/帧（参考 4→4→4→4）。
 
 ## 真实会话夹具

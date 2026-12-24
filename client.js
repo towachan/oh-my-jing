@@ -665,6 +665,9 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const GLIDE_MS = 180
       const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
+      // Longer folds take longer: 180ms for a small one, up to 380ms for a tall
+      // block (about 270ms for the ~170px turn-process fold).
+      const durationFor = (distance) => Math.round(Math.min(380, Math.max(180, 260 * Math.sqrt(Math.max(distance, 1) / 150))))
       const closing = new WeakSet()
       let replaying = false
       // Host-driven collapses (a thinking disclosure reset, a turn process group
@@ -703,7 +706,7 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         root.style.boxSizing = 'border-box'
         const anim = root.animate(
           [{ height: `${previous}px`, overflow: 'hidden' }, { height: `${current}px`, overflow: 'hidden' }],
-          { duration: GLIDE_MS, easing: GLIDE_EASE },
+          { duration: durationFor(previous - current), easing: GLIDE_EASE },
         )
         if (scroller !== null && savedTop !== null) {
           // Reading the collapsed height above made the browser clamp scrollTop
@@ -740,7 +743,8 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         if (body === null || !body.isConnected || reduceMotion.matches) return
         const height = body.getBoundingClientRect().height
         if (height <= 0) return
-        markFoldBusy(GLIDE_MS + 60)
+        const duration = durationFor(height)
+        markFoldBusy(duration + 60)
         // getBoundingClientRect is border-box; the host boxes are content-box by
         // default, so animate under border-box and restore it afterwards.
         const previousBox = body.style.boxSizing
@@ -751,7 +755,7 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         }
         const anim = body.animate(
           [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
-          { duration: GLIDE_MS, easing: GLIDE_EASE },
+          { duration, easing: GLIDE_EASE },
         )
         anim.onfinish = restore
         anim.oncancel = restore
@@ -762,7 +766,8 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         const height = body.getBoundingClientRect().height
         if (height <= 0) return false
         closing.add(owner)
-        markFoldBusy(GLIDE_MS + 60)
+        const duration = durationFor(height)
+        markFoldBusy(duration + 60)
         const previousBox = body.style.boxSizing
         body.style.boxSizing = 'border-box'
         const restore = () => {
@@ -771,7 +776,7 @@ body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { out
         }
         const anim = body.animate(
           [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
-          { duration: GLIDE_MS, easing: GLIDE_EASE },
+          { duration, easing: GLIDE_EASE },
         )
         let replayed = false
         const replay = () => {
