@@ -295,12 +295,383 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Reasoning stream window (chat-fold, second cut): while a thinking row is
+     * running and expanded, its body is kept under a height cap that shows the
+     * newest lines stepping up every HOLD_MS. Adapted from the behaviour of
+     * dsh-chat-ux / dsh-claude-style chat-fold (MIT, © 2026 Alm).
+     */
+    const CHAT_STYLE = `
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] {
+  --dsh-cetacean-reason-fade: 28px;
+  --dsh-cetacean-reason-fade-near: 12px;
+  overflow: hidden;
+  height: var(--dsh-cetacean-reason-window-height, auto);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-cetacean-reason-fade-near)), transparent 100%);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-cetacean-reason-fade-near)), transparent 100%);
+}
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-reason-capped] {
+  -webkit-mask-image: linear-gradient(transparent 0, black var(--dsh-cetacean-reason-fade), black calc(100% - var(--dsh-cetacean-reason-fade)), transparent 100%);
+  mask-image: linear-gradient(transparent 0, black var(--dsh-cetacean-reason-fade), black calc(100% - var(--dsh-cetacean-reason-fade)), transparent 100%);
+}
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] [data-dsh-cetacean-reason-text] {
+  transform: translateY(0);
+  transition: transform 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-reason-capped] [data-dsh-cetacean-reason-text] {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] {
+    height: auto !important;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] [data-dsh-cetacean-reason-text] {
+    transform: none !important;
+    transition: none;
+  }
+}
+`
+
+    function installReasoningStream() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+
+      const THINK_ROW = '[data-variant="think"]'
+      const TEXT = '[data-markdown-variant]'
+      const WINDOW = 'data-dsh-cetacean-reason-window'
+      const TEXT_ATTR = 'data-dsh-cetacean-reason-text'
+      const CAPPED = 'data-dsh-cetacean-reason-capped'
+      const HEIGHT_PROP = '--dsh-cetacean-reason-window-height'
+      const STEP_LINES = 2
+      const CAP_PX = 280
+      const HOLD_MS = 840
+      const STEP_MS = 500
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const windows = new Map()
+      let queued = false
+      let frame = 0
+
+      const textOf = (row) => {
+        const text = row.querySelector(TEXT)
+        return text !== null && text.offsetHeight > 0 ? text : null
+      }
+
+      const windowOf = (row, text) => {
+        let node = text.parentElement
+        while (node !== null && node !== row) {
+          if (getComputedStyle(node).display !== 'contents') return node
+          node = node.parentElement
+        }
+        return null
+      }
+
+      const lineHeightOf = (text) => {
+        const value = Number.parseFloat(getComputedStyle(text).lineHeight)
+        return Number.isFinite(value) && value > 0 ? value : 20
+      }
+
+      const clearWindow = (row) => {
+        const state = windows.get(row)
+        if (state === undefined) return
+        clearTimeout(state.timer)
+        windows.delete(row)
+        state.window.removeAttribute(WINDOW)
+        state.window.removeAttribute(CAPPED)
+        state.window.style.removeProperty(HEIGHT_PROP)
+        state.text.removeAttribute(TEXT_ATTR)
+        state.text.style.removeProperty('transform')
+        state.text.style.removeProperty('transition-duration')
+      }
+
+      const measureOf = (state) => {
+        if (state.lineHeight <= 0) state.lineHeight = lineHeightOf(state.text)
+        const stepPx = Math.max(1, Math.round(state.lineHeight * STEP_LINES))
+        const textHeight = state.text.offsetHeight
+        const height = Math.min(textHeight, CAP_PX)
+        return { height, capped: height >= CAP_PX, reachable: Math.max(0, textHeight - height), stepPx }
+      }
+
+      const writeHeight = (state, measure) => {
+        const value = measure.capped ? `${Math.max(0, measure.height)}px` : ''
+        if (state.window.style.getPropertyValue(HEIGHT_PROP) !== value) {
+          if (value === '') state.window.style.removeProperty(HEIGHT_PROP)
+          else state.window.style.setProperty(HEIGHT_PROP, value)
+        }
+        if (measure.capped !== state.window.hasAttribute(CAPPED)) {
+          state.window.toggleAttribute(CAPPED, measure.capped)
+        }
+      }
+
+      const writeOffset = (state, offset) => {
+        if (offset === state.offset) return
+        state.offset = offset
+        if (offset === 0) state.text.style.removeProperty('transform')
+        else state.text.style.transform = `translateY(${-offset}px)`
+      }
+
+      /** Update the window height; when advance is true also catch the text up whole steps toward the newest line. */
+      const settle = (state, advance) => {
+        const measure = measureOf(state)
+        writeHeight(state, measure)
+        if (!measure.capped) {
+          writeOffset(state, 0)
+          return
+        }
+        let target = state.offset
+        if (advance) {
+          const steps = Math.max(1, Math.floor((measure.reachable - state.offset) / measure.stepPx))
+          target = Math.min(state.offset + steps * measure.stepPx, measure.reachable)
+        } else {
+          target = Math.min(state.offset, measure.reachable)
+        }
+        const distance = target - state.offset
+        if (distance > 0) {
+          const pace = Math.round(distance * STEP_MS / Math.max(1, measure.stepPx))
+          state.text.style.transitionDuration = `${Math.min(HOLD_MS, Math.max(STEP_MS, pace))}ms`
+        }
+        writeOffset(state, target)
+      }
+
+      const scheduleTick = (row, state) => {
+        if (state.timer !== 0 || windows.get(row) !== state || document.hidden) return
+        state.timer = setTimeout(() => {
+          state.timer = 0
+          if (windows.get(row) !== state) return
+          const active = row.getAttribute('data-state') === 'running'
+            && row.hasAttribute('data-expanded')
+            && !reduceMotion.matches
+          if (!active || !row.isConnected) {
+            clearWindow(row)
+            return
+          }
+          settle(state, true)
+          scheduleTick(row, state)
+        }, HOLD_MS)
+      }
+
+      const reconcile = () => {
+        queued = false
+        frame = 0
+        for (const row of document.querySelectorAll(THINK_ROW)) {
+          const active = row.getAttribute('data-state') === 'running'
+            && row.hasAttribute('data-expanded')
+            && !reduceMotion.matches
+          if (!active) {
+            clearWindow(row)
+            continue
+          }
+          const text = textOf(row)
+          if (text === null) {
+            clearWindow(row)
+            continue
+          }
+          const win = windowOf(row, text)
+          if (win === null) {
+            clearWindow(row)
+            continue
+          }
+          let state = windows.get(row)
+          if (state !== undefined && (state.text !== text || state.window !== win)) {
+            clearWindow(row)
+            state = undefined
+          }
+          if (state === undefined) {
+            state = { window: win, text, timer: 0, offset: 0, lineHeight: 0 }
+            windows.set(row, state)
+            win.setAttribute(WINDOW, '')
+            text.setAttribute(TEXT_ATTR, '')
+            settle(state, true)
+            scheduleTick(row, state)
+          } else {
+            settle(state, false)
+          }
+        }
+        for (const [row] of [...windows]) {
+          if (!row.isConnected) clearWindow(row)
+        }
+      }
+
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(reconcile)
+      }
+
+      const onVisibility = () => {
+        for (const [row, state] of windows) {
+          if (document.hidden) {
+            if (state.timer !== 0) {
+              clearTimeout(state.timer)
+              state.timer = 0
+            }
+          } else {
+            scheduleTick(row, state)
+          }
+        }
+      }
+
+      const onReduceChange = () => {
+        if (reduceMotion.matches) {
+          for (const row of [...windows.keys()]) clearWindow(row)
+        }
+        queue()
+      }
+
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-state', 'data-expanded'],
+      })
+      document.addEventListener('visibilitychange', onVisibility)
+      reduceMotion.addEventListener('change', onReduceChange)
+      reconcile()
+
+      return () => {
+        observer.disconnect()
+        document.removeEventListener('visibilitychange', onVisibility)
+        reduceMotion.removeEventListener('change', onReduceChange)
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (const row of [...windows.keys()]) clearWindow(row)
+      }
+    }
+
+    /**
+     * Fold height glide for thinking rows: opening rolls the body down from 0;
+     * closing is intercepted on the host control, rolled up, then replayed so
+     * React still performs the real unmount. A cut-down take on the fold glide
+     * in dsh-chat-ux / dsh-claude-style chat-fold (MIT, © 2026 Alm).
+     */
+    function installFoldGlide() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const GLIDE_MS = 180
+      const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
+      const closing = new WeakSet()
+      const opening = new WeakSet()
+      let replaying = false
+      let queued = false
+      let frame = 0
+      const toOpen = new Set()
+
+      const bodyOf = (row) => {
+        const header = row.querySelector('[data-disclosure-header]')
+        if (header === null) return null
+        const next = header.nextElementSibling
+        return next instanceof HTMLElement ? next : null
+      }
+
+      const rollOpen = (row) => {
+        opening.delete(row)
+        if (!row.isConnected || !row.hasAttribute('data-expanded') || reduceMotion.matches) return
+        const body = bodyOf(row)
+        if (body === null) return
+        const height = body.getBoundingClientRect().height
+        if (height <= 0) return
+        const anim = body.animate(
+          [{ height: '0px', overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }],
+          { duration: GLIDE_MS, easing: GLIDE_EASE },
+        )
+        anim.onfinish = () => { opening.delete(row) }
+        anim.oncancel = () => { opening.delete(row) }
+      }
+
+      const flushOpen = () => {
+        queued = false
+        frame = 0
+        const rows = [...toOpen]
+        toOpen.clear()
+        for (const row of rows) rollOpen(row)
+      }
+
+      const queueOpen = (row) => {
+        if (!opening.has(row)) toOpen.add(row)
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(flushOpen)
+      }
+
+      const onClick = (event) => {
+        if (replaying || reduceMotion.matches) return
+        const target = event.target
+        if (!(target instanceof Element)) return
+        const control = target.closest('[data-disclosure-row][role="button"]')
+        if (control === null) return
+        const row = control.closest('[data-variant="think"]')
+        if (row === null || !row.hasAttribute('data-expanded') || closing.has(row)) return
+        const body = bodyOf(row)
+        if (body === null) return
+        const height = body.getBoundingClientRect().height
+        if (height <= 0) return
+        event.preventDefault()
+        event.stopPropagation()
+        closing.add(row)
+        const anim = body.animate(
+          [{ height: `${height}px`, overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }],
+          { duration: GLIDE_MS, easing: GLIDE_EASE },
+        )
+        anim.onfinish = () => {
+          closing.delete(row)
+          replaying = true
+          try { control.click() } finally { replaying = false }
+        }
+        anim.oncancel = () => { closing.delete(row) }
+      }
+
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type !== 'attributes' || record.attributeName !== 'data-expanded') continue
+          const row = record.target
+          if (!(row instanceof Element) || !row.matches('[data-variant="think"]')) continue
+          if (row.hasAttribute('data-expanded')) {
+            opening.add(row)
+            queueOpen(row)
+          } else {
+            toOpen.delete(row)
+            opening.delete(row)
+          }
+        }
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-expanded'],
+      })
+      document.addEventListener('click', onClick, true)
+
+      return () => {
+        observer.disconnect()
+        document.removeEventListener('click', onClick, true)
+        if (frame !== 0) cancelAnimationFrame(frame)
+        toOpen.clear()
+      }
+    }
+
     return {
       inject: ['theme'],
       apply(ctx) {
         ctx.effect(() => ctx.theme.overrideTokens('dsh-cetacean-ui', THEME_TOKENS))
+        ctx.effect(() => {
+          const style = document.createElement('style')
+          style.id = 'dsh-cetacean-ui-style'
+          style.setAttribute('data-plugin', 'dsh-cetacean-ui')
+          style.textContent = CHAT_STYLE
+          document.head.appendChild(style)
+          document.body.setAttribute('data-dsh-cetacean-ui', '')
+          return () => {
+            style.remove()
+            document.body.removeAttribute('data-dsh-cetacean-ui')
+          }
+        })
         ctx.effect(() => installChatFollow())
         ctx.effect(() => installReasoningAutoFold())
+        ctx.effect(() => installReasoningStream())
+        ctx.effect(() => installFoldGlide())
       },
     }
   },
