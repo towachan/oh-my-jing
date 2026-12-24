@@ -123,6 +123,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 现象：回合过程收起已平滑，但思考行收起在末尾停一下。数据：think 行高 278→…→32 后停约 5 帧（win 被挤到 8px），随后 expanded 翻 false 到 24。
 - 原因：思考正文容器有上下 padding（约 8px）；`box-sizing: border-box` 下 height 动画到 0 也最多缩到 padding-box 高度 8px，于是最后约 70ms 动画尾部视觉无变化，等到重放点击卸载内容时这 8px 才消失，形成停顿。
 - 修复：`closeGlide` 关键帧同时把 paddingTop/paddingBottom/marginTop/marginBottom 收到 0；`rollOpen` 展开反向从 0 恢复。复测 spanner-session：278→277→272→…→26→25→24 连续变化，到 24 后下一帧 expanded 翻 false，无平台期。
+## 2026-12-24 第十三轮：快速流式下部分文字长时间透明（cursor 跨批次累积）
+
+- 现象：大段/快速到达的内容里仍有一部分一直不显示，持续到动画结束后才出现。
+- 根因：chat-reveal 的 `addFresh` 用跨批次的 `cursor = max(cursor, now) + spread`（spread 每批最多 40ms）排出生时间；当批次来得比 spread 快（例如 50 字/5ms 快速流式），cursor 以数倍实时速度往前跑，bornAt 落在未来数秒；paint 对这些 run 的 age 为负 → step 0（0% alpha）→ 整段透明直到 cursor 追上。之前两轮只限制了单批 spread，没堵住跨批累积。
+- 修复：每批改为从 `performance.now()` 起算，不再跨批携带 cursor；每批总错峰 ≤24ms。任何新字符最多透明 240+24ms。
+- 新增 `thinking-rapid` 场景（50 字/片、5ms 间隔）回归：无 console 错误；spanner-session / thinking-inline-code / thinking-long 回归通过。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

@@ -1582,7 +1582,6 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       const snapshots = new WeakMap()
       const runs = []
       const highlights = new Array(STEPS).fill(null)
-      let cursor = 0
       let frame = 0
       let stopped = false
 
@@ -1640,7 +1639,11 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const addFresh = (entries, from, to) => {
         if (to <= from) return
-        const base = Math.max(cursor, performance.now())
+        // Start every batch from now. A cursor carried across batches drifts
+        // into the future under fast streaming (large chunks arriving faster
+        // than the stagger budget), leaving text at step 0 (fully transparent)
+        // until the cursor catches up.
+        const base = performance.now()
         const pieces = []
         let total = 0
         for (const entry of entries) {
@@ -1653,8 +1656,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (pieces.length === 0) return
         // Stagger is bounded for the whole batch: one large chunk rendered as many
         // small text nodes must not leave its tail transparent for seconds.
-        const spread = Math.min(40, total * STAGGER_MS)
-        cursor = base + spread
+        const spread = Math.min(24, total * STAGGER_MS)
         let offset = 0
         for (const piece of pieces) {
           runs.push({ node: piece.node, start: piece.start, end: piece.end, bornAt: base + (total > 0 ? spread * (offset / total) : 0) })

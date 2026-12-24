@@ -65,6 +65,18 @@ export const SCENARIOS = {
     text: ['好的，', '这是回答。'],
     pieceDelayMs: 30,
   },
+  'thinking-burst': {
+    thinking: ['开头。', "先说明一下：这段思考会一次性到达，包含 `inlineCodeName`、`anotherInline` 和普通文字，用来检查大段内容的显示。\n\n第 1 段：这里是一段比较长的说明文字，用来撑出高度并观察新到的字符是否都可见。\n\n第 2 段：这里是一段比较长的说明文字，用来撑出高度并观察新到的字符是否都可见。\n\n第 3 段：这里是一段比较长的说明文字，用来撑出高度并观察新到的字符是否都可见。\n\n第 4 段：这里是一段比较长的说明文字，用来撑出高度并观察新到的字符是否都可见。\n\n第 5 段：这里是一段比较长的说明文字，用来撑出高度并观察新到的字符是否都可见。"],
+    text: ['结束。'],
+    pieceDelayMs: 700,
+    holdMs: 1500,
+  },
+  'thinking-rapid': {
+    thinking: chunks("快速流式思考的测试文本，用于检查批次错峰是否会让文字长时间透明。\n\n第 1 行内容：这里有一些 inlineCode0 和普通说明文字，持续快速到达。\n第 2 行内容：这里有一些 inlineCode1 和普通说明文字，持续快速到达。\n第 3 行内容：这里有一些 inlineCode2 和普通说明文字，持续快速到达。\n第 4 行内容：这里有一些 inlineCode3 和普通说明文字，持续快速到达。\n第 5 行内容：这里有一些 inlineCode4 和普通说明文字，持续快速到达。\n第 6 行内容：这里有一些 inlineCode5 和普通说明文字，持续快速到达。\n第 7 行内容：这里有一些 inlineCode6 和普通说明文字，持续快速到达。\n第 8 行内容：这里有一些 inlineCode7 和普通说明文字，持续快速到达。\n第 9 行内容：这里有一些 inlineCode8 和普通说明文字，持续快速到达。\n第 10 行内容：这里有一些 inlineCode9 和普通说明文字，持续快速到达。", 50),
+    text: ['结束。'],
+    pieceDelayMs: 5,
+    holdMs: 1800,
+  },
   'thinking-long': {
     thinking: longThinking,
     text: Array.from({ length: 12 }, () => '这是一段用来观察流式滚动动画的回答文本。'),
