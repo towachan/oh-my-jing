@@ -435,6 +435,10 @@ body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
 }
+body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningText"] {
+  position: relative;
+  top: 2px;
+}
 body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin] {
   position: sticky;
   bottom: var(--dsh-cetacean-running-bottom, 0px);
