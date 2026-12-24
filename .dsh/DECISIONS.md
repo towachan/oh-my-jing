@@ -17,3 +17,11 @@
 - 理由: 聊天区滚动动画 `chat-follow` 源自 dsh-chat-ux（MIT），可移植并保留声明；角色包（本地目录/ZIP 导入、工坊）与播放代码为 MIT（fflate 亦 MIT），但不以内置 Clawd/Deepy/鲸娘的素材为角色；Gemini 预览图与索引为 CC BY-NC-SA 4.0 且需单独避开；参考品牌图形不可搬，沿用 DSH 自身品牌。
 - 来源: session-97b69148 (用户拍板)
 - 遗留风险: 角色包功能到 M6 才实现；如复用参考仓库 MIT 代码需保留 Nwflower 与上游作者（如 dsh-chat-ux © 2026 Alm）的版权与许可声明。
+
+## [2026-12-24T20:33:38+08:00] 同时兼容 0.3.0-rc.4 与 0.4.0-alpha.1，只用两版共有 API 与 DOM 契约
+- 状态: accepted
+- 上下文: DSH 发布 0.4.0-alpha.1（`alpha` 标签，0.3.0-rc.4 仍是 `latest`），当前运行 0.3.0-rc.4；用户要求开发时顺带考虑 0.4 兼容。
+- 备选: [只支持 0.3.0-rc.4（升 0.4 时再改 engines 与代码，恐返工）, 只支持 0.4.0-alpha.1（当前环境无法运行验证）]
+- 理由: 对比 0.3.0-rc.4 与 0.4.0-alpha.1 的 30 个客户端/主题/对话相关包源码，`ctx.theme.overrideTokens`、client 模块加载、聊天 DOM 契约一致（实质变化仅在 primitives 三个组件、session-panel 的 ProjectEnvironmentRow、host-webserver types）；`engines.dsh` 写 `^0.3.0-rc.4 || ^0.4.0-alpha.1` 经 semver 实测匹配 0.3.0-rc.4..0.3.x 与 0.4.0-alpha.1..0.4.x（排除 0.3.0-rc.3、0.5.0）。详见 docs/plan.md §4.1。
+- 来源: session-97b69148 (用户要求) + 源码核对
+- 遗留风险: 0.4 仅源码级核对、未在运行态实测；未下载的其余 alpha 包未逐个 diff；升级到 0.4 后需按 `dsh-upgrade-plugin` 流程复核。

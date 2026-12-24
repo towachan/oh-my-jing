@@ -8,11 +8,13 @@ DeepSeek Harness（dsh）Web GUI 的鲸豚主题插件：**层 1 原生主题（
 
 ## 当前状态
 
-M1 最小可装载骨架：
+M1 最小可装载骨架 + M3 第一版聊天区滚动动画：
 
-- `package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`）；版本约束写在顶层 `engines.dsh`。
+- `package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`）；版本约束写在顶层 `engines.dsh`（`^0.3.0-rc.4 || ^0.4.0-alpha.1`，兼容 0.3.x 与 0.4.x）。
 - `cordis.patch.yml` 插入 `ui-skin-cetacean` 一行；`index.js` 是空 host 入口壳。
 - `client.js` 使用 `window.__ModuleLoader__.load` 注册客户端模块，经 `ctx.theme.overrideTokens` 覆写一组主题令牌（占位配色，待配色方案确定后替换）。
+- `client.js` 内实现聊天区流式滑入动画（chat-follow 第一版）：流式输出且跟随尾部时，对话列自下向上滑回（`translateY` WAAPI 替换动画），含到达间隔自适应时长、密集到达退让、读者接管/减弱动效时停滑；不写滚动位置。行为参考 `dsh-chat-ux` / `dsh-claude-style` 的 `chat-follow`（MIT，© 2026 Alm），为独立改写。
+- 尚未实现：被限高过程组内部追赶、回到底部按钮重定位、设置开关（等 M2 设置）。
 - `locale/zh.json`、`locale/en.json` 提供插件标题与描述；`icon.svg` 为原创鲸豚图标。
 
 ## 本地安装与重载

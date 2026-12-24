@@ -1,6 +1,6 @@
 # 规划：dsh-cetacean-ui
 
-> 状态：已拍板（2026-12-24），M1 骨架已落盘并装入 `web` profile，等待用户浏览器确认。
+> 状态：已拍板（2026-12-24）；M1 骨架已装并获用户确认页面效果生效；下一步实现 M3 聊天区滚动动画。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -39,9 +39,9 @@
 - **M0 对齐**（已完成）：拍板见第四节；`plugin_manager list_bundles` 已核对 `web` profile——`dsh-claude-style` 已启用，为免两套主题互斥，安装本插件前已将它禁用（`set_bundle enabled: false`，可随时恢复）。
 - **M1 最小可装载骨架**（已完成，待用户页面确认）：`git init`；`package.json`（`"private": true`、顶层 `"engines": { "dsh": "^0.3.0-rc.4" }`、`dsh.bundle.patch`、`dsh.client.platform: "web"`、`exports` 含 `.`/`./client`/`./locale/*.json`/`./icon`、`files`）；`cordis.patch.yml` 插入 `ui-skin-cetacean` 一行；`index.js` 空 `export function apply() {}`；`client.js`（`window.__ModuleLoader__.load({ id: '<包名>', factory })`，用 `ctx.effect` 清理，先放占位配色令牌覆盖）；`locale/zh.json`+`en.json`（`meta.title`/`meta.description`，省略 `meta.detail`，详情自动回退 README）；原创 `icon.svg`；`README.md`。用 `plugin_manager install_bundle`（绝对路径）安装，返回 `application: applied`、`warnings: []`。
   - 验收（Agent 自证）：JS 语法与 manifest/locale/icon 静态核验通过；`install_bundle` 返回 `application: applied`；profile `package.json` 的 `dsh.profile.bundles` 已含 `dsh-cetacean-ui`。
-  - 验收（用户浏览器确认）：Plugins 页标题/描述/图标渲染正确；页面呈现首个可见变化（brand-primary 与侧栏底色）；禁用后 `<style>`/token/DOM 零残留；Console 无报错。
+  - 验收（用户浏览器确认）：用户已确认页面效果生效（2026-12-24）。Console 里唯一一条 `Manifest: Line: 1, column: 1, Syntax error.` 已定位为 front-door 对无凭据 `/manifest.webmanifest` 请求返回登录页 HTML 所致（与插件无关），用户决定暂不处理。
 - **M2 主题令牌与设置**：主题配色（五色种子 → 明暗派生）与 `ctx.theme.overrideTokens` 接入（配色方案待讨论）；设置持久化先用宿主 `Config` 或 `localStorage`；品牌沿用 DSH 原生（不换 logo/名称）。
-- **M3 首个层 2 功能：聊天区滚动动画（`chat-follow`，优先做）**：源自 `dsh-chat-ux`（MIT，© 2026 Alm），保留其版权与许可声明；该功能依赖对话滚动容器监听与 `scroll` 控制，属层 2，需建立最小宿主选择器契约与独立开关；与 `dsh-chat-ux` 同场时让位。实现前先核对 0.3.0-rc.4 的对应 DOM 结构。
+- **M3 首个层 2 功能：聊天区滚动动画（`chat-follow`，优先做，第一版已落地）**：源自 `dsh-chat-ux`（MIT，© 2026 Alm）/ 参考仓库 `chat-follow`，为独立改写（未拷贝代码）。第一版已实现流式整列滑入（`translateY` WAAPI 替换动画、到达间隔自适应时长、密集到达退让、读者接管/减弱动效停滑、不写滚动位置），使用 0.3.0-rc.4 与 0.4.0-alpha.1 共有的宿主 DOM 属性：`[data-conversation-scroll]`、`[data-chat-flow]`、`[data-chat-following-tail]`、`[data-streaming]`、`[data-shimmer]`、`[data-chat-running]`。尚未做：被限高过程组内部追赶、回到底部按钮重定位、设置开关（等 M2）、与 `dsh-chat-ux` 同场时让位；这些列入下一迭代。参考行为事实见 `.dsh/review-notes/` 调研与 `dsh-claude-style` 的 `features/chat-follow`。
 - **M4 其余核心外观与交互增强**：按需逐项做（输入区、侧栏、首页等；消息操作/搜索/会话面板等），每项独立开关、独立设置行、自己的样式表（带唯一 id / `data-plugin`，装在 `ctx.effect` 里）。
 - **M5 宿主半边能力**：只在需要读文件/私有路由时加（角色包路由等）；复用参考仓库「每条路由前同一道校验」的做法。
 - **M6 角色包（不内置角色）**：只做本地角色包导入与工坊/播放（参考仓库的 `pack-*`、`workshop`、`studio` 等为 MIT，`fflate` 为 MIT）；不搬内置 Clawd/Deepy/鲸娘素材，不做「发现角色」Gemini 预览（`gemini-preview.webp` 为 CC BY-NC-SA 4.0，`gemini-index.json` 为其素材索引，均排除）。
@@ -55,9 +55,23 @@
    - 吉祥物角色包（本地目录/ZIP 导入、工坊、播放）：**MIT**（`packages/client/src/features/mascot/pack-*`、`workshop.ts`、`studio.ts`、host 侧 `mascot-catalog.ts`/`mascot-routes.ts`，加 `fflate` MIT）；排除 Gemini「发现角色」的 CC BY-NC-SA 4.0 预览图与索引（`gemini-preview.webp`、`gemini-index.json`、`gemini-install.ts`）。
 3. **主题方向**：鲸豚主题，包名 `dsh-cetacean-ui`；品牌沿用 DSH 自带（不搬参考品牌图形）；不内置吉祥物角色，只做角色包功能；配色方案待讨论（M1 用的是占位海青色）。
 
+## 4.1 DSH 0.4 兼容（2026-12-24）
+
+- 目标版本：当前运行 0.3.0-rc.4，已发布 `alpha` 标签 0.4.0-alpha.1（2026-12-23，`latest` 仍为 0.3.0-rc.4，`next` 为 0.3.0-rc.5）。
+- 核对结果（对比 0.3.0-rc.4 与 0.4.0-alpha.1 同名包源码，30 个客户端/主题/对话相关包）：
+  - `dsh-client-ui-theme`、`dsh-client-modules`、`dsh-client-ui-chat`、`dsh-client-ui-conversation`、`dsh-client-ui-layout`、`dsh-client-ui-slots`、`dsh-client-ui-sidebar` 等 0.4 包与 0.3 源码一致（`dsh-client-modules` 只是把协议类型抽到 `src/protocol.ts`，接口不变；新增的 `ClientIsolation` 字段 0.3 已存在）。
+  - 有实质源码变化的已核对包：`dsh-client-ui-primitives`（FailureNotice / RetryLabel / useRetryMenu）、`dsh-client-ui-session-panel`（ProjectEnvironmentRow）、`dsh-host-webserver`（types.ts）——不影响主题令牌与聊天 DOM 契约。
+  - `dsh-package-manifest`、`dsh-app-boot`、`dsh-plugin-manager`、`dsh-agent-preset`（含 dsh-doc 规范）源码与 0.3.0-rc.4 一致。
+  - 结论：我们的层 1 API（`ctx.theme.overrideTokens`、`ctx.slots`、模块加载格式、`dsh.bundle.patch`、顶层 `engines.dsh`）与层 2 的聊天 DOM 契约在 0.3.0-rc.4 与 0.4.0-alpha.1 上一致；已下载的 0.4 包中未发现需要分叉的差异。
+- 约定：
+  - `engines.dsh` 写 `^0.3.0-rc.4 || ^0.4.0-alpha.1`（semver 实测：匹配 0.3.0-rc.4..0.3.x 与 0.4.0-alpha.1..0.4.x，排除 0.3.0-rc.3 与 0.5.0）。
+  - 新功能只用两个版本共有的 API 与 DOM 属性；层 2 选择器契约表登记「0.3.0-rc.4 / 0.4.0-alpha.1」两列核对结果；不依赖 0.4 独有特性。
+  - 升级 DSH 到 0.4 后按 `dsh-upgrade-plugin` 流程复核插件加载与 DOM 契约，未实测前不宣称 0.4 运行态通过。
+
 ## 五、未验证与风险
 
-- `ctx.theme.overrideTokens` 在真实 Web GUI 的实际视觉覆盖上限未实测（依据停在源码 `file:line` 级），M1 装机后由页面观察确认。
-- 已装到 `web` profile 且 `dsh-claude-style` 已禁用；用户刷新页面即可确认插件行、首个可见变化，以及禁用后的零残留。禁用 `dsh-claude-style` 会改变当前界面（可在 Plugins 页重新启用）。
+- `ctx.theme.overrideTokens` 在真实 Web GUI 已通过 M1 占位配色确认生效；更细的令牌覆盖范围（如全部 alias token）尚未逐一实测。
+- 已装到 `web` profile 且 `dsh-claude-style` 已禁用（可在 Plugins 页重新启用）。
+- 0.4.0-alpha.1 只下载核对了 30 个与客户端/主题/对话相关的包，其余 alpha 依赖（工具、API 等）未逐个 diff；0.4 的运行态加载未实测（当前只跑 0.3.0-rc.4）。
 - 层 2 的宿主 DOM 选择器随 DSH 升级可能失效；需要维护一张选择器契约表与失败归还原生布局的保底逻辑。
 - 参考仓库 v0.17.0 历史树未核验（本地为浅克隆）；走 A 且不用 Sodium 时不影响。
