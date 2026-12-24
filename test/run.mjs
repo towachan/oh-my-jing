@@ -107,6 +107,12 @@ try {
         clientH: sc === null ? null : sc.clientHeight,
         following: flow !== null && flow.closest('[data-chat-following-tail]') !== null,
         streaming: document.querySelectorAll('[data-streaming]').length,
+        reveal: (() => {
+          let n = 0
+          const reg = globalThis.CSS && globalThis.CSS.highlights
+          if (reg && typeof reg.forEach === 'function') reg.forEach((h, k) => { if (String(k).includes('-tok-')) n += h.size })
+          return n
+        })(),
         running: document.querySelectorAll('[data-state="running"]').length,
         assistant: document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length,
         users: document.querySelectorAll('[data-chat-flow-kind="user"], [data-submission-echo]').length,
@@ -409,6 +415,8 @@ try {
     samples: samples.length,
     flowFrames: samples.filter((s) => Math.abs(s.flowY ?? 0) > 0.5).length,
     maxFlowY: Math.round(Math.max(0, ...samples.map((s) => s.flowY ?? 0))),
+    revealFrames: samples.filter((s) => (s.reveal ?? 0) > 0).length,
+    maxReveal: Math.round(Math.max(0, ...samples.map((s) => s.reveal ?? 0))),
     thinkRunningFrames: samples.filter((s) => s.think?.state === 'running').length,
     autoExpandedRunningFrames: samples.filter((s) => s.think?.state === 'running' && s.think?.expanded).length,
     maxWindowHeight: Math.round(Math.max(0, ...samples.map((s) => s.win?.height ?? 0))),
