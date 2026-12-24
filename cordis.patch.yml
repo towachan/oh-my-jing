@@ -1,0 +1,4 @@
+# Oh My Jing theme bundle patch: inserts its plugin row into the web roster.
+- insert:
+    - id: ui-skin-oh-my-jing
+      name: oh-my-jing
