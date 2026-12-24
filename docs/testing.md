@@ -147,6 +147,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求：思考↔运行命令/工具等状态切换时，像 claude-style 一样旧文字上移淡出、新文字从下方上移淡入。
 - 实现：installRunningStatus 改为 state machine（applied/swap/pending）；活动词变化时对宿主 TextShimmer 根 `[data-shimmer]` 做 WAAPI：旧词 translateY 0→-8px、opacity 1→0、blur 0→2px（120ms ease-in-out），再写新词并 translateY +8px→0、opacity 0→1、blur 2px→0（150ms ease-in-out）；参考是 150ms+50ms 错峰/150ms。宿主每秒重渲染期间，swap 进行中按当前阶段保持文字；特殊状态用 pending 排队。减弱动效时直接替换无动画。
 - 验证（.dsh/tmp/swap-check.mjs 合成运行行）：深度求索中→正在运行命令、正在运行命令→正在读取文件、→恢复深度求索中，逐帧都为旧词 opacity 1→0、新词 0→1 的 8px 上移过程，约 290ms 完成；宿主每秒 tick 不触发动画。
+## 2026-12-24 第十七轮：思考结束→工具运行（重建运行行）的切换动画
+
+- 场景：会话流里思考自动展开→结束折叠→工具/命令开始运行；宿主在 step 边界会重建 `[data-chat-running]` 行，新行没有旧 state。
+- 实现：installRunningStatus 增加跨行携带的 `lastWord`（turn 内新行挂载时若与当前活动词不同，则先用旧词渲染再触发同样的上移淡出/下方淡入 swap）；行消失时 lastWord 归 null，新 turn 从头开始。
+- 合成验证（.dsh/tmp/rebuild-check.mjs：克隆替换 running 行并注入 bash running 行）：新行从「深度求索中…」opacity 1→0（约 130ms）后换成「正在运行命令…」opacity 0→1 上移，约 290ms 完成。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

@@ -1954,6 +1954,10 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const raws = new WeakMap()
       const states = new WeakMap()
+      // Carried across rebuilt running rows inside a turn: the host builds a
+      // fresh row at a step boundary (thinking ends, a tool starts), and the
+      // new row should still swap from the previous wording.
+      let lastWord
       const replacePhrase = (raw, word) => {
         if (word === null) return raw
         for (const phrase of PHRASES) {
@@ -2069,12 +2073,26 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const update = () => {
         const running = document.querySelector(RUNNING)
-        if (running === null) return
+        if (running === null) {
+          lastWord = null
+          return
+        }
         const act = activityNow()
         const table = wordsOf()
         const word = act === null ? null
           : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
         const state = stateOf(running)
+        if (state.applied === undefined && lastWord !== undefined && lastWord !== word) {
+          // Fresh row at a step boundary: begin from the wording that was
+          // standing before it replaced the old row.
+          const previousWord = lastWord
+          state.applied = word
+          lastWord = word
+          state.pending = undefined
+          beginSwap(running, previousWord, word, state)
+          return
+        }
+        lastWord = word
         if (state.swap !== null) {
           // Hold the visible half's wording against the host's once-a-second
           // re-render while the swap is in flight.
