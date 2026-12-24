@@ -152,6 +152,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 场景：会话流里思考自动展开→结束折叠→工具/命令开始运行；宿主在 step 边界会重建 `[data-chat-running]` 行，新行没有旧 state。
 - 实现：installRunningStatus 增加跨行携带的 `lastWord`（turn 内新行挂载时若与当前活动词不同，则先用旧词渲染再触发同样的上移淡出/下方淡入 swap）；行消失时 lastWord 归 null，新 turn 从头开始。
 - 合成验证（.dsh/tmp/rebuild-check.mjs：克隆替换 running 行并注入 bash running 行）：新行从「深度求索中…」opacity 1→0（约 130ms）后换成「正在运行命令…」opacity 0→1 上移，约 290ms 完成。
+## 2026-12-24 第十八轮：会话流里新出现的行加入轻量入场动画
+
+- 需求：截图里展开的「已完成，用时 42 秒」过程组中，新出现的「运行命令」等行是一瞬间出现的，没有动画。
+- 实现：新增 `installRowEnter`（chatAnimations 且非 dsh-chat-ux 时安装）：MutationObserver 监听 `[data-chat-flow]` 内新增的 `[data-chat-flow-kind]` 行，跳过用户/steering/尾部行与隐藏行、跳过整列挂载（会话切换），对其做 180ms 淡入 + 从 translateY(4px) 上移归位（cubic-bezier(0.22,0.61,0.36,1)）；卸载时取消动画。
+- 实测（.dsh/tmp/row-enter-check.mjs，tool-bash）：发送后新出现的 context / assistant-step / tool-call 行逐帧 opacity 0→0.25→0.47→…→1、transform translateY 4→3→2.1→…→0，验证入场生效。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

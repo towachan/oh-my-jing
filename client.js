@@ -1213,6 +1213,58 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
      * button's visibility and click. (After dsh-claude-style chat-follow.)
      */
     /**
+     * New conversation rows (thinking, tool calls, commands, process rows)
+     * rise in slightly instead of popping: a short fade with a 4px upward
+     * settle. Only rows added while the flow is already mounted animate;
+     * session switches and hidden rows are left alone.
+     */
+    function installRowEnter() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const ROW = '[data-chat-flow-kind]'
+      const SKIP_KIND = new Set(['user', 'steering', 'turn-tail', 'question-reply'])
+      const running = new Set()
+      const animateRow = (row) => {
+        if (!(row instanceof Element) || !row.isConnected) return
+        const kind = row.getAttribute('data-chat-flow-kind')
+        if (kind === null || SKIP_KIND.has(kind)) return
+        if (row.hasAttribute('hidden') || row.closest('[hidden]') !== null) return
+        if (row.closest('[data-chat-running]') !== null) return
+        if (row.getBoundingClientRect().height <= 0) return
+        const anim = row.animate(
+          [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0px)' }],
+          { duration: 180, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' },
+        )
+        running.add(anim)
+        const done = () => running.delete(anim)
+        anim.onfinish = done
+        anim.oncancel = done
+      }
+      const observer = new MutationObserver((records) => {
+        if (reduceMotion.matches) return
+        for (const record of records) {
+          if (record.type !== 'childList') continue
+          const parent = record.target
+          if (!(parent instanceof Element) || parent.closest('[data-chat-flow]') === null) continue
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue
+            if (node.matches('[data-chat-flow]') || node.querySelector('[data-chat-flow]') !== null) continue
+            if (node.matches(ROW)) animateRow(node)
+            for (const row of node.querySelectorAll(ROW)) animateRow(row)
+          }
+        }
+      })
+      observer.observe(document.body, { subtree: true, childList: true })
+      return () => {
+        observer.disconnect()
+        for (const anim of running) {
+          try { anim.cancel() } catch {}
+        }
+        running.clear()
+      }
+    }
+
+    /**
      * Pin the live running row just above the composer while the reader
      * follows the tail, so growing content (and the stream slide, which the
      * row counter-slides) never pushes the "深度求索中…" line around.
@@ -2208,6 +2260,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           ctx.effect(() => installProcessAutoFold())
           ctx.effect(() => installMessageFold())
           ctx.effect(() => installProcessSummary())
+          ctx.effect(() => installRowEnter())
         }
         if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
           ctx.effect(() => installChatReveal())
