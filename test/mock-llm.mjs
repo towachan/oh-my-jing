@@ -35,6 +35,12 @@ export const SCENARIOS = {
     text: chunks(spanner.find((t) => t.turn === 3).text, 10),
     pieceDelayMs: 15,
   },
+  'tool-bash': {
+    prompt: '执行一个测试命令',
+    thinking: ['先跑个命令看看。'],
+    toolUse: [{ name: 'bash', input: { command: 'sleep 2 && echo ok' } }],
+    after: { text: ['命令跑完了。'], pieceDelayMs: 30 },
+  },
   'thinking-short': {
     thinking: ['嗯，', '先看看这个问题，', '再给出简短的回答。'],
     text: ['好的，', '这是简短的回答。'],
@@ -151,6 +157,19 @@ async function streamReply(res, reply, delayMs) {
     send(res, { type: 'content_block_stop', index })
     index += 1
   }
+  if (Array.isArray(reply.toolUse)) {
+    for (const call of reply.toolUse) {
+      if (closed()) return
+      send(res, {
+        type: 'content_block_start', index,
+        content_block: { type: 'tool_use', id: `toolu_mock_${Date.now()}_${index}`, name: call.name, input: {} },
+      })
+      send(res, { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(call.input ?? {}) } })
+      outputTokens += 32
+      send(res, { type: 'content_block_stop', index })
+      index += 1
+    }
+  }
   if (Array.isArray(reply.text) && reply.text.length > 0) {
     send(res, { type: 'content_block_start', index, content_block: { type: 'text', text: '' } })
     for (const piece of reply.text) {
@@ -165,7 +184,7 @@ async function streamReply(res, reply, delayMs) {
   }
   send(res, {
     type: 'message_delta',
-    delta: { stop_reason: 'end_turn', stop_sequence: null },
+    delta: { stop_reason: Array.isArray(reply.toolUse) ? 'tool_use' : 'end_turn', stop_sequence: null },
     usage: { output_tokens: outputTokens, input_tokens: 1024 },
   })
   send(res, { type: 'message_stop' })
@@ -226,7 +245,7 @@ export async function startMockLlm({ port = 0, log = null } = {}) {
       if (auxiliary) {
         reply = { text: [AUXILIARY_TEXT], pieceDelayMs: 0 }
       } else {
-        reply = scenario
+        reply = conversation > 0 && scenario.after !== undefined ? scenario.after : scenario
         conversation += 1
       }
       if (log !== null) {

@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
         const current = glide
         glide = null
         try { current.anim.cancel() } catch {}
+        for (const counter of current.counters) {
+          try { counter.cancel() } catch {}
+        }
       }
 
       const carried = () => {
@@ -132,7 +135,18 @@ window.__ModuleLoader__.load({
           [{ transform: `translateY(${from}px)` }, { transform: 'translateY(0px)' }],
           { duration, easing: GLIDE },
         )
-        const slide = { anim, from, duration }
+        // The live turn's running row is pinned at the tail; the column's
+        // temporary offset would move it, so it gets the same slide reversed
+        // and stays put while the content glides.
+        const counters = []
+        for (const row of column.querySelectorAll('[data-chat-running]')) {
+          if (!(row instanceof HTMLElement)) continue
+          counters.push(row.animate(
+            [{ transform: `translateY(${-from}px)` }, { transform: 'translateY(0px)' }],
+            { duration, easing: GLIDE },
+          ))
+        }
+        const slide = { anim, counters, from, duration }
         glide = slide
         anim.onfinish = () => { if (glide === slide) glide = null }
         anim.oncancel = () => { if (glide === slide) glide = null }
@@ -417,6 +431,22 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
   }
 }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
+body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin] {
+  position: sticky;
+  bottom: var(--dsh-cetacean-running-bottom, 0px);
+  z-index: 1;
+  background: var(--dsw-alias-bg-base, #ffffff);
+}
+body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 17px;
+  background: inherit;
+  pointer-events: none;
+}
 body[data-dsh-cetacean-ui] .dsh-cetacean-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-follow-tail] { position: fixed !important; left: var(--dsh-cetacean-follow-tail-left, 50vw) !important; bottom: var(--dsh-cetacean-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
@@ -744,6 +774,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         const current = root.getBoundingClientRect().height
         if (!(previous - current > 4)) return
         collapsing.add(root)
+        markFoldBusy(durationFor(previous - current) + 60)
         const previousBox = root.style.boxSizing
         root.style.boxSizing = 'border-box'
         const anim = root.animate(
@@ -1005,6 +1036,12 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
             if (!target.hasAttribute('data-expanded') && target.closest('[data-step-process-body][hidden]') === null) smoothCollapse(target)
           } else if (record.attributeName === 'data-open') {
             if (!target.hasAttribute('data-open')) continue
+            const thinking = target.closest('[data-variant="think"]')
+            // A running thinking row streams while it opens: animating a height
+            // target measured at insertion clips the text that arrived meanwhile
+            // and snaps to the real height when the glide ends. Let the natural
+            // growth (and the CSS fade) carry it; completed rows still glide.
+            if (thinking !== null && thinking.getAttribute('data-state') === 'running') continue
             const header = target.querySelector(':scope > [data-disclosure-header]')
             const body = header === null ? null : header.nextElementSibling
             if (body instanceof HTMLElement) {
@@ -1175,6 +1212,100 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
      * composer card, centred on the conversation column. The host keeps the
      * button's visibility and click. (After dsh-claude-style chat-follow.)
      */
+    /**
+     * Pin the live running row just above the composer while the reader
+     * follows the tail, so growing content (and the stream slide, which the
+     * row counter-slides) never pushes the "深度求索中…" line around.
+     */
+    function installRunningPin() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const PIN = 'data-dsh-cetacean-pin'
+      const BOTTOM = '--dsh-cetacean-running-bottom'
+      let queued = false
+      let frame = 0
+      let marked = null
+      let watchedScroller = null
+      let watchedCard = null
+      const sizeObserver = new ResizeObserver(() => queue())
+      const clearMark = (row) => {
+        if (row === null) return
+        row.removeAttribute(PIN)
+        row.style.removeProperty(BOTTOM)
+      }
+      const update = () => {
+        queued = false
+        frame = 0
+        const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+        const scroller = flow === null ? null : flow.closest('[data-conversation-scroll]')
+        const row = flow === null ? null : flow.querySelector('[data-chat-running]')
+        if (marked !== null && marked !== row) {
+          clearMark(marked)
+          marked = null
+        }
+        if (row === null || scroller === null) return
+        // A fold's height change reads to the host as a reader leaving the tail;
+        // keep the pin standing while our glide rolls so the row does not jump.
+        const following = flow.closest('[data-chat-following-tail]') !== null || foldIsBusy()
+        if (!following) {
+          clearMark(row)
+          marked = null
+          return
+        }
+        const visibleCards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => {
+          const rect = card.getBoundingClientRect()
+          return rect.width > 0 && rect.height > 0
+        })
+        let card = visibleCards.length === 0 ? null
+          : visibleCards.reduce((lowest, item) => item.getBoundingClientRect().top > lowest.getBoundingClientRect().top ? item : lowest)
+        if (card === null) card = scroller.querySelector('[data-composer-seat]')
+        if (card === null) return
+        const scRect = scroller.getBoundingClientRect()
+        const cardRect = card.getBoundingClientRect()
+        const bottom = Math.round(Math.max(0, scRect.bottom - cardRect.top + 12))
+        row.setAttribute(PIN, '')
+        row.style.setProperty(BOTTOM, `${bottom}px`)
+        marked = row
+        if (watchedScroller !== scroller) {
+          if (watchedScroller !== null) sizeObserver.unobserve(watchedScroller)
+          watchedScroller = scroller
+          sizeObserver.observe(scroller)
+        }
+        if (watchedCard !== card) {
+          if (watchedCard !== null) sizeObserver.unobserve(watchedCard)
+          watchedCard = card
+          sizeObserver.observe(card)
+        }
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(update)
+      }
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-chat-following-tail', 'data-chat-running', 'data-expanded', 'data-open', 'hidden', 'data-state'],
+      })
+      const poll = setInterval(queue, 180)
+      document.addEventListener('scroll', queue, true)
+      window.addEventListener('resize', queue)
+      queue()
+      return () => {
+        observer.disconnect()
+        sizeObserver.disconnect()
+        clearInterval(poll)
+        document.removeEventListener('scroll', queue, true)
+        window.removeEventListener('resize', queue)
+        if (frame !== 0) cancelAnimationFrame(frame)
+        clearMark(marked)
+        marked = null
+        watchedScroller = null
+        watchedCard = null
+      }
+    }
+
     function installFollowTail() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const ATTR = 'data-dsh-cetacean-follow-tail'
@@ -1807,7 +1938,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       const activityNow = () => {
         const flow = document.querySelector('[data-chat-flow]')
         if (flow === null) return null
-        const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state]')
+        const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state], [data-sample][data-state], [data-team-command][data-state]')
         for (let i = rows.length - 1; i >= 0; i -= 1) {
           const row = rows[i]
           const state = row.getAttribute('data-state')
@@ -1815,6 +1946,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           let activity = 'commands'
           if (row.hasAttribute('data-tool')) activity = activityOf(row.getAttribute('data-tool') || '')
           else if (row.hasAttribute('data-program-call')) activity = activityOf(row.getAttribute('data-program-call') || '')
+          else if (row.hasAttribute('data-sample')) activity = row.getAttribute('data-sample') === 'bash' ? 'commands' : 'tools'
           return { activity, preparing: state === 'preparing' }
         }
         return null
@@ -1945,6 +2077,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           ctx.effect(() => installChatFollow())
           ctx.effect(() => installProcessFollow())
           ctx.effect(() => installFollowTail())
+          ctx.effect(() => installRunningPin())
           ctx.effect(() => installReasoningAutoFold(prefs))
           ctx.effect(() => installReasoningStream(prefs))
           ctx.effect(() => installFoldGlide())

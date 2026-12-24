@@ -135,6 +135,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`installRunningStatus`（不依赖 chatAnimations，`dsh-chat-ux` 同场让位）读 `[data-chat-flow]` 里最后的 `[data-tool][data-state]`/`[data-program-call][data-state]`/`[data-variant="others"][data-state]` 运行行：按宿主 `activity(name)` 规则把工具名映射到 read/readImage/search/write/edit/commands/code/webSearch/webFetch/subagents/plan/questions/tools，preparing 状态用对应准备文案；无运行工具行时保持宿主「深度求索中」。
 - 改的是宿主 RunningStatus 的文本节点与装饰副本的 `data-shimmer-text` 属性（保留小鲸尾、计时、扫光结构）：记住宿主原文，替换其中的默认短语（深度求索中 / Deep diving / 深掘り中）；宿主每秒重渲染后由 MutationObserver 在同一微任务里再次替换，卸载时恢复原文。
 - 合成 DOM 验证（.dsh/tmp/status-debug.mjs，thinking-long 运行中注入 `#dbg-tool`）：初始「深度求索中，用时 1秒 ···」→ bash running「正在运行命令…」→ 1.3s 后仍是「正在运行命令…」→ read running「正在读取文件…」→ 未知工具「正在调用工具…」→ bash preparing「准备运行命令…」→ ok「深度求索中…」→ 移除仍「深度求索中…」。
+## 2026-12-24 第十五轮：bash 命令识别与运行状态行抖动
+
+- 现象：web 搜索能同步到「正在搜索网页」，但运行 bash 时回到「深度求索中」；同时底部「深度求索中，用时…」在流式期间上下抖。
+- 原因 1：bash 运行行是独立 bash 卡片 `[data-inspect-scope][data-sample="bash"][data-state="running"]`，没有 `data-tool`/`data-program-call`，之前的查询漏掉。修复：状态检测选择器加入 `[data-sample][data-state]`（bash→commands，其他→tools）和 `[data-team-command][data-state]`。新增 mock 场景 `tool-bash`（先发 bash 工具调用 `sleep 2 && echo ok`，再回答案）实测：运行期显示「正在运行命令，用时 1秒 ···」，《用时 2秒》仍是运行命令，工具 ok 后回「深度求索中」。
+- 原因 2：运行行是 flow 最后一行，流式换行时：宿主 pin 滚动把列上移 + 我们的 chat-follow 给列加 translateY（再滑回），运行行没抵消这段位移；另外运行中的思考行展开时我们用固定高度动画（按插入时高度），文字在动画期间继续变长，动画一结束高度从 76 跳到 220，运行行也跟着跳 144px。
+- 修复：① chat-follow 的滑入同时给 `[data-chat-running]` 做反向 transform（参考 chat-follow 的 counter-slide），列停它也停；② 新增 `installRunningPin`：跟随尾部时给运行行加 `data-dsh-cetacean-pin`（CSS sticky 到底部，位置按 composer 卡片上沿-12px 算，与回到底部按钮同口径），并加 17px 背景条遮住缝隙；折叠忙碌期间（foldIsBusy）保持吸附，滚动/缩放/属性变化/180ms 轮询刷新；③ 运行中的思考行展开（data-open 且 state=running）不做高度动画，只保留 CSS 淡入，内容自然长高。
+- 复测（thinking-long，1900px 列宽）：稳态流式期间运行行 top 从 522 变化到 526 共 4px（此前每换行上下抖）；运行行 1797→1997 随内容自然下移后吸底稳定；结束收起阶段随内容回缩上移，无中间回弹。thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
