@@ -18,3 +18,5 @@
 ## 下一步
 
 见 `.dsh/handoff.md` 与 `docs/plan.md` §六（chat-send、chat-anchor、chat-wait 剩余件、摘要数字滚动/计数、M2 设置与配色等）。
+
+收尾后用户补记的小尾巴：状态文字切换动画只动活动词，不要让「，用时 X 分 Y 秒 ···」跟着滚动/淡入淡出（当前 `beginSwap` 动整个 `[data-shimmer]` 根）。
