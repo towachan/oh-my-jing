@@ -431,6 +431,10 @@ body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped]
   }
 }
 body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
+body[data-oh-my-jing] [data-chat-running] [class*="_runningIcon"] {
+  width: calc(20px + var(--dsh-content-font-delta, 0px));
+  height: calc(20px + var(--dsh-content-font-delta, 0px));
+}
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin] {
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
