@@ -273,3 +273,11 @@
 - 理由: `lSidebar = mix(L.background, p.secondary, 0.12)`：`#C9D4E5` / `#D2CBE5` / `#D4D5E6`；文字对比自动重算。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
 - 遗留风险: 仍属主观观感，可继续调比例；真实观感与 0.4 运行态待验证。
+
+## [2026-12-25T15:00:48+08:00] 设置页新增「应用主题」总开关，关闭时完全回退到 DSH 默认
+- 状态: accepted
+- 上下文: 用户要求在设置里提供「不应用主题、用回 DSH 本身」的选项。
+- 备选: [只隐藏配色但保留聊天增强（不够「用回 DSH 本身」）, 卸载插件（无法在设置里切换回来）, 总开关 themeEnabled：关闭时撤掉全部 token 覆盖、样式钩子与功能分组，保留设置页独立样式]
+- 理由: 偏好新增 `themeEnabled`（默认 true）；关闭时 `applyPalette(null)` 调用 overrideTokens disposer，清理所有 groups，移除 `data-oh-my-jing`/`data-dsh-jing-chat-anim`；设置页样式拆成 `SETTINGS_STYLE` 独立注入（不再挂在 body 属性下），因此关闭主题时设置页仍可在 DSH 默认外观下操作。其余控件在关闭时禁用；重新开启重建 token 与功能。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 184/184；check-theme-off.mjs 探针
+- 遗留风险: 关闭时部分通过宿主 DOM 属性/内联样式的临时修改依赖各功能 disposer 清理，需继续覆盖；0.4 运行态未验证。

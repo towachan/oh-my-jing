@@ -52,6 +52,7 @@ const readSettings = () => page.evaluate(() => {
     segments,
     prefs,
     chatAnimAttr: document.body.hasAttribute('data-dsh-jing-chat-anim'),
+    themeAttr: document.body.hasAttribute('data-oh-my-jing'),
     banner: root.querySelector('.dsh-jing-settings-banner')?.textContent ?? null,
     palettes: {
       options: [...root.querySelectorAll('.dsh-jing-palette')].map((el) => el.dataset.palette),
@@ -226,7 +227,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('three groups', s?.groups === 3, s?.groups)
+  check('four groups', s?.groups === 4, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -242,6 +243,7 @@ try {
   s = await readSettings()
   check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
   check('no peer banner', s?.banner === null, s?.banner)
+  check('default themeEnabled on', s?.switches.find((x) => x.label === '应用主题')?.checked === true && s?.themeAttr === true)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)
   check('default reasoning stepped', s?.segments.find((x) => x.label === '思考内容显示')?.active === '两行步进', s?.segments)
   check('default chatReveal on', s?.switches.find((x) => x.label === '新文字淡入')?.checked === true)
@@ -249,6 +251,21 @@ try {
   check('default messageEnter flight', s?.segments.find((x) => x.label === '入场方式')?.active === '从输入框飞上来')
   check('default answerAnchor off', s?.switches.find((x) => x.label === '回答首行定位')?.checked === false)
   check('chat-anim body attr on', s?.chatAnimAttr === true)
+
+  // Theme master switch off: no tokens, no skin hook, dependent controls disabled.
+  await clickSwitch('应用主题')
+  s = await readSettings()
+  check('theme off persisted', s?.prefs?.themeEnabled === false, s?.prefs)
+  check('theme body attr off', s?.themeAttr === false)
+  check('theme tokens cleared', s?.tokens?.brand !== '#3464A4' && s?.tokens?.bg !== '#DDE3EE', s?.tokens)
+  check('palette cards disabled', await page.locator('.dsh-jing-palette[disabled]').count() === 3)
+  check('motion disabled when theme off', s?.switches.find((x) => x.label === '启用聊天区动效')?.disabled === true)
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 4, s?.title)
+  await shot('01b-theme-off')
+  await clickSwitch('应用主题')
+  s = await readSettings()
+  check('theme on restored', s?.prefs?.themeEnabled === true && s?.themeAttr === true
+    && s?.tokens?.brand === '#3464A4' && s?.switches.find((x) => x.label === '启用聊天区动效')?.disabled === false, { themeAttr: s?.themeAttr, tokens: s?.tokens })
 
   // Master switch off: dependent controls disable, answerAnchor stays independent.
   await clickSwitch('启用聊天区动效')

@@ -290,6 +290,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「浅色主题 左侧边栏的背景色可以再深一点」。
 - 改动：`lSidebar = mix(L.background, p.secondary, 0.12)`（0.06 → 0.12）：`#C9D4E5` / `#D2CBE5` / `#D4D5E6`；文字/次文/链接 ensure 自动按更深侧栏重新校验。
 - 验证：test/settings.mjs 176/176 通过；截图 panel-layer-light.png。未验证真实观感、0.4 运行态。
+## 2026-12-25 第四十二轮：设置页加入「应用主题」总开关
+
+- 需求：「设置那里加一个选项：可以不应用主题 用回dsh本身的」。
+- 实现：偏好新增 `themeEnabled`（默认 true）；设置页第一组「主题外观」加「应用主题」开关。关闭时调用 `overrideTokens` 的 disposer 清掉全部 token 层、清理全部功能分组与 `data-oh-my-jing` / `data-dsh-jing-chat-anim`，使用 DSH 原生外观；重新打开时重建 token 与功能。设置页样式从 `CHAT_STYLE` 拆出为独立 `SETTINGS_STYLE`（作用域 `.dsh-jing-settings` 等，不再依赖 `body[data-oh-my-jing]`），关闭主题时设置页仍正常显示与操作；其余控件在关闭主题时禁用（palette/动效/阅读定位）。
+- 验证：test/settings.mjs 184/184 通过（新增主题关闭：prefs、body attr、token 清空、配色卡与动效控件禁用、设置页仍渲染、重新开启恢复）；探针 check-theme-off.mjs：关闭后 flow 面板 0、token 清空、body bg 回到宿主 #151517、settings 可见；刷新保持关闭；重新开启后面板与 token 恢复；无 console 错误。
+- 未验证：真实页面观感、0.4 运行态。
 
 ## 边界
 
