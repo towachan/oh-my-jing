@@ -168,6 +168,8 @@ window.__ModuleLoader__.load({
       document.body.removeAttribute('data-dsh-jing-composer-scope')
       document.body.removeAttribute('data-dsh-jing-composer-gap')
       for (const card of document.querySelectorAll('[data-dsh-jing-composer]')) card.removeAttribute('data-dsh-jing-composer')
+      for (const root of document.querySelectorAll('[data-dsh-jing-composer-root]')) root.removeAttribute('data-dsh-jing-composer-root')
+      for (const card of document.querySelectorAll('[data-composer-card]')) card.style.removeProperty('--dsh-jing-composer-row-h')
     }
     const applyTypography = (prefs) => {
       if (typeof document === 'undefined' || document.body === null) return
@@ -1066,6 +1068,106 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="roomy"] [data-dsh-jing-composer-root="conversation"] {
   padding-bottom: 16px;
+}
+
+/* Conversation inline layout: the input becomes its own pill, the toolbar row
+   (tools and model controls) sits on the canvas underneath, and the send/stop
+   button is placed inside the pill's bottom-right corner. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 40px;
+  height: auto;
+  padding: 8px 52px 8px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l2, transparent);
+  border-radius: 14px;
+  background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
+  box-shadow: var(--dsw-shadow-lv1, none);
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  z-index: 2;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
+  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsw-shadow-lv1, none);
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] [data-composer-input] {
+  min-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  height: auto;
+  padding: 0;
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] [data-composer-placeholder] {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(24px + var(--dsh-content-font-delta, 0px));
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  white-space: nowrap;
+}
+/* Attachments sit directly above the pill: cancel the host's -6px pull so the
+   card's 6px gap separates the rail from the input. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] [data-slot="conversation.input.attachments"] > [class*="_rail"] {
+  margin-bottom: 0;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] {
+  padding: 0 2px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
+  position: absolute;
+  right: 10px;
+  bottom: calc(var(--dsh-jing-composer-row-h, 32px) + 11px);
+  margin: 0;
+  z-index: 3;
+}
+/* Running + steering sends two primary buttons briefly; keep Stop clickable to
+   the left of the second button and reserve room for both inside the pill. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]:has(~ button[class*="_primary"]) {
+  right: 48px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has(button[class*="_primary"] ~ button[class*="_primary"]) > [data-input-scroll] {
+  padding-right: 90px;
+}
+/* The activity slot is always mounted (an empty inner slot); hide it while it
+   holds nothing so it does not add the toolbar gap to the model controls. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > [class*="_activity"]:not([class*="_activityExpanded"]):has(> [data-slot]:only-child:empty) {
+  display: none;
+}
+/* No workspace picked yet: move the host's dashed picker ring onto the pill. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has([data-composer-input][aria-haspopup="menu"])::after {
+  display: none !important;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has([data-composer-input][aria-haspopup="menu"]) > [data-input-scroll] {
+  border-style: dashed;
+  border-color: var(--dsw-alias-border-l4, var(--dsw-alias-border-l2));
+  box-shadow: none;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has([data-composer-input][aria-haspopup="menu"]) > [data-input-scroll]:hover,
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has([data-composer-input][aria-haspopup="menu"]:focus-visible) > [data-input-scroll] {
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] { transition: none; }
 }
 @media (pointer: coarse) {
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
@@ -2934,7 +3036,34 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       if (scope !== 'hero' && scope !== 'conversation' && scope !== 'all') return () => {}
       const ATTR = 'data-dsh-jing-composer'
       const ROOT_ATTR = 'data-dsh-jing-composer-root'
+      const ROW_VAR = '--dsh-jing-composer-row-h'
       const INTERESTING = '[data-composer-card], [data-conversation-content], [data-composer-seat]'
+      const watchedRows = new Map()
+      const rowObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const row = entry.target
+          const card = watchedRows.get(row)
+          if (card === undefined) continue
+          card.style.setProperty(ROW_VAR, `${row.getBoundingClientRect().height}px`)
+        }
+      })
+      const setRowWatch = (card, row) => {
+        for (const [watched, owner] of [...watchedRows]) {
+          if (owner === card && watched !== row) {
+            rowObserver.unobserve(watched)
+            watchedRows.delete(watched)
+          }
+        }
+        if (row === null) {
+          card.style.removeProperty(ROW_VAR)
+          return
+        }
+        if (!watchedRows.has(row)) {
+          watchedRows.set(row, card)
+          rowObserver.observe(row, { box: 'border-box' })
+        }
+        card.style.setProperty(ROW_VAR, `${row.getBoundingClientRect().height}px`)
+      }
       const kindOf = (card) => {
         const container = card.closest('[data-conversation-content]')
         if (container === null) return null
@@ -2945,6 +3074,12 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         return null
       }
       const sync = () => {
+        for (const [row, card] of [...watchedRows]) {
+          if (!row.isConnected || !card.isConnected) {
+            rowObserver.unobserve(row)
+            watchedRows.delete(row)
+          }
+        }
         for (const card of document.querySelectorAll('[data-composer-card]')) {
           const kind = kindOf(card)
           const want = kind !== null && (scope === 'all' || scope === kind) ? kind : null
@@ -2961,6 +3096,8 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
               root.removeAttribute(ROOT_ATTR)
             }
           }
+          const row = want === 'conversation' ? card.querySelector(':scope > [class*="_row"]') : null
+          setRowWatch(card, row)
         }
       }
       const observer = new MutationObserver((records) => {
@@ -2990,8 +3127,11 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       sync()
       return () => {
         observer.disconnect()
+        rowObserver.disconnect()
+        watchedRows.clear()
         for (const card of document.querySelectorAll(`[${ATTR}]`)) card.removeAttribute(ATTR)
         for (const root of document.querySelectorAll(`[${ROOT_ATTR}]`)) root.removeAttribute(ROOT_ATTR)
+        for (const card of document.querySelectorAll('[data-composer-card]')) card.style.removeProperty(ROW_VAR)
       }
     }
 

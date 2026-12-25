@@ -49,7 +49,13 @@ const readComposer = (page) => page.evaluate(() => {
   const input = card.querySelector('[data-composer-input]')
   const placeholder = card.querySelector('[data-composer-placeholder]')
   const root = card.parentElement
+  const scroll = card.querySelector('[data-input-scroll]')
+  const send = card.querySelector('button[class*="_primary"]')
+  const tools = card.querySelector('[class*="_tools"]')
+  const controls = card.querySelector('[class*="_standardControls"]')
   const cs = getComputedStyle(card)
+  const scs = scroll ? getComputedStyle(scroll) : null
+  const rectOf = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) } }
   return {
     phase: container?.getAttribute('data-content-phase') ?? null,
     marker: card.getAttribute('data-dsh-jing-composer'),
@@ -61,6 +67,12 @@ const readComposer = (page) => page.evaluate(() => {
     rootPadBottom: root ? getComputedStyle(root).paddingBottom : null,
     bodyScope: document.body.getAttribute('data-dsh-jing-composer-scope'),
     bodyGap: document.body.getAttribute('data-dsh-jing-composer-gap'),
+    cardDisplay: cs.display,
+    cardBg: cs.backgroundColor,
+    scroll: scroll ? { radius: scs.borderTopLeftRadius, border: scs.borderTopWidth, minHeight: scs.minHeight, ...rectOf(scroll) } : null,
+    send: rectOf(send),
+    tools: rectOf(tools),
+    controls: rectOf(controls),
   }
 })
 let mock
@@ -101,7 +113,19 @@ try {
   await page.waitForTimeout(700)
   const chatAll = await readComposer(page)
   check('conversation all marked', chatAll?.phase === 'active' && chatAll.marker === 'conversation', chatAll)
-  check('conversation restyled', chatAll?.radius === '18px' && chatAll.border === '1px' && chatAll.font === '15px' && chatAll.inputMinHeight === '36px', chatAll)
+  check('conversation inline card is transparent', chatAll?.border === '0px' && chatAll.cardBg === 'rgba(0, 0, 0, 0)' && chatAll.cardDisplay === 'flex', chatAll)
+  check('conversation input pill styled', chatAll?.scroll?.radius === '14px' && chatAll.scroll.border === '1px' && chatAll.scroll.minHeight === '40px' && chatAll.inputMinHeight === '24px', chatAll?.scroll)
+  check('send button sits inside the pill', chatAll?.send !== null && chatAll?.scroll !== null
+    && chatAll.send.left >= chatAll.scroll.left && chatAll.send.right <= chatAll.scroll.right
+    && chatAll.send.top >= chatAll.scroll.top && chatAll.send.bottom <= chatAll.scroll.bottom, { send: chatAll?.send, scroll: chatAll?.scroll })
+  check('send button vertically centred in pill', chatAll?.send !== null && chatAll?.scroll !== null
+    && Math.abs((chatAll.send.top - chatAll.scroll.top) - (chatAll.scroll.bottom - chatAll.send.bottom)) <= 1,
+    { topGap: chatAll?.send?.top - chatAll?.scroll?.top, bottomGap: chatAll?.scroll?.bottom - chatAll?.send?.bottom })
+  check('toolbar row sits below the pill', chatAll?.tools !== null && chatAll?.controls !== null && chatAll?.scroll !== null
+    && chatAll.tools.top >= chatAll.scroll.bottom && chatAll.controls.top >= chatAll.scroll.bottom, { tools: chatAll?.tools, controls: chatAll?.controls, scroll: chatAll?.scroll })
+  check('model controls keep their full label width', chatAll?.controls !== null && chatAll.controls.width > 120, chatAll?.controls)
+  check('model controls align to the pill right edge', chatAll?.controls !== null && chatAll?.scroll !== null
+    && chatAll.scroll.right - chatAll.controls.right <= 4, { scrollRight: chatAll?.scroll?.right, controlsRight: chatAll?.controls?.right })
   check('conversation roomy gap', chatAll?.rootPadBottom === '16px', chatAll?.rootPadBottom)
   await page.screenshot({ path: path.join(SHOTS, 'composer-chat-roomy.png') })
 
@@ -167,7 +191,142 @@ try {
   lastStep = 'convScope setPrefs'
   await setPrefs(page, { composerScope: 'conversation', composerBottomGap: 'theme' })
   const chatConvScope = await readComposer(page)
-  check('conversation scope styles conversation', chatConvScope?.phase === 'active' && chatConvScope.marker === 'conversation' && chatConvScope.radius === '18px', chatConvScope)
+  check('conversation scope styles conversation', chatConvScope?.phase === 'active' && chatConvScope.marker === 'conversation' && chatConvScope.border === '0px' && chatConvScope.scroll?.radius === '14px', chatConvScope)
+  const convTrigger = await page.evaluate(async () => {
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const input = card?.querySelector('[data-composer-input]')
+    const scroll = card?.querySelector('[data-input-scroll]')
+    if (!card || !input || !scroll) return null
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 260))
+    input.setAttribute('aria-haspopup', 'menu')
+    await wait()
+    const during = {
+      ring: getComputedStyle(card, '::after').display,
+      borderStyle: getComputedStyle(scroll).borderTopStyle,
+      borderColor: getComputedStyle(scroll).borderTopColor,
+    }
+    input.removeAttribute('aria-haspopup')
+    await wait()
+    const after = { ring: getComputedStyle(card, '::after').display, borderStyle: getComputedStyle(scroll).borderTopStyle }
+    return { during, after }
+  })
+  check('conversation workspace trigger puts dashed ring on pill', convTrigger !== null
+    && convTrigger.during.ring === 'none' && convTrigger.during.borderStyle === 'dashed' && convTrigger.after.borderStyle === 'solid', convTrigger)
+
+  // Toolbar focus must not light the pill focus ring.
+  const focusRing = await page.evaluate(async () => {
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 260))
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const scroll = card?.querySelector('[data-input-scroll]')
+    const add = card?.querySelector('[class*="_tools"] button')
+    if (!card || !scroll || !add) return null
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    await wait()
+    const cs = getComputedStyle(scroll)
+    const before = { border: cs.borderTopColor, shadow: cs.boxShadow }
+    add.focus()
+    await wait()
+    const cf = getComputedStyle(scroll)
+    const during = { border: cf.borderTopColor, shadow: cf.boxShadow, focused: document.activeElement === add }
+    add.blur()
+    await wait()
+    return { before, during }
+  })
+  check('toolbar focus does not light pill ring', focusRing !== null && focusRing.during.focused === true
+    && focusRing.before.border === focusRing.during.border && focusRing.before.shadow === focusRing.during.shadow, focusRing)
+
+  // Larger host content font delta grows the pill's line height.
+  const largeFont = await page.evaluate(async () => {
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 80))
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const input = card?.querySelector('[data-composer-input]')
+    const placeholder = card?.querySelector('[data-composer-placeholder]')
+    if (!card || !input) return null
+    const base = getComputedStyle(input).lineHeight
+    document.body.style.setProperty('--dsh-content-font-delta', '4px')
+    await wait()
+    const grown = { input: getComputedStyle(input).lineHeight, placeholder: placeholder ? getComputedStyle(placeholder).lineHeight : null }
+    document.body.style.removeProperty('--dsh-content-font-delta')
+    await wait()
+    return { base, grown, restored: getComputedStyle(input).lineHeight }
+  })
+  check('pill line-height follows host font delta', largeFont !== null && largeFont.base === '24px'
+    && largeFont.grown.input === '28px' && largeFont.grown.placeholder === '28px' && largeFont.restored === '24px', largeFont)
+
+  // Row height changes are observed and keep the send button centred in the pill.
+  const rowGrowth = await page.evaluate(async () => {
+    const wait = (ms = 360) => new Promise((resolve) => setTimeout(resolve, ms))
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const row = card?.querySelector(':scope > [class*="_row"]')
+    const scroll = card?.querySelector('[data-input-scroll]')
+    const send = card?.querySelector('button[class*="_primary"]')
+    if (!card || !row || !scroll || !send) return null
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) } }
+    const before = { rowHeight: Math.round(row.getBoundingClientRect().height) }
+    row.style.paddingBottom = '20px'
+    await wait()
+    const s = rect(scroll); const b = rect(send)
+    const grown = {
+      rowHeight: Math.round(row.getBoundingClientRect().height),
+      rowVar: card.style.getPropertyValue('--dsh-jing-composer-row-h'),
+      topGap: b.top - s.top,
+      bottomGap: s.bottom - b.bottom,
+    }
+    row.style.removeProperty('padding-bottom')
+    await wait()
+    const restored = { rowHeight: Math.round(row.getBoundingClientRect().height), rowVar: card.style.getPropertyValue('--dsh-jing-composer-row-h') }
+    return { before, grown, restored }
+  })
+  check('row observer tracks toolbar height changes', rowGrowth !== null
+    && rowGrowth.grown.rowHeight === rowGrowth.before.rowHeight + 20
+    && rowGrowth.grown.rowVar === `${rowGrowth.grown.rowHeight}px`
+    && Math.abs(rowGrowth.grown.topGap - rowGrowth.grown.bottomGap) <= 1
+    && rowGrowth.restored.rowVar === `${rowGrowth.restored.rowHeight}px`, rowGrowth)
+
+  // Synthetic conversation card: dual primary buttons + attachment rail spacing.
+  const synthetic = await page.evaluate(async () => {
+    const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+    const wrap = document.createElement('div')
+    wrap.id = '__inline_composer_test'
+    wrap.setAttribute('data-conversation-content', '')
+    wrap.setAttribute('data-conversation-variant', 'main')
+    wrap.setAttribute('data-content-phase', 'active')
+    wrap.style.cssText = 'position:fixed;left:0;top:0;width:520px;height:200px;z-index:99999;background:#000;'
+    wrap.innerHTML = `<div data-composer-seat><div data-composer-card style="position:relative;width:500px">
+      <div data-slot="conversation.input.attachments"><div class="x_rail"></div></div>
+      <div data-input-scroll><div data-composer-input></div></div>
+      <div class="x_row"><div class="x_tools"></div><div class="x_trailing">
+        <div class="x_standardControls"><button class="x_placeholderBtn"></button></div>
+        <button class="x_primary" id="__p1" style="width:32px;height:32px"></button>
+        <button class="x_primary" id="__p2" style="width:32px;height:32px"></button>
+      </div></div>
+    </div></div>`
+    document.body.appendChild(wrap)
+    await wait()
+    const card = wrap.querySelector('[data-composer-card]')
+    const scroll = wrap.querySelector('[data-input-scroll]')
+    const rail = wrap.querySelector('.x_rail')
+    const p1 = wrap.querySelector('#__p1')
+    const p2 = wrap.querySelector('#__p2')
+    const r1 = p1.getBoundingClientRect(); const r2 = p2.getBoundingClientRect()
+    const hit1 = document.elementFromPoint(r1.left + r1.width / 2, r1.top + r1.height / 2)
+    const hit2 = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2)
+    const result = {
+      marker: card.getAttribute('data-dsh-jing-composer'),
+      padRight: getComputedStyle(scroll).paddingRight,
+      railMarginBottom: getComputedStyle(rail).marginBottom,
+      p1Right: Math.round(r1.right), p2Right: Math.round(r2.right),
+      hit1: hit1?.id ?? hit1?.tagName ?? null,
+      hit2: hit2?.id ?? hit2?.tagName ?? null,
+    }
+    wrap.remove()
+    await wait()
+    return result
+  })
+  check('dual primary buttons do not overlap', synthetic !== null && synthetic.marker === 'conversation'
+    && synthetic.p2Right - synthetic.p1Right >= 34 && synthetic.padRight === '90px'
+    && synthetic.hit1 === '__p1' && synthetic.hit2 === '__p2', synthetic)
+  check('attachment rail margin reset above pill', synthetic !== null && synthetic.railMarginBottom === '0px', synthetic)
 
   // Multiline draft keeps the host height cap while restyled. Use one bulk
   // insert: rapid synthetic Shift+Enter keystrokes trip a pre-existing host
@@ -248,7 +407,12 @@ try {
   lastStep = 'theme off setPrefs'
   await setPrefs(page, { themeEnabled: false, composerScope: 'all' })
   const themeOff = await readComposer(page)
+  const themeOffCleanup = await page.evaluate(() => ({
+    roots: document.querySelectorAll('[data-dsh-jing-composer-root]').length,
+    rowVar: document.querySelector('[data-composer-card]')?.style.getPropertyValue('--dsh-jing-composer-row-h') ?? '',
+  }))
   check('theme off clears composer restyle', themeOff?.marker === null && themeOff.bodyScope === null && themeOff.bodyGap === null && themeOff.radius === '28px' && themeOff.border === '0px', themeOff)
+  check('theme off clears composer markers and row var', themeOffCleanup.roots === 0 && themeOffCleanup.rowVar === '', themeOffCleanup)
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   fs.writeFileSync(path.join(SHOTS, 'composer-summary.json'), JSON.stringify({ checks, heroBase, heroAll, chatAll, chatCompact, chatTheme, chatHeroScope, heroOnly, themeOff, consoleErrors }, null, 2))
   const failed = checks.filter((c) => !c.ok)
