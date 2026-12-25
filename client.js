@@ -9997,16 +9997,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (typeof ctx.on === 'function') {
           ctx.effect(() => ctx.on('connection/reset', () => activityStore.resumeAll()), 'oh-my-jing: session-activity reset')
         }
-        if (typeof ctx.inject === 'function') {
-          ctx.inject(['sessionPanelActivities'], (scope) => {
-            scope.effect(() => scope.sessionPanelActivities.register({
-              id: ACTIVITY_ID,
-              order: 210,
-              title: () => activityT('section.title'),
-              observe: (sessionId) => activityStore.observe(sessionId),
-            }), 'oh-my-jing: session-activity source')
-          })
-        }
         let paletteDispose = null
         let appliedPalette = null
         const applyPalette = (id) => {
@@ -10224,48 +10214,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // renders both in the Settings dialog and on the Plugins detail page.
         ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
         if (h !== null) {
-          const SessionActivityIcon = () => h('svg', {
-            viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': true, fill: 'none',
-            stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
-          },
-            h('path', { d: 'M3 4h10M3 8h10M3 12h6' }),
-            h('circle', { cx: 12.5, cy: 12, r: 1.8, fill: 'currentColor', stroke: 'none' }))
-          const SessionActivityContent = (props) => {
-            const { sessionId, itemId, useActivity, t: translate } = props
-            const item = useActivity(state => state.get(sessionId)?.get(itemId))
-            if (item === undefined) {
-              return h('div', { className: 'session-activity-details' },
-                h('div', { className: 'session-activity-empty' }, translate('content.empty')))
-            }
-            const { description, lines } = splitDetails(item)
-            const rows = [h('div', { key: 'source', className: 'session-activity-line' },
-              `${translate('content.source')}: ${item.source}`)]
-            for (const [index, line] of description.entries()) {
-              rows.push(h('div', { key: `desc-${index}`, className: 'session-activity-line' }, line))
-            }
-            if (lines.length > 0) {
-              if (detailsUseCodeBlock(item)) {
-                rows.push(h('div', { key: 'lines', className: 'session-activity-lines' },
-                  lines.map((line, index) => h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))))
-              } else {
-                for (const [index, line] of lines.entries()) {
-                  rows.push(h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))
-                }
-              }
-            }
-            return h('div', { className: 'session-activity-details' }, rows)
-          }
-          ctx.slots.inject('conversation.session.panel.activity.icon', () => ctx.slots.register({
-            name: 'conversation.session.panel.activity.icon',
-            key: ACTIVITY_ID,
-          }, SessionActivityIcon))
-          ctx.slots.inject('conversation.session.panel.activity.item.content', () => ctx.slots.register({
-            name: 'conversation.session.panel.activity.item.content',
-            key: ACTIVITY_ID,
-            locale: NS,
-            inject: () => ({ hooks: { activity: activityStore.aggregate } }),
-          }, SessionActivityContent))
-
           const t = ctx.locale.bind(SETTINGS_NS)
           const SettingsNavIcon = ({ size = 16 }) => h('svg', {
             className: 'dsh-jing-settings-nav-icon',
