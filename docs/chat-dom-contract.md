@@ -63,6 +63,8 @@
 | --- | --- | --- |
 | `[data-conversation-content]` 的 `data-conversation-variant="main"` / `data-content-phase="hero"｜"active"` | 判断主会话输入框处于首页 hero 还是对话 active，并排除 `embedded` 子代理输入框 | `settling` 不处理（宿主隐藏过渡态） |
 | `[data-composer-card]`、`[data-composer-input]`、`[data-composer-placeholder]`、`[data-composer-seat]`、`[data-composer-dock]` | 输入框卡片/输入区/占位/座位/底栏 | 卡片直接父级是 InputBar `.root`（无 data 属性）；我们通过 `data-dsh-jing-composer-root="conversation"` 标记它来调底部 `padding-bottom`（compact 0 / roomy 16px） |
-| `[data-composer-input][aria-haspopup="menu"]` | 无工作区触发态（`workspaceTrigger`） | 宿主 `::after` 画 1px 虚线框并读 `--dsw-radius-panel`；我们把该变量重绑为 18px 并在该状态下隐藏实线边框 |
-| `--dsw-radius-panel`、`--dsw-shadow-lv2`、`--dsw-specific-input-major` | 卡片圆角/阴影/底色覆盖 | 只用已有 token，不新增宿主变量 |
+| `[data-composer-input][aria-haspopup="menu"]` | 无工作区触发态（`workspaceTrigger`） | 宿主 `::after` 画 1px 虚线框并读 `--dsw-radius-panel`；首页我们把该变量重绑为 18px 并隐藏实线边框；对话页隐藏 `::after` 并把虚线改到 `[data-input-scroll]` 胶囊上 |
+| `[data-input-scroll]` | 输入区滚动容器/对话页胶囊 | 对话页内联布局把它当胶囊画背景/边框/圆角；`padding-right` 为内嵌发送按钮留白（52px；双主按钮时 90px） |
+| `[data-composer-card] > [class*="_row"]`、`> [class*="_trailing"]`、`> [class*="_tools"]`、`> [class*="_standardControls"]`、`> [class*="_activity"]`、`button[class*="_primary"]`、`[class*="_rail"]` | 宿主输入栏 CSS Modules 类名片段（工具栏/尾部/工具/标准控件/活动槽/发送停止按钮/附件栏） | **不要把 `_row`/`_trailing` 设 `display: contents`**：宿主 `control-row-layout.ts` 与 `container-type: inline-size` 依赖 row 实测宽度（否则模型选择器文字被折叠、窄屏容器查询失效）。双 `_primary`（运行中发送确认窗口）需错开：`:has(~ button[class*="_primary"])` 右移 48px；空 `_activity` 槽用 `:has(> [data-slot]:only-child:empty)` 隐藏；附件 rail `margin-bottom` 复位 0 |
+| `--dsw-radius-panel`、`--dsw-shadow-lv2`、`--dsw-shadow-lv1`、`--dsw-specific-input-major` | 卡片/胶囊圆角/阴影/底色覆盖 | 只用已有 token，不新增宿主变量 |
 | `@media (pointer: coarse)` | 触屏字号保护 | 重绘字号规则须补 `max(16px, …)` 避免 iOS 聚焦缩放 |

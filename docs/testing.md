@@ -360,6 +360,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 洛漓 Pre-flight（`.dsh/review-notes/composer-preflight.md`）：部分成立（0 Blocker / 5 Major / 5 Nit），已全部处理：hero scope 禁用底部间距；workspaceTrigger 双框（--dsw-radius-panel 18 + 透明边框）；coarse pointer 16px 保护；followTail/runningPin 监听 seat；MO 过滤 records + 同步 sync 首帧落标、白名单 variant=main 且仅 hero/active、CSS 补 scope 门控、根标记替代 `:has`；去掉冗余 placeholder 颜色；signature 仅按 scope 重建。
 - 验证：test/settings.mjs 210/210（第 6 组、默认值、hero 禁用 gap、持久化与重置）；test/composer.mjs 26/26（hero/active 标记与样式、占位文本不变、输入发送、热切换 gap/scope、跟随按钮随 seat 间距移动、多行草稿高度上限、embedded 不标记、workspace trigger 透明边框、theme off 清理）；无 console 错误；截图 composer-chat-roomy.png。
 - 未验证：有图片附件时间距观感、窄屏 480px 工具栏、真实 IME 组合态、0.4 运行态；多行草稿测试用 bulk insert，因快速 Shift+Enter 会触发宿主既有 React #185（theme off 也复现，与本功能无关）。
+## 2026-12-25 第五十三轮：输入框重绘 v1.1（对话页内联布局：胶囊 + 内嵌发送 + 工具栏外移）
+
+- 需求：用户指出 claude-style 把模型选择器等按钮移到输入框外，选择补齐「完整 inline 布局」。
+- 实现：仅对 `data-dsh-jing-composer="conversation"`：卡片透明 flex 列 + gap 6（保留宿主 `.row`/`.trailing` 原样，不破坏 `observeControlRow` 与 container 查询），`[data-input-scroll]` 变胶囊（14px 圆角、1px 边框、padding 8px 52px 8px 14px、focus-within 环挂胶囊而非整卡），input/placeholder 行高用 `calc(24px + --dsh-content-font-delta)`，工具栏留在胶囊下方画布、发送/停止按钮绝对定位到胶囊右下（`bottom = rowHeight + 11px`，`right:10px`），`ResizeObserver({box:'border-box'})` 跟踪 row 高度写 `--dsh-jing-composer-row-h`；双 `_primary` 时第一个右移 48px 且胶囊右留白 90px；空 `_activity` 隐藏；附件 rail margin-bottom 0；无工作区触发态虚线改到胶囊并补键盘 focus-visible；hero 保持 v1 卡片样式；theme off/scope off 清标记、root 标记与行高变量。
+- 洛漓续审（`.dsh/review-notes/composer-preflight.md`）：原 `grid + display:contents` 方案 3 Blocker（row 测量/容器查询失效、附件掉行、双主按钮重合）不成立；改为当前 flex + absolute 版本后仍报 1 Blocker + 4 Major（双按钮重合、按钮纵向偏移/fallback、focus 环挂错 + 行高写死 + 附件贴边、watchedRows 泄漏与 root 标记漏清、空 activity 幽灵缩进 + 触发态键盘焦点），均已修正。
+- 验证：test/composer.mjs 39/39（inline 透明卡/胶囊/发送内嵌居中/工具条下方/模型宽度与右对齐/热切换 gap·scope/跟随按钮随 seat/行高观察器/双按钮不重叠与命中/附件 rail 间距/工具栏聚焦不亮胶囊环/大字号行高/多行高度上限/embedded 不标记/触发态虚线/theme off 清理）；test/settings.mjs 210/210、test/fonts.mjs 17/17 通过；无 console 错误；截图 composer-chat-roomy.png。
+- 未验证：真实图片附件观感、真实 running+sending 双按钮窗口、480px 真实窄屏、真实 IME、0.4 运行态。
 
 ## 边界
 

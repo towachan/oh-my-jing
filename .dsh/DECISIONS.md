@@ -361,3 +361,11 @@
 - 理由: 偏好 `composerScope`/`composerBottomGap`；主会话 main + hero/active 打标；卡片 18px 圆角/1px 边框/阴影/gap8/padding-top6/字号+1/focus 环/hero 86px/coarse pointer ≥16px/无工作区触发态透明实线+18px 圆角变量/底部间距 compact0·roomy16；followTail/runningPin 观察 composer seat；MO 过滤且同步落标，signature 只按 scope；占位文案保持宿主，后续可通过 `conversation.input.placeholder` slot。
 - 来源: 用户 2026-12-25 要求；`.dsh/review-notes/composer-preflight.md`；test/settings.mjs 210/210；test/composer.mjs 26/26
 - 遗留风险: 有图片附件时 gap 8px 使附件区略紧（视觉未验证）；窄屏 480px、真实 IME 组合态未测；0.4 运行态未测。
+
+## [2026-12-25T16:22:53+08:00] 输入框重绘 v1.1：对话页内联布局（胶囊 + 内嵌发送 + 工具栏外移）
+- 状态: accepted
+- 上下文: 用户指出参考的模型选择器等工具栏控件在输入框外；选择补齐完整 inline 变体。
+- 备选: [grid + display:contents 重构（复核判定 3 Blocker：破坏宿主 row 宽度测量/container 查询、附件掉行、双发送按钮重合）, 保持 v1 仅卡片外观（不含工具栏外移，用户否决）, 保留宿主 row flex + 胶囊化输入 + 绝对定位发送按钮（已采用）]
+- 理由: 仅对 conversation 标记卡：卡片透明 flex 列，`[data-input-scroll]` 独立胶囊，发送/停止按钮绝对定位胶囊右下（`bottom: rowHeight + 11px`，ResizeObserver border-box 跟踪 row 高度），工具栏留在胶囊下方（保留宿主 row 测量与 container 查询，模型文字不被折叠），双主按钮并存时左移避让、空 activity 槽隐藏、附件 rail 间距复位、无工作区触发态虚线移到胶囊、focus 环挂胶囊；hero 保持卡片样式。
+- 来源: 用户 2026-12-25 选择方案 1；`.dsh/review-notes/composer-preflight.md` 续审；test/composer.mjs 39/39；test/settings.mjs 210/210
+- 遗留风险: 真实图片附件、真实 running+sending 双按钮窗口、480px 真实窄屏与真实 IME 未实测；依赖 `[class*="_row"/"_trailing"/"_primary"/"_activity"/"_rail"]` 类名片段（宿主改 CSS Modules 命名时需复核）；0.4 运行态未测。
