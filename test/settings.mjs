@@ -348,7 +348,7 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#1B274B', '#F4F7FC'], dark: ['#F4F7FC', '#121726'] },
+    deepseek: { light: ['#1B274B', '#F4F7FC'], dark: ['#3464A4', '#0A0B0E'] },
     gemini: { light: ['#1E1438', '#F6F3FC'], dark: ['#F6F3FC', '#110B22'] },
     kimi: { light: ['#1F244D', '#F6F7FC'], dark: ['#F6F7FC', '#121429'] },
   }
