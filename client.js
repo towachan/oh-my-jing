@@ -2025,11 +2025,16 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
 }
 /* Soft pastel wash at the top of the conversation root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
+  background-color: var(--dsw-alias-bg-base);
   background-image:
-    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 0%, transparent 55%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 0%,
+      color-mix(in srgb, var(--dsw-alias-link) 4%, transparent) 55%,
+      color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 100%),
     radial-gradient(55% 40% at 50% -10%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
     radial-gradient(35% 30% at 88% 0%, var(--dsh-jing-light-wash-2) 0%, transparent 65%),
-    radial-gradient(32% 32% at 6% 100%, var(--dsh-jing-light-wash-2) 0%, transparent 72%);
+    radial-gradient(44% 44% at 94% 78%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
+    radial-gradient(38% 38% at 4% 94%, var(--dsh-jing-light-wash-2) 0%, transparent 72%);
   background-repeat: no-repeat;
 }
 /* Etched micro-dot grid behind the hero and active main canvas. */
@@ -2086,6 +2091,14 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
     inset 0 1px 0 0 var(--dsh-jing-light-highlight),
     inset 0 0 0 1px rgba(255, 255, 255, 0.55),
     var(--dsh-jing-light-shadow-card);
+}
+/* Light composer seat shares the tinted canvas bottom so the footer band does
+   not read as a flat grey rectangle against the palette-washed canvas. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+  background: color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base));
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base)) 100%);
 }
 /* Frosted light acrylic header. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {

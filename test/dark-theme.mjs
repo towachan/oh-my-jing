@@ -320,7 +320,7 @@ try {
     }
   })
   check('light canvas has pastel wash + etched dot grid', light.dark === false
-    && (light.rootWash ?? '').includes('radial-gradient')
+    && (light.rootWash ?? '').includes('linear-gradient') && (light.rootWash ?? '').includes('radial-gradient')
     && (light.dotBg ?? '').includes('radial-gradient') && (light.dotMask ?? '').includes('72%'), light)
   check('light cards, header and sidebar use frosted white glass', light.dark === false
     && (light.cardBg ?? '').startsWith('rgba(') && alphaOf(light.cardBg) < 1 && alphaOf(light.cardBg) > 0.4

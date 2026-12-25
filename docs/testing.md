@@ -482,6 +482,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：浅色 `.dsh-jing-flow-panel` 从 `rgba(255,255,255,.78)` + `blur(20px)` 改为 `rgba(255,255,255,.58)` + `blur(24px) saturate(180%)`；背景叠顶部白色 sheen `.50→.02` 与左上 link 8% 径向染；增加 `inset 0 0 0 1px rgba(255,255,255,.55)` 镜面内描边，保留顶光、主题色暖边与带色阴影；背景淡彩/点阵及线绘可透出。
 - 验证：`test/light-theme.mjs` 8/8（面板背景/模糊/镜面内描边断言更新）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
 - 未验证：不同桌面背景/壁纸下透出效果、低端设备 blur 24px 性能、弹窗/抽屉浅色态、0.4 运行态。
+## 2026-12-25 第七十轮：浅色画布主题色增强、消除面板外灰底
+
+- 反馈：用户问「现在会话面板外的背景是灰色？」；实测浅色 base 画布种子是低饱和蓝灰（deepseek `#DDE3EE` / gemini `#E1DCEC` / kimi `#E0E2EC`），且增强面板玻璃后底部 composer seat 仍为不透明 bg-base，与带主题染的 root 背景形成灰色矩形接缝。
+- 实现：light root background-image 改为整幅主题轻染 `linear-gradient(180deg, link 8% 0%, link 4% 55%, link 8% 100%)` + 顶部/右上/右下/左下四层淡彩 wash；light active `[data-composer-seat]` 背景及 `::before` 渐隐统一 `color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base))`，与画布底部融合。
+- 验证：`test/dark-theme.mjs` 25/25（浅色 root 断言含 linear-gradient + radial-gradient）；`test/light-theme.mjs` 8/8；截图 light-atmosphere-chat.png / dark-atmosphere-light-hero.png。
+- 未验证：三套浅色主题实际观感微调、不同缩放下底栏与画布过渡、0.4 运行态。
 
 ## 边界
 

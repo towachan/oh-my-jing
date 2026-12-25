@@ -610,3 +610,10 @@
 - 理由: `.dsh-jing-flow-panel` 改 `rgba(255,255,255,.58)` + `blur(24px) saturate(180%)`，叠顶部 sheen + 左上 link 径向染 + `inset 0 0 0 1px rgba(255,255,255,.55)` 镜面内描边；淡彩/点阵/线绘可透出；文字对比仍达标（token 未改）。
 - 来源: 用户 2026-12-25 设计图；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
 - 遗留风险: 背景复杂内容透出可能影响可读性；blur 24 性能与其他浅色弹窗/抽屉未测。
+
+## [2026-12-25T19:11:39+08:00] 浅色画布加入整幅主题轻染并消除底部灰色接缝
+- 状态: accepted
+- 上下文: 用户问会话面板外背景是否灰色；原因是 base 种子低饱和蓝灰 + 底部 seat 不透明 bg-base 与 root 主题染不一致。
+- 理由: light root 增加全幅 `linear-gradient(link 8/4/8%)` 与右下/左下 wash；light active seat 及 `::before` 改用 `color-mix(link 12%, bg-base)` 统一到画布底部色，保持不透明遮住滚动内容；面板玻璃/线绘不变。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 25/25、test/light-theme.mjs 8/8
+- 遗留风险: 主题轻染强度为观感参数；不同缩放/侧栏折叠下底栏接缝需实机确认。
