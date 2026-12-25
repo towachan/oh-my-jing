@@ -710,3 +710,10 @@
 - 理由: `installFlowPanel.place()` 在手机宽且有 `[data-dsh-jing-composer-status]` 时 panel bottom 固定 `seat.top - 1`；手机 CSS 给 `[data-conversation-scroll] [data-chat-following-tail]` `overflow-y: visible` 解除宿主内容根裁剪；实测三种状态 gap 均 9px，运行行贴面板下方且不重叠。
 - 来源: 用户 2026-12-25；test/mobile.mjs 16/16
 - 遗留风险: 扩展面板依赖手机媒体查询与运行状态行同时存在；非运行态短对话保持原内容高度；桌面未改；0.4 未测。
+
+## [2026-12-25T20:14:23+08:00] 顶部栏微光扁平化（扁平线性顶线、无扩散阴影）
+- 状态: accepted
+- 上下文: 用户给扁平设计原则，要求把顶部栏微光从大团弥散光改成约束微光并去掉模糊投影。
+- 理由: 浅/暗 header 移除径向 glow/sheen、底部阴影和 `::after` blur12 渐隐；改平直 link 3%→2% 淡染 + `::before` 2px 水平线性顶光条 + 1px 实线底边，保留玻璃 backdrop blur；浅色 root 移除顶部两团径向 wash，保留平直主题轻染与底部 wash。
+- 来源: 用户 2026-12-25；dark-theme 25/25、light-theme 9/9、mobile 16/16
+- 遗留风险: 本轮仅顶部栏/顶部背景扁平化，面板/卡片仍有玻璃阴影；手机端顶光条观感与 0.4 未实测。

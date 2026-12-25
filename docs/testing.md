@@ -579,6 +579,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`installFlowPanel.place()` 在 `(max-width: 560px)` 且 seat 内存在 `[data-dsh-jing-composer-status]` 时，把 panel bottom 直接设为 `seatRect.top - 1`（不再 `min(column.bottom, limit)`）；同时手机媒体查询给 `[data-conversation-scroll] [data-chat-following-tail]` 设 `overflow-y: visible`，让扩展后的面板能画到宿主 scroll content 的裁剪边界之外（宿主 `.root` 默认 `overflow-y: clip`）。实测短内容/长内容底部/长内容顶部三种状态 gap 均为 **9px**（面板底 673 vs 状态顶 682 等）；面板填满到运行行上方，圆角/玻璃背景正常，滚动与线绘不受影响。
 - 验证：`test/mobile.mjs` 16/16（运行态新增 `status.y - panel.bottom` 在 4–14px 断言）；截图 `.dsh/tmp/mobile/run-short.png`、`run-long.png`。
 - 未验证：桌面未动（条件仅 ≤560px 且有运行状态行）；非运行态短对话面板仍按内容高度；0.4 运行态。
+## 2026-12-25 第八十四轮：顶部栏微光扁平化（Flat Linear Top Rim）
+
+- 需求：用户按扁平设计原则要求调整顶部栏微光：去大团放射光雾/sheen、降到极低纯平淡染、改为 1–2px 线性顶端光条、去掉模糊投影改用 1px 实线。
+- 实现：暗/浅 `header[data-window-drag]` 移除径向渐变与 sheen，背景改平直 `linear-gradient(link 3%→2%)`；删除底部 `box-shadow` 与 `::after` 16px blur12 渐隐；增加 `::before` **2px 水平线性顶光条**（浅：link 26%↔白55%↔link26%；暗：link34%↔白30%↔link34%），保留 1px 实线底边与现有玻璃 backdrop blur；浅色 root 去掉顶部两团放射状径向 wash（保留平直 link 10/6/10% 轻染与底部 wash）。
+- 验证：`test/dark-theme.mjs` 25/25（header shadow none、::before 2px 线性渐变、::after none、1px 底边）；`test/light-theme.mjs` 9/9（同项）；`test/mobile.mjs` 16/16；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png。
+- 未验证：手机端标题栏新顶光观感、深色/浅色三套主题实际扁平观感、其余卡片/面板仍保留玻璃阴影（本轮未全局去阴影）、0.4 运行态。
 
 ## 边界
 

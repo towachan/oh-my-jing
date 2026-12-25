@@ -117,13 +117,14 @@ try {
   const header = await page.evaluate(() => {
     const h = document.querySelector('[data-phase] [data-slot="conversation.header"] header[data-window-drag]')
     if (!h) return null
-    const c = getComputedStyle(h)
-    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor }
+    const c = getComputedStyle(h); const b = getComputedStyle(h, '::before'); const a = getComputedStyle(h, '::after')
+    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor, rimH: b.height, rimBg: b.backgroundImage, afterContent: a.content }
   })
-  check('conversation top header uses dark glass', header !== null
+  check('conversation top header uses flat dark glass + 2px rim', header !== null
     && alphaOf(header.bg) !== null && alphaOf(header.bg) > 0.4 && alphaOf(header.bg) < 1
-    && (header.backdrop ?? '').includes('blur(20px)') && (header.shadow ?? '').includes('inset')
-    && header.border === '1px' && (header.bgImg ?? '').includes('linear-gradient'), header)
+    && (header.backdrop ?? '').includes('blur(20px)') && header.shadow === 'none'
+    && header.border === '1px' && (header.bgImg ?? '').includes('linear-gradient')
+    && header.rimH === '2px' && (header.rimBg ?? '').includes('linear-gradient') && header.afterContent === 'none', header)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
 
   await setPrefs(page, { composerScope: 'all' })
