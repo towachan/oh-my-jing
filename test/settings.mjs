@@ -248,7 +248,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('five groups', s?.groups === 5, s?.groups)
+  check('six groups', s?.groups === 6, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -322,8 +322,9 @@ try {
   check('motion disabled when theme off', s?.switches.find((x) => x.label === '启用聊天区动效')?.disabled === true)
   check('font controls disabled when theme off', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
     && s?.fonts?.inputs.every((x) => x.disabled === true) === true
-    && s?.segments.find((x) => x.label === '字体风格')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 5, s?.title)
+    && s?.segments.find((x) => x.label === '字体风格')?.disabled === true
+    && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true, s?.fonts)
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 6, s?.title)
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
@@ -340,6 +341,31 @@ try {
   s = await readSettings()
   check('fonts reset to defaults', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
     && s?.prefs?.fontScheme === 'host' && s?.prefs?.fontProse === '' && s?.prefs?.fontUi === '' && s?.prefs?.fontCode === '', s?.fonts)
+
+  // Composer restyle controls: default off, gap disabled until scope is on.
+  check('default composer scope off', s?.segments.find((x) => x.label === '重绘范围')?.active === '关闭', s?.segments)
+  check('composer gap disabled when off', s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.segments)
+  await clickSegment('重绘范围', '仅首页')
+  s = await readSettings()
+  check('composer gap disabled for hero scope', s?.prefs?.composerScope === 'hero'
+    && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
+  await clickSegment('重绘范围', '全部')
+  s = await readSettings()
+  check('composer scope all saved', s?.prefs?.composerScope === 'all'
+    && s?.segments.find((x) => x.label === '重绘范围')?.active === '全部'
+    && s?.segments.find((x) => x.label === '底部间距')?.disabled === false, s?.prefs)
+  await clickSegment('底部间距', '宽松')
+  s = await readSettings()
+  check('composer gap roomy saved', s?.prefs?.composerBottomGap === 'roomy'
+    && s?.segments.find((x) => x.label === '底部间距')?.active === '宽松', s?.prefs)
+  await clickSegment('重绘范围', '仅对话')
+  s = await readSettings()
+  check('composer conversation scope gap enabled', s?.prefs?.composerScope === 'conversation'
+    && s?.segments.find((x) => x.label === '底部间距')?.disabled === false, s?.prefs)
+  await clickSegment('底部间距', '紧凑')
+  s = await readSettings()
+  check('composer gap compact saved', s?.prefs?.composerBottomGap === 'compact'
+    && s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑', s?.prefs)
 
   // Master switch off: dependent controls disable, answerAnchor stays independent.
   await clickSwitch('启用聊天区动效')
@@ -387,10 +413,14 @@ try {
   check('persist messageEnter grow', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   check('persist answerAnchor on', s?.switches.find((x) => x.label === '回答首行定位')?.checked === true)
   check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
+  check('persist composer scope conversation', s?.segments.find((x) => x.label === '重绘范围')?.active === '仅对话' && s?.prefs?.composerScope === 'conversation', s?.prefs)
+  check('persist composer gap compact', s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑' && s?.prefs?.composerBottomGap === 'compact', s?.prefs)
   await shot('04-after-reload')
   await clickPalette('deepseek')
+  await clickSegment('重绘范围', '关闭')
   s = await readSettings()
   check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
+  check('composer reset off after reload', s?.prefs?.composerScope === 'off' && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
   // reasoning collapsed → thinking row never auto-expands, no stream window;

@@ -1,0 +1,264 @@
+/**
+ * Composer restyle e2e: checks the hero and conversation composer cards under
+ * the scope/gap prefs (real DSH DOM), typing/sending still works, and theme off
+ * clears all marks/styles.
+ * Artifacts: .dsh/tmp/e2e/shots/composer-*.png and composer-summary.json.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const SHOTS = path.join(E2E, 'shots')
+const consoleErrors = []
+let lastStep = 'init'
+const checks = []
+const check = (name, ok, detail) => {
+  checks.push({ name, ok: Boolean(ok), ...(detail === undefined ? {} : { detail }) })
+  if (!ok) console.error(`FAIL ${name}: ${JSON.stringify(detail)}`)
+}
+const setPrefs = async (page, patch) => {
+  await page.evaluate((p) => {
+    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    Object.assign(prefs, p)
+    localStorage.setItem('oh-my-jing:prefs', JSON.stringify(prefs))
+  }, patch)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(900)
+}
+const storePrefs = async (page, patch) => {
+  await page.evaluate((p) => {
+    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    Object.assign(prefs, p)
+    const next = JSON.stringify(prefs)
+    localStorage.setItem('oh-my-jing:prefs', next)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: next }))
+  }, patch)
+  await page.waitForTimeout(280)
+}
+const readComposer = (page) => page.evaluate(() => {
+  const card = document.querySelector('[data-conversation-content]:not([data-conversation-variant="embedded"]) [data-composer-card]')
+    ?? document.querySelector('[data-composer-card]')
+  if (!card) return null
+  const container = card.closest('[data-conversation-content]')
+  const input = card.querySelector('[data-composer-input]')
+  const placeholder = card.querySelector('[data-composer-placeholder]')
+  const root = card.parentElement
+  const cs = getComputedStyle(card)
+  return {
+    phase: container?.getAttribute('data-content-phase') ?? null,
+    marker: card.getAttribute('data-dsh-jing-composer'),
+    radius: cs.borderTopLeftRadius,
+    border: cs.borderTopWidth,
+    font: cs.fontSize,
+    inputMinHeight: input ? getComputedStyle(input).minHeight : null,
+    placeholder: placeholder?.textContent ?? null,
+    rootPadBottom: root ? getComputedStyle(root).paddingBottom : null,
+    bodyScope: document.body.getAttribute('data-dsh-jing-composer-scope'),
+    bodyGap: document.body.getAttribute('data-dsh-jing-composer-gap'),
+  }
+})
+let mock
+let host
+let browser
+try {
+  fs.mkdirSync(SHOTS, { recursive: true })
+  mock = await startMockLlm()
+  mock.setScenario('thinking-short')
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', colorScheme: 'dark' })
+  const page = await ctx.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`[${lastStep}] ${m.text()}`) })
+  page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`))
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(900)
+  lastStep = 'heroBase'
+  const heroBase = await readComposer(page)
+  check('hero baseline off', heroBase?.phase === 'hero' && heroBase.marker === null && heroBase.radius === '28px' && heroBase.border === '0px' && heroBase.bodyScope === null, heroBase)
+  check('baseline placeholder present', typeof heroBase?.placeholder === 'string' && heroBase.placeholder.length > 0, heroBase?.placeholder)
+
+  lastStep = 'heroAll setPrefs'
+  await setPrefs(page, { composerScope: 'all', composerBottomGap: 'roomy' })
+  const heroAll = await readComposer(page)
+  check('hero all marked', heroAll?.marker === 'hero' && heroAll.bodyScope === 'all' && heroAll.bodyGap === 'roomy', heroAll)
+  check('hero restyled', heroAll?.radius === '18px' && heroAll.border === '1px' && heroAll.font === '15px' && heroAll.inputMinHeight === '86px', heroAll)
+  check('hero placeholder text unchanged', heroAll?.placeholder === heroBase.placeholder, { before: heroBase?.placeholder, after: heroAll?.placeholder })
+  check('hero keeps its own bottom spacing', heroAll?.rootPadBottom === '0px', heroAll?.rootPadBottom)
+
+  // Type and send from the restyled hero composer; the active composer follows.
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('输入框重绘测试一')
+  await page.keyboard.press('Enter')
+  lastStep = 'send1'
+  await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+  await page.waitForTimeout(700)
+  const chatAll = await readComposer(page)
+  check('conversation all marked', chatAll?.phase === 'active' && chatAll.marker === 'conversation', chatAll)
+  check('conversation restyled', chatAll?.radius === '18px' && chatAll.border === '1px' && chatAll.font === '15px' && chatAll.inputMinHeight === '36px', chatAll)
+  check('conversation roomy gap', chatAll?.rootPadBottom === '16px', chatAll?.rootPadBottom)
+  await page.screenshot({ path: path.join(SHOTS, 'composer-chat-roomy.png') })
+
+  // Typing/sending still works in the restyled conversation composer.
+  mock.setScenario('thinking-short')
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('输入框重绘测试二')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length >= 2, undefined, { timeout: 25000 })
+  await page.waitForTimeout(600)
+  const afterSend = await page.evaluate(() => ({
+    users: document.querySelectorAll('[data-chat-flow-kind="user"]').length,
+    value: (document.querySelector('[data-composer-input]')?.textContent ?? '').trim(),
+  }))
+  check('typing and sending still works', afterSend.users >= 2 && afterSend.value === '', afterSend)
+
+  lastStep = 'chatCompact setPrefs'
+  await setPrefs(page, { composerScope: 'all', composerBottomGap: 'compact' })
+  const chatCompact = await readComposer(page)
+  check('conversation compact gap', chatCompact?.phase === 'active' && chatCompact.marker === 'conversation' && chatCompact.rootPadBottom === '0px', chatCompact)
+
+  lastStep = 'chatTheme setPrefs'
+  await setPrefs(page, { composerScope: 'all', composerBottomGap: 'theme' })
+  const chatTheme = await readComposer(page)
+  check('conversation default gap is host 4px', chatTheme?.rootPadBottom === '4px', chatTheme)
+
+  // Hot sync (no reload): gap changes update the root padding before the next paint.
+  lastStep = 'hotRoomy'
+  await storePrefs(page, { composerBottomGap: 'roomy' })
+  const hotRoomy = await readComposer(page)
+  check('gap hot-switches to roomy', hotRoomy?.rootPadBottom === '16px' && hotRoomy.marker === 'conversation', hotRoomy)
+  await storePrefs(page, { composerBottomGap: 'compact' })
+  const hotCompact = await readComposer(page)
+  check('gap hot-switches to compact', hotCompact?.rootPadBottom === '0px' && hotCompact.marker === 'conversation', hotCompact)
+
+  // Make the transcript scrollable, then leave the tail to show the follow button.
+  lastStep = 'long turn'
+  mock.setScenario('text-overflow')
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('准备滚动测试')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length >= 3, undefined, { timeout: 30000 })
+  await page.waitForTimeout(700)
+  await page.mouse.move(700, 300)
+  await page.mouse.wheel(0, -800)
+  await page.waitForTimeout(700)
+  const arrowBefore = await page.evaluate(() => {
+    const b = document.querySelector('[data-dsh-jing-follow-tail]')
+    return b === null ? null : { bottom: b.getBoundingClientRect().bottom, padBottom: getComputedStyle(document.querySelector('[data-composer-card]').parentElement).paddingBottom }
+  })
+  check('jump-to-bottom button appears after scrolling up', arrowBefore !== null, arrowBefore)
+  await storePrefs(page, { composerBottomGap: 'roomy' })
+  await page.waitForTimeout(450)
+  const arrowAfter = await page.evaluate(() => {
+    const b = document.querySelector('[data-dsh-jing-follow-tail]')
+    return b === null ? null : { bottom: b.getBoundingClientRect().bottom, padBottom: getComputedStyle(document.querySelector('[data-composer-card]').parentElement).paddingBottom }
+  })
+  check('follow-tail button tracks composer seat gap', arrowBefore !== null && arrowAfter !== null
+    && arrowAfter.padBottom === '16px' && Math.abs((arrowBefore.bottom - arrowAfter.bottom) - 16) <= 2, { arrowBefore, arrowAfter })
+  await storePrefs(page, { composerBottomGap: 'theme' })
+
+  // Conversation-only scope: active marked, embedded previews untouched.
+  lastStep = 'convScope setPrefs'
+  await setPrefs(page, { composerScope: 'conversation', composerBottomGap: 'theme' })
+  const chatConvScope = await readComposer(page)
+  check('conversation scope styles conversation', chatConvScope?.phase === 'active' && chatConvScope.marker === 'conversation' && chatConvScope.radius === '18px', chatConvScope)
+
+  // Multiline draft keeps the host height cap while restyled. Use one bulk
+  // insert: rapid synthetic Shift+Enter keystrokes trip a pre-existing host
+  // Lexical/store warning (#185) even with this plugin's theme disabled.
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.insertText(Array.from({ length: 16 }, (_, i) => `line ${i + 1}`).join('\n'))
+  await page.waitForTimeout(400)
+  const draft = await page.evaluate(() => {
+    const scroll = document.querySelector('[data-composer-input]')?.closest('[data-input-scroll]')
+    const cap = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dsh-composer-text-max-height'))
+      || Number.parseFloat(getComputedStyle(document.querySelector('[data-composer-card]')).getPropertyValue('--dsh-composer-text-max-height'))
+      || 336
+    return { height: scroll ? scroll.clientHeight : null, scrollHeight: scroll ? scroll.scrollHeight : null, cap }
+  })
+  check('multiline draft capped and scrollable', draft.height !== null && draft.cap > 0 && draft.height <= draft.cap + 1 && draft.scrollHeight > draft.height, draft)
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Backspace')
+  await page.waitForTimeout(200)
+
+  lastStep = 'embedded synthetic'
+  await page.evaluate(() => {
+    const wrap = document.createElement('div')
+    wrap.id = '__embedded_composer_test'
+    wrap.setAttribute('data-conversation-content', '')
+    wrap.setAttribute('data-conversation-variant', 'embedded')
+    wrap.setAttribute('data-content-phase', 'active')
+    wrap.innerHTML = '<div data-composer-seat><div data-composer-card><div data-composer-input></div></div></div>'
+    document.body.appendChild(wrap)
+  })
+  await page.waitForTimeout(300)
+  const embeddedMarker = await page.evaluate(() => document.querySelector('#__embedded_composer_test [data-composer-card]')?.getAttribute('data-dsh-jing-composer'))
+  check('embedded composer not marked', embeddedMarker === null, embeddedMarker)
+  await page.evaluate(() => document.querySelector('#__embedded_composer_test')?.remove())
+
+  lastStep = 'heroScope setPrefs'
+  await setPrefs(page, { composerScope: 'hero' })
+  const chatHeroScope = await readComposer(page)
+  check('hero scope leaves conversation unstyled', chatHeroScope?.phase === 'active' && chatHeroScope.marker === null && chatHeroScope.radius === '28px' && chatHeroScope.rootPadBottom === '4px', chatHeroScope)
+
+  // Start a new session to land on the hero page; conversation scope skips it.
+  lastStep = 'new chat'
+  const newChat = page.locator('button', { hasText: '新会话' }).first()
+  if (await newChat.count() > 0) await newChat.click()
+  await page.waitForFunction(() => document.querySelector('[data-conversation-content][data-content-phase="hero"] [data-composer-card]') !== null, undefined, { timeout: 15000 })
+  await page.waitForTimeout(500)
+  const heroHeroScope = await readComposer(page)
+  check('hero scope styles hero', heroHeroScope?.phase === 'hero' && heroHeroScope.marker === 'hero' && heroHeroScope.radius === '18px' && heroHeroScope.inputMinHeight === '86px', heroHeroScope)
+
+  // Hot scope switch on the hero page (no reload).
+  lastStep = 'hot conv scope'
+  await storePrefs(page, { composerScope: 'conversation' })
+  const heroConvScope = await readComposer(page)
+  check('conversation scope clears hero mark live', heroConvScope?.phase === 'hero' && heroConvScope.marker === null && heroConvScope.radius === '28px', heroConvScope)
+  lastStep = 'hot hero scope'
+  await storePrefs(page, { composerScope: 'hero' })
+  const heroOnly = await readComposer(page)
+  check('hero scope restores hero mark live', heroOnly?.phase === 'hero' && heroOnly.marker === 'hero' && heroOnly.radius === '18px', heroOnly)
+
+  // Workspace-trigger state: dashed picker frame shares the 18px radius and our solid border is hidden.
+  lastStep = 'trigger'
+  const trigger = await page.evaluate(async () => {
+    const card = document.querySelector('[data-conversation-content][data-content-phase="hero"] [data-composer-card]')
+    const input = card?.querySelector('[data-composer-input]')
+    if (!card || !input) return null
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 260))
+    const before = { radiusVar: getComputedStyle(card).getPropertyValue('--dsw-radius-panel').trim(), border: getComputedStyle(card).borderTopColor }
+    input.setAttribute('aria-haspopup', 'menu')
+    await wait()
+    const during = { border: getComputedStyle(card).borderTopColor }
+    input.removeAttribute('aria-haspopup')
+    await wait()
+    const after = { border: getComputedStyle(card).borderTopColor }
+    return { before, during, after }
+  })
+  check('workspace trigger shares 18px radius and hides solid border', trigger !== null && trigger.before.radiusVar === '18px' && trigger.during.border === 'rgba(0, 0, 0, 0)' && trigger.after.border !== 'rgba(0, 0, 0, 0)', trigger)
+
+  // Theme off removes the marks and styles even with scope all stored.
+  lastStep = 'theme off setPrefs'
+  await setPrefs(page, { themeEnabled: false, composerScope: 'all' })
+  const themeOff = await readComposer(page)
+  check('theme off clears composer restyle', themeOff?.marker === null && themeOff.bodyScope === null && themeOff.bodyGap === null && themeOff.radius === '28px' && themeOff.border === '0px', themeOff)
+  check('no console errors', consoleErrors.length === 0, consoleErrors)
+  fs.writeFileSync(path.join(SHOTS, 'composer-summary.json'), JSON.stringify({ checks, heroBase, heroAll, chatAll, chatCompact, chatTheme, chatHeroScope, heroOnly, themeOff, consoleErrors }, null, 2))
+  const failed = checks.filter((c) => !c.ok)
+  console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
+  process.exitCode = failed.length === 0 ? 0 : 1
+} catch (error) {
+  console.error('ERROR', error)
+  process.exitCode = 1
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  if (mock) mock.stop?.()
+}
