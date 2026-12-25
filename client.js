@@ -385,7 +385,7 @@ window.__ModuleLoader__.load({
         : 'theme',
       processRows: stored.processRows === 'column' ? 'column' : 'flat',
       questionCard: stored.questionCard !== false,
-      runningColor: ['link', 'warm', 'secondary'].includes(stored.runningColor) ? stored.runningColor : 'theme',
+      runningColor: ['link', 'warm', 'secondary'].includes(stored.runningColor) ? stored.runningColor : 'brand',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -868,7 +868,11 @@ body[data-oh-my-jing] [data-dsh-jing-status-word] { display: inline-block; white
 body[data-oh-my-jing] [data-dsh-jing-sending] { visibility: hidden !important; }
 body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
 body[data-oh-my-jing] {
-  --dsh-jing-running-color: var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor));
+  --dsh-jing-running-color: var(--dsw-alias-button-primary-fill, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
+}
+body[data-oh-my-jing][data-dsh-jing-running-color="brand"],
+body[data-oh-my-jing][data-dsh-jing-running-color="theme"] {
+  --dsh-jing-running-color: var(--dsw-alias-button-primary-fill, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
 }
 body[data-oh-my-jing][data-dsh-jing-running-color="link"] {
   --dsh-jing-running-color: var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor));
@@ -2763,8 +2767,8 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         processRowsFlat: '平铺',
         processRowsColumn: '单列',
         runningColorTitle: '运行状态颜色',
-        runningColorDesc: '运行行的动态图标与文字共用一种颜色，可从当前配色里选择或跟随主题。',
-        runningColorTheme: '跟随主题',
+        runningColorDesc: '运行行的动态图标与文字共用一种颜色，默认为主题的发送按钮色。',
+        runningColorBrand: '发送按钮色',
         runningColorLink: '链接色',
         runningColorWarm: '暖金色',
         runningColorSecondary: '次文字',
@@ -2839,8 +2843,8 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         processRowsFlat: 'Flat',
         processRowsColumn: 'Column',
         runningColorTitle: 'Running status colour',
-        runningColorDesc: 'Animated icon and text of the running line share one colour, chosen from the active palette.',
-        runningColorTheme: 'Follow theme',
+        runningColorDesc: 'Animated icon and text of the running line share one colour, defaulting to the theme’s send-button colour.',
+        runningColorBrand: 'Send button',
         runningColorLink: 'Link',
         runningColorWarm: 'Warm gold',
         runningColorSecondary: 'Secondary',
@@ -3120,7 +3124,7 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
                   label: t('runningColorTitle'),
                   disabled: themeOff,
                   options: [
-                    { value: 'theme', label: t('runningColorTheme') },
+                    { value: 'brand', label: t('runningColorBrand') },
                     { value: 'link', label: t('runningColorLink') },
                     { value: 'warm', label: t('runningColorWarm') },
                     { value: 'secondary', label: t('runningColorSecondary') },
@@ -6789,7 +6793,7 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
           }
           document.body.setAttribute('data-oh-my-jing', '')
           document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
-          document.body.setAttribute('data-dsh-jing-running-color', prefs.runningColor || 'theme')
+          document.body.setAttribute('data-dsh-jing-running-color', prefs.runningColor || 'brand')
           applyTypography(prefs)
           if (prefs.composerScope !== 'off') {
             document.body.setAttribute('data-dsh-jing-composer-scope', prefs.composerScope)

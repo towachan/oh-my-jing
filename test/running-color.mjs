@@ -45,11 +45,27 @@ try {
   for (const mode of ['light', 'dark']) {
     const palette = mode === 'light' ? 'deepseek' : 'gemini'
     const options = [
-      { value: 'theme', token: '--dsw-alias-link' },
+      { value: 'brand', token: '--dsw-alias-button-primary-fill' },
       { value: 'link', token: '--dsw-alias-link' },
       { value: 'warm', token: '--dsw-alias-state-warn-label' },
       { value: 'secondary', token: '--dsw-alias-label-secondary' },
     ]
+    const distinct = await (async () => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: mode })
+      const page = await context.newPage()
+      await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+      await page.waitForTimeout(300)
+      await page.evaluate((palette) => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette })) }, palette)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+      await page.waitForTimeout(300)
+      const brand = await resolveVar(page, '--dsw-alias-button-primary-fill')
+      const link = await resolveVar(page, '--dsw-alias-link')
+      await context.close()
+      return { brand, link }
+    })()
+    check(`${mode}/${palette}: send-button colour differs from link colour`, distinct.brand !== distinct.link, distinct)
     for (const option of options) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: mode })
       const page = await context.newPage()
@@ -75,7 +91,7 @@ try {
         && r.statusColor === expected && r.iconColor === expected,
       { ...r, expected })
       if (mode === 'dark' && option.value === 'warm') await page.screenshot({ path: path.join(SHOTS, 'running-color-warm.png') })
-      if (mode === 'light' && option.value === 'theme') await page.screenshot({ path: path.join(SHOTS, 'running-color-theme.png') })
+      if (mode === 'light' && option.value === 'brand') await page.screenshot({ path: path.join(SHOTS, 'running-color-brand.png') })
       await context.close()
     }
   }

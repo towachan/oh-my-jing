@@ -275,8 +275,8 @@ try {
   check('default answerAnchor off', s?.switches.find((x) => x.label === '回答首行定位')?.checked === false)
   check('default processRows flat', s?.segments.find((x) => x.label === '过程行布局')?.active === '平铺' && s?.processColumnAttr === false, s?.segments)
   check('default questionCard on', s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true)
-  check('default runningColor theme', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '跟随主题'
-    && s?.runningColorAttr === 'theme', { segments: s?.segments, attr: s?.runningColorAttr })
+  check('default runningColor brand', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '发送按钮色'
+    && s?.runningColorAttr === 'brand', { segments: s?.segments, attr: s?.runningColorAttr })
   check('chat-anim body attr on', s?.chatAnimAttr === true)
   check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
   check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
@@ -443,15 +443,15 @@ try {
   await clickPalette('deepseek')
   await clickSegment('重绘范围', '关闭')
   await clickSegment('过程行布局', '平铺')
-  await clickSegment('运行状态颜色', '跟随主题')
+  await clickSegment('运行状态颜色', '发送按钮色')
   await clickSwitch('重绘提问卡片')
   s = await readSettings()
   check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
   check('questionCard restored on after reload', s?.prefs?.questionCard === true && s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true, s?.prefs)
   check('processRows reset flat after reload', s?.prefs?.processRows === 'flat' && s?.processColumnAttr === false, s?.prefs)
-  check('runningColor reset theme after reload', s?.prefs?.runningColor === 'theme'
-    && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '跟随主题'
-    && s?.runningColorAttr === 'theme', { prefs: s?.prefs, attr: s?.runningColorAttr })
+  check('runningColor reset brand after reload', s?.prefs?.runningColor === 'brand'
+    && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '发送按钮色'
+    && s?.runningColorAttr === 'brand', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('composer reset off after reload', s?.prefs?.composerScope === 'off' && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
