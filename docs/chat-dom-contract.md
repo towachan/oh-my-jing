@@ -165,4 +165,4 @@
 | `sidebar.footer.action` slot（id `oh-my-jing-monitor-mini`） | 左侧栏不可点击迷你状态 | 纯 div（无 button/role/tabIndex/onClick），`wide=false` 不渲染；共享 snapshot store |
 | `src/system-monitor/*` + `/oh-my-jing/monitor` prefix route | Node 只读监控 API | owner-only（peer.principal.kind === 'owner'，否则 403）；GET/HEAD；cache-control:no-store；`api/{snapshot,history,processes,journal}` |
 | `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 历史采样 SQLite（WAL / 10s / 24h） | 旧 Flask 历史库不自动迁移，可停旧服务后手工单向复制 |
-| prefs `monitorEnabled` / `monitorJournal`（`oh-my-jing:prefs`） | 设置页第 8 组两个开关 | 默认均开；总开关动态注销/注册 tab 与 side footer slot；日志开关关闭时不请求 `/api/journal`、不渲染日志卡片；Host 后台首个请求激活、30s 空闲暂停 |
+| prefs `monitorEnabled` / `monitorJournal`（`oh-my-jing:prefs`） | 设置页第 8 组两个开关 | 默认均关；总开关动态注销/注册 tab 与 side footer slot；日志开关关闭时不请求 `/api/journal`、不渲染日志卡片；Host 后台首个请求激活、30s 空闲暂停 |

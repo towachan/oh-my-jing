@@ -28,6 +28,9 @@ try {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
   const page = await context.newPage()
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await page.addInitScript(() => {
+    try { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ monitorEnabled: true, monitorJournal: true })) } catch {}
+  })
   const apiResponses = new Map()
   let snapshotPayload = null
   page.on('response', async (response) => {
@@ -138,7 +141,7 @@ try {
   const page2 = await context2.newPage()
   page2.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
   await page2.addInitScript(() => {
-    try { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ themeEnabled: false })) } catch {}
+    try { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ themeEnabled: false, monitorEnabled: true, monitorJournal: true })) } catch {}
   })
   await page2.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page2.waitForSelector('[data-composer-input]', { timeout: 60000 })
@@ -176,7 +179,7 @@ try {
   await page3.addInitScript(() => {
     try {
       localStorage.setItem('oh-my-jing:prefs', JSON.stringify({
-        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorJournal: false,
+        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false,
       }))
     } catch {}
   })

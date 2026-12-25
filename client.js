@@ -396,8 +396,8 @@ window.__ModuleLoader__.load({
       caretMotion: stored.caretMotion === 'off' ? 'off' : 'typing',
       caretColor: ['brand', 'warm', 'secondary'].includes(stored.caretColor) ? stored.caretColor : 'native',
       caretShape: stored.caretShape === 'block' ? 'block' : 'line',
-      monitorEnabled: stored.monitorEnabled !== false,
-      monitorJournal: stored.monitorJournal !== false,
+      monitorEnabled: stored.monitorEnabled === true,
+      monitorJournal: stored.monitorJournal === true,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -3003,9 +3003,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mascotGroup: '桌面角色',
         monitorGroup: '系统监控',
         monitorEnabledTitle: '启用系统监控',
-        monitorEnabledDesc: '在「对话 / 轨迹」旁显示「系统监控」tab，并在左侧栏底部显示不可点击的迷你状态条；关闭后隐藏入口并停止监控轮询，后台采集在空闲后自动暂停。',
+        monitorEnabledDesc: '默认关闭。打开后在「对话 / 轨迹」旁显示「系统监控」tab，并在左侧栏底部显示不可点击的迷你状态条；关闭后隐藏入口并停止监控轮询，后台采集在空闲后自动暂停。',
         monitorJournalTitle: '启用 journalctl 日志',
-        monitorJournalDesc: '查询并显示 journalctl 最近 30 行日志。需要运行 DSH 的系统用户属于 systemd-journal 或 adm 组，才能看到完整的系统日志；未加入时只显示当前用户日志（journalctl --user）。关闭后不查询日志，也不显示日志卡片。',
+        monitorJournalDesc: '默认关闭。打开后查询并显示 journalctl 最近 30 行日志。需要运行 DSH 的系统用户属于 systemd-journal 或 adm 组，才能看到完整的系统日志；未加入时只显示当前用户日志（journalctl --user）。关闭后不查询日志，也不显示日志卡片。',
         mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
         mascotEnabledTitle: '启用桌面角色',
         mascotEnabledDesc: '在输入卡上方右侧显示所选角色包，随运行状态和点击、拖拽切换动作。',
@@ -3128,9 +3128,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mascotGroup: 'Desktop mascot',
         monitorGroup: 'System Monitor',
         monitorEnabledTitle: 'Enable System Monitor',
-        monitorEnabledDesc: 'Show the System Monitor tab next to Chat / Trajectory and the non-clickable mini status in the sidebar footer. When off, the entries are hidden and monitor polling stops; background sampling pauses after it goes idle.',
+        monitorEnabledDesc: 'Off by default. When enabled, show the System Monitor tab next to Chat / Trajectory and the non-clickable mini status in the sidebar footer. When off, the entries are hidden and monitor polling stops; background sampling pauses after it goes idle.',
         monitorJournalTitle: 'Enable journalctl logs',
-        monitorJournalDesc: 'Query and show the last 30 lines from journalctl. The system user running DSH must belong to the systemd-journal or adm group to read the full system journal; otherwise only the current user journal (journalctl --user) is shown. When off, logs are neither queried nor displayed.',
+        monitorJournalDesc: 'Off by default. When enabled, query and show the last 30 lines from journalctl. The system user running DSH must belong to the systemd-journal or adm group to read the full system journal; otherwise only the current user journal (journalctl --user) is shown. When off, logs are neither queried nor displayed.',
         mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
         mascotEnabledTitle: 'Enable desktop mascot',
         mascotEnabledDesc: 'Show the selected pack above the right side of the composer and switch actions with running state, clicks and drags.',
@@ -4375,7 +4375,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 title: t('monitorEnabledTitle'),
                 desc: t('monitorEnabledDesc'),
                 control: h(Switch, {
-                  checked: prefs.monitorEnabled !== false,
+                  checked: prefs.monitorEnabled === true,
                   label: t('monitorEnabledTitle'),
                   onChange: (on) => writePrefs({ monitorEnabled: on }),
                 }),
@@ -4383,11 +4383,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               h(Row, {
                 title: t('monitorJournalTitle'),
                 desc: t('monitorJournalDesc'),
-                disabled: prefs.monitorEnabled === false,
+                disabled: prefs.monitorEnabled !== true,
                 control: h(Switch, {
-                  checked: prefs.monitorJournal !== false,
+                  checked: prefs.monitorJournal === true,
                   label: t('monitorJournalTitle'),
-                  disabled: prefs.monitorEnabled === false,
+                  disabled: prefs.monitorEnabled !== true,
                   onChange: (on) => writePrefs({ monitorJournal: on }),
                 }),
               }))),
@@ -11043,7 +11043,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }
           const MonitorViewSlot = (props) => {
             const prefs = useMonitorPrefs()
-            return h(MonitorView, { ...props, store: monitorStore, journalEnabled: prefs.monitorJournal !== false })
+            return h(MonitorView, { ...props, store: monitorStore, journalEnabled: prefs.monitorJournal === true })
           }
           const MonitorMiniSlot = (props) => h(MonitorMini, { ...props, store: monitorStore })
           // Master switch: unregister both entries when off so no tab label or
@@ -11053,7 +11053,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             let disposeMini = null
             let enabled = null
             const reconcile = (prefs) => {
-              const on = prefs.monitorEnabled !== false
+              const on = prefs.monitorEnabled === true
               if (on === enabled) return
               enabled = on
               if (disposeView !== null) { disposeView(); disposeView = null }

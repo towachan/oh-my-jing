@@ -14,9 +14,9 @@
   - Canvas 颜色与字体通过临时探针/计算样式读取主题 token（不再写死 `sans-serif`，标签字号取正文计算字号减 2px），并在主题/配色/字体变化（MutationObserver `data-ds-dark-theme`/`data-dsh-jing-palette`/`data-oh-my-jing`/class/style）时重绘；DPR + ResizeObserver 适配窗口变化。
   - 轮询：共享 store 每 2.5s 拉 snapshot（后台页暂停、恢复立即刷新、AbortController 取消在途），历史 15s、进程 5s、日志 15s；tab 关闭后额外轮询停止，snapshot 仍由侧栏 mini 共享订阅；日志滚动保留在底部。`journalctl` 开关关闭时不发起 `/api/journal` 请求、不渲染日志卡片，进程卡片改为单列。
 - 插件设置开关（设置页第 8 组「系统监控」）：
-  - **启用系统监控**（`monitorEnabled`，默认开）：动态注册/注销 `conversation.view` 与 `sidebar.footer.action` 两个 slot；关闭后 tab 入口、侧栏迷你条同时消失，共享 store 因无订阅停止轮询；Host 后台采集在首个授权 API 请求才激活，空闲 30s 自动暂停，重新打开后下一次请求恢复（不依赖重启）。
-  - **启用 journalctl 日志**（`monitorJournal`，默认开，受总开关禁用）：控制是否查询/展示 journalctl 最近 30 行。说明文案写明权限：运行 DSH 的系统用户必须在 `systemd-journal` 或 `adm` 组才能读取完整系统日志；未加入时只显示当前用户日志（`journalctl --user`）。关闭后不查询、不显示日志卡片。
-  - 偏好保存在会话语义同等的 localStorage（`oh-my-jing:prefs`：`monitorEnabled`、`monitorJournal`），改动即时生效并跨刷新保存。
+  - **启用系统监控**（`monitorEnabled`，默认关）：动态注册/注销 `conversation.view` 与 `sidebar.footer.action` 两个 slot；关闭后 tab 入口、侧栏迷你条同时消失，共享 store 因无订阅停止轮询；Host 后台采集在首个授权 API 请求才激活，空闲 30s 自动暂停，重新打开后下一次请求恢复（不依赖重启）。
+  - **启用 journalctl 日志**（`monitorJournal`，默认关，受总开关禁用）：控制是否查询/展示 journalctl 最近 30 行。说明文案写明权限：运行 DSH 的系统用户必须在 `systemd-journal` 或 `adm` 组才能读取完整系统日志；未加入时只显示当前用户日志（`journalctl --user`）。关闭后不查询、不显示日志卡片。
+  - 偏好保存在 `oh-my-jing:prefs`（`monitorEnabled`、`monitorJournal`），**两个开关默认都关闭**；改动即时生效并跨刷新保存（已显式保存过的旧值保留）。
 - 空白/Hero 会话约束：DSH 在 blank/hero 阶段隐藏 tab 条（`ConversationHeader.tsx` `hideChrome: blank`、`ConversationSession.tsx` `showTabs`），且没有可点击的侧栏入口（用户选择迷你条不点击），所以**新建空白会话时只能先进入任意已有会话，再从顶部 tab 打开系统监控**。
 
 ### 2. 左侧栏底部迷你状态
@@ -59,6 +59,6 @@
 ## 测试
 
 - 单测：`node --test test/system-monitor-unit.test.mjs`（3/3：snapshot 路由契约/owner 鉴权/HEAD/405/404、history/processes/journal 数据形状与参数校验、后台启停幂等且不阻塞）。
-- e2e：`node test/system-monitor.mjs`（13/13：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示）。
-- 回归：`test/settings.mjs` 232/232（含第 8 组与两个开关默认值/关闭后隐藏迷你条并禁用日志开关/重开恢复、日志权限文案）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 通过。
+- e2e：`node test/system-monitor.mjs`（13/13（测试上下文显式开启总开关/日志开关）：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示）。
+- 回归：`test/settings.mjs` 234/234（含第 8 组两个开关默认关闭、开启总开关显示迷你条并解锁日志开关、日志开关独立开启、关闭总开关隐藏迷你条/禁用日志开关且保留日志偏好、重开恢复、日志权限文案）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 通过。
 - 对照：开发期用运行中的旧 Flask `/api/snapshot` 核对 host/memory/disks/services/containers/sensors；`services` 系统 130/user 11、磁盘与传感器数值一致；容器/历史/日志/进程形状验证。

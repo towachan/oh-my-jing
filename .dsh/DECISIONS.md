@@ -975,3 +975,12 @@
 - 备选: 仅把根字号从 14px 改大/固定 px（其他元素仍 11–12px 不一致，否决）；把迷你条也改成正文大小（侧栏会溢出，否决）。
 - 来源: 用户 2026-12-26 要求；`test/system-monitor.mjs` 13/13（10 类元素 computed fontSize 等于正文 token）、`test/system-monitor-unit.test.mjs` 3/3。
 - 遗留风险: e2e 只验证桌面默认视口下 10 类元素；手机窄屏与用户自定义不同 `--dsh-content-font-size` 数值未逐一截图验证（规则依赖 token，理论随宿主变化）。
+
+## [2026-12-26T02:10:00+08:00] 系统监控两个设置开关改为默认关闭（supersedes 上条默认值部分）
+- 状态: accepted
+- 上下文: 用户明确要求「系统监控设置两个都默认关闭」；上条（2026-12-26T01:45）默认开的部分被本条的默认值取代，其余方案不变。
+- 方案: `normalizePrefs` 改为 `monitorEnabled: stored.monitorEnabled === true`、`monitorJournal: stored.monitorJournal === true`；设置页 checked/disabled、slot reconcile、`MonitorView` 的 `journalEnabled` 均按 `=== true` 判断；设置文案补「默认关闭」。已显式保存过的旧值不强制重置（避免吞用户设置）；新用户/无该键时两开关默认关，总开关关闭时日志开关禁用且不注册 tab/迷你条。
+- 备选: 把已保存 true 强制迁移为 false（会吞掉用户显式开启的选择，否决）；只改 UI 不改变 normalizePrefs（新用户仍默认真，否决）；默认关但保留空 tab（用户已要求总开关隐藏入口，否决）。
+- 理由: 默认不擅自向宿主注册监控 slot、不启动后台采集/日志查询；需要时在设置第 8 组手动开启。
+- 来源: 用户 2026-12-26 要求；`test/settings.mjs` 234/234、`test/system-monitor.mjs` 13/13（测试上下文显式开启）、`test/system-monitor-unit.test.mjs` 3/3。
+- 遗留风险: 上一版曾因默认 true 被 `writePrefs` 写入 localStorage（只要改过任意设置），这些浏览器会保留显式 true；需手动关开关或清 localStorage 才回到默认关。

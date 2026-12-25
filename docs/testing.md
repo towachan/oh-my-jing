@@ -839,6 +839,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 按用户要求把系统监控详情页文字统一为会话正文大小：`.dsh-jing-mon-scroll` 及标题、卡片、表格、传感器、日志、按钮、输入框等全部使用 `var(--dsh-content-font-size, 14px)`（与 chat `AssistantMarkdown` 相同 token）；侧栏迷你条保持紧凑字号；Canvas 图表标签取正文计算字号减 2px（随主题字体变化重绘）；传感器格子 `minmax(140px,1fr)` 防字号增大后标签换行。
 - e2e `test/system-monitor.mjs` 增 1 项：10 类详情页元素的 computed fontSize 均等于 `--dsh-content-font-size`（13/13 通过）。`test/system-monitor-unit.test.mjs` 3/3 保持。
+## 2026-12-26 第一百二十一轮：系统监控两个设置开关默认关闭
+
+- 按用户要求把 `monitorEnabled` 与 `monitorJournal` 的默认值由开改为关：`normalizePrefs` 用 `=== true`；设置页两个 Switch 的 checked 用 `=== true`、日志开关在总开关未开启时禁用；总开关 slot 注册、`MonitorView` journalEnabled 均按 `=== true` 判断；设置文案标注「默认关闭」。已显式保存过的旧值保留。
+- 测试调整：system-monitor e2e 测试上下文显式写入 `monitorEnabled:true`（以及需要时的 `monitorJournal:true/false`），仍 13/13；settings 新增/改写为「默认都关、日志开关默认禁用、开总开关显示迷你条且日志仍关、独立打开日志、关总开关隐藏迷你条并禁用日志且保留日志偏好、重开恢复」等检查，234/234。`test/system-monitor-unit.test.mjs` 3/3、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 保持。
+- 注意：之前版本在显式改过任一设置后会经 `writePrefs` 把默认值 true 写进 localStorage；这些已保存显式值不会自动重置为 false（重置按钮/清 localStorage 才会回到新默认）。
 
 ## 边界
 
