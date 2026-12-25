@@ -2438,6 +2438,11 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
     line-height: 20px;
     font-size: 13px;
   }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="think"]:not([data-expanded]) {
+    height: calc(20px + var(--dsh-content-font-delta, 0px));
+    min-height: 0;
+    line-height: 20px;
+  }
   body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="think"] [class*="_thinkBody"] {
     padding: 2px 0 2px calc(16px + var(--dsh-content-font-delta, 0px));
   }

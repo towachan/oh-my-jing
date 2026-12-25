@@ -565,6 +565,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现（`@media (max-width:560px)`）：`[data-turn-process]` 高 28、padding-bottom 4、13px/20px；process activity 标题 24、parent margin-top 8；`[data-step-process-body] [data-disclosure-row]` 高度 `calc(20px + delta)`、`13px/20px`；`[data-step-process-body] [data-chat-flow-key]` margin-top 2（`!important` 压过宿主 `:not(...)~` 高优先级规则）；`[data-variant="think"] [class*="_thinkBody"]` padding 4/22→2/16；compact markdown 段落/列表/引用上下 margin 4→2。实测行高 24→20、step 28→22（约 -21%），turn 标题 33→28，activity 标题 32→24 + 上距 16→8；5 步思考/命令及回答可在 390×844 同一面板内显示。
 - 验证：`test/mobile.mjs` 15/15（新增过程条目高度/间距断言）；截图 `.dsh/tmp/e2e/shots/mobile-390-process.png`；桌面回归沿用上一轮（本改动仅在 max-width:560px）。
 - 未验证：展开后的长篇思考正文在手机上的换行密度、process-column 单列模式在手机下的 36px 行高是否还需再压、0.4 运行态。
+## 2026-12-25 第八十二轮：手机端思考折叠行高度对齐（修上窄下宽）
+
+- 反馈：用户觉得「思考」过程行上边窄、下边宽。
+- 根因：手机紧凑规则把 disclosure row 压到 20px，但宿主思考根 `[data-variant="think"]:not([data-expanded])` 仍为 `height: calc(24px + delta)`，导致思考行 flowItem 仍高 24（多出的 4px 落在下方），命令行 20；同时思考展开 body padding 2/2 已对称。
+- 实现：`@media (max-width:560px)` 增加 `[data-conversation-scroll] [data-chat-flow] [data-variant="think"]:not([data-expanded]) { height: calc(20px + var(--dsh-content-font-delta, 0px)); min-height:0; line-height:20px; }`；折叠思考行与命令/上下文行同为 20px 高 + 2px 间距。
+- 验证：`test/mobile.mjs` 15/15（过程断言新增思考行 flowItem 高度全部 =20）；截图 `.dsh/tmp/mobile/think-row-expanded.png` 复测。
+- 未验证：桌面未动（规则仅在 ≤560px）；0.4 运行态。
 
 ## 边界
 

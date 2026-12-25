@@ -185,6 +185,8 @@ try {
       const activity = document.querySelector('button[data-process-activity]')
       const rows = [...document.querySelectorAll('[data-step-process-body] [data-disclosure-row]')].filter((el) => el.getBoundingClientRect().height > 0)
       const members = [...document.querySelectorAll('[data-step-process-body] [data-chat-flow-key]')].filter((el) => el.getBoundingClientRect().height > 0)
+      const thinkRows = rows.filter((el) => (el.textContent ?? '').trim().startsWith('思考'))
+      const thinkHeights = thinkRows.map((el) => h(el.closest('[data-chat-flow-key]') ?? el)).filter((v) => v > 0)
       return {
         turnH: turn ? h(turn) : null,
         activityH: activity ? h(activity) : null,
@@ -192,12 +194,15 @@ try {
         rowCount: rows.length,
         memberMarginMax: members.length > 0 ? Math.max(...members.map((el) => parseFloat(getComputedStyle(el).marginTop))) : null,
         memberHMax: members.length > 0 ? Math.max(...members.map(h)) : null,
+        thinkHMax: thinkHeights.length > 0 ? Math.max(...thinkHeights) : null,
+        thinkHMin: thinkHeights.length > 0 ? Math.min(...thinkHeights) : null,
       }
     })
     check('390: thinking/running process rows are compact', p.turnH !== null && p.turnH <= 28
       && p.activityH !== null && p.activityH <= 24
       && p.rowCount > 0 && p.rowMax <= 20 && p.memberMarginMax !== null && p.memberMarginMax <= 2
-      && p.memberHMax !== null && p.memberHMax <= 24, p)
+      && p.memberHMax !== null && p.memberHMax <= 24
+      && p.thinkHMax !== null && p.thinkHMax <= 20 && p.thinkHMin === p.thinkHMax, p)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-process.png') })
     await context.close()
   }

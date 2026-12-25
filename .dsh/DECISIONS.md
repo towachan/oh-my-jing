@@ -696,3 +696,10 @@
 - 理由: `≤560px` 下 `[data-turn-process]` 33→28（padding-bottom 8→4，13/20px）；process activity 标题 32→24、父级 margin-top 16→8；step-process 内 disclosure row 固定高 24→`calc(20px + delta)`，13px/20px；成员 flowItem margin-top 4→2（`!important`）；thinkBody padding 4/22→2/16、compact markdown 段落 margin 4→2。实测 step 28→22（约 -21%），5 步思考/命令与回答可在 390×844 同一面板显示。
 - 来源: 用户 2026-12-25；`test/mobile.mjs` 15/15
 - 遗留风险: 仅压行高/间距不改字体大小（13px/20px）；process-column 单列模式手机行高仍按原 36px 规则；长思考正文密度需实机再看。
+
+## [2026-12-25T20:03:04+08:00] 手机端思考折叠行高度对齐（修上窄下宽）
+- 状态: accepted
+- 上下文: 用户反馈思考过程行上边窄下边宽；排查为 disclosure row 20px 但 `[data-variant="think"]:not([data-expanded])` 根仍 24px，多出 4px 在底部。
+- 理由: 手机媒体查询覆盖思考折叠根高度为 `calc(20px + delta)`、`line-height:20px`，与命令/上下文行统一 20px + 2px 间距；不再改字体/透明度。
+- 来源: 用户 2026-12-25；test/mobile.mjs 15/15
+- 遗留风险: 仅影响 ≤560px；0.4 未测。
