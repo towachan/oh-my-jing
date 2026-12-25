@@ -88,6 +88,10 @@ export const SCENARIOS = {
       { text: ['谢谢，已记录。'], pieceDelayMs: 20 },
     ],
   },
+  'code-colors': {
+    text: ['先看一下这段代码：\n\n```js\n// 注释 comment\nconst answer = compute("whale", 42)\n```\n'],
+    pieceDelayMs: 10,
+  },
   'running-hold': {
     holdMs: 4000,
     text: ['运行完成。'],

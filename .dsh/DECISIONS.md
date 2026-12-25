@@ -538,3 +538,11 @@
 - 理由: `[composer-seat]::before` `bottom:100%`、高 24px、`linear-gradient(180deg, transparent, var(--dsw-alias-bg-base))`、`pointer-events:none`，在主会话 active 上盖住面板底边内 24px；上滚内容柔和淡出，面板底边/圆角与 seat 间距保持；尾部 28px 内边距不受影响。
 - 来源: 用户 2026-12-25 截图；test/dark-theme.mjs 23/23
 - 遗留风险: 淡出高度 24px 与渐变颜色为观感参数；浅色模式用同一 bg-base 渐变，需真实页面确认。
+
+## [2026-12-25T18:40:59+08:00] 暗色代码块改方案 A（主题色相底色 + 粉彩语法）
+- 状态: accepted
+- 上下文: 用户给出哈基米建议，要求代码块别用中性灰，改黑色掺主题色的暗底；正文柔和冷白、语法粉彩、暖金给字符串/常量、注释带色雾灰。
+- 备选: [继续中性灰（#313439 等，用户否决）, 方案 B 下沉暗槽（适合深色卡片，当前纯黑画布更适合方案 A）, 方案 A 深色相微抬升 + 更亮 header + 带色 1px 边框/顶光（已采用）]
+- 理由: 暗色 dCode/dCodeBanner/dInlineCode 改为 palette mix；CSS 覆写 `[data-code-wrap]` 12px 圆角/主题描边/顶光/阴影与 header 分隔线；按主题覆写 Shiki `--shiki-*`（柔和冷白正文、粉彩关键字/函数、暖金字符串/常量、带色雾灰注释）；亮色保持原淡染。
+- 来源: 用户 2026-12-25；test/dark-code.mjs 7/7；回归 settings 218/218、dark-theme 23/23
+- 遗留风险: 长代码/多语言 token 覆盖范围仅验证 JS 示例；diff fence/其他语言配色与 0.4 运行态未测。

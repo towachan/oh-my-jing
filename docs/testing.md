@@ -442,6 +442,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：主会话 active 的 `[data-composer-seat]::before` 在 seat 上方（面板底边内）叠 24px 渐变遮罩（transparent → `var(--dsw-alias-bg-base)`，`pointer-events:none`，`bottom:100%`）；上滚内容在面板底边前柔和淡出，面板边框/圆角与 16px seat 间距保留；列表末尾 28px padding 仍保证底部内容不被遮罩影响。
 - 验证：`test/dark-theme.mjs` 23/23（新增 ::before 高度 24px、linear-gradient、pointer-events none 断言）；回归过 composer/follow 等既有测试（本轮无逻辑改动）；截图 dark-atmosphere-chat-gap.png。
 - 未验证：不同缩放/字体下淡出高度观感、浅色底渐变与面板色差异、0.4 运行态。
+## 2026-12-25 第六十四轮：暗色代码块方案 A（主题色相底色 + 粉彩语法高亮）
+
+- 需求：用户参考哈基米建议调整代码块背景/语法色：不要中性灰，改用黑色掺主题色相的暗底（方案 A：深色相微抬升 + 更亮 header + 带色 1px 边框/顶光）；正文柔和冷白，语法用高明度低饱和粉彩，暖金留给字符串/常量，注释用带色雾灰。
+- 实现：`buildThemeTokens` 暗色 `dCode = mix(D.background, p.primary, 0.18)`、`dCodeBanner = mix(dCode, p.accent, 0.06)`、`dInlineCode = mix(D.background, p.primary, 0.26)`（三套分别为 `#0B0E17/#0F1822/#0C101C`、`#0C0914/#170D20/#0E0A17`、`#0B0D18/#101625/#0D0F1D`）；暗色 CSS 给 `[data-code-wrap]` 12px 圆角、主题色 1px 描边（inset shadow）、顶光与柔和投影，header 略亮、底分隔线、语言/操作态文字用 `#8AA0C2/#9E92B8/#8D9BB8`，pre padding `12px 22px 18px`；按 `[data-dsh-jing-palette]` 覆写 `--shiki-foreground/-token-*`：柔和冷白、粉彩关键字/函数/参数/标点、暖金字符串/常量、带色雾灰注释；亮色不变。
+- 验证：新增 `test/dark-code.mjs` 7/7（deepseek 底色/顶栏/圆角/描边顶光阴影/正文色/关键字·字符串·数字色；gemini/kimi 底色与 token 切换）；回归 `test/settings.mjs` 218/218、`test/dark-theme.mjs` 23/23；截图 dark-code-deepseek.png / dark-code-gemini.png。
+- 未验证：真实长代码/多语言高亮（TS/JSON/Bash）观感、代码内 diff fence、浅色代码块未改需确认无回归、0.4 运行态。
 
 ## 边界
 
