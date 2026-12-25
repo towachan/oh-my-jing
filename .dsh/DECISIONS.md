@@ -682,3 +682,10 @@
 - 理由: `@media (max-width:560px)` 列宽 `calc(100%+32px)` + `margin-inline:-16px` 对齐卡片；seat bottom 12px+safe-area、dock margin-top 8、隐藏 activity stat；状态行 `calc(100%-32px)` 居中；320 操作栏靠加宽内容解决。
 - 来源: 用户 2026-12-25；`test/mobile.mjs` 10/10；composer 45/45、light-theme 9/9、dark-theme 25/25
 - 遗留风险: 依赖宿主 scroll 左右 padding 32px 的数值抵消；手机线绘仍可能透在面板下、横屏未做紧凑、触控目标仍 28px；设置页/插件详情手机端未测。
+
+## [2026-12-25T19:55:14+08:00] 手机端第二批：线绘隐藏策略、触控 32px、横屏紧凑、设置页检查
+- 状态: accepted
+- 上下文: 用户确认继续手机端适配第二批；第一批后仍存在活跃会话线绘透在面板下、28px 触控目标、横屏会话区过矮（可见 133px）、设置页未验证。
+- 理由: ≤560px 活跃 main content `::after` opacity 0（hero/侧栏保留）；composer `_add`/`_primary` 32px、`_trigger` 32px、胶囊右 padding 52/88、双按钮避让 right 48；`(orientation: landscape) and (max-height:480px)` 压 header/列/seat 并隐藏 dock（844×390 实测 header 68、seat 96、面板可见 160px）；390 设置页无横向溢出。
+- 来源: 用户 2026-12-25；`test/mobile.mjs` 14/14；回归 composer 45/45、light-theme 9/9、dark-theme 25/25
+- 遗留风险: 依赖宿主 header `.tabs` 类名片段；插件详情行内设置页/320 设置页/横屏多行输入/0.4 未验证。

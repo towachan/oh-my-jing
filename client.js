@@ -2381,6 +2381,53 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
     margin-left: auto;
     margin-right: auto;
   }
+  /* Touch targets: 32px controls on phones (desktop stays 28px). */
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_row"] button[class*="_trigger"] {
+    height: 32px;
+    min-height: 32px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
+    padding-right: 52px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]:has(~ button[class*="_primary"]) {
+    right: 48px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has(button[class*="_primary"] ~ button[class*="_primary"]) > [data-input-scroll] {
+    padding-right: 88px;
+  }
+  /* Active chat's line art would sit behind the (nearly full-width) glass
+     panel on phones; hide it there while keeping the hero and sidebar art. */
+  body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::after {
+    opacity: 0;
+  }
+}
+/* Short landscape phones: compact header/column/composer so the transcript
+   keeps a useful viewport; drop the stats dock and bottom seat padding. */
+@media (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
+    padding: 8px 20px 14px;
+  }
+  body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  body[data-oh-my-jing] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
+    display: none;
+  }
+  body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
+    min-height: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] {
+    margin-top: 4px;
+  }
 }
 
 `

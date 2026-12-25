@@ -125,3 +125,6 @@
 | `[data-dsh-jing-composer-root="conversation"] > [data-composer-dock]` | 窄屏卡与 dock 间距 `margin-top:8px` | dock 内有 `[data-composer-stat="activity"]`（轮/步·tok/s）与 `"usage"`（token/缓存） |
 | `[data-composer-dock] [data-composer-stat="activity"]` | 窄屏隐藏活动统计，保留 usage + context meter | 若宿主改 stat id 需同步契约 |
 | `[data-dsh-jing-composer-status]` | 窄屏与输入卡同宽（`calc(100% - 32px)` 居中） | 桌面仍由 `--dsh-composer-card-max-width` 控制 |
+| `[data-composer-card][data-dsh-jing-composer]` 下 `[class*="_add"]`、`button[class*="_primary"]`、`button[class*="_trigger"]` | ≤560px 触控尺寸 32px / 32px 行高 | 对话胶囊 `[data-input-scroll]` 右 padding 52px（双主按钮 88px + 左移 right 48px） |
+| `[data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::after` | ≤560px 隐藏活跃会话线绘（hero/侧栏保留） | 仅在浅色主题线绘层生效 |
+| `@media (orientation: landscape) and (max-height: 480px)` | 横屏短屏：header `header[data-window-drag]` min-height/padding、`[class*="_tabs"]` margin-top、列 padding、active seat padding、`[data-composer-dock]` display none | 依赖宿主 header 的 `.tabs` 类名片段 `_tabs` |

@@ -48,6 +48,13 @@ const readLayout = (page) => page.evaluate(() => {
   const activity = cs('[data-composer-dock] [data-composer-stat="activity"]')
   const usage = cs('[data-composer-dock] [data-composer-stat="usage"]')
   const dockEl = document.querySelector('[data-composer-dock]')
+  const contentEl = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+  const contentAfter = contentEl ? getComputedStyle(contentEl, '::after') : null
+  const addBtn = document.querySelector('[data-composer-card] [class*="_add"]')
+  const primaryBtn = document.querySelector('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+    ?? document.querySelector('[data-composer-card] button[class*="_primary"]')
+  const triggerBtn = document.querySelector('[data-composer-card] button[class*="_trigger"]')
+  const btnSize = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) } }
   const rows = [...document.querySelectorAll('[data-chat-flow-kind="assistant"]')].filter((el) => el.getBoundingClientRect().height > 0)
   const rowEl = rows[rows.length - 1] ?? null
   let actionOverlap = false; let actionOverflow = false
@@ -76,6 +83,8 @@ const readLayout = (page) => page.evaluate(() => {
     activityDisplay: activity?.display ?? null, usageDisplay: usage?.display ?? null,
     dockScrollW: dockEl?.scrollWidth ?? null, dockClientW: dockEl?.clientWidth ?? null,
     actionOverlap, actionOverflow,
+    lineOpacity: contentAfter?.opacity ?? null,
+    addSize: btnSize(addBtn), primarySize: btnSize(primaryBtn), triggerSize: btnSize(triggerBtn),
   }
 })
 
@@ -90,10 +99,18 @@ try {
   {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    const heroLine = await page.evaluate(() => {
+      const el = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+      return el ? getComputedStyle(el, '::after').opacity : null
+    })
     await send(page, '手机端基础测试', 'text-overflow')
     await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
     await page.waitForTimeout(600)
     const m = await readLayout(page)
+    check('390: hero line art kept, active chat line art hidden on phone', heroLine === '0.24' && m.lineOpacity === '0', { heroLine, active: m.lineOpacity })
+    check('390: phone touch targets are at least 32px', m.addSize !== null && m.primarySize !== null && m.triggerSize !== null
+      && m.addSize.w >= 32 && m.addSize.h >= 32 && m.primarySize.w >= 32 && m.primarySize.h >= 32
+      && m.triggerSize.h >= 32, { add: m.addSize, primary: m.primarySize, trigger: m.triggerSize })
     check('390: no horizontal page overflow', m.docW <= m.vw, m)
     check('390: panel aligns with input card', m.panel !== null && m.card !== null
       && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
@@ -148,6 +165,54 @@ try {
       && Math.abs(m.panel.x - m.card.x) <= 1 && m.dock.y - m.card.bottom >= 6
       && m.vh - m.dock.bottom >= 12 && m.activityDisplay === 'none', m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-dark-chat.png') })
+    await context.close()
+  }
+
+  // 844x390 landscape: compact header/composer, dock hidden, more transcript height
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 844, height: 390, scheme: 'light' })
+    await send(page, '横屏紧凑测试', 'text-overflow')
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForTimeout(600)
+    const l = await page.evaluate(() => {
+      const R = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) } }
+      const header = R('[data-slot="conversation.header"] header')
+      const panel = R('.dsh-jing-flow-panel')
+      const seat = R('[data-composer-seat]')
+      const dock = document.querySelector('[data-composer-dock]')
+      return { vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth, header, panel, seat, dockDisplay: dock ? getComputedStyle(dock).display : null }
+    })
+    check('844x390 landscape: header/composer compact and dock hidden', l.docW <= l.vw
+      && l.header !== null && l.header.h <= 70 && l.seat !== null && l.seat.h <= 100
+      && l.dockDisplay === 'none' && l.panel !== null && (l.panel.bottom - l.header.bottom) >= 145, l)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-landscape-chat.png') })
+    await context.close()
+  }
+
+  // 390 settings page: no horizontal overflow, controls inside viewport
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await page.locator('[data-sidebar-opener]').first().click()
+    await page.waitForTimeout(350)
+    await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
+    await page.waitForTimeout(300)
+    await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    await page.waitForTimeout(350)
+    await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
+    await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
+    await page.waitForTimeout(350)
+    const st = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      if (!root) return null
+      const r = root.getBoundingClientRect()
+      const over = [...root.querySelectorAll('*')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.right > innerWidth + 1 || b.left < -1) }).slice(0, 4).map((el) => ({ tag: el.tagName, cls: String(el.className).slice(0, 24) }))
+      return { vw: innerWidth, docW: document.documentElement.scrollWidth, root: { x: Math.round(r.x), right: Math.round(r.right), w: Math.round(r.width) }, scrollW: root.scrollWidth, clientW: root.clientWidth, over }
+    })
+    check('390 settings page fits the phone viewport', st !== null && st.docW <= st.vw
+      && st.root.x >= 0 && st.root.right <= st.vw && st.scrollW <= st.clientW + 1 && st.over.length === 0, st)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-settings.png') })
     await context.close()
   }
 

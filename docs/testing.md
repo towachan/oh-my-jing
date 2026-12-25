@@ -550,6 +550,14 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   5. 320 消息操作栏因列加宽恢复不重叠（无需额外隐藏按钮）。
 - 验证：新增 `test/mobile.mjs` 10/10（390/320 面板对齐与边距、底栏间距与底距、dock 精简不溢出、运行状态行对齐、320 操作栏不重叠不溢出、暗色同项）；回归 `composer` 45/45、`light-theme` 9/9、`dark-theme` 25/25；截图 `.dsh/tmp/e2e/shots/mobile-390-chat.png` / `mobile-390-running.png` / `mobile-320-chat.png` / `mobile-390-dark-chat.png`。
 - 后续批次（未做）：手机线绘策略（隐藏/缩小，当前仍透在面板下）、横屏 844×390 紧凑布局（面板可见高度仅约 133px）、触控目标 28→32–36px、其它页面（设置页/插件详情）手机适配、0.4 运行态。
+## 2026-12-25 第八十轮：手机端第二批（线绘策略 / 横屏紧凑 / 触控尺寸 / 设置页）
+
+- 线绘：`≤560px` 时活跃会话主内容 `[data-content-phase]:not([data-content-phase="hero"])::after` `opacity:0`（面板几乎占满宽度，避免线绘透在面板下干扰正文/操作栏）；首屏 hero 与侧栏抽屉线绘保留。
+- 触控：`≤560px` composer 按钮 `_add` / `_primary` 28→32px（圆角 9px），`_trigger`（权限/模型）最小高度 32px；对话胶囊右 padding 48→52px，双主按钮左移避让 right 44→48px、胶囊右 padding 82→88px。
+- 横屏紧凑（`(orientation: landscape) and (max-height: 480px)`）：列 padding `8px 20px 14px`；active seat `padding-top/bottom: 8px`；隐藏 `[data-composer-dock]`；header `min-height:0; padding-top/bottom:4px`、`[class*="_tabs"] margin-top:4px`；实测 844×390：header 76→68px、seat 122→96px、dock 隐藏，面板可见高度 133→160px，`docW == vw`。
+- 设置页：390 下经侧栏抽屉 → 账号菜单「更多」→ 设置 → Oh My Jing 打开；`.dsh-jing-settings` x16..374、`scrollW == clientW`、无控件超出视口；截图 mobile-settings.png（未测插件详情行内设置页与 320 设置页）。
+- 验证：`test/mobile.mjs` 14/14（新增 hero 保留/active 隐藏线绘、32px 触控尺寸、横屏 header/seat/dock/面板可见高度、设置页不溢出）；回归 `composer` 45/45、`light-theme` 9/9、`dark-theme` 25/25；截图 mobile-landscape-chat.png / mobile-settings.png / mobile-390-chat.png / mobile-320-chat.png。
+- 未验证：插件详情行内设置页手机适配、320 设置页、横屏下输入框多行展开、0.4 运行态。
 
 ## 边界
 
