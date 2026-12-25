@@ -169,7 +169,8 @@
 | `src/system-monitor/*` + `/oh-my-jing/monitor` prefix route | Node 只读监控 API | owner-only（peer.principal.kind === 'owner'，否则 403）；GET/HEAD；cache-control:no-store；`api/{snapshot,history,processes,journal}` |
 | `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 历史采样 SQLite（WAL / 10s / 24h） | 旧 Flask 历史库不自动迁移，可停旧服务后手工单向复制 |
 | prefs `monitorEnabled` / `monitorJournal`（`oh-my-jing:prefs`） | 设置页第 8 组两个开关 | 默认均关；总开关动态注销/注册 tab 与 side footer slot；日志开关关闭时不请求 `/api/journal`、不渲染日志卡片；Host 后台首个请求激活、30s 空闲暂停 |
-| prefs `activitySources`（`oh-my-jing:prefs`） | 设置页第 9 组「补充信息」来源显示配置 | `[{source,label,icon}]`（最多 16 条、source 去重、icon ∈ auto/sparkle/terminal/file/memory/web/bolt）；控制来源父分组标签/图标，改动实时重绘流程块；未配置回退 `<source>（N）` 与首条 item.icon/bolt；子条目图标来自 `item.icon` |
+| prefs `activitySources`（`oh-my-jing:prefs`） | 设置页第 9 组「补充信息」来源显示配置 | `[{source,label,icon}]`（最多 16 条、source 去重、icon ∈ auto/sparkle/terminal/file/memory/web/bolt）；控制来源父分组标签/图标，改动实时重绘流程块；未配置回退 `<source>（N）` 与首条 item.icon/规则/bolt |
+| prefs `activityIconRules`（`oh-my-jing:prefs`） | 工具图标规则 | `[{match,icon}]`（最多 32 条、match 去重、精确或尾 `*` 前缀、icon 不含 auto）；子行图标优先 `item.icon`，其次本规则，最后 `bolt`；分组 auto 也使用该规则 |
 
 ## 系统监控通用传感器/配置（2026-12-26 泛化）
 

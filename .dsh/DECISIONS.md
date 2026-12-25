@@ -1037,3 +1037,12 @@
 - 理由: 关闭预检/验收指出的真实缺陷与伪测试；确保配置键名可生效、边界防御有回归价值。
 - 来源: 洛漓 Post-flight `generalization-postflight.md`；测试：monitor-unit 5/5、session-unit 12/12、groups 7/7、embedded 14/14、system-monitor 16/16、settings 242/242、mascot 11/11。
 - 遗留风险: 真实 Podman/nerdctl 字段未实测；DSH 0.4 运行态 pluginConfig 未实测；手机窄屏传感器长列表/焦点前缀编辑未实机；docs/testing 旧轮次与旧 DECISIONS 历史保留来源名。
+
+## [2026-12-26T04:30:00+08:00] 补充信息工具图标规则改为设置页可配置
+- 状态: accepted
+- 上下文: 上一轮泛化删除了按工具名写死的图标映射，改为生产方传 `item.icon`；用户确认现有生产方暂不改，选择在 UI 配置“工具名 → 图标”规则映射。
+- 方案: prefs `activityIconRules: [{match, icon}]`（≤32、去重、单行≤64、仅尾 `*` 允许通配、icon 枚举不含 auto）；设置页第 9 组新增「工具图标规则」列表（添加/改图标/垃圾桶移除、重复/非法提示）；客户端子行解析顺序：合法 `item.icon` → 规则（`item.text` 首段工具名，大小写不敏感，精确或前缀，按列表顺序先匹配）→ `bolt`；分组 auto 图标同规则，非 auto 仍取 `activitySources[].icon`；prefs 变化刷新流程块。
+- 备选: 只让生产方传 icon（用户否决，选 UI 规则）；把规则写死在代码（违反泛化/配置化原则，否决）；规则支持任意 glob（复杂度/误匹配，只支持尾 `*` 前缀）。
+- 理由: 不改生产方即可恢复不同工具图标，同时保留 `item.icon` 的更高优先级与未来通用性。
+- 来源: 用户 2026-12-26 回复「2」；`test/session-activity-groups.mjs` 7/7、`test/settings.mjs` 245/245；其余回归保持。
+- 遗留风险: 现有生产方如只传文本，新规则可恢复图标；若文本工具名变化需同步改规则；历史已持久化条目无 item.icon 同样走规则；手机窄屏规则编辑器未实机。

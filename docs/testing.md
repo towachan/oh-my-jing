@@ -875,6 +875,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 图标回归：groups 夹具显式 `icon:'constructor'`（全小写原型名绕过正则，验 `Object.hasOwn`）、`icon:'auto'`、`icon:'toString'`/未知，断言子行回退 `bolt`；groups 7/7。
   - 文档：`monitor.containerRuntime` 键名修正（非 `containers.containerRuntime`）、`renderSourceGroup` 名称、`session-activity` upsert 示例/容量表/预算降载补 icon、设置/术语/手势说明「首条 item.icon/bolt」、system-monitor 测试计数 16/16、TEMP 主温度说明、plugin config 容错差异；handoff/plan 批量替换残留清理。
 - 验证：`node --test test/system-monitor-unit.test.mjs test/session-activity-unit.test.mjs` 17/17；groups 7/7；embedded 14/14；system-monitor 16/16；settings 242/242；mascot 11/11。
+## 2026-12-26 第一百二十七轮：补充信息工具图标规则 UI
+
+- 用户选择用 UI 配置工具名→图标映射（不改生产方）：新增 prefs `activityIconRules: [{match, icon}]`（最多 32、match 去重/单行≤64/仅尾部允许 `*`、icon 取 sparkle/terminal/file/memory/web/bolt，不含 auto）；设置页第 9 组「补充信息 → 工具图标规则」支持添加（Enter/按钮）、图标切换、垃圾桶移除、重复/非法提示；prefs 变化触发流程块刷新。
+- 客户端解析：合法 `item.icon` → 规则（按 `item.text.split(' · ')[0]` 工具名，大小写不敏感，精确或尾 `*` 前缀，先匹配先生效）→ `bolt`；分组 auto 图标也使用同一解析（非 auto 仍以来源配置为准）。
+- 测试：`test/session-activity-groups.mjs` **7/7**（新增 `read_*`→file、`run_command`→terminal、`工具*`→file 规则；alpha 子行规则 file、beta 显式 terminal 优先/`constructor` 经规则 terminal、gamma `auto`/无规则回退 bolt）；`test/settings.mjs` **245/245**（工具规则添加/重复大小写拒绝/垃圾桶移除 + 既有来源/关注前缀/开关检查）；`system-monitor-unit` 5/5、`session-activity-unit` 12/12、`embedded` 14/14、`system-monitor` 16/16、`mascot` 11/11 保持。
 
 ## 边界
 
