@@ -251,7 +251,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('eight groups', s?.groups === 8, s?.groups)
+  check('nine groups', s?.groups === 9, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -298,6 +298,28 @@ try {
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === false
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true
     && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
+  check('activity source settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '补充信息' }).count() === 1
+    && await page.locator('.dsh-jing-activity-empty').count() === 1)
+  await page.locator('.dsh-jing-activity-add input').nth(0).fill('alpha')
+  await page.locator('.dsh-jing-activity-add input').nth(1).fill('阿尔法')
+  await page.locator('.dsh-jing-activity-add select').selectOption('sparkle')
+  await page.locator('.dsh-jing-activity-add .dsh-jing-activity-button').click()
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('activity source can be added with label and icon', JSON.stringify(s?.prefs?.activitySources) ===
+    JSON.stringify([{ source: 'alpha', label: '阿尔法', icon: 'sparkle' }])
+    && await page.locator('.dsh-jing-activity-row').count() === 1, s?.prefs?.activitySources)
+  const rowLabel = page.locator('.dsh-jing-activity-row .dsh-jing-activity-input')
+  await rowLabel.fill('阿尔法改')
+  await rowLabel.press('Enter')
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('activity source label edits are saved', s?.prefs?.activitySources?.[0]?.label === '阿尔法改', s?.prefs?.activitySources)
+  await page.locator('.dsh-jing-activity-row .dsh-jing-activity-button').click()
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('activity source can be removed and empty state returns', Array.isArray(s?.prefs?.activitySources) && s.prefs.activitySources.length === 0
+    && await page.locator('.dsh-jing-activity-empty').count() === 1, s?.prefs?.activitySources)
   check('no peer banner', s?.banner === null, s?.banner)
   check('default themeEnabled on', s?.switches.find((x) => x.label === '应用主题')?.checked === true && s?.themeAttr === true)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)
@@ -367,7 +389,7 @@ try {
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
     && s?.segments.find((x) => x.label === '光标动画')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 8 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 9 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
