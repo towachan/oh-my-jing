@@ -209,3 +209,11 @@
 - 理由: `dSidebar = mix(D.background, p.primary, 0.30)`：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`；对比校验不变。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer.png
 - 遗留风险: 仍属主观观感，可继续微调比例。
+
+## [2026-12-25T14:39:45+08:00] 右侧文件预览背景统一为对话列面板色
+- 状态: accepted
+- 上下文: 用户要求右边预览文件的背景色改成与 `data-chat-flow` 面板背景一致。
+- 备选: [只改 `--dsw-alias-bg-document-preview`（只覆盖 PDF/Office，Markdown/Source/代码预览仍各不相同）, 全局改 bg-base/layer-1（会波及主画布与所有卡片，不可取）, 作用域重绑（右侧栏与文档预览内统一，其它区域不动）]
+- 理由: `--dsw-alias-bg-document-preview` 全局映射为 flow；在 `[data-sidebar-right-panel]` 与 `[data-document-preview]` 内把 `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1` 设为 `var(--dsh-jing-flow-bg)`，覆盖 dockkit pane 底与各预览类型；主画布背景不变。
+- 来源: 用户 2026-12-25 反馈；明暗探针实测三者均等于 flow；test/settings.mjs 176/176
+- 遗留风险: 右栏内部分用 layer-2 的提示条/条带仍保留层次色；真实预览页面观感与 0.4 运行态需验证。

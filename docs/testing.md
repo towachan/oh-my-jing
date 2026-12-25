@@ -250,6 +250,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「左边显示会话的侧边栏 背景色改成深一点蓝色看看？」
 - 改动：暗色侧栏 `--dsw-specific-sidebar-fill` 从近黑改为调色板主色淡染 `mix(background, primary, 0.30)`（用户反馈 0.65 太蓝后压暗）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（删掉原 `darkSidebar` 近黑常量）；文字/链接对比改为 `ensureOnAll` 同时校验底色、对话面板与侧栏。
 - 验证：test/settings.mjs 176/176 通过（新增侧栏上的次文/链接对比配对，浅色侧栏导致 light 的次文/链接也更严并自动压深）；无 console 错误；截图 panel-layer.png 可见深蓝侧栏与主画布区分。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十四轮：右侧文件预览背景与对话列面板同色
+
+- 反馈：「右边预览文件的背景色 改成和data-chat-flow的背景一样」。
+- 改动：`--dsw-alias-bg-document-preview` 全局映射到 `--dsh-jing-flow-bg`（PDF/Office 预览）；`[data-sidebar-right-panel]` 与 `[data-document-preview]` 作用域内把 `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1` 重绑到 `--dsh-jing-flow-bg`（覆盖右侧栏 pane 底、代码/文本预览、Markdown、Source/Html 预览）。
+- 验证：脚本探针明暗两模式实测 paneBase / mdLayer1 / pdf 全部等于 flow（暗 rgb(15,17,21)，亮 rgb(252,253,254)），body 原始 `--dsw-alias-bg-base` 仍为 #07080B 未受影响；test/settings.mjs 176/176 通过。未验证真实文件预览页面观感、0.4 运行态。
 
 ## 边界
 

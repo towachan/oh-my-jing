@@ -164,6 +164,7 @@ window.__ModuleLoader__.load({
       const dInlineCode = mix(dFlow, p.secondary, 0.10)
       return {
         '--dsw-alias-bg-base': pair(L.background, D.background),
+        '--dsw-alias-bg-document-preview': pair(lFlow, dFlow),
         '--dsh-jing-flow-bg': pair(lFlow, dFlow),
         '--dsw-alias-bg-layer-1': pair(L.surface, D.surface),
         '--dsw-alias-bg-layer-2': pair(mix(L.surface, L.background, 0.55), mix(D.surface, p.darkText, 0.04)),
@@ -833,6 +834,15 @@ body[data-oh-my-jing] .dsh-jing-flow-panel {
   background: var(--dsh-jing-flow-bg, transparent);
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   border-radius: 18px;
+}
+
+/* Right sidebar file previews share the conversation flow surface. The
+   document-preview token is mapped globally above; pane/code/markdown/source
+   previews resolve bg-base / bg-layer-1, so rebind them inside this scope. */
+body[data-oh-my-jing] [data-sidebar-right-panel],
+body[data-oh-my-jing] [data-document-preview] {
+  --dsw-alias-bg-base: var(--dsh-jing-flow-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-jing-flow-bg);
 }
 
 /* Code blocks and expanded command bodies: a palette-tinted card with a
