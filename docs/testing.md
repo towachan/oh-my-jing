@@ -500,6 +500,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 根因/实现：①浅色线稿以 300px 渲染 1200×600 SVG，原 stroke 1.4→0.35px 亚像素 + opacity .14 几乎不可见；浅色 `--dsh-jing-light-art` 统一 `stroke-width=3.2`，主内容 `::after` 改 opacity .24、mask `right 28px bottom 24px`、`340px auto`，侧栏 opacity .22；②浅/暗 header 增加底部阴影与 `::after`（top:100%，16px，`blur(12px) saturate(140%)` + 白/暗渐变 mask）向下柔和模糊，header `position:relative; z-index:6`；③root 浅染扩大：linear-gradient link 10/6/10%，四层 wash 半径/覆盖扩大至 78×62 / 54×48 / 64×62 / 58×56；seat 底色与渐隐统一 link 15%。
 - 验证：`test/light-theme.mjs` 8/8（线绘 opacity/size/position 断言、header 阴影与 ::after blur 断言）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png（附裁剪 light-lineart-crop.png、light-header-crop.png）。
 - 未验证：不同窗口宽度下右下角线绘位置、暗色 header 模糊叠加观感、0.4 运行态。
+## 2026-12-25 第七十三轮：线绘上移避开底部 seat 遮挡
+
+- 反馈：用户截图显示右下角线绘下半截被一层灰色遮住。
+- 根因：宽屏下 `[data-composer-seat]` 横跨整个主区宽度（实测 1880 宽时 x280..1873、y904..1000），其不透明浅色底（`color-mix(link 15%, bg-base)`）盖住位于 `bottom:24px` 的线绘下半部（线绘 y806..976）。
+- 实现：主内容 `::after` 线绘 mask-position `bottom:24px → 148px`（`right 28px`、340px 宽不变），完整落在输入区/运行状态行上方；1440 与 1880 宽截图确认鲸尾完整可见。
+- 验证：`test/light-theme.mjs` 8/8（contentLinePosition 断言改 148px）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png、宽屏探针 light-wide.png。
+- 未验证：多行输入框高度很大时固定 148px 是否仍足够（可能需要改绑定 `--dsh-composer-height`）、0.4 运行态。
 
 ## 边界
 

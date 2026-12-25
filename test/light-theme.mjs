@@ -102,7 +102,7 @@ try {
   check('light conversation outer background carries bottom-right line art', (deepseek.contentLineMask ?? '').includes('url(')
     && deepseek.contentLineOpacity === '0.24'
     && (deepseek.contentLineSize ?? '').includes('340px')
-    && (deepseek.contentLinePosition ?? '').includes('28px') && (deepseek.contentLinePosition ?? '').includes('24px')
+    && (deepseek.contentLinePosition ?? '').includes('28px') && (deepseek.contentLinePosition ?? '').includes('148px')
     && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.22', deepseek)
   check('active conversation column no longer paints line art inside the panel', deepseek.columnLineBg === 'none', deepseek.columnLineBg)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })

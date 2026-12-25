@@ -631,3 +631,10 @@
 - 理由: 线稿渲染缩放后仅 0.35px，改 stroke-width 3.2；content::after opacity .24/340px/right28 bottom24，sidebar .22；header 加底部阴影 + ::after 16px blur12 mask 渐变（浅/暗）；root linear 10/6/10 + 四层更大 wash；seat link 15%。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
 - 遗留风险: 线绘/浅染强度为观感参数；窄窗口及暗色 header 叠层需实机确认。
+
+## [2026-12-25T19:20:17+08:00] 线绘上移到输入区底栏之上（bottom 148px）
+- 状态: accepted
+- 上下文: 用户反馈右下角线绘下半被灰色遮住；实测是宽屏下全宽 composer seat 的不透明浅色底覆盖。
+- 理由: 主内容 ::after 线绘 bottom 24→148px（right 28px、340px），避开默认/运行态输入区高度；1440/1880 宽验证完整可见。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
+- 遗留风险: 若输入框多行增高超过约 50px 仍可能被底栏压住；后续可改绑宿主 `--dsh-composer-height` 动态避让。
