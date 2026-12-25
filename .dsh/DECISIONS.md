@@ -858,3 +858,10 @@
 - 理由: 以 Chromium 将 SVG 透明底栅格化为 512×512 PNG，再转 WebP（quality 95，49,370 字节），删除 `icon.svg`，`exports["./icon"]` 与 `files` 改为 `icon.webp`；设置导航继续使用独立 currentColor 线条图标。512px 足够插件列表/详情与设置导航显示，体积远低于 256 KiB；不再使用 471KB SVG。
 - 来源: 用户 2026-12-25 21:59 包元信息报错；dsh-app-boot lib/index.js iconOf/MAX_ICON_BYTES；测试宿主插件页实测无 metaError 且渲染出 `data:image/webp;base64,...`。
 - 遗留风险: 若以后需要超大尺寸/无限缩放再考虑简化后的矢量 SVG；当前 512 WebP 在 >512px 显示会略糊。
+
+## [2026-12-25T21:54:02+08:00] 恢复 icon.svg 小体积兼容包装，避免旧宿主进程 ENOENT
+- 状态: accepted
+- 上下文: 用户删除旧 SVG 后插件页报 `ENOENT .../icon.svg`；确认并非 WebP 不支持（测试宿主已成功读 `icon.webp`），而是运行中 DSH 进程（12:19 启动）已缓存旧 `exports["./icon"] → icon.svg` 的解析结果。
+- 理由: 保留主导出 `icon.webp`（49,370 字节）供新进程；同时新增 `icon.svg`（66,036 字节 `<image href="data:image/webp;base64,...">` 包装）作为旧缓存解析的兼容兜底，低于 256 KiB 上限；`package.json.files` 同时包含两者。浏览器实测两个文件及 data URL SVG `<img>` 均可渲染。
+- 来源: 用户 2026-12-25 22:02 报错；本地 `ls -la ~/.dsh/profiles/web/node_modules/oh-my-jing` 为指向工作区的 symlink，旧进程内存中的 export 解析未更新；`node .dsh/tmp/check-icons.mjs` 结果 `dataUrlImageOk:true, svgBytes:66036, webpBytes:49370`。
+- 遗留风险: 旧进程仍使用 data URI SVG 包装而非原生 WebP；重启后可走原生 WebP。此兜底文件保留不影响体积上限。

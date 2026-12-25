@@ -700,6 +700,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 依据：DSH `dsh-app-boot` 包元信息读取限制 `MAX_ICON_BYTES = 256*1024`，允许 svg/png/jpeg/webp；用户提供的鲸尾水花 SVG 为 471,134 字节，超出上限。
 - 修复：用 Chromium 将 SVG 透明底栅格化为 512×512 PNG，再以 ffmpeg libwebp（quality 95）输出 `icon.webp`（49,370 字节）；删除 `icon.svg`；`package.json` 的 `exports["./icon"]` 与 `files` 改指向 `icon.webp`；设置导航的 `settings.section.icon` 线条图标不变。
 - 验证：测试宿主打开插件页实测 `metaError=false`，存在 `data:image/webp;base64,UklGR...` 的插件图标；`test/settings.mjs` 222/222（图标改动前、同 client）；设置导航图标断言保留。
+- 追加（22:03）：用户所在运行中的 DSH 进程启动于 12:19，已缓存旧 `./icon → icon.svg` 解析，删除 SVG 后报 `ENOENT .../icon.svg`（并非 WebP 不被读取）。恢复 `icon.svg` 作为 66,036 字节兼容包装（`<image href="data:image/webp;base64,...">`），`icon.webp` 仍为主导出；实测两文件均可渲染，data URL SVG `<img>` naturalWidth>0；旧进程刷新插件页应直接恢复，新进程继续用 WebP。
 
 ## 边界
 
