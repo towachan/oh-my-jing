@@ -30,11 +30,18 @@ const readRunning = (page) => page.evaluate(() => {
   const cs = status ? getComputedStyle(status) : null
   const ic = icon ? getComputedStyle(icon) : null
   const tc = textEl ? getComputedStyle(textEl) : null
+  const before = icon ? getComputedStyle(icon, '::before') : null
+  const child = icon?.firstElementChild ?? null
   return {
     attr: document.body.getAttribute('data-dsh-jing-running-color'),
+    palette: document.body.getAttribute('data-dsh-jing-palette'),
     statusColor: cs?.color ?? null,
     statusFont: cs?.fontSize ?? null,
     iconColor: ic?.color ?? null,
+    iconBefore: before?.content ?? null,
+    iconMask: before?.maskImage ?? before?.webkitMaskImage ?? null,
+    iconAnimation: before?.animationName ?? null,
+    childDisplay: child ? getComputedStyle(child).display : null,
     textAnim: tc?.animationName ?? null,
     textBg: tc?.backgroundImage ?? null,
     text: status?.textContent?.trim().slice(0, 24) ?? null,
@@ -99,6 +106,13 @@ try {
       check(`${mode}/${palette}/${option.value}: running line is larger with shimmer sweep`, r.statusFont === '14px'
         && (r.textAnim ?? '').includes('shimmer') && (r.textBg ?? '').includes('linear-gradient'),
       { font: r.statusFont, anim: r.textAnim, bg: (r.textBg ?? '').slice(0, 140) })
+      if (palette === 'deepseek') {
+        check(`${mode}/${palette}: host running icon is kept (no pseudo mask)`, r.childDisplay !== 'none'
+          && (r.iconBefore === 'none' || r.iconBefore === 'normal' || r.iconBefore === null), { ...r })
+      } else {
+        check(`${mode}/${palette}: mask running icon hides host child and animates`, r.childDisplay === 'none'
+          && (r.iconMask ?? '').includes('data:image/svg+xml') && (r.iconAnimation ?? '').includes('twinkle'), { ...r })
+      }
       if (mode === 'dark' && option.value === 'warm') await page.screenshot({ path: path.join(SHOTS, 'running-color-warm.png') })
       if (mode === 'light' && option.value === 'brand') await page.screenshot({ path: path.join(SHOTS, 'running-color-brand.png') })
       await context.close()

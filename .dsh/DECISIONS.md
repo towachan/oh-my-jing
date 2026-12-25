@@ -1046,3 +1046,12 @@
 - 理由: 不改生产方即可恢复不同工具图标，同时保留 `item.icon` 的更高优先级与未来通用性。
 - 来源: 用户 2026-12-26 回复「2」；`test/session-activity-groups.mjs` 7/7、`test/settings.mjs` 245/245；其余回归保持。
 - 遗留风险: 现有生产方如只传文本，新规则可恢复图标；若文本工具名变化需同步改规则；历史已持久化条目无 item.icon 同样走规则；手机窄屏规则编辑器未实机。
+
+## [2026-12-26T05:20:00+08:00] 主题配色/字体/样式集中到独立 theme.config.js（A 阶段），外部主题留到 B
+- 状态: accepted
+- 上下文: 用户要求把主题的配色、字体和各类样式集中配置（含浅色/深色），后续加主题方便；拍板先 A 后 B，A 不做自定义 CSS/运行时主题编辑，B 再做外部 JSON 与 UI 导入。
+- 方案: A 用根目录 `theme.config.js`（ESM）作唯一主题源：三套主题的名称/swatch/种子/明暗基础色、`fonts.schemes/fallbacks/defaultScheme`、`styles.{light,dark,lightCode,bubble,runningIcon}`（主题相关 CSS 变量 + SVG 素材）；零依赖 `scripts/build-client.mjs` 用 `// @theme-config:start/end` 锚点内联进 `client.js`，`--check` 防漂移；运行时保留 `buildThemeTokens()`（77 token/主题）并新增 `buildPaletteStyleCss()` 生成当前激活主题的 `<style id="oh-my-jing-palette-style">`（无 palette-id CSS，明暗由 `data-ds-dark-theme` 响应，浅色 Dark Hybrid 仅 `[data-code-wrap]` 局部，运行图标 host/mask 二态）；设置页主题/字体列表与名称从配置+动态 locale 字典读取；删除 6 个零消费变量与 23 处按主题 CSS。
+- 备选: 把配置直接内联在 `client.js` 顶部（B 阶段还要抽出来，否决）；A 直接做运行时外部 JSON + 设置页编辑（首屏闪主题/校验/安全/导入 UI 工作量大，用户选后置到 B）；继续维护散落的 `[data-dsh-jing-palette="..."]` CSS（每加主题改多处，违反泛化原则，否决）；把整套 CSS 塞进每个主题或 `overrideTokens`（浅色 Dark Hybrid 污染监控日志/全局变量，否决）。
+- 理由: 配置源与运行时渲染分离，B 可复用同一 schema/校验/渲染函数；现有三套主题 token 数值与视觉零变化（冻结哈希+E2E 回归）；加主题主要改一个文件并跑构建。
+- 来源: 用户 2026-12-26“先 A 后 B”“A 可以先不自定义 B 再支持自定义”；洛漓 Pre-flight `theme-central-preflight.md`（2 Blocker/6 Major/5 Nit）；测试：theme-config-unit 5/5、settings 245/245、fonts 17/17、light-code 10/10、running-color 26/26，其余见 docs/testing 第一百二十八轮。
+- 遗留风险: 修改主题配置必须重新运行构建（`--check`/单测会拦）；B 的外部 JSON 异步加载/首屏闪主题/安全校验待设计；DSH 0.4 运行态未实测。

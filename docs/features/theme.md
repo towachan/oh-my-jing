@@ -1,6 +1,6 @@
 # 主题与视觉
 
-> 对应代码主要在 `client.js` 的 `CHAT_STYLE`、`PALETTES` 与 `buildThemeTokens()`；精确色值/对比度/历史见 [docs/palettes.md](../palettes.md)。
+> 对应代码：中央配置源 `theme.config.js` → `node scripts/build-client.mjs` 内联进 `client.js`；运行时由 `buildThemeTokens()` 生成 DSH alias token、由 `buildPaletteStyleCss()` 生成当前主题的 palette 样式；通用结构样式在 `client.js` 的 `CHAT_STYLE`。精确色值/对比度/历史见 [docs/palettes.md](../palettes.md)。
 
 ## 配色方案
 
@@ -15,6 +15,21 @@
 - 通过 `ctx.theme.overrideTokens` 映射 DSH alias token；亮/暗各自保证文本对比度（`ensureContrast`）。
 - `--dsh-jing-secondary-accent`：固定取调色板 secondary 并做 4.5:1 修正；用于思考正文 2px 左竖线、思考行内 chip、推理等级 `High`、底栏图标、侧栏激活左竖条、顶部对话/轨迹激活标签、输入卡聚焦边框/顶部高光。浅色下与 link 接近，深色下与 accent 区分。
 - 语义状态色、宿主代码高亮、错误/成功等继续跟随 DSH 原生约定。
+
+## 配置化与新增主题（A 阶段）
+
+- **唯一配置源** `theme.config.js`（ESM default export）：
+  - 顶层：`schemaVersion`、`defaultTheme`、`fonts`（`defaultScheme`、`schemes`、`fallbacks`）、`themes` 数组（顺序即设置页展示顺序）。
+  - 每个 theme：`id`、`name: { zh, en, ... }`、`swatch`、`primary/secondary/accent/warm/darkSurface/darkText/darkFilled`、明暗基础色 `light`/`dark`、以及 `styles`：
+    - `light` / `dark`：主题相关的自定义 CSS 变量（浅色 wash、线绘、玻璃、面板；深色微光、shiki token、hero 线绘）；
+    - `lightCode`：浅色 Dark Hybrid 代码块在 `[data-code-wrap]` 内的局部变量覆盖；
+    - `bubble.light` / `bubble.dark`：用户气泡变量；
+    - `runningIcon`：`{ kind: 'host' }`（保留宿主鲸尾）或 `{ kind: 'mask', mask, animation }`（隐藏宿主子节点 + `::before` 蒙版/动画）。
+  - 字体：`fonts.schemes` 每项 `{ id, name, prose, isHostDefault? }`；host/serif/kai 与 fallback 都在这一个文件；用户 prefs `fontProse/fontUi/fontCode` 仍优先覆盖，设置页字体选项由配置生成。
+- **构建**：`node scripts/build-client.mjs` 用 `// @theme-config:start/end` 行锚点把配置序列化内联进 `client.js`（零第三方依赖）；`node scripts/build-client.mjs --check` 只校验不写入，测试/提交前可跑。`theme.config.js` 修改后必须重新构建并刷新页面；改 `client.js` 运行时逻辑仍需按宿主热更/重启规则处理。
+- **运行时**：`applyPalette(id)` 把当前主题 id 写入 `data-dsh-jing-palette`（供 dock/monitor 观察者与测试使用），同步更新 `<style id="oh-my-jing-palette-style">`（规则作用在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-code-wrap]`，不含任何 `[data-dsh-jing-palette="id"]` 选择器），并调用 `ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))`；明暗切换由宿主属性和 CSS 变量自动响应，不需要重跑 JS；`themeEnabled=false`/卸载清空该 style 并释放 override。
+- **新增主题**：在 `themes` 加一条记录（名称/种子/明暗基础色/样式变量/字体可选沿用）→ 运行构建 → 刷新。设置页配色列表、卡片名称与 swatch 自动出现，无需改 locale/CSS/设置组件；不需要为每个主题写 CSS。`--check` 与 `test/theme-config-unit.test.mjs` 会校验配置完整性、安全性、构建同步与派生 token 冻结。
+- **A/B 边界**：A 不支持自定义 CSS、不读取外部主题、不做运行时编辑；外部 JSON 加载/导入 UI 留到 B，复用同一 schema 和 `buildPaletteStyleCss()`。配置层预留 `schemaVersion`、`name`、可选扩展字段位，避免 B 阶段改造内置主题结构。
 
 ## 背景与层次
 

@@ -179,3 +179,13 @@
 | `/oh-my-jing/monitor/api/snapshot` → `sensors.items` | 通用 hwmon 扫描：`[{id, hwmon, kind:'temp'|'fan', chip, channel, label, value, unit}]`；`id=hwmonX:channel` 唯一；UI 自组装展示文本，重复 chip+label 补 channel/hwmon；旧 `sensors.temps/fans` 已移除 |
 | prefs `monitorFocusServices` | 设置页第 8 组「关注的服务前缀」；默认空=显示全部 active/failed 系统服务并隐藏全选复选框；配置后默认按前缀筛选、显示「显示全部系统服务」开关 |
 | Host 配置 `src/system-monitor/config.js` | `env > plugin config.monitor > 默认值`；env 前缀 `OH_MY_JING_MONITOR_*`，非法值仅 warn 回退；容器运行时 `monitor.containerRuntime` 默认 docker，可 off/none/disabled |
+
+## 主题配置与样式（2026-12-26 中央配置 A 阶段）
+
+| 契约 | 说明 |
+| --- | --- |
+| `theme.config.js` + `scripts/build-client.mjs` | 唯一主题配置源与无依赖内联构建；`--check` 校验同步；主题数组顺序即设置页展示顺序 |
+| `<style id="oh-my-jing-palette-style" data-plugin="oh-my-jing">` | 当前主题的 palette 样式（浅色/深色变量、`[data-code-wrap]` Dark Hybrid 局部变量、气泡变量、运行图标 mask）；选择器只依赖 `body[data-oh-my-jing]`/`[data-ds-dark-theme]`，不含 `[data-dsh-jing-palette="id"]`；`themeEnabled=false`/卸载清空 |
+| `body[data-dsh-jing-palette]` | 仍保留为当前主题 id（设置/观察者/测试契约）；由主题解析结果写入；明暗切换不改变该值 |
+| `--dsh-jing-light-*` / `--dsh-jing-dark-*` / `--dsh-jing-bubble-*` / `--dsh-jing-running-mask` | 由主题配置生成，不再由静态 CHAT_STYLE 中按 palette id 的规则定义 |
+| `ctx.locale` 动态主题/字体名称 | 设置页名称来自 `theme.config.js` 的 `name` map，由 `THEME_SETTINGS_TEXT` 生成 `palette.<id>` / `fontScheme.<id>` 词典；不再写死 `PALETTES`/`PALETTE_LABEL_KEYS` |
