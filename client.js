@@ -5815,10 +5815,26 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         if (textEl === null) return
         const hostWordEl = row.querySelector('[data-dsh-jing-status-word]')
         const hostWord = hostWordEl instanceof HTMLElement ? hostWordEl.textContent ?? '' : ''
+        const hostTarget = row.getAttribute('data-dsh-jing-status-target')
+        const targetWord = hostTarget !== null && hostTarget !== '' ? hostTarget : null
         let word = null
         let prefix = ''
         let suffix = ''
-        if (hostWord !== '' && text.includes(hostWord)) {
+        if (targetWord !== null) {
+          const splitWord = text.includes(targetWord) ? targetWord
+            : hostWord !== '' && text.includes(hostWord) ? hostWord : null
+          if (splitWord !== null) {
+            const at = text.indexOf(splitWord)
+            prefix = text.slice(0, at)
+            suffix = text.slice(at + splitWord.length)
+            word = targetWord
+          } else if (mirror !== null && mirror.mode === 'word') {
+            prefix = mirror.prefixNode.data
+            suffix = mirror.suffixNode.data
+            word = targetWord
+          }
+        }
+        if (word === null && hostWord !== '' && text.includes(hostWord)) {
           const at = text.indexOf(hostWord)
           prefix = text.slice(0, at)
           suffix = text.slice(at + hostWord.length)
@@ -5971,7 +5987,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         childList: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ['data-chat-running', 'data-content-phase', 'data-conversation-variant', 'data-holding'],
+        attributeFilter: ['data-chat-running', 'data-content-phase', 'data-conversation-variant', 'data-holding', 'data-dsh-jing-status-target'],
       })
       sync()
       return () => {
@@ -8760,6 +8776,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         for (const element of running.querySelectorAll('[data-shimmer-text]')) {
           if (state.raw !== '') element.setAttribute('data-shimmer-text', state.raw)
         }
+        running.removeAttribute('data-dsh-jing-status-target')
         state.textNode = null
       }
       let badgeAnim = null
@@ -8887,6 +8904,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           }
         }
         if (state.textNode === null && !setupState(running, state)) return
+        // Publish the effective target wording before starting the swap so the
+        // visible mirrored status line can start its upward roll in the same
+        // frame instead of waiting for the hidden host word span to change text
+        // at the end of its 120ms out phase.
+        const effectiveWord = targetWord ?? state.phrase
+        const targetAttr = effectiveWord ?? ''
+        if (running.getAttribute('data-dsh-jing-status-target') !== targetAttr) {
+          if (targetAttr === '') running.removeAttribute('data-dsh-jing-status-target')
+          else running.setAttribute('data-dsh-jing-status-target', targetAttr)
+        }
         if (state.applied === undefined && lastWord !== undefined && lastWord !== targetWord) {
           const previousWord = lastWord
           state.applied = targetWord

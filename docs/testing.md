@@ -739,6 +739,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修复：移除「链接色」选项，改为「发送按钮色」（`caretColor: 'brand'`，`var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary))`）；当前选项为跟随原生 / 发送按钮色 / 暖金色 / 次文字。旧持久化值 `link` 归一化为 `native`；CSS tone 属性由 `link` 改为 `brand`。
 - 验证：`test/caret.mjs` 23/23（新增：选项标签序列为 4 项且无「链接色」；三套配色默认态下 native/brand/warm/secondary 解析出的 4 个颜色互不相同；其余方块/上色/持久化/问题卡断言继续通过）；实测脚本 `.dsh/tmp/caret-colors.mjs` 记录六组配色明暗的 token 值。
 - 未验证：浅色下 brand 与 native 数值不同但视觉接近（仍优于完全相同的链接色）。
+## 2026-12-25 第一百零七轮：运行行短词→长词滚动旧词滞留修复
+
+- 现象：用户反馈镜像运行行活动词从短词切到长词时，滚动不顺畅，前一条会残留一小会儿。
+- 根因：`installComposerRunningStatus` 依赖隐藏宿主行 `[data-dsh-jing-status-word]` 的 `textContent` 变化来判断新词；宿主行的词段文本在 120ms out 动画结束后才切成新词，镜像行因此要等 120ms 才开始自己的 out（120ms）+ in（150ms），旧词完整静止滞留 120ms 后才上移淡出；短词→长词时更明显。
+- 修复：`installRunningStatus.update` 在切换前把有效目标词（`targetWord ?? state.phrase`）写入宿主行 `data-dsh-jing-status-target`（值不变不写）；镜像 observer 增加该属性监听；`syncMirrorText` 优先读取目标词，若当前 text 尚未含新词则用旧词/既有前缀后缀拆分，直接把目标词交给动画队列；宿主词段稍后更新文本时只同步后缀，不重复启动动画。restoreState 移除该属性。
+- 验证：`test/running-roll.mjs` 6/6（新增：镜像 out 调用与宿主 out 调用时间差 ≤45ms，旧实现约 120ms）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
+- 未验证：极端高频连续换词（pending 队列）在真实 GPU 下的逐帧观感；长词→短词、超长 detail 截断组合。
 
 ## 边界
 
