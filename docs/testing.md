@@ -233,7 +233,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：① 深度求索中（展开的思考还没到高度上限时）那行文字下方不停向下变大再恢复原样；② 主题蓝不协调，换回浅一点的黑色；③ 白色文字再柔和一些（高对比不舒服）。
 - ① 根因：思考未封顶前每行长高都会触发宿主 scroll-pin，`chat-follow` 给对话列做 `translateY` 滑入（from→0），运行行被反向补偿固定在屏幕；但之前面板背景/边框画在列上，列滑入时把卡片底边一起拖下去再收回，所以每段新思考都「向下变大再恢复」。修复：新增 `installFlowPanel`，在列前插入 `position:absolute` 的兄弟层 `.dsh-jing-flow-panel` 画面板（对齐列 layout box：`getBoundingClientRect().top - translateY` 去除滑入位移；RO 同帧跟踪列高；父级临时 `position:relative`），列只保留 padding/margin 和透明边框。复测流式（长对话第二轮流式思考）46 个有变换帧中，列 rect 底 515→494、运行行底固定 472、面板底固定 493；卡片底边不再随滑入向下弹出。
 - ②③：`--dsh-jing-flow-bg` 回中性色——暗色 `mix(background, surface, 0.45)`：#0F1115 / #0F0C15 / #0E1017（浅一档黑），亮色 `mix(background, surface, 0.75)`：#FCFDFE / #FDFCFE / #FDFDFE；暗色主文字再降为 `#B6BECC` / `#C1BBD2` / `#BBC2D2`（对比约 10–11），次文 `#98A1AF` / `#9F97B6` / `#9BA3B7`（约 7–8）；次要文字/链接/金色警示改为 `ensureOnBoth` 同时满足底色与面板对比。
-- 验证：test/settings.mjs 164/164；DOM 实测面板与列 layout rect 完全一致（bg rgb(15,17,17? 15,17,21)）、面板位于列前、内容在面板上方；无 console 错误。截图 panel-layer.png。
+- 验证：test/settings.mjs 164/164；DOM 实测面板与列 layout rect 完全一致（bg rgb(15, 17, 21)）、面板位于列前、内容在面板上方；无 console 错误。截图 panel-layer.png。
 - 未验证：真实用户页面观感；DSH 0.4 运行态。
 
 ## 边界
