@@ -988,7 +988,7 @@ body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="enter"
 @media (prefers-reduced-motion: reduce) {
   body[data-oh-my-jing] .dsh-jing-process-summary-digit { animation: none !important; }
 }
-body[data-oh-my-jing] .dsh-jing-wait-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--dsw-alias-state-warn-label, #b26a00); background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 16%, transparent); }
+body[data-oh-my-jing] .dsh-jing-wait-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 5px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 35%, transparent); border-radius: 4px; font-size: 11px; line-height: 14px; white-space: nowrap; color: var(--dsw-alias-state-warn-label, #b26a00); background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 16%, transparent); }
 body[data-oh-my-jing] [data-dsh-jing-follow-tail] { position: fixed !important; left: var(--dsh-jing-follow-tail-left, 50vw) !important; bottom: var(--dsh-jing-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
 body[data-oh-my-jing] [data-dsh-jing-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
@@ -1409,11 +1409,11 @@ body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surfa
 }
 
 body[data-oh-my-jing][data-dsh-jing-question-card]:not([data-ds-dark-theme]) [data-dsh-jing-question-surface] {
-  box-shadow: 0 4px 12px rgba(20, 20, 19, 0.04), 0 1px 3px rgba(20, 20, 19, 0.02);
+  box-shadow: none;
 }
 
 body[data-oh-my-jing][data-dsh-jing-question-card][data-ds-dark-theme] [data-dsh-jing-question-surface] {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: none;
 }
 
 body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > header {
@@ -1802,25 +1802,19 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"] {
   isolation: isolate;
-  background-image:
-    radial-gradient(42% 36% at 34% 16%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(46% 38% at 68% 10%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
-    radial-gradient(32% 28% at 88% 2%, var(--dsh-jing-dark-glow-2) 0%, transparent 65%);
 }
 /* The frosted conversation panel: lower opacity + stronger blur so the palette
    aurora and faint dot grid behind it actually read as glass. */
 body[data-oh-my-jing][data-ds-dark-theme] .dsh-jing-flow-panel {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #1e2028) 58%, transparent);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 28%),
-    radial-gradient(55% 32% at 50% 0%, color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%, transparent 72%);
+  background-image: none;
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
   border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), inset 0 0 0 1px rgba(255, 255, 255, 0.025), 0 14px 40px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.15), inset 0 1px 0 0 var(--dsh-jing-top-highlight);
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"]::before {
   content: "";
@@ -1836,12 +1830,6 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 /* Conversation top header glass: a faint palette wash sits behind the header
    strip and the header itself is tinted frosted glass with a top highlight and
    tinted bottom hairline. */
-body[data-oh-my-jing][data-ds-dark-theme] [data-phase]:has(> [data-slot="conversation.header"]) {
-  background-image:
-    radial-gradient(220px 60% at 0% 46%, color-mix(in srgb, var(--dsw-alias-link) 9%, transparent) 0%, transparent 72%),
-    radial-gradient(170px 46% at 0% 30%, color-mix(in srgb, var(--dsh-jing-dark-glow-1) 50%, transparent) 0%, transparent 72%);
-  background-repeat: no-repeat;
-}
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
   position: relative;
   z-index: 6;
@@ -1854,40 +1842,19 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
   box-shadow: none;
 }
-body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--dsw-alias-link) 34%, transparent) 24%,
-    color-mix(in srgb, #FFFFFF 30%, transparent) 50%,
-    color-mix(in srgb, var(--dsw-alias-link) 34%, transparent) 76%,
-    transparent 100%);
-}
 /* Left sidebar dark glass: the outer column carries a faint palette aurora and
    dot field, and the sidebar root sits over it as frosted glass with a top
    highlight and a subtle right-edge stroke. */
 body[data-oh-my-jing][data-ds-dark-theme] div:has(> [data-slot="sidebar"]) {
   background-color: var(--dsw-alias-bg-base);
-  background-image:
-    radial-gradient(95% 42% at 30% 100%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 72%),
-    radial-gradient(85% 36% at 18% 100%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
-    radial-gradient(65% 30% at 86% 94%, var(--dsh-jing-dark-glow-2) 0%, transparent 70%),
-    radial-gradient(var(--dsh-jing-dark-dot) 1px, transparent 1px);
-  background-size: auto, auto, auto, 20px 20px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-image: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-slot="sidebar"] > div {
   background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 56%, transparent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 20%);
+  background-image: none;
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), inset -1px 0 0 0 color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
+  box-shadow: inset -1px 0 0 0 color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
 }
 /* Active conversation: anchor the fading dot grid at the bottom of the pure
    black main canvas (outside/below the glass conversation panel). */
@@ -1914,50 +1881,74 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 }
 /* Glass composer card (scope off / hero) + accent focus glow. */
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
+  position: relative;
   background: var(--dsh-jing-dark-glass);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), var(--dsw-elevation-soft);
-  transition: box-shadow 160ms ease;
+  box-shadow: none;
+  transition: border-color 160ms ease;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within {
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), 0 0 0 1px color-mix(in srgb, var(--dsw-alias-link) 35%, transparent), 0 0 22px color-mix(in srgb, var(--dsw-alias-link) 18%, transparent), var(--dsw-elevation-soft);
+  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  box-shadow: none;
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"])::before,
+body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]::before,
+body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dsw-alias-link) 85%, #FFFFFF 15%), transparent);
+  transition: opacity 160ms ease;
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within::before,
+body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within::before,
+body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within::before {
+  opacity: 1;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] {
+  position: relative;
   background: var(--dsh-jing-dark-glass);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), var(--dsw-shadow-lv2, none);
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), 0 0 0 1px color-mix(in srgb, var(--dsw-alias-link) 35%, transparent), 0 0 22px color-mix(in srgb, var(--dsw-alias-link) 18%, transparent), var(--dsw-shadow-lv2, none);
+  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
   background: var(--dsh-jing-dark-glass);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), var(--dsw-shadow-lv1, none);
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), 0 0 0 1px color-mix(in srgb, var(--dsw-alias-link) 35%, transparent), 0 0 22px color-mix(in srgb, var(--dsw-alias-link) 18%, transparent), var(--dsw-shadow-lv1, none);
+  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  box-shadow: none;
 }
 /* Dark code blocks: palette-tinted terminal modules (scheme A) with a lighter
    header band, hairline divider, tinted 1px frame + top highlight + soft shadow
    and a pastel-on-dark Shiki palette (warm gold reserved for strings/constants). */
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content] [data-code-wrap],
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] {
-  --dsl-code-block-border-radius: 12px;
-  border-radius: 12px;
+  --dsl-code-block-border-radius: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsh-jing-code-border);
+  border-radius: 8px;
   background: var(--dsw-alias-markdown-code-block);
-  box-shadow:
-    inset 0 0 0 1px var(--dsh-jing-code-border),
-    inset 0 1px 0 0 var(--dsh-jing-code-top-glow),
-    0 8px 24px -8px rgba(0, 0, 0, 0.65);
+  box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] > [class*="_bannerWrap"] {
   background-color: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] [data-code-block-banner] {
   background: var(--dsw-alias-markdown-code-block-banner);
@@ -2043,13 +2034,10 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
 /* Soft pastel wash at the top of the conversation root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
   background-color: var(--dsw-alias-bg-base);
-  background-image:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%,
-      color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 50%,
-      color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 100%),
-    radial-gradient(64% 62% at 96% 84%, var(--dsh-jing-light-wash-1) 0%, transparent 80%),
-    radial-gradient(58% 56% at 2% 96%, var(--dsh-jing-light-wash-2) 0%, transparent 80%);
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 50%,
+    color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 100%);
   background-repeat: no-repeat;
 }
 /* Etched micro-dot grid behind the hero and active main canvas. */
@@ -2087,16 +2075,11 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
   background-color: rgba(255, 255, 255, 0.48);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.02) 32%),
-    radial-gradient(60% 32% at 24% 0%, color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 0%, transparent 72%);
+  background-image: none;
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   border-color: var(--dsh-jing-light-border);
-  box-shadow:
-    inset 0 1px 0 0 var(--dsh-jing-light-highlight),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-    var(--dsh-jing-light-shadow-card);
+  box-shadow: none;
 }
 /* Light composer seat shares the tinted canvas bottom so the footer band does
    not read as a flat grey rectangle against the palette-washed canvas. */
@@ -2121,41 +2104,18 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="convers
   border-bottom: 1px solid var(--dsh-jing-light-border);
   box-shadow: none;
 }
-/* Flat top rim: 2px linear highlight instead of a diffuse radial glow. */
-body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--dsw-alias-link) 26%, transparent) 24%,
-    color-mix(in srgb, #FFFFFF 55%, transparent) 50%,
-    color-mix(in srgb, var(--dsw-alias-link) 26%, transparent) 76%,
-    transparent 100%);
-}
 /* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
   background-color: var(--dsw-alias-bg-base);
-  background-image:
-    radial-gradient(95% 42% at 30% 100%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
-    radial-gradient(85% 36% at 18% 100%, var(--dsh-jing-light-wash-2) 0%, transparent 72%),
-    radial-gradient(var(--dsh-jing-light-dot) 1px, transparent 1px);
-  background-size: auto, auto, 20px 20px;
-  background-repeat: no-repeat, no-repeat, repeat;
+  background-image: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div {
   position: relative;
   background-color: var(--dsh-jing-light-sidebar);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 18%),
-    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 11%, transparent) 0%, transparent 58%);
+  background-image: none;
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset -1px 0 0 0 var(--dsh-jing-light-border);
+  box-shadow: inset -1px 0 0 0 var(--dsh-jing-light-border);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::after {
   content: "";
@@ -2176,38 +2136,60 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::aft
 }
 /* Light frosted composer surfaces (hero card, scope-off card and inline pill). */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
+  position: relative;
   background: var(--dsh-jing-light-glass);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-color: var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  box-shadow: none;
+  transition: border-color 160ms ease;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within {
   border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+  box-shadow: none;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"])::before,
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]::before,
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--dsw-alias-link), transparent);
+  transition: opacity 160ms ease;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within::before,
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within::before,
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within::before {
+  opacity: 1;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] {
+  position: relative;
   background: var(--dsh-jing-light-glass);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-color: var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
+  box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
   border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+  box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
   background: var(--dsh-jing-light-glass);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-color: var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
+  box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
   border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+  box-shadow: none;
 }
 /* Question surface: white porcelain with a tinted shadow in light mode. */
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
@@ -2215,7 +2197,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-question-card] [da
   border-color: var(--dsh-jing-light-border);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-shadow);
+  box-shadow: none;
 }
 /* Sticky rows over the light frosted panel stay transparent + blurred. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
@@ -2292,18 +2274,17 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] [d
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content] [data-code-wrap],
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] {
-  --dsl-code-block-border-radius: 12px;
-  border-radius: 12px;
+  --dsl-code-block-border-radius: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsh-jing-code-border);
+  border-radius: 8px;
   background: var(--dsw-alias-markdown-code-block);
-  box-shadow:
-    inset 0 0 0 1px var(--dsh-jing-code-border),
-    inset 0 1px 0 0 var(--dsh-jing-code-top-glow),
-    0 8px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] > [class*="_bannerWrap"] {
   background-color: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] {
   background: var(--dsw-alias-markdown-code-block-banner);
@@ -2345,6 +2326,10 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-cod
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-markdown-variant="compact"] {
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%);
 }
+body[data-oh-my-jing] [data-variant="think"][data-expanded] [class*="_thinkBody"] {
+  border-left: 2px solid color-mix(in srgb, var(--dsw-alias-link) 72%, transparent);
+  padding-left: calc(20px + var(--dsh-content-font-delta, 0px));
+}
 /* Thinking inline code: high-contrast light chip + primary ink instead of
    muted thinking ink on the darker shared inline-code fill. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre) > code {
@@ -2354,6 +2339,40 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
 }
 
+/* Flat window top rim (1.5-2px linear light strip across the whole shell). */
+body[data-oh-my-jing]::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 100;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 65%, transparent) 25%,
+    color-mix(in srgb, var(--dsw-alias-link) 45%, #FFFFFF 55%) 50%,
+    color-mix(in srgb, var(--dsw-alias-link) 65%, transparent) 75%,
+    transparent 100%);
+}
+/* Localized active marker: 2px vertical accent bar on the active session/nav item. */
+body[data-oh-my-jing] [data-slot="sidebar"] [data-row-key^="session:"][aria-selected="true"],
+body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"] {
+  position: relative;
+}
+body[data-oh-my-jing] [data-slot="sidebar"] [data-row-key^="session:"][aria-selected="true"]::before,
+body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background-color: var(--dsw-alias-link);
+}
 /* Mobile basics: tighten panel/content side padding, keep composer footer off
    the bottom edge with breathing room, condense the stats dock on narrow
    screens, align the running status row with the input card, and give the
@@ -2449,7 +2468,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
     line-height: 20px;
   }
   body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="think"] [class*="_thinkBody"] {
-    padding: 2px 0 2px calc(16px + var(--dsh-content-font-delta, 0px));
+    padding: 2px 0 2px calc(14px + var(--dsh-content-font-delta, 0px));
   }
   body[data-oh-my-jing] [data-variant="think"] [data-markdown-variant="compact"] :is(p, ul, ol, blockquote) {
     margin-top: 2px;

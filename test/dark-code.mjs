@@ -42,6 +42,7 @@ const readCode = (page) => page.evaluate(() => {
   const colorOf = (needle) => spans.find((s) => s.text.includes(needle))?.color ?? null
   return {
     bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow,
+    wrapBorderWidth: cs.borderTopWidth, wrapBorderColor: cs.borderTopColor,
     bannerBg: bs.backgroundColor, bannerBorder: bs.borderBottomWidth, bannerBorderColor: bs.borderBottomColor,
     bannerColor: bs.color,
     preColor: ps.color, codeColor: getComputedStyle(code).color,
@@ -73,10 +74,10 @@ try {
   const deepseek = await readCode(page)
   check('deepseek code body/banner are palette-tinted dark', deepseek !== null
     && deepseek.bg === 'rgb(13, 17, 29)' && deepseek.bannerBg === 'rgb(19, 33, 48)'
-    && deepseek.radius === '12px' && deepseek.bannerBorder === '1px', deepseek)
-  check('code frame has tinted 1px stroke + top highlight + soft shadow', deepseek !== null
-    && deepseek.shadow.includes('inset') && deepseek.shadow.includes('24px')
-    && deepseek.shadow.includes('8px') && deepseek.shadow.includes('rgba(74, 179, 214, 0.32)'), deepseek?.shadow)
+    && deepseek.radius === '8px' && deepseek.bannerBorder === '1px' && deepseek.shadow === 'none', deepseek)
+  check('code frame is flat (1px tinted border, no shadow)', deepseek !== null
+    && deepseek.shadow === 'none' && deepseek.wrapBorderWidth === '1px'
+    && (deepseek.wrapBorderColor ?? '').includes('rgba(74, 179, 214, 0.32)'), { shadow: deepseek?.shadow, border: deepseek?.wrapBorderColor, width: deepseek?.wrapBorderWidth })
   check('inline code chip has visible palette tint', deepseek !== null && deepseek.inlineBg === 'rgb(21, 36, 57)', deepseek?.inlineBg)
   check('code foreground uses soft cool white', deepseek !== null
     && deepseek.preColor === 'rgb(220, 230, 245)' && deepseek.codeColor === 'rgb(220, 230, 245)', { pre: deepseek?.preColor, code: deepseek?.codeColor })

@@ -43,7 +43,7 @@ try {
   const readBlock = (selector) => page.evaluate((sel) => {
     const wrap = document.querySelector(sel)
     if (!wrap) return null
-    const cs = (el) => { if (!el) return null; const c = getComputedStyle(el); return { bg: c.backgroundColor, color: c.color, shadow: c.boxShadow, radius: c.borderTopLeftRadius } }
+    const cs = (el) => { if (!el) return null; const c = getComputedStyle(el); return { bg: c.backgroundColor, color: c.color, shadow: c.boxShadow, radius: c.borderTopLeftRadius, borderW: c.borderTopWidth, borderColor: c.borderTopColor } }
     const banner = wrap.querySelector('[data-code-block-banner]')
     const spans = [...wrap.querySelectorAll('code span span')].map((s) => ({ text: s.textContent, color: getComputedStyle(s).color }))
     const colorOf = (needle) => spans.find((s) => s.text.includes(needle))?.color ?? null
@@ -59,10 +59,10 @@ try {
   }, selector)
 
   const normal = await readBlock('[data-code-wrap]')
-  check('light fenced code block becomes a dark palette-tinted module', normal !== null
+  check('light fenced code block becomes a flat dark palette-tinted module', normal !== null
     && normal.wrap.bg === 'rgb(13, 17, 29)' && normal.banner.bg === 'rgb(19, 33, 48)'
-    && normal.wrap.radius === '12px' && normal.wrap.shadow.includes('rgba(74, 179, 214, 0.32)')
-    && normal.wrap.shadow.includes('inset') && normal.wrap.shadow.includes('8px'), normal)
+    && normal.wrap.radius === '8px' && normal.wrap.shadow === 'none'
+    && normal.wrap.borderW === '1px' && (normal.wrap.borderColor ?? '').includes('rgba(74, 179, 214, 0.32)'), normal)
   check('light code block uses soft light foreground + pastel dark syntax', normal !== null
     && normal.pre.color === 'rgb(220, 230, 245)'
     && normal.keyword === 'rgb(147, 199, 255)'
