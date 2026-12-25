@@ -389,6 +389,10 @@ window.__ModuleLoader__.load({
       processRows: stored.processRows === 'column' ? 'column' : 'flat',
       questionCard: stored.questionCard !== false,
       runningColor: ['link', 'warm', 'secondary'].includes(stored.runningColor) ? stored.runningColor : 'brand',
+      mascotEnabled: stored.mascotEnabled === true,
+      mascotPack: typeof stored.mascotPack === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(stored.mascotPack) ? stored.mascotPack : '',
+      mascotHeight: stored.mascotHeight === 'small' || stored.mascotHeight === 'large' ? stored.mascotHeight : 'medium',
+      mascotSound: stored.mascotSound === true,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -425,6 +429,10 @@ window.__ModuleLoader__.load({
       && a.processRows === b.processRows
       && a.questionCard === b.questionCard
       && a.runningColor === b.runningColor
+      && a.mascotEnabled === b.mascotEnabled
+      && a.mascotPack === b.mascotPack
+      && a.mascotHeight === b.mascotHeight
+      && a.mascotSound === b.mascotSound
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2722,6 +2730,92 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
 }
 
 `
+    const MASCOT_STYLE = `
+body[data-oh-my-jing] .dsh-jing-mascot {
+  position: fixed;
+  z-index: 18;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 120ms ease;
+}
+body[data-oh-my-jing] .dsh-jing-mascot canvas {
+  display: block;
+  width: auto;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+body[data-oh-my-jing] .dsh-jing-mascot canvas:active { cursor: grabbing; }
+body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
+  padding-right: min(38vw, 240px);
+}
+@media (max-width: 768px), (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing] .dsh-jing-mascot { display: none !important; }
+  body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] { padding-right: 2px; }
+}
+`
+    const MASCOT_SETTINGS_STYLE = `
+.dsh-jing-mascot-panel { padding-bottom: 4px; }
+.dsh-jing-mascot-note {
+  margin: 0;
+  padding: 12px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-jing-mascot-import-buttons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.dsh-jing-mascot-button {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dsh-jing-mascot-button:hover:not(:disabled) { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected)); }
+.dsh-jing-mascot-button[data-primary] {
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected));
+  color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
+}
+.dsh-jing-mascot-button:disabled { opacity: 0.45; cursor: default; }
+.dsh-jing-mascot-file { display: none; }
+.dsh-jing-mascot-status { margin: 0; padding: 0 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-mascot-status[data-error] { color: var(--dsw-alias-state-warn-label); }
+.dsh-jing-mascot-empty { margin: 0; padding: 12px 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-mascot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dsh-jing-mascot-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  min-width: 0;
+}
+.dsh-jing-mascot-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--dsw-alias-bg-layer-2);
+}
+.dsh-jing-mascot-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 18px;
+}
+.dsh-jing-mascot-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-jing-mascot-name { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-jing-mascot-meta { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-jing-mascot-item-actions { flex: none; display: flex; gap: 6px; }
+`
     const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
 .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
 .dsh-jing-settings-head { display: flex; flex-direction: column; gap: 4px; }
@@ -2811,6 +2905,36 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
         runningColorLink: '链接色',
         runningColorWarm: '暖金色',
         runningColorSecondary: '次文字',
+        mascotGroup: '桌面角色',
+        mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
+        mascotEnabledTitle: '启用桌面角色',
+        mascotEnabledDesc: '在输入卡上方右侧显示所选角色包，随运行状态和点击、拖拽切换动作。',
+        mascotHeightTitle: '角色大小',
+        mascotHeightDesc: '调整桌面角色的显示高度。',
+        mascotHeightSmall: '小',
+        mascotHeightMedium: '中',
+        mascotHeightLarge: '大',
+        mascotSoundTitle: '动作音效',
+        mascotSoundDesc: '切换动作时播放角色包自带的音轨（浏览器可能要求先点击页面）。',
+        mascotImportTitle: '本地角色包',
+        mascotImportDesc: '支持导入目录或 ZIP：aboutme-pets 的 pets/<name> 目录与标准 manifest/actions 包。一次只导入一个角色包；640×360 等大尺寸动作会在导入时转成小图集。',
+        mascotImportDir: '导入目录',
+        mascotImportZip: '导入 ZIP',
+        mascotImporting: '正在处理角色包…',
+        mascotConverting: '正在转换动作',
+        mascotPreparing: '正在读取动作',
+        mascotUploading: '正在上传角色包…',
+        mascotEmpty: '还没有导入角色包。',
+        mascotActive: '使用中',
+        mascotUse: '使用',
+        mascotStop: '停用',
+        mascotRemove: '移除',
+        mascotRemoving: '正在移除…',
+        mascotLicense: '含 LICENSE',
+        mascotRemoved: '已移除角色包',
+        mascotImported: '已导入角色包',
+        mascotRemoveConfirm: '移除角色包「{name}」？已导入的文件会从本机数据目录删除。',
+        mascotRefresh: '刷新列表',
         questionCardTitle: '重绘提问卡片',
         questionCardDesc: '把模型提问卡片重绘为卡片样式并移到对话末尾；已回答的提问块同步重绘。',
         answerAnchorTitle: '回答首行定位',
@@ -2887,6 +3011,36 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
         runningColorLink: 'Link',
         runningColorWarm: 'Warm gold',
         runningColorSecondary: 'Secondary',
+        mascotGroup: 'Desktop mascot',
+        mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
+        mascotEnabledTitle: 'Enable desktop mascot',
+        mascotEnabledDesc: 'Show the selected pack above the right side of the composer and switch actions with running state, clicks and drags.',
+        mascotHeightTitle: 'Mascot size',
+        mascotHeightDesc: 'Display height of the desktop mascot.',
+        mascotHeightSmall: 'Small',
+        mascotHeightMedium: 'Medium',
+        mascotHeightLarge: 'Large',
+        mascotSoundTitle: 'Action audio',
+        mascotSoundDesc: 'Play the pack audio track when switching actions (the browser may require a click first).',
+        mascotImportTitle: 'Local packs',
+        mascotImportDesc: 'Import a directory or ZIP: aboutme-pets pets/<name> folders and standard manifest/actions packs. One pack per import; large 640×360 sheets are converted to compact atlases while importing.',
+        mascotImportDir: 'Import folder',
+        mascotImportZip: 'Import ZIP',
+        mascotImporting: 'Processing pack…',
+        mascotConverting: 'Converting action',
+        mascotPreparing: 'Preparing action',
+        mascotUploading: 'Uploading pack…',
+        mascotEmpty: 'No local packs imported yet.',
+        mascotActive: 'In use',
+        mascotUse: 'Use',
+        mascotStop: 'Stop',
+        mascotRemove: 'Remove',
+        mascotRemoving: 'Removing…',
+        mascotLicense: 'Has LICENSE',
+        mascotRemoved: 'Pack removed',
+        mascotImported: 'Pack imported',
+        mascotRemoveConfirm: 'Remove mascot pack "{name}"? Imported files will be deleted from the local data directory.',
+        mascotRefresh: 'Refresh list',
         questionCardTitle: 'Question card restyle',
         questionCardDesc: 'Restyle model question cards and place them at the end of the conversation; answered question blocks are restyled too.',
         answerAnchorTitle: "Anchor at the answer's first line",
@@ -2931,6 +3085,581 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
         paletteGemini: 'Celestial Violet',
         paletteKimi: 'Nocturne Blue',
       },
+    }
+
+    const MASCOT_PACK_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/
+    const MASCOT_MAX_TOTAL = 448 * 1024 * 1024
+    const MASCOT_MAX_ENTRY = 12 * 1024 * 1024
+    const MASCOT_MAP_STATES = [
+      'idle', 'extra', 'waiting', 'thinking', 'writing', 'preparing', 'read', 'write', 'edit',
+      'terminal', 'search', 'web', 'tool', 'typing', 'music', 'building', 'assisting', 'conducting',
+      'compacting', 'notification', 'happy', 'error', 'sleeping', 'waking', 'poke-left', 'poke-right',
+      'tickle', 'drag', 'landing', 'input',
+    ]
+    const MASCOT_MAP_STATE_SET = new Set(MASCOT_MAP_STATES)
+    const mascotRouteUrl = (params) => {
+      const url = new URL('oh-my-jing/mascots', document.baseURI)
+      if (params) {
+        for (const [key, value] of Object.entries(params)) {
+          if (value !== undefined && value !== null) url.searchParams.set(key, String(value))
+        }
+      }
+      return url.href
+    }
+    const mascotJsonRequest = async (params, init) => {
+      const response = await fetch(mascotRouteUrl(params), { credentials: 'same-origin', ...init })
+      let payload = null
+      try { payload = await response.json() } catch {}
+      if (!response.ok || payload === null || payload.ok !== true) {
+        const message = payload && typeof payload.error === 'string' ? payload.error : `角色包请求失败（${response.status}）`
+        throw new Error(message)
+      }
+      return payload
+    }
+    const fetchMascotCatalogue = () => mascotJsonRequest({})
+    const fetchMascotPack = async (id, rev) => {
+      const payload = await mascotJsonRequest({ id, rev })
+      return payload.pack
+    }
+    const deleteMascotPack = async (id, rev) => {
+      const payload = await mascotJsonRequest({ id, rev }, { method: 'DELETE' })
+      return payload
+    }
+    const mascotFileUrl = (id, rev, file, options = {}) => mascotRouteUrl({
+      id, rev, file, ...(options.sound ? { sound: '1' } : {}),
+    })
+
+    const mascotDecodeText = (bytes) => new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    const mascotSafePath = (raw) => {
+      const value = String(raw || '').replace(/\\/g, '/')
+      if (value === '' || /[\0-\x1f:]/.test(value)) throw new Error(`角色包路径无效：${raw}`)
+      const parts = value.split('/')
+      if (parts.some(part => part === '' || part === '.' || part === '..')) throw new Error(`角色包路径无效：${raw}`)
+      return value
+    }
+    const mascotInvalidZipName = (bytes, flags) => {
+      if ((flags & 0x800) !== 0) {
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch {}
+      }
+      try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch {
+        return new TextDecoder('gb18030').decode(bytes)
+      }
+    }
+    const mascotZipEntries = (buffer) => {
+      if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 22 || buffer.byteLength > MASCOT_MAX_TOTAL) {
+        throw new Error('ZIP 文件过大或无效（上限 448 MiB）')
+      }
+      const view = new DataView(buffer)
+      let eocd = -1
+      const min = Math.max(0, buffer.byteLength - 65558)
+      for (let i = buffer.byteLength - 22; i >= min; i -= 1) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break }
+      }
+      if (eocd < 0) throw new Error('不是有效的 ZIP 文件')
+      const disk = view.getUint16(eocd + 4, true)
+      const cdDisk = view.getUint16(eocd + 6, true)
+      const countDisk = view.getUint16(eocd + 8, true)
+      const countTotal = view.getUint16(eocd + 10, true)
+      const cdSize = view.getUint32(eocd + 12, true)
+      const cdOffset = view.getUint32(eocd + 16, true)
+      if (disk !== 0 || cdDisk !== 0 || countDisk !== countTotal) throw new Error('不支持分卷 ZIP')
+      if (countTotal === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) throw new Error('暂不支持 ZIP64，请改用目录导入')
+      if (countTotal > 1100) throw new Error('角色包文件过多（上限 1100）')
+      if (cdOffset + cdSize > buffer.byteLength) throw new Error('ZIP 目录损坏')
+      const entries = new Map()
+      const lower = new Set()
+      let cursor = cdOffset
+      let totalUncompressed = 0
+      for (let index = 0; index < countTotal; index += 1) {
+        if (cursor + 46 > buffer.byteLength || view.getUint32(cursor, true) !== 0x02014b50) throw new Error('ZIP 目录损坏')
+        const flags = view.getUint16(cursor + 8, true)
+        const method = view.getUint16(cursor + 10, true)
+        const crc = view.getUint32(cursor + 16, true)
+        const compressedSize = view.getUint32(cursor + 20, true)
+        const size = view.getUint32(cursor + 24, true)
+        const nameLen = view.getUint16(cursor + 28, true)
+        const extraLen = view.getUint16(cursor + 30, true)
+        const commentLen = view.getUint16(cursor + 32, true)
+        const localOffset = view.getUint32(cursor + 42, true)
+        if (cursor + 46 + nameLen + extraLen + commentLen > buffer.byteLength) throw new Error('ZIP 目录损坏')
+        const nameBytes = new Uint8Array(buffer, cursor + 46, nameLen)
+        cursor += 46 + nameLen + extraLen + commentLen
+        let name = mascotInvalidZipName(nameBytes, flags)
+        if (name.endsWith('/') || name.endsWith('\\')) continue
+        name = mascotSafePath(name)
+        if (flags & 0x1) throw new Error('不支持加密 ZIP')
+        if (method !== 0 && method !== 8) throw new Error('ZIP 使用了不支持的压缩方式')
+        if (size > MASCOT_MAX_ENTRY) throw new Error(`角色包单文件超过 12 MiB：${name}`)
+        if (compressedSize > MASCOT_MAX_TOTAL) throw new Error('ZIP 条目过大')
+        totalUncompressed += size
+        if (totalUncompressed > MASCOT_MAX_TOTAL) throw new Error('角色包解压后超过 448 MiB')
+        const canonical = name.normalize('NFC').toLowerCase()
+        if (lower.has(canonical)) throw new Error(`角色包包含重复文件：${name}`)
+        lower.add(canonical)
+        entries.set(name, { name, flags, method, crc, compressedSize, size, localOffset })
+      }
+      const inflate = async (bytes) => {
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+        const reader = stream.getReader()
+        const chunks = []
+        let total = 0
+        try {
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+            total += value.byteLength
+            if (total > MASCOT_MAX_ENTRY) {
+              await reader.cancel()
+              throw new Error('ZIP 条目解压后超过 12 MiB')
+            }
+            chunks.push(value)
+          }
+        } finally { try { reader.releaseLock() } catch {} }
+        const out = new Uint8Array(total)
+        let offset = 0
+        for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.byteLength }
+        return out
+      }
+      const read = async (name) => {
+        const entry = entries.get(name)
+        if (!entry) throw new Error(`角色包缺少文件：${name}`)
+        if (entry.localOffset + 30 > buffer.byteLength || view.getUint32(entry.localOffset, true) !== 0x04034b50) {
+          throw new Error('ZIP 本地头损坏')
+        }
+        const ln = view.getUint16(entry.localOffset + 26, true)
+        const le = view.getUint16(entry.localOffset + 28, true)
+        const start = entry.localOffset + 30 + ln + le
+        if (start + entry.compressedSize > buffer.byteLength) throw new Error('ZIP 数据损坏')
+        const data = new Uint8Array(buffer, start, entry.compressedSize)
+        const bytes = entry.method === 0 ? data.slice() : await inflate(data)
+        if (bytes.byteLength > MASCOT_MAX_ENTRY) throw new Error(`角色包单文件超过 12 MiB：${name}`)
+        return bytes
+      }
+      const paths = [...entries.keys()]
+      return {
+        paths,
+        has: (name) => entries.has(name),
+        size: (name) => entries.get(name)?.size ?? 0,
+        read,
+        blob: async (name, type) => new Blob([await read(name)], { type }),
+      }
+    }
+    const mascotDirectoryEntries = (fileList) => {
+      const files = Array.from(fileList || [])
+      if (files.length > 1100) throw new Error('角色包文件过多（上限 1100）')
+      const entries = new Map()
+      const lower = new Set()
+      let total = 0
+      for (const file of files) {
+        const raw = file.webkitRelativePath || file.name
+        const name = mascotSafePath(raw)
+        if (name.endsWith('/')) continue
+        if (file.size > MASCOT_MAX_ENTRY) throw new Error(`角色包单文件超过 12 MiB：${name}`)
+        total += file.size
+        if (total > MASCOT_MAX_TOTAL) throw new Error('角色包超过 448 MiB')
+        const canonical = name.normalize('NFC').toLowerCase()
+        if (lower.has(canonical)) throw new Error(`角色包包含重复文件：${name}`)
+        lower.add(canonical)
+        entries.set(name, file)
+      }
+      const paths = [...entries.keys()]
+      return {
+        paths,
+        has: (name) => entries.has(name),
+        size: (name) => entries.get(name)?.size ?? 0,
+        read: async (name) => new Uint8Array(await entries.get(name).arrayBuffer()),
+        blob: async (name, type) => {
+          const file = entries.get(name)
+          if (!file) throw new Error(`角色包缺少文件：${name}`)
+          return type ? file.slice(0, file.size, type) : file
+        },
+        file: (name) => entries.get(name) ?? null,
+      }
+    }
+    const mascotImageFromBlob = async (blob) => {
+      if (typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(blob)
+        return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close?.() }
+      }
+      const url = URL.createObjectURL(blob)
+      try {
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = url
+        await img.decode()
+        return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => { img.src = ''; URL.revokeObjectURL(url) } }
+      } catch (error) {
+        URL.revokeObjectURL(url)
+        throw error
+      }
+    }
+    const mascotWebpEncode = async (canvas) => {
+      const blob = typeof canvas.convertToBlob === 'function'
+        ? await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 })
+        : await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('WebP 编码失败')), 'image/webp', 0.82))
+      if (!blob || blob.type !== 'image/webp') throw new Error('当前浏览器不支持 WebP 编码，无法转换大尺寸角色包')
+      return blob
+    }
+    const mascotMakeCanvas = (width, height) => {
+      if (typeof OffscreenCanvas === 'function') {
+        const canvas = new OffscreenCanvas(width, height)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Canvas 2D 不可用')
+        return { canvas, ctx }
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('Canvas 2D 不可用')
+      return { canvas, ctx }
+    }
+    const mascotConvertSheet = async (sourceBlob, action) => {
+      const image = await mascotImageFromBlob(sourceBlob)
+      try {
+        const sourceRows = Math.ceil(action.frames / action.columns)
+        if (image.width < action.width * action.columns || image.height < action.height * sourceRows) {
+          throw new Error(`角色包精灵图尺寸与 actions.json 不一致：${action.id}`)
+        }
+        const sampleW = Math.min(80, action.width)
+        const sampleH = Math.max(1, Math.round(sampleW * action.height / action.width))
+        const probe = mascotMakeCanvas(sampleW, sampleH)
+        probe.ctx.imageSmoothingEnabled = true
+        const stride = Math.max(1, Math.floor(action.frames / 24))
+        let minX = action.width, minY = action.height, maxX = 0, maxY = 0
+        let found = false
+        for (let frame = 0; frame < action.frames; frame += stride) {
+          const sx = (frame % action.columns) * action.width
+          const sy = Math.floor(frame / action.columns) * action.height
+          probe.ctx.clearRect(0, 0, sampleW, sampleH)
+          probe.ctx.drawImage(image.source, sx, sy, action.width, action.height, 0, 0, sampleW, sampleH)
+          const pixels = probe.ctx.getImageData(0, 0, sampleW, sampleH).data
+          for (let y = 0; y < sampleH; y += 1) {
+            for (let x = 0; x < sampleW; x += 1) {
+              if (pixels[(y * sampleW + x) * 4 + 3] < 24) continue
+              found = true
+              const fx = x * action.width / sampleW
+              const fy = y * action.height / sampleH
+              if (fx < minX) minX = fx
+              if (fy < minY) minY = fy
+              if (fx > maxX) maxX = fx
+              if (fy > maxY) maxY = fy
+            }
+          }
+        }
+        if (!found) { minX = 0; minY = 0; maxX = action.width; maxY = action.height }
+        else { maxX += action.width / sampleW; maxY += action.height / sampleH }
+        const targetW = 160
+        const targetH = 200
+        const columns = 10
+        const rows = Math.ceil(action.frames / columns)
+        const fit = Math.min((targetW - 8) / Math.max(1, maxX - minX), (targetH - 12) / Math.max(1, maxY - minY))
+        const cx = (minX + maxX) / 2
+        const foot = maxY
+        const out = mascotMakeCanvas(targetW * columns, targetH * rows)
+        out.ctx.imageSmoothingEnabled = true
+        out.ctx.imageSmoothingQuality = 'high'
+        for (let frame = 0; frame < action.frames; frame += 1) {
+          const sx = (frame % action.columns) * action.width
+          const sy = Math.floor(frame / action.columns) * action.height
+          const dx = (frame % columns) * targetW
+          const dy = Math.floor(frame / columns) * targetH
+          out.ctx.save()
+          out.ctx.beginPath()
+          out.ctx.rect(dx, dy, targetW, targetH)
+          out.ctx.clip()
+          out.ctx.drawImage(
+            image.source, sx, sy, action.width, action.height,
+            dx + targetW / 2 - cx * fit,
+            dy + targetH - 6 - foot * fit,
+            action.width * fit,
+            action.height * fit,
+          )
+          out.ctx.restore()
+        }
+        const blob = await mascotWebpEncode(out.canvas)
+        return {
+          blob,
+          width: targetW,
+          height: targetH,
+          columns,
+          rows,
+          frames: action.frames,
+          fps: action.fps,
+          mode: action.mode,
+          still: Math.min(action.still, action.frames - 1),
+          durs: action.durs,
+          poses: undefined,
+        }
+      } finally {
+        image.close()
+      }
+    }
+    const mascotNeedsConvert = (action) => action.width > 240 || action.height > 240 ||
+      action.width * action.columns > 2560 || action.height * Math.ceil(action.frames / action.columns) > 2560
+    const mascotPackRelative = (raw, prefix) => {
+      let value = String(raw || '').replace(/\\/g, '/')
+      if (value.startsWith('./')) value = value.slice(2)
+      if (prefix !== '' && value.startsWith(prefix)) value = value.slice(prefix.length)
+      if (value === '' || value.startsWith('/') || /[\0-\x1f:]/.test(value) ||
+          value.split('/').some(part => part === '' || part === '.' || part === '..')) return null
+      return value
+    }
+    const mascotValidateAction = (raw, entries, prefix) => {
+      if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || raw.id === '' || raw.id.length > 150) {
+        throw new Error('actions.json 含无效动作')
+      }
+      const geometry = raw.spritesheet
+      if (!geometry || typeof geometry !== 'object') throw new Error(`动作缺少帧信息：${raw.id}`)
+      const width = geometry.frameWidth
+      const height = geometry.frameHeight
+      const columns = geometry.columns
+      const frames = geometry.frameCount
+      const fps = geometry.fps
+      if (![width, height, columns, frames, fps].every(Number.isInteger) ||
+          width < 1 || height < 1 || width > 1280 || height > 1280 ||
+          columns < 1 || columns > 128 || frames < 1 || frames > 480 || fps < 1 || fps > 60) {
+        throw new Error(`动作帧参数无效：${raw.id}`)
+      }
+      const rows = Math.ceil(frames / columns)
+      if (width * columns > 16383 || height * rows > 16383 || width * columns * height * rows > 90_000_000) {
+        throw new Error(`动作精灵图过大：${raw.id}`)
+      }
+      const webpRaw = raw.sources && typeof raw.sources.webp === 'string' ? raw.sources.webp : ''
+      const webpPath = mascotPackRelative(webpRaw, prefix)
+      if (webpPath === null || !webpPath.startsWith('spritesheet/') || !webpPath.toLowerCase().endsWith('.webp') || !entries.has(prefix + webpPath)) {
+        throw new Error(`动作缺少精灵图文件：${raw.id}`)
+      }
+      const audioRaw = typeof raw.audio === 'string' && raw.audio !== ''
+        ? raw.audio
+        : raw.sources && typeof raw.sources.audio === 'string' ? raw.sources.audio : ''
+      let audioPath = null
+      if (audioRaw !== '') {
+        audioPath = mascotPackRelative(audioRaw, prefix)
+        if (audioPath === null || !audioPath.startsWith('audio/') || !entries.has(prefix + audioPath)) {
+          throw new Error(`动作缺少音轨文件：${raw.id}`)
+        }
+      }
+      const mode = raw.mode === 'once' || raw.mode === 'loop' || raw.mode === 'pingpong' ? raw.mode : 'loop'
+      const still = Number.isInteger(raw.still) && raw.still >= 0 && raw.still < frames ? raw.still : 0
+      const durs = Array.isArray(raw.durs) && raw.durs.length === frames &&
+        raw.durs.every(v => typeof v === 'number' && Number.isFinite(v) && v >= 8 && v <= 5000) ? raw.durs.slice() : undefined
+      const poses = Array.isArray(raw.poses) && raw.poses.length === frames &&
+        raw.poses.every(v => typeof v === 'string' && /^[0-9a-f]{48}$/.test(v)) ? raw.poses.slice() : undefined
+      return {
+        id: raw.id,
+        name: typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name.trim().slice(0, 150) : raw.id,
+        category: typeof raw.category === 'string' ? raw.category.slice(0, 80) : '',
+        mode, frames, columns, width, height, fps, still,
+        ...(durs ? { durs } : {}),
+        ...(poses ? { poses } : {}),
+        webpPath,
+        audioPath,
+      }
+    }
+    const mascotDefaultMappings = (manifest, actions, idleId) => {
+      const ids = actions.map(action => action.id)
+      const have = new Set(ids)
+      const pick = (patterns, limit = 6) => {
+        const out = []
+        for (const action of actions) {
+          const haystack = `${action.id} ${action.name} ${action.category}`
+          if (patterns.some(re => re.test(haystack)) && !out.includes(action.id)) out.push(action.id)
+          if (out.length >= limit) break
+        }
+        return out
+      }
+      const idle = idleId && have.has(idleId) ? [idleId] : [ids[0]]
+      const work = pick([/工作状态/, /工作/, /职业/, /办公/, /\bworking\b/i], 6)
+      const reactions = pick([/点击回应/, /点击/, /情绪反应/, /情绪/, /玩耍/, /互动/, /\bpoke\b/i, /\bhappy\b/i], 8)
+      const dragId = manifest.movement && typeof manifest.movement.dragAnimationId === 'string' && have.has(manifest.movement.dragAnimationId)
+        ? manifest.movement.dragAnimationId
+        : (pick([/拖拽/, /\bdrag\b/i], 1)[0] ?? null)
+      const mappings = { idle }
+      if (work.length) { mappings.thinking = work; mappings.writing = work }
+      if (reactions.length) {
+        mappings['poke-left'] = reactions
+        mappings['poke-right'] = reactions
+        mappings.tickle = reactions
+        mappings.happy = reactions
+      }
+      if (dragId !== null) mappings.drag = [dragId]
+      return mappings
+    }
+    const mascotReadMappings = (raw, actions) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+      const have = new Set(actions.map(action => action.id))
+      const out = {}
+      for (const state of MASCOT_MAP_STATES) {
+        if (!Array.isArray(raw[state])) continue
+        const list = [...new Set(raw[state].filter(id => typeof id === 'string' && have.has(id)))].slice(0, 512)
+        out[state] = list
+      }
+      if (raw.clips && typeof raw.clips === 'object' && !Array.isArray(raw.clips)) {
+        const clips = {}
+        for (const [id, clip] of Object.entries(raw.clips).slice(0, 512)) {
+          const action = actions.find(item => item.id === id)
+          if (!action || !Array.isArray(clip) || clip.length !== 2 || !clip.every(Number.isInteger)) continue
+          const length = action.mode === 'pingpong' ? Math.max(action.frames, 2 * action.frames - 2) : action.frames
+          if (clip[0] >= 0 && clip[0] < clip[1] && clip[1] <= length) clips[id] = [clip[0], clip[1]]
+        }
+        if (Object.keys(clips).length) out.clips = clips
+      }
+      return out
+    }
+    const mascotNormalizePack = async (entries, onProgress) => {
+      const manifests = entries.paths.filter(path => /(^|\/)manifest\.json$/i.test(path) && !/(^|\/)__MACOSX\//.test(path))
+      if (manifests.length === 0) throw new Error('未找到 manifest.json，请选择一个角色包目录（例如 pets/gemini）')
+      if (manifests.length > 1) throw new Error('检测到多个角色包，请一次只导入一个角色包目录或 ZIP')
+      const manifestPath = manifests[0]
+      const prefix = manifestPath.slice(0, -'manifest.json'.length)
+      const relOf = (raw) => {
+        let value = String(raw || '').replace(/\\/g, '/')
+        if (value.startsWith('./')) value = value.slice(2)
+        if (prefix !== '' && !value.startsWith(prefix)) return null
+        value = prefix === '' ? value : value.slice(prefix.length)
+        if (value === '' || value.startsWith('/') || value.split('/').some(part => part === '' || part === '.' || part === '..')) return null
+        return value
+      }
+      const ignored = (rel) => rel === 'README.md' || rel === '.DS_Store' || rel.endsWith('/.DS_Store') ||
+        /^spritesheet\/.*\.json$/i.test(rel) || /^__MACOSX\//.test(rel)
+      const meta = async (rel) => {
+        if (!entries.has(prefix + rel)) return null
+        const bytes = await entries.read(prefix + rel)
+        if (bytes.byteLength > 2 * 1024 * 1024) throw new Error(`${rel} 过大`)
+        try { return JSON.parse(mascotDecodeText(bytes)) } catch { throw new Error(`${rel} 不是有效 JSON`) }
+      }
+      const manifest = await meta('manifest.json')
+      if (!manifest || typeof manifest !== 'object') throw new Error('manifest.json 无效')
+      const actionsDoc = await meta('actions.json')
+      const sourceActions = actionsDoc && Array.isArray(actionsDoc.animations)
+        ? actionsDoc.animations
+        : Array.isArray(manifest.animations) ? manifest.animations : null
+      if (!sourceActions || sourceActions.length === 0) throw new Error('未找到动作列表（actions.json）')
+      if (sourceActions.length > 512) throw new Error('角色包动作过多（上限 512）')
+      const rawId = typeof manifest.id === 'string' && manifest.id !== '' ? manifest.id : (manifest.name || 'pack')
+      let id = rawId.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
+      if (!id || !MASCOT_PACK_ID.test(id)) id = `pack-${id || 'local'}`.slice(0, 48)
+      if (!MASCOT_PACK_ID.test(id)) throw new Error('无法生成有效的角色包 ID')
+      const name = typeof manifest.name === 'string' && manifest.name.trim() !== '' ? manifest.name.trim().slice(0, 120) : id
+      const modelsRaw = Array.isArray(manifest.models) ? manifest.models : [manifest.name, manifest.id].filter(Boolean)
+      const models = [...new Set(modelsRaw.filter(value => typeof value === 'string' && value.trim() !== '').map(value => value.trim().slice(0, 100)))].slice(0, 32)
+      const actions = sourceActions.map(raw => mascotValidateAction(raw, entries, prefix))
+      const seen = new Set()
+      for (const action of actions) {
+        if (seen.has(action.id)) throw new Error(`动作 ID 重复：${action.id}`)
+        seen.add(action.id)
+      }
+      const idleFromManifest = typeof manifest.idleAnimationId === 'string' && seen.has(manifest.idleAnimationId) ? manifest.idleAnimationId : null
+      const provided = mascotReadMappings(await meta('mappings.json'), actions)
+      const mappings = provided === null ? mascotDefaultMappings(manifest, actions, idleFromManifest) : provided
+      if (!mappings.idle || mappings.idle.length === 0) {
+        const fallback = idleFromManifest ?? (seen.has('idle') ? 'idle' : actions[0].id)
+        mappings.idle = [fallback]
+      }
+      const idleId = idleFromManifest ?? mappings.idle[0] ?? actions[0].id
+      const outputActions = []
+      const uploads = []
+      const form = new FormData()
+      const manifestOut = { schemaVersion: 1, id, name, models, idleAnimationId: idleId }
+      const actionsOut = { schemaVersion: 1, animations: [] }
+      const licenseName = entries.has(prefix + 'LICENSE') ? 'LICENSE' : entries.has(prefix + 'LICENSE.txt') ? 'LICENSE.txt' : null
+      if (licenseName !== null) {
+        const bytes = await entries.read(prefix + licenseName)
+        if (bytes.byteLength > 256 * 1024) throw new Error('LICENSE 文件过大')
+        form.append(licenseName, new Blob([bytes], { type: 'text/plain' }), licenseName)
+      }
+      const avatarPath = entries.has(prefix + 'avatar.webp') ? prefix + 'avatar.webp' : null
+      if (avatarPath !== null) {
+        const bytes = await entries.read(avatarPath)
+        if (bytes.byteLength > MASCOT_MAX_ENTRY) throw new Error('avatar.webp 过大')
+        if (bytes.byteLength < 12 || mascotDecodeText(bytes.slice(0, 4)) !== 'RIFF' || mascotDecodeText(bytes.slice(8, 12)) !== 'WEBP') {
+          throw new Error('avatar.webp 不是有效 WebP')
+        }
+        form.append('avatar.webp', new Blob([bytes], { type: 'image/webp' }), 'avatar.webp')
+      }
+      for (let index = 0; index < actions.length; index += 1) {
+        const action = actions[index]
+        if (onProgress) onProgress({ phase: 'prepare', current: index + 1, total: actions.length, name: action.name })
+        const sourceWebp = prefix + action.webpPath
+        let outWebp
+        let geometry = { frameWidth: action.width, frameHeight: action.height, columns: action.columns, rows: Math.ceil(action.frames / action.columns), frameCount: action.frames, fps: action.fps }
+        let mode = action.mode
+        let still = action.still
+        let durs = action.durs
+        let poses = action.poses
+        if (mascotNeedsConvert(action)) {
+          if (onProgress) onProgress({ phase: 'convert', current: index + 1, total: actions.length, name: action.name })
+          const blob = await entries.blob(sourceWebp, 'image/webp')
+          const converted = await mascotConvertSheet(blob, action)
+          outWebp = converted.blob
+          geometry = { frameWidth: converted.width, frameHeight: converted.height, columns: converted.columns, rows: converted.rows, frameCount: converted.frames, fps: converted.fps }
+          mode = converted.mode
+          still = converted.still
+          durs = converted.durs
+          poses = undefined
+        } else {
+          const bytes = await entries.read(sourceWebp)
+          if (bytes.byteLength > MASCOT_MAX_ENTRY) throw new Error(`精灵图超过 12 MiB：${action.id}`)
+          if (bytes.byteLength < 12 || mascotDecodeText(bytes.slice(0, 4)) !== 'RIFF' || mascotDecodeText(bytes.slice(8, 12)) !== 'WEBP') {
+            throw new Error(`精灵图不是有效 WebP：${action.id}`)
+          }
+          outWebp = new Blob([bytes], { type: 'image/webp' })
+        }
+        const webpName = `spritesheet/${index}.webp`
+        form.append(webpName, outWebp, `${index}.webp`)
+        let audioName = null
+        if (action.audioPath !== null) {
+          const bytes = await entries.read(prefix + action.audioPath)
+          if (bytes.byteLength > MASCOT_MAX_ENTRY) throw new Error(`音轨超过 12 MiB：${action.id}`)
+          const ext = action.audioPath.slice(action.audioPath.lastIndexOf('.')).toLowerCase()
+          audioName = `audio/${index}${ext}`
+          form.append(audioName, new Blob([bytes]), `${index}${ext}`)
+        }
+        actionsOut.animations.push({
+          id: action.id,
+          name: action.name,
+          category: action.category,
+          mode,
+          still,
+          ...(durs ? { durs } : {}),
+          ...(poses ? { poses } : {}),
+          sources: { webp: webpName, ...(audioName ? { audio: audioName } : {}) },
+          spritesheet: geometry,
+        })
+        outputActions.push(actionsOut.animations[actionsOut.animations.length - 1])
+      }
+      const mappingsOut = {}
+      for (const state of MASCOT_MAP_STATES) {
+        const list = mappings[state]
+        if (Array.isArray(list)) mappingsOut[state] = list.filter(actId => outputActions.some(action => action.id === actId))
+      }
+      if (mappingsOut.idle && mappingsOut.idle.length === 0) mappingsOut.idle = [idleId]
+      if (mappings.clips && typeof mappings.clips === 'object') mappingsOut.clips = mappings.clips
+      form.append('manifest.json', new Blob([JSON.stringify(manifestOut)], { type: 'application/json' }), 'manifest.json')
+      form.append('actions.json', new Blob([JSON.stringify(actionsOut)], { type: 'application/json' }), 'actions.json')
+      form.append('mappings.json', new Blob([JSON.stringify(mappingsOut)], { type: 'application/json' }), 'mappings.json')
+      return { form, summary: { id, name, count: actionsOut.animations.length } }
+    }
+    const importMascotFromFiles = async (source, options = {}) => {
+      const entries = options.kind === 'zip'
+        ? mascotZipEntries(source)
+        : mascotDirectoryEntries(source)
+      if (entries.paths.length === 0) throw new Error('没有可导入的文件')
+      const built = await mascotNormalizePack(entries, options.onProgress)
+      if (options.onProgress) options.onProgress({ phase: 'upload' })
+      const response = await fetch(mascotRouteUrl({}), {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: built.form,
+      })
+      let payload = null
+      try { payload = await response.json() } catch {}
+      if (!response.ok || payload === null || payload.ok !== true) {
+        const message = payload && typeof payload.error === 'string' ? payload.error : `导入失败（${response.status}）`
+        throw new Error(message)
+      }
+      return { ...payload, imported: built.summary }
     }
 
     function makeSettingsSection() {
@@ -3017,6 +3746,155 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
         disabled: disabled === true,
         onClick: () => onChange(option.value),
       }, option.label)))
+
+      const MascotPanel = ({ prefs, t, themeOff }) => {
+        const [packs, setPacks] = React.useState([])
+        const [busy, setBusy] = React.useState(null)
+        const [error, setError] = React.useState(null)
+        const [message, setMessage] = React.useState(null)
+        const dirRef = React.useRef(null)
+        const zipRef = React.useRef(null)
+        const alive = React.useRef(true)
+        React.useEffect(() => () => { alive.current = false }, [])
+        React.useEffect(() => {
+          if (dirRef.current !== null) { dirRef.current.webkitdirectory = true; dirRef.current.directory = true }
+          if (zipRef.current !== null) zipRef.current.accept = '.zip,application/zip'
+        }, [])
+        const refresh = async () => {
+          try {
+            const payload = await fetchMascotCatalogue()
+            if (alive.current) setPacks(Array.isArray(payload.packs) ? payload.packs : [])
+          } catch (err) {
+            if (alive.current) setError(err instanceof Error ? err.message : String(err))
+          }
+        }
+        React.useEffect(() => { void refresh() }, [])
+        const progressText = (p) => {
+          if (p.phase === 'convert') return `${t('mascotConverting')} ${p.current}/${p.total} · ${p.name}`
+          if (p.phase === 'prepare') return `${t('mascotPreparing')} ${p.current}/${p.total} · ${p.name}`
+          if (p.phase === 'upload') return t('mascotUploading')
+          return t('mascotImporting')
+        }
+        const runImport = async (source, kind) => {
+          if (busy !== null) return
+          setBusy(t('mascotImporting'))
+          setError(null)
+          setMessage(null)
+          try {
+            const payload = await importMascotFromFiles(source, {
+              kind,
+              onProgress: (p) => { if (alive.current) setBusy(progressText(p)) },
+            })
+            if (!alive.current) return
+            setPacks(Array.isArray(payload.packs) ? payload.packs : packs)
+            const imported = payload.imported
+            setMessage(imported ? `${t('mascotImported')}：${imported.name}（${imported.count} 个动作）` : t('mascotImported'))
+            if (imported) writePrefs({ mascotPack: imported.id, mascotEnabled: true })
+          } catch (err) {
+            if (alive.current) setError(err instanceof Error ? err.message : String(err))
+          } finally {
+            if (alive.current) setBusy(null)
+            if (dirRef.current !== null) dirRef.current.value = ''
+            if (zipRef.current !== null) zipRef.current.value = ''
+          }
+        }
+        const removePack = async (pack) => {
+          if (busy !== null) return
+          const prompt = t('mascotRemoveConfirm').replace('{name}', pack.name)
+          if (typeof window.confirm === 'function' && !window.confirm(prompt)) return
+          setBusy(t('mascotRemoving'))
+          setError(null)
+          setMessage(null)
+          try {
+            const payload = await deleteMascotPack(pack.id, pack.rev)
+            if (!alive.current) return
+            setPacks(Array.isArray(payload.packs) ? payload.packs : packs)
+            setMessage(`${t('mascotRemoved')}：${pack.name}`)
+            if (prefs.mascotPack === pack.id) writePrefs({ mascotPack: '', mascotEnabled: false })
+          } catch (err) {
+            if (alive.current) setError(err instanceof Error ? err.message : String(err))
+          } finally {
+            if (alive.current) setBusy(null)
+          }
+        }
+        const activePack = prefs.mascotPack || ''
+        return h('div', { className: 'dsh-jing-mascot-panel' },
+          h('p', { className: 'dsh-jing-mascot-note' }, t('mascotNotice')),
+          h(Row, {
+            title: t('mascotImportTitle'),
+            desc: t('mascotImportDesc'),
+            control: h('div', { className: 'dsh-jing-mascot-import-buttons' },
+              h('button', {
+                type: 'button', className: 'dsh-jing-mascot-button',
+                disabled: busy !== null,
+                onClick: () => dirRef.current?.click(),
+              }, t('mascotImportDir')),
+              h('button', {
+                type: 'button', className: 'dsh-jing-mascot-button',
+                disabled: busy !== null,
+                onClick: () => zipRef.current?.click(),
+              }, t('mascotImportZip')),
+              h('button', {
+                type: 'button', className: 'dsh-jing-mascot-button',
+                disabled: busy !== null,
+                onClick: () => { void refresh() },
+              }, t('mascotRefresh'))),
+          }),
+          h('input', {
+            ref: dirRef, type: 'file', className: 'dsh-jing-mascot-file',
+            'data-mascot-import': 'dir', multiple: true, tabIndex: -1, 'aria-hidden': 'true',
+            onChange: (event) => {
+              const files = event.currentTarget.files
+              if (files !== null && files.length > 0) void runImport(files, 'dir')
+            },
+          }),
+          h('input', {
+            ref: zipRef, type: 'file', className: 'dsh-jing-mascot-file',
+            'data-mascot-import': 'zip', tabIndex: -1, 'aria-hidden': 'true',
+            onChange: (event) => {
+              const file = event.currentTarget.files?.[0]
+              if (file) void file.arrayBuffer().then((buffer) => runImport(buffer, 'zip'))
+            },
+          }),
+          busy !== null ? h('p', { className: 'dsh-jing-mascot-status', role: 'status' }, busy) : null,
+          message !== null ? h('p', { className: 'dsh-jing-mascot-status', role: 'status' }, message) : null,
+          error !== null ? h('p', { className: 'dsh-jing-mascot-status', 'data-error': '', role: 'alert' }, error) : null,
+          packs.length === 0
+            ? h('p', { className: 'dsh-jing-mascot-empty' }, t('mascotEmpty'))
+            : h('ul', { className: 'dsh-jing-mascot-list' }, packs.map((pack) => {
+                const active = activePack === pack.id
+                return h('li', {
+                  key: pack.id, className: 'dsh-jing-mascot-item',
+                  'data-mascot-pack': pack.id, 'data-active': active ? '' : undefined,
+                },
+                  pack.hasAvatar
+                    ? h('img', {
+                        className: 'dsh-jing-mascot-avatar',
+                        src: mascotFileUrl(pack.id, pack.rev, 'avatar'),
+                        alt: '', loading: 'lazy', draggable: false,
+                      })
+                    : h('span', { className: 'dsh-jing-mascot-avatar dsh-jing-mascot-avatar-fallback', 'aria-hidden': 'true' }, '◈'),
+                  h('div', { className: 'dsh-jing-mascot-info' },
+                    h('span', { className: 'dsh-jing-mascot-name' }, pack.name, active ? ` · ${t('mascotActive')}` : ''),
+                    h('span', { className: 'dsh-jing-mascot-meta' },
+                      `${pack.id} · ${pack.count} 个动作${pack.hasLicense ? ` · ${t('mascotLicense')}` : ''}`)),
+                  h('div', { className: 'dsh-jing-mascot-item-actions' },
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-jing-mascot-button',
+                      'data-primary': active ? '' : undefined,
+                      disabled: busy !== null || themeOff,
+                      onClick: () => writePrefs(active
+                        ? { mascotEnabled: !prefs.mascotEnabled }
+                        : { mascotPack: pack.id, mascotEnabled: true }),
+                    }, active ? (prefs.mascotEnabled ? t('mascotStop') : t('mascotUse')) : t('mascotUse')),
+                    h('button', {
+                      type: 'button', className: 'dsh-jing-mascot-button',
+                      disabled: busy !== null,
+                      onClick: () => { void removePack(pack) },
+                    }, t('mascotRemove'))))
+              })))
+      }
 
       return function SettingsSection(props) {
         const fallbackT = (key) => SETTINGS_TEXT.zh[key] ?? key
@@ -3279,6 +4157,48 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
                   onChange: (on) => writePrefs({ answerAnchor: on }),
                 }),
               }))),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('mascotGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('mascotEnabledTitle'),
+                desc: t('mascotEnabledDesc'),
+                disabled: themeOff || !prefs.mascotPack,
+                control: h(Switch, {
+                  checked: prefs.mascotEnabled === true,
+                  label: t('mascotEnabledTitle'),
+                  disabled: themeOff || !prefs.mascotPack,
+                  onChange: (on) => writePrefs({ mascotEnabled: on }),
+                }),
+              }),
+              h(Row, {
+                title: t('mascotHeightTitle'),
+                desc: t('mascotHeightDesc'),
+                disabled: themeOff || !prefs.mascotEnabled,
+                control: h(Segment, {
+                  value: prefs.mascotHeight,
+                  label: t('mascotHeightTitle'),
+                  disabled: themeOff || !prefs.mascotEnabled,
+                  options: [
+                    { value: 'small', label: t('mascotHeightSmall') },
+                    { value: 'medium', label: t('mascotHeightMedium') },
+                    { value: 'large', label: t('mascotHeightLarge') },
+                  ],
+                  onChange: (value) => writePrefs({ mascotHeight: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('mascotSoundTitle'),
+                desc: t('mascotSoundDesc'),
+                disabled: themeOff || !prefs.mascotEnabled,
+                control: h(Switch, {
+                  checked: prefs.mascotSound === true,
+                  label: t('mascotSoundTitle'),
+                  disabled: themeOff || !prefs.mascotEnabled,
+                  onChange: (on) => writePrefs({ mascotSound: on }),
+                }),
+              }),
+              h(MascotPanel, { prefs, t, themeOff }))),
           h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
       }
     }
@@ -4796,6 +5716,484 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
      * field, and add an Enter hint to the submit button. The host keeps owning
      * the card's state and events; cleanup moves the section back.
      */
+    function installMascot(prefs) {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs.themeEnabled === false || !prefs.mascotEnabled || !prefs.mascotPack) return () => {}
+      let disposed = false
+      let wrapper = null
+      let canvas = null
+      let ctx = null
+      let raf = 0
+      let lastTs = 0
+      let placeTimer = 0
+      let placeFrame = 0
+      let current = null
+      let activeKey = ''
+      let baseState = 'idle'
+      let reactionState = null
+      let dragging = false
+      let dragInfo = null
+      let currentPool = []
+      let audio = null
+      let imageAbort = null
+      const imageCache = new Map()
+      let imageBytes = 0
+      const IMAGE_BUDGET = 128 * 1024 * 1024
+      const indexById = new Map()
+      const heights = { small: 110, medium: 150, large: 200 }
+      const motionQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+      const smallScreenQuery = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 768px), (orientation: landscape) and (max-height: 480px)')
+        : null
+      let reduced = motionQuery ? motionQuery.matches : false
+      let hiddenSmall = smallScreenQuery ? smallScreenQuery.matches : false
+      let pack = null
+
+      const stopAudio = () => {
+        if (audio !== null) {
+          try { audio.pause(); audio.removeAttribute('src'); audio.load?.() } catch {}
+          audio = null
+        }
+      }
+      const closeCache = () => {
+        if (imageAbort !== null) { try { imageAbort.abort() } catch {} imageAbort = null }
+        for (const entry of imageCache.values()) {
+          try { entry.image.close?.() } catch {}
+        }
+        imageCache.clear()
+        imageBytes = 0
+      }
+      const evictCache = (keepIndex) => {
+        while (imageBytes > IMAGE_BUDGET && imageCache.size > 1) {
+          let victim = null
+          for (const [index, entry] of imageCache) {
+            if (index !== keepIndex && (current === null || index !== current.index)) { victim = [index, entry]; break }
+          }
+          if (victim === null) break
+          imageCache.delete(victim[0])
+          imageBytes -= victim[1].bytes
+          try { victim[1].image.close?.() } catch {}
+        }
+      }
+      const loadImage = async (index) => {
+        const existing = imageCache.get(index)
+        if (existing) {
+          imageCache.delete(index)
+          imageCache.set(index, existing)
+          return existing
+        }
+        const action = pack.actions[index]
+        const controller = new AbortController()
+        imageAbort = controller
+        const response = await fetch(mascotFileUrl(pack.id, pack.rev, index), {
+          credentials: 'same-origin', signal: controller.signal,
+        })
+        if (!response.ok) throw new Error(`角色图加载失败（${response.status}）`)
+        const blob = await response.blob()
+        const image = await mascotImageFromBlob(blob)
+        if (disposed) { image.close?.(); throw new Error('disposed') }
+        const bytes = Math.max(1, image.width * image.height * 4)
+        const entry = { image, bytes }
+        imageCache.set(index, entry)
+        imageBytes += bytes
+        evictCache(index)
+        return entry
+      }
+      const frameDuration = (action, frame) => {
+        const value = action.durs && typeof action.durs[frame] === 'number' ? action.durs[frame] : 1000 / action.fps
+        return Math.max(8, Math.min(5000, value))
+      }
+      const buildOrder = (action, once) => {
+        const order = []
+        for (let i = 0; i < action.frames; i += 1) order.push(i)
+        if (action.mode === 'pingpong' && !once) {
+          for (let i = action.frames - 2; i > 0; i -= 1) order.push(i)
+        }
+        const clips = pack.defaultClips
+        const clip = clips && Array.isArray(clips[action.id]) ? clips[action.id] : null
+        if (clip && clip[0] >= 0 && clip[0] < clip[1] && clip[1] <= order.length) return order.slice(clip[0], clip[1])
+        return order
+      }
+      const drawFrame = (action, image, frame) => {
+        if (ctx === null) return
+        const columns = action.columns
+        const sx = (frame % columns) * action.width
+        const sy = Math.floor(frame / columns) * action.height
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.imageSmoothingEnabled = true
+        try { ctx.drawImage(image.source, sx, sy, action.width, action.height, 0, 0, action.width, action.height) } catch {}
+      }
+      const findCard = () => {
+        const cards = [...document.querySelectorAll('[data-composer-card]')]
+        let best = null
+        let bestArea = 0
+        for (const card of cards) {
+          const rect = card.getBoundingClientRect()
+          if (rect.width < 40 || rect.height < 16) continue
+          const style = getComputedStyle(card)
+          if (style.visibility === 'hidden' || style.display === 'none') continue
+          const area = rect.width * rect.height
+          if (area > bestArea) { bestArea = area; best = card }
+        }
+        return best
+      }
+      const place = () => {
+        if (disposed || wrapper === null || canvas === null) return
+        const card = findCard()
+        if (card === null || hiddenSmall) { wrapper.style.visibility = 'hidden'; return }
+        const rect = card.getBoundingClientRect()
+        const height = heights[prefs.mascotHeight] || heights.medium
+        if (canvas.style.height !== `${height}px`) canvas.style.height = `${height}px`
+        const cw = canvas.getBoundingClientRect().width
+        const ch = canvas.getBoundingClientRect().height
+        if (cw < 2 || ch < 2 || rect.width < 2) { wrapper.style.visibility = 'hidden'; return }
+        const left = Math.max(6, Math.min(window.innerWidth - cw - 6, rect.right - cw - 12))
+        const top = Math.max(6, Math.min(window.innerHeight - ch - 6, rect.top - ch - 2))
+        wrapper.style.visibility = 'visible'
+        wrapper.style.left = `${Math.round(left)}px`
+        wrapper.style.top = `${Math.round(top)}px`
+      }
+      const schedulePlace = () => {
+        if (disposed || placeFrame !== 0) return
+        placeFrame = requestAnimationFrame(() => {
+          placeFrame = 0
+          place()
+        })
+      }
+      const poolFor = (state, fallbackIdle) => {
+        const defaults = pack.defaults || {}
+        const ids = Array.isArray(defaults[state]) ? defaults[state].filter(id => indexById.has(id)) : []
+        if (ids.length > 0) return ids
+        if (fallbackIdle && state !== 'idle') {
+          const idle = Array.isArray(defaults.idle) ? defaults.idle.filter(id => indexById.has(id)) : []
+          if (idle.length > 0) return idle
+        }
+        return []
+      }
+      const chooseIndex = (state, fallbackIdle, exclude) => {
+        const ids = poolFor(state, fallbackIdle)
+        if (ids.length === 0) return -1
+        const available = ids.filter(id => id !== exclude)
+        const pool = available.length > 0 ? available : ids
+        return indexById.get(pool[Math.floor(Math.random() * pool.length)])
+      }
+      const baseDesired = () => {
+        const running = document.querySelector('[data-chat-running]:not([data-holding]), [data-dsh-jing-composer-status]')
+        return running !== null ? 'thinking' : 'idle'
+      }
+      const sceneKey = () => {
+        if (dragging) return 'drag'
+        if (reactionState !== null) return `reaction:${reactionState}`
+        return `base:${baseState}`
+      }
+      const startAction = async (index, options = {}) => {
+        if (disposed || pack === null || index < 0 || index >= pack.actions.length) return
+        const action = pack.actions[index]
+        const key = options.key ?? sceneKey()
+        const token = (startAction.token = (startAction.token || 0) + 1)
+        try {
+          const entry = await loadImage(index)
+          if (disposed || token !== startAction.token || wrapper === null) return
+          const once = options.once === true
+          const order = buildOrder(action, once)
+          if (canvas.width !== action.width) canvas.width = action.width
+          if (canvas.height !== action.height) canvas.height = action.height
+          canvas.style.height = `${heights[prefs.mascotHeight] || heights.medium}px`
+          wrapper.setAttribute('data-pack-id', pack.id)
+          wrapper.setAttribute('data-action', action.id)
+          wrapper.setAttribute('data-scene', key)
+          wrapper.setAttribute('data-ready', '')
+          current = {
+            index, action, image: entry.image, order, pos: 0, elapsed: 0,
+            once, key, drawn: -1, scene: options.scene ?? key,
+          }
+          activeKey = key
+          currentPool = poolFor(options.poolState ?? '', false).map(id => indexById.get(id))
+          place()
+          if (reduced || hiddenSmall) {
+            const still = once ? order[0] : Math.min(action.still, action.frames - 1)
+            drawFrame(action, entry.image, order.includes(still) ? still : order[0])
+            current.drawn = still
+            return
+          }
+          drawFrame(action, entry.image, order[0])
+          current.drawn = order[0]
+          stopAudio()
+          if (prefs.mascotSound && action.audio) {
+            try {
+              const nextAudio = new Audio(mascotFileUrl(pack.id, pack.rev, index, { sound: true }))
+              nextAudio.volume = 0.35
+              audio = nextAudio
+              void nextAudio.play().catch(() => {})
+            } catch {}
+          }
+          cancelAnimationFrame(raf)
+          raf = requestAnimationFrame(tick)
+        } catch (error) {
+          if (!disposed && error && error.message !== 'disposed') console.warn('[oh-my-jing] mascot action failed:', error)
+        }
+      }
+      const pickReaction = () => {
+        const states = ['poke-left', 'poke-right', 'tickle', 'happy']
+        const available = states.filter(state => poolFor(state, false).length > 0)
+        if (available.length === 0) return null
+        const state = available[Math.floor(Math.random() * available.length)]
+        return { state, index: chooseIndex(state, false) }
+      }
+      const finishCurrent = () => {
+        cancelAnimationFrame(raf)
+        raf = 0
+        if (current !== null && current.key.startsWith('reaction:')) {
+          reactionState = null
+          current = null
+          activeKey = ''
+          ensureScene()
+          return
+        }
+        if (current !== null && current.scene === 'drag' && dragging) {
+          const next = chooseIndex('drag', true, current.action.id)
+          if (next >= 0) { void startAction(next, { once: false, key: 'drag', scene: 'drag', poolState: 'drag' }); return }
+        }
+        current = null
+        activeKey = ''
+        ensureScene()
+      }
+      const tick = (ts) => {
+        if (disposed || reduced || hiddenSmall || current === null) { raf = 0; return }
+        if (document.hidden) { raf = 0; return }
+        if (lastTs === 0) lastTs = ts
+        const delta = Math.max(0, Math.min(250, ts - lastTs))
+        lastTs = ts
+        current.elapsed += delta
+        let guard = 0
+        while (current !== null && guard < 64) {
+          const frame = current.order[current.pos]
+          const duration = frameDuration(current.action, frame)
+          if (current.elapsed < duration) break
+          current.elapsed -= duration
+          current.pos += 1
+          if (current.pos >= current.order.length) {
+            if (current.once) { finishCurrent(); return }
+            current.pos = 0
+            const pool = currentPool.length > 0 ? currentPool : poolFor(current.key.startsWith('base:') ? current.key.slice(5) : '', true).map(id => indexById.get(id))
+            if (pool.length > 1) {
+              const nextId = pool.filter(idx => idx !== current.index)[Math.floor(Math.random() * Math.max(1, pool.length - 1))]
+              const next = nextId ?? pool[0]
+              const key = current.key
+              const scene = current.scene
+              const poolState = key.startsWith('base:') ? key.slice(5) : key === 'drag' ? 'drag' : ''
+              void startAction(next, { once: false, key, scene, poolState })
+              return
+            }
+          }
+          guard += 1
+        }
+        if (current === null) return
+        const frame = current.order[current.pos]
+        if (current.drawn !== frame) {
+          drawFrame(current.action, current.image, frame)
+          current.drawn = frame
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      const ensureScene = () => {
+        if (disposed || pack === null) return
+        const nextBase = baseDesired()
+        if (nextBase !== baseState) baseState = nextBase
+        const key = sceneKey()
+        if (key === activeKey && current !== null) return
+        activeKey = key
+        if (dragging) {
+          const index = chooseIndex('drag', true)
+          if (index >= 0) {
+            void startAction(index, { once: false, key, scene: 'drag', poolState: 'drag' })
+            return
+          }
+        }
+        if (reactionState !== null) {
+          const index = chooseIndex(reactionState, false)
+          if (index >= 0) {
+            void startAction(index, { once: true, key, scene: 'reaction', poolState: reactionState })
+            return
+          }
+          reactionState = null
+        }
+        const state = baseState
+        const poolState = state
+        const index = chooseIndex(state, true)
+        if (index < 0) return
+        void startAction(index, { once: false, key: `base:${state}`, scene: state, poolState })
+      }
+      const triggerReaction = () => {
+        if (dragging || reactionState !== null) return
+        const pick = pickReaction()
+        if (pick === null) return
+        reactionState = pick.state
+        activeKey = `reaction:${pick.state}`
+        void startAction(pick.index, { once: true, key: activeKey, scene: 'reaction', poolState: pick.state })
+      }
+      const resetResume = () => {
+        lastTs = 0
+        if (current !== null && current.key.startsWith('reaction:')) {
+          if (reduced || hiddenSmall) drawFrame(current.action, current.image, current.order[0])
+          else { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick) }
+          return
+        }
+        activeKey = ''
+        current = null
+        ensureScene()
+      }
+      const onMotionChange = () => {
+        reduced = motionQuery ? motionQuery.matches : false
+        if (reduced) {
+          cancelAnimationFrame(raf)
+          raf = 0
+          if (current !== null) drawFrame(current.action, current.image, Math.min(current.action.still, current.action.frames - 1))
+          stopAudio()
+        } else resetResume()
+      }
+      const onSmallChange = () => {
+        hiddenSmall = smallScreenQuery ? smallScreenQuery.matches : false
+        if (hiddenSmall) {
+          cancelAnimationFrame(raf); raf = 0
+          wrapper.style.visibility = 'hidden'
+          stopAudio()
+        } else {
+          place()
+          lastTs = 0
+          if (current !== null && !reduced) { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick) }
+        }
+      }
+      const onVisibility = () => {
+        if (document.hidden) { stopAudio(); cancelAnimationFrame(raf); raf = 0 }
+        else if (current !== null && !reduced && !hiddenSmall) { lastTs = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick) }
+      }
+      const onPointerDown = (event) => {
+        if (event.button !== 0) return
+        event.preventDefault()
+        const rect = wrapper.getBoundingClientRect()
+        dragInfo = { id: event.pointerId, startX: event.clientX, startY: event.clientY, originLeft: rect.left, originTop: rect.top, moved: false }
+        try { canvas.setPointerCapture(event.pointerId) } catch {}
+      }
+      const onPointerMove = (event) => {
+        if (dragInfo === null || event.pointerId !== dragInfo.id) return
+        const dx = event.clientX - dragInfo.startX
+        const dy = event.clientY - dragInfo.startY
+        if (!dragInfo.moved && Math.hypot(dx, dy) > 4) {
+          dragInfo.moved = true
+          dragging = true
+          reactionState = null
+          activeKey = ''
+          current = null
+          ensureScene()
+        }
+        if (dragInfo.moved) {
+          wrapper.style.left = `${Math.round(Math.max(6, Math.min(window.innerWidth - 40, dragInfo.originLeft + dx)))}px`
+          wrapper.style.top = `${Math.round(Math.max(6, Math.min(window.innerHeight - 40, dragInfo.originTop + dy)))}px`
+        }
+      }
+      const endPointer = (event) => {
+        if (dragInfo === null || event.pointerId !== dragInfo.id) return
+        const moved = dragInfo.moved
+        dragInfo = null
+        try { canvas.releasePointerCapture(event.pointerId) } catch {}
+        if (moved) {
+          dragging = false
+          place()
+          lastTs = 0
+          if (current !== null) { activeKey = sceneKey(); current = null }
+          activeKey = ''
+          ensureScene()
+        } else {
+          triggerReaction()
+        }
+      }
+      const start = async () => {
+        try {
+          const catalogue = await fetchMascotCatalogue()
+          if (disposed) return
+          const summary = catalogue.packs.find(item => item.id === prefs.mascotPack)
+          if (!summary) return
+          pack = await fetchMascotPack(summary.id, summary.rev)
+          if (disposed || pack === null || !Array.isArray(pack.actions)) return
+          pack.actions.forEach((action, index) => indexById.set(action.id, index))
+          wrapper = document.createElement('div')
+          wrapper.className = 'dsh-jing-mascot'
+          wrapper.setAttribute('data-dsh-jing-mascot-root', '')
+          wrapper.setAttribute('data-pack-id', pack.id)
+          wrapper.setAttribute('data-dsh-jing-mascot-ready', '')
+          wrapper.style.visibility = 'hidden'
+          wrapper.title = pack.name || pack.id
+          canvas = document.createElement('canvas')
+          canvas.className = 'dsh-jing-mascot-canvas'
+          canvas.width = 1
+          canvas.height = 1
+          canvas.style.height = `${heights[prefs.mascotHeight] || heights.medium}px`
+          ctx = canvas.getContext('2d')
+          canvas.addEventListener('pointerdown', onPointerDown)
+          canvas.addEventListener('pointermove', onPointerMove)
+          canvas.addEventListener('pointerup', endPointer)
+          canvas.addEventListener('pointercancel', endPointer)
+          wrapper.append(canvas)
+          document.body.append(wrapper)
+          document.body.setAttribute('data-dsh-jing-mascot', '')
+          window.addEventListener('resize', schedulePlace)
+          window.addEventListener('scroll', schedulePlace, true)
+          document.addEventListener('visibilitychange', onVisibility)
+          motionQuery?.addEventListener?.('change', onMotionChange)
+          smallScreenQuery?.addEventListener?.('change', onSmallChange)
+          placeTimer = window.setInterval(schedulePlace, 600)
+          place()
+          baseState = baseDesired()
+          ensureScene()
+        } catch (error) {
+          if (!disposed) console.warn('[oh-my-jing] mascot unavailable:', error)
+        }
+      }
+      const dispose = () => {
+        if (disposed) return
+        disposed = true
+        cancelAnimationFrame(raf)
+        raf = 0
+        if (placeFrame !== 0) cancelAnimationFrame(placeFrame)
+        if (placeTimer !== 0) window.clearInterval(placeTimer)
+        stopAudio()
+        closeCache()
+        window.removeEventListener('resize', schedulePlace)
+        window.removeEventListener('scroll', schedulePlace, true)
+        document.removeEventListener('visibilitychange', onVisibility)
+        motionQuery?.removeEventListener?.('change', onMotionChange)
+        smallScreenQuery?.removeEventListener?.('change', onSmallChange)
+        if (canvas !== null) {
+          canvas.removeEventListener('pointerdown', onPointerDown)
+          canvas.removeEventListener('pointermove', onPointerMove)
+          canvas.removeEventListener('pointerup', endPointer)
+          canvas.removeEventListener('pointercancel', endPointer)
+        }
+        if (wrapper !== null) wrapper.remove()
+        wrapper = null
+        canvas = null
+        ctx = null
+        document.body.removeAttribute('data-dsh-jing-mascot')
+      }
+      const observer = new MutationObserver(() => {
+        if (disposed || pack === null) return
+        const next = baseDesired()
+        if (next !== baseState) {
+          baseState = next
+          if (reactionState === null && !dragging) ensureScene()
+        }
+        schedulePlace()
+      })
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-chat-running', 'data-holding', 'data-content-phase'] })
+      void start()
+      const disposeAll = () => {
+        observer.disconnect()
+        dispose()
+      }
+      return disposeAll
+    }
+
     const EFFORT_TIER_ATTR = 'data-dsh-jing-effort-tier'
     const CONTEXT_TIER_ATTR = 'data-dsh-jing-context-tier'
     const CONTEXT_STOPS = {
@@ -6788,12 +8186,12 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
           const style = document.createElement('style')
           style.id = 'oh-my-jing-style'
           style.setAttribute('data-plugin', 'oh-my-jing')
-          style.textContent = CHAT_STYLE
+          style.textContent = CHAT_STYLE + MASCOT_STYLE
           document.head.appendChild(style)
           const settingsStyle = document.createElement('style')
           settingsStyle.id = 'oh-my-jing-settings-style'
           settingsStyle.setAttribute('data-plugin', 'oh-my-jing')
-          settingsStyle.textContent = SETTINGS_STYLE
+          settingsStyle.textContent = SETTINGS_STYLE + MASCOT_SETTINGS_STYLE
           document.head.appendChild(settingsStyle)
           return () => {
             style.remove()
@@ -6806,6 +8204,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
             document.body.removeAttribute('data-dsh-jing-process-column')
             document.body.removeAttribute('data-dsh-jing-question-card')
             document.body.removeAttribute('data-dsh-jing-running-color')
+            document.body.removeAttribute('data-dsh-jing-mascot')
           }
         })
 
@@ -6827,6 +8226,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
             document.body.removeAttribute('data-dsh-jing-running-color')
+            document.body.removeAttribute('data-dsh-jing-mascot')
             foldBusyUntil = 0
             return
           }
@@ -6902,6 +8302,11 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
             ]],
             ['dockColors', 'on', () => [
               installDockColors,
+            ]],
+            ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
+              ? `${prefs.mascotPack}:${prefs.mascotHeight}:${prefs.mascotSound ? '1' : '0'}`
+              : 'off', () => [
+              () => installMascot(prefs),
             ]],
           ]
           for (const [name, signature, installers] of wanted) {

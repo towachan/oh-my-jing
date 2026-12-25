@@ -682,6 +682,17 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：运行行字号改为 `var(--dsh-content-font-size, 14px)`，行高 22px、min-height 28px；镜像文字用运行色做 105° 渐变 + `background-clip:text` + 2.2s 背景位移动画恢复流光（高光=运行色混 45% 白），`prefers-reduced-motion` 关闭动画并回退纯色；不改宿主结构，文本更新不重启动画。
 - 验证：`test/running-color.mjs` 18/18（新增字号 14px + shimmer 动画/渐变断言）；`mobile` 16/16、`dark-theme` 25/25 通过；截图 running-color-warm/brand.png。
 - 未验证：不同运行文案长度截断时渐变/省略号观感、三套配色高光强度、0.4 运行态。
+## 2026-12-25 第一百零一轮：M6 桌面角色包导入/播放最小闭环（host 路由 + aboutme-pets 格式 + 大帧转码）
+
+- 需求：用户确认不内置角色素材，先做本地导入功能，之后从 aboutme-pets 导入自用；许可核查：aboutme-pets 无根 LICENSE，README 声明 pets/dsh 禁止商用+公开二创署名上游，其余来自 crosspet 立绘为 CC BY-NC-SA 4.0，故只支持本地导入，不打包素材。
+- 实现（新增 `index.js` host 半边 + `client.js` 导入/播放 + 设置页「桌面角色」组）：
+  - host：`/oh-my-jing/mascots` GET catalogue/detail/media、POST multipart 导入（限 256 MiB/单文件 12 MiB/白名单路径/WebP 与音频魔数/严格 manifest/actions/mappings 校验/原子 rename，同 ID 409）、DELETE 移除；owner peer 鉴权；存 `$DSH_HOME/oh-my-jing/mascots/<id>/`；
+  - 客户端导入：目录（webkitdirectory）或 ZIP（自写中央目录解析 + `DecompressionStream('deflate-raw')` 限长解压，UTF-8/GB18030 文件名、拒绝加密/分卷/ZIP64/路径穿越/重复）；aboutme-pets 以 `actions.json` 全量动作为准、忽略 manifest 预览子集与 spritesheet/*.json/README/__MACOSX；默认映射按分类推导 idle/thinking/drag/反应；标准 manifest/actions/mappings 同样支持；
+  - 大帧转码：>240px 单帧或 >2560px 图集在导入期采样包围盒并转 160×200×10 列 WebP（0.82），实测真实 aboutme 640×360×120 帧动作转码约 0.6s/动作，结果 274KB，显著缩小体积并避免 5120×5400 纹理；
+  - 播放器：桌面端输入卡上方右侧 canvas 帧播放（idle/thinking/点击反应/拖拽），尊重 reduced-motion、页面隐藏暂停、图集 LRU 128 MiB，音效可选；≤768px/横屏≤480 高隐藏；状态行右侧预留；
+  - 设置页新增第 7 组「桌面角色」：启用、大小、音效、导入目录/ZIP、角色列表（头像/动作数/LICENSE/使用/停用/移除/刷新）、进度与错误提示；偏好并入 `oh-my-jing:prefs`（mascotEnabled/mascotPack/mascotHeight/mascotSound）；NOTICE 补充 MIT 归属与 aboutme-pets 许可边界，`package.json` files 加入 NOTICE.md/LICENSE。
+- 验证：新增 `test/mascot.mjs` 11/11（aboutme 风格 ZIP 导入+host 规范化+LICENSE、自动选中、桌面 player 挂载+点击反应、reload 持久化、非法 ZIP 报错、320×16 大帧转码为 160×200×10 列、两包列表、移除活跃包清理 host 与选择）；`test/settings.mjs` 222/222（分组数 6→7）；`test/mobile.mjs` 16/16；另本地临时用真实 aboutme gemini「待机呼吸休闲」640×360×120 图（不提交）验证转码约 0.6s；截图 `mascot-desktop.png`（合成测试色块）。
+- 未验证/暂缓：完整 aboutme 100+ 动作导入总耗时（按 ~0.6s/动作估算约 1 分钟、无取消）、真实角色播放观感/音轨、工坊场景勾选与裁剪、跟随模型路由、目录输入在非 Chromium、0.4 运行态。
 
 ## 边界
 

@@ -829,3 +829,10 @@
 - 理由: 字号改为内容字号（14px）、行高 22、min-height 28；镜像文字用运行色渐变 + background-clip:text + 2.2s 动画恢复流光，reduced-motion 关闭；保留宿主隐藏行作为数据源。
 - 来源: 用户 2026-12-25；test/running-color.mjs 18/18、mobile 16/16、dark-theme 25/25
 - 遗留风险: 截断省略号/长文案、三套配色高光强度、0.4 未测。
+
+## [2026-12-25T21:30:01+08:00] M6 首版：本地角色包导入/播放 + host 存储路由
+- 状态: accepted
+- 上下文: 用户要求先做 M6，不内置角色素材，导入 aboutme-pets 自用；经洛漓 Pre-flight 复核（2 Blocker/5 Major），修正为 host 文件存储 + 导入期大帧转码 + 双格式归一化。
+- 理由: 新增 `/oh-my-jing/mascots` 路由与 `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储（跨浏览器/持久化，避免 OPFS Safari/ITP 限制）；aboutme-pets 用 actions.json 全量动作 + manifest 元数据，大图集采样转 160×200×10 列 WebP；标准包直接归一化；设置页第 7 组桌面角色；页面 canvas 播放器，手机/短横屏隐藏；未内置任何第三方素材，NOTICE 记录 MIT 代码归属与 aboutme 许可限制。
+- 来源: 用户 2026-12-25；test/mascot.mjs 11/11、settings 222/222、mobile 16/16；洛漓 Pre-flight 笔记 .dsh/review-notes/m6-preflight.md
+- 遗留风险: 完整 aboutme 包转码耗时/内存（无取消）、工坊/选段/跟随模型/发现下载未做、目录导入非 Chromium 兼容、真实角色观感与音效、0.4 未测。

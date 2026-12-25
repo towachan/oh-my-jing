@@ -4,13 +4,13 @@
 
 > 项目参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) 的架构与功能设计自建，聊天区各类动效均以它为实现参考并独立重写；未搬用其非 MIT 代码与素材。详见[鸣谢](#鸣谢)与 [NOTICE.md](NOTICE.md)。
 
-- 规划与调研：[docs/plan.md](docs/plan.md)、[docs/palettes.md](docs/palettes.md)、[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
+- 规划与调研：[docs/plan.md](docs/plan.md)、[docs/palettes.md](docs/palettes.md)、[docs/mascot-packs.md](docs/mascot-packs.md)、[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
 - 测试设施：[docs/testing.md](docs/testing.md)（隔离真实 DSH + 本地 mock LLM + Playwright e2e，支持用 dsh-claude-style 对照）
 - 决策记录：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)
 
 ## 功能
 
-实现集中在 `client.js` 单文件；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 插入插件行 `ui-skin-oh-my-jing`；`client.js` 经 `window.__ModuleLoader__.load` 注册。
+实现主要在 `client.js` 单文件；M6 起 `index.js` 提供本地角色包存储路由（`/oh-my-jing/mascots`）。`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 插入插件行 `ui-skin-oh-my-jing`；`client.js` 经 `window.__ModuleLoader__.load` 注册。
 
 - **配色方案**：三套可切换配色——**深海蓝**（默认）、**星界紫**、**夜曲蓝**，经 `ctx.theme.overrideTokens` 映射到 DSH 主题 token（明暗两套）；切换即时生效。2026-12-25 晚完成扁平化收尾：运行状态行字号 14px + 流光扫过，图标+文字颜色可在设置页从配色里选（发送按钮色 / 链接色 / 暖金色 / 次文字）输入卡底栏推理等级按档位变色（Low/High/Max）、上下文百分比与环按占用率绿→琥珀→红渐变、缓存命中率与 tok/s 按阈值红→绿渐变用户气泡按主题平涂+1px 边+右下暖金 L 角标（无阴影）窗口顶 2px 线性光条（无径向光晕）、零模糊投影，面板/问题卡/输入卡/代码块只靠 1px 实线边框与纯色/玻璃底区分，focus 仅用主题色边框 + 顶部 1px 线性高光，侧栏平涂玻璃 + 1px 分割线 + 激活项 2px 左竖条，思考展开 2px 左竖线，徽章 1px 线框；保留 20px 点阵、三套线绘与玻璃模糊。暗色真黑底 + 主题点缀，浅色淡彩画布 + 白色磨砂玻璃标题栏/面板/侧栏/输入卡 + 浅色混合深色代码块（Dark Hybrid）与思考区高对比行内代码/深墨正文；对话列面板、右侧文件预览、行动体、侧栏都有对应配色；“深度求索中”图标随主题切换（深海蓝鲸尾 / 星界紫空心四角星 / 夜曲蓝空心凸月），图标统一取链接色；错误/成功等语义状态色与代码高亮保留宿主；对比度修正与映射表见 [docs/palettes.md](docs/palettes.md)。
 - **chat-fold**：思考行自动展开/收起；思考流窗口（上限 280px，2 行/步、840ms 节奏、500ms 过渡）；过程组自动折叠 + 计数摘要（分项数字 160ms 上下滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；`reasoningDisplay` 三档；所有 `DisclosureRow` 与 `button[data-turn-process]` 成员行折叠动画（`durationFor(d)=clamp(180,380,260*sqrt(d/150))`，同时动画 padding/margin）；宿主突然折叠 FLIP + 缓存 scrollTop；展开 120ms 淡入；运行中思考行展开不做固定高度动画；会话流新行 180ms 淡入 + 4px 上移。
@@ -25,7 +25,8 @@
 - **process-column（M4）**：设置页「过程行布局」选「单列」时，展开的过程组绘制成带 1px 边框、8px 圆角与行间细分隔线的单列卡片（行内边距 12px、展开行 36px 节奏）；「平铺」保持宿主原布局；纯 CSS + body 属性，跟随「应用主题」开关。
 - **question-card（M4）**：默认开启；把模型提问卡片从输入框区搬到对话流末尾并重绘为卡片（14px 圆角、标题带、选项行/单选圆圈与多选勾、自定义「其他」行、跳过/提交按钮与 Enter 提示），已回答的提问块同步重绘；保持头部最小化/关闭/倒计时控件可用，不抢读者滚动位置，关闭开关或卸载时把宿主卡片原样交回输入框区；纯客户端 DOM/CSS（由 `data-dsh-jing-question-card` 门控）。
 - **手机端适配**：≤560px 时对话列/面板与输入卡对齐（正文侧边距 60→30px）、输入区保留底部安全区与统计行间距、窄屏隐藏轮/步·tok/s 统计（保留 token/缓存与上下文百分比）、运行状态行与输入卡左右对齐、320px 下消息操作栏不再与时间戳重叠、composer 触控目标 32px；活跃会话隐藏线绘（首屏与侧栏保留）；思考/运行/上下文过程行更紧凑（行高 24→20、行距 4→2、turn/activity 标题收缩）；横屏 ≤480 高时压缩标题栏/输入区并隐藏统计行，多留出会话阅读高度；设置页在手机宽度下不溢出。
-- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`composerScope`、`composerBottomGap`、`processRows`、`questionCard`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
+- **桌面角色（M6 首版，不内置素材）**：设置页新增「桌面角色」组——本地目录/ZIP 导入（支持 aboutme-pets 的 `pets/<name>` 原生格式与标准 manifest/actions 包）、角色列表与启用/停用/移除、大小三档、动作音效；导入文件存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`，不在仓库内分发任何第三方素材；640×360 等大图集在导入时转成 160×200×10 列紧凑 WebP；桌面端在输入卡上方右侧显示 canvas 角色，随运行状态/点击/拖拽切换动作（手机与短横屏隐藏，尊重 reduced-motion）。详见 [docs/mascot-packs.md](docs/mascot-packs.md)。
+- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`composerScope`、`composerBottomGap`、`processRows`、`questionCard`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
 
 ## 安装与重载
 
