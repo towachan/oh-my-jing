@@ -217,6 +217,14 @@ try {
   check('scrolled-up panel leaves a gap above the composer', gap !== null
     && gap.scrollable === true && gap.scrollTop === 0 && gap.panelHeight > 100
     && gap.gap >= 10 && gap.panelBottom <= gap.cardTop - 10 && gap.paddingTop === '16px', gap)
+  const fade = await page.evaluate(() => {
+    const seat = document.querySelector('[data-composer-seat]')
+    if (!seat) return null
+    const before = getComputedStyle(seat, '::before')
+    return { height: before.height, bg: before.backgroundImage, bottom: before.bottom, pointer: before.pointerEvents }
+  })
+  check('conversation bottom has a soft content fade above the composer', fade !== null
+    && fade.height === '24px' && fade.bg.includes('linear-gradient') && fade.pointer === 'none', fade)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-gap.png') })
 
   // While a slow turn runs, scrolling up must keep the running row pinned

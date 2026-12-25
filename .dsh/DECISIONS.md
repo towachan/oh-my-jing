@@ -530,3 +530,11 @@
 - 理由: 暗色下外层列 `div:has(> [data-slot="sidebar"])` 铺极光/点阵作为可模糊背景；`[data-slot="sidebar"] > div` 用 `color-mix(sidebar-fill 56%, transparent)` + `blur(18px) saturate(140%)` + sheen/顶光/右边描边；浅色不变。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 22/22
 - 遗留风险: 侧栏折叠/抽屉态与低端设备 blur 性能未实测；透明度 56% 为观感参数可调。
+
+## [2026-12-25T18:35:42+08:00] 面板底部渐隐遮罩避免滚动内容贴底裁切
+- 状态: accepted
+- 上下文: 用户反馈上滚时「编辑文件」卡片仍贴着/被会话面板底边裁切；列 padding-bottom 对滚动中内容无效。
+- 备选: [继续加大列 padding-bottom（只影响末尾，滚动仍硬切）, 改滚动容器 mask（会连同 composer seat 一起裁切）, composer seat 上方 24px 渐变遮罩 ::before（已采用）]
+- 理由: `[composer-seat]::before` `bottom:100%`、高 24px、`linear-gradient(180deg, transparent, var(--dsw-alias-bg-base))`、`pointer-events:none`，在主会话 active 上盖住面板底边内 24px；上滚内容柔和淡出，面板底边/圆角与 seat 间距保持；尾部 28px 内边距不受影响。
+- 来源: 用户 2026-12-25 截图；test/dark-theme.mjs 23/23
+- 遗留风险: 淡出高度 24px 与渐变颜色为观感参数；浅色模式用同一 bg-base 渐变，需真实页面确认。

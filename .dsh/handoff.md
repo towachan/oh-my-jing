@@ -10,7 +10,7 @@
   - 主题细调（2026-12-25 收尾值，详见 docs/palettes.md）：暗色主画布 #07080B/#08060C/#07080C、侧栏 `mix(bg,primary,.30)` #0D111E/#0F0A19/#0E1020、对话面板/右侧预览 `mix(bg,surface,.45)` #0F1115/#0F0C15/#0E1017、主文字 #B6BECC/#C1BBD2/#BBC2D2、次文 #98A1AF/#9F97B6/#9BA3B7、代码块 `mix(dFlow,secondary,.12)` #131B26/#191428/#1B1C2A；浅色种子 background #DDE3EE/#E1DCEC/#E0E2EC、surface #ECF0F7/#EEECF6/#EDEEF7、画布=background、面板/预览 `mix(bg,surface,.40)` #E3E8F2/#E6E2F0/#E5E7F0、侧栏 `mix(bg,secondary,.12)` #C9D4E5/#D2CBE5/#D4D5E6、代码块 `mix(bg,secondary,.10)` #CCD6E7/#D5CEE6/#D6D7E7；浅色过程行文字取 secondary；边框 alpha 浅 .07/.13/.18/.24、暗 .11/.17/.23/.29。
   - 对话列面板改列外兄弟层 `.dsh-jing-flow-panel`（`installFlowPanel`，不再把背景画在列上；修流式思考未封顶时底边随列滑入反复弹出）；右侧文件预览背景映射到 flow；代码块/行动体淡染 + 1px 描边；运行行缝隙遮罩加 `data-dsh-jing-tail` 限定（修插话气泡顶部被盖）；运行图标按主题（深海蓝宿主鲸尾 / 星界紫空心四角星 / 夜曲蓝空心凸月，统一 link 色 + 1 单位线宽，`body[data-dsh-jing-palette]`）；chat-follow 上滚 450ms 暂停滑入。
   - 字体功能（2026-12-25 第五版新增）：设置页「字体」组（字体风格 host/serif/kai + 正文/界面/代码自定义字体栈输入 + 预览），偏好 `fontScheme/fontProse/fontUi/fontCode`，`applyTypography` 纯客户端覆盖字体变量（正文走宿主 markdown token 重绑、UI/code 宿主两段式 fallback、解析支持中英文逗号/系统关键字、IME 保护），`themeEnabled` 关闭/卸载回退；已按洛漓 Pre-flight 修正（notes：`.dsh/review-notes/font-preflight.md`）；详见 docs/palettes.md「字体与排版」与 docs/testing.md 第四十七至四十八轮。
-  - 测试：`node test/settings.mjs` 218/218；`node test/composer.mjs` 45/45；`node test/process-column.mjs` 7/7；`node test/question-card.mjs` 20/20；`node test/dark-theme.mjs` 22/22；`node test/fonts.mjs` 17/17；`node test/follow.mjs` 7/7；`node test/steer.mjs` 6/6；`node test/run.mjs thinking-long` 通过；check-running-icon / check-theme-off / check-font 探针通过；docs/testing.md 记录至第五十六轮；DECISIONS 已记录本轮全部取舍；项目记忆已压缩重写。
+  - 测试：`node test/settings.mjs` 218/218；`node test/composer.mjs` 45/45；`node test/process-column.mjs` 7/7；`node test/question-card.mjs` 20/20；`node test/dark-theme.mjs` 23/23；`node test/fonts.mjs` 17/17；`node test/follow.mjs` 7/7；`node test/steer.mjs` 6/6；`node test/run.mjs thinking-long` 通过；check-running-icon / check-theme-off / check-font 探针通过；docs/testing.md 记录至第五十六轮；DECISIONS 已记录本轮全部取舍；项目记忆已压缩重写。
 - 未完成 / 进行中：
   - 其它非动画功能：process-column 单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip；chat-wait 等待词轮换（可选）。
   - 字体进阶（可选）：系统字体枚举选择器（Local Font Access）、自带 webfont（需宿主半边路由，注意许可）、字号/行高调节（与宿主字体设置合并策略）。
@@ -25,7 +25,7 @@
 3. 其它非动画：process-column、chat-files、question-card、message-actions、row-skip。
 4. 可选项：chat-wait 等待词轮换；英文设置页/插件详情行内设置页验证。
 
-验证入口：`node test/settings.mjs`（218 项）；`node test/composer.mjs`（45 项）；`node test/process-column.mjs`（7 项）；`node test/question-card.mjs`（20 项）；`node test/dark-theme.mjs`（22 项）；`node test/fonts.mjs`（22 项）；`node test/follow.mjs`（7 项）；`node test/steer.mjs`（6 项）；`node test/run.mjs <scenario>`（thinking-long / spanner-session / tool-bash 等）；宽列 `E2E_VIEWPORT_WIDTH=2400 E2E_CONTENT_WIDTH=1900 E2E_VIEWPORT_HEIGHT=700`。
+验证入口：`node test/settings.mjs`（218 项）；`node test/composer.mjs`（45 项）；`node test/process-column.mjs`（7 项）；`node test/question-card.mjs`（20 项）；`node test/dark-theme.mjs`（23 项）；`node test/fonts.mjs`（23 项）；`node test/follow.mjs`（7 项）；`node test/steer.mjs`（6 项）；`node test/run.mjs <scenario>`（thinking-long / spanner-session / tool-bash 等）；宽列 `E2E_VIEWPORT_WIDTH=2400 E2E_CONTENT_WIDTH=1900 E2E_VIEWPORT_HEIGHT=700`。
 
 ## 关键约束
 

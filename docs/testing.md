@@ -435,6 +435,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：暗色下外层侧栏列（`div:has(> [data-slot="sidebar"])`）铺主题极光（link 16% + glow1 + glow2）与点阵；侧栏根 `[data-slot="sidebar"] > div` 半透明底座 `color-mix(sidebar-fill 56%, transparent)` + `backdrop-filter: blur(18px) saturate(140%)` + 顶部 sheen + inset 顶光 + 右侧描边；浅色/主题关闭不变。
 - 验证：`test/dark-theme.mjs` 22/22（新增断言：侧栏列背景含 radial-gradient、根背景 alpha 0.4–1、backdrop blur(18px)、inset 阴影）；截图 dark-atmosphere-hero.png。
 - 未验证：侧栏折叠/抽屉态下的毛玻璃观感、低端设备 blur 性能、0.4 运行态。
+## 2026-12-25 第六十三轮：面板底部渐隐遮罩（滚动内容不贴底裁切）
+
+- 反馈：用户截图显示上滚时「已编辑 6 个文件」卡片被会话面板底边硬切/贴着，要求底部留出 padding 观感。
+- 原因：列 `padding-bottom: 28px` 只作用于列表末尾；上滚时内容会穿过面板底边被硬裁切。
+- 实现：主会话 active 的 `[data-composer-seat]::before` 在 seat 上方（面板底边内）叠 24px 渐变遮罩（transparent → `var(--dsw-alias-bg-base)`，`pointer-events:none`，`bottom:100%`）；上滚内容在面板底边前柔和淡出，面板边框/圆角与 16px seat 间距保留；列表末尾 28px padding 仍保证底部内容不被遮罩影响。
+- 验证：`test/dark-theme.mjs` 23/23（新增 ::before 高度 24px、linear-gradient、pointer-events none 断言）；回归过 composer/follow 等既有测试（本轮无逻辑改动）；截图 dark-atmosphere-chat-gap.png。
+- 未验证：不同缩放/字体下淡出高度观感、浅色底渐变与面板色差异、0.4 运行态。
 
 ## 边界
 
