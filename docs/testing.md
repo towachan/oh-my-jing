@@ -183,6 +183,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 精确 detail：`activityNow` 读取运行行 `innerText`（去掉首行状态词与标题行，取摘要行）作为 detail；read/readImage →「正在读取 <detail>」、edit →「正在编辑 <detail>」、write →「正在写入 <detail>」、commands/tools 等 →「<活动词>：<detail>」；detail 截断 32 字；中英双语。实测 tool-bash：`正在运行命令：sleep 2 && echo ok`（仅运行期显示，think/ok 时回退基础词）。
 - 超时徽标：新增 `.dsh-cetacean-wait-badge`（`--dsw-alias-state-warn-label` 16% 底、11px/16px、圆角 5px），在 waiting row 的 `.runningContent` 里追加，进入/退出 180ms/120ms 缩放+上移+模糊动画（减弱动效禁用）。判定：turn 运行中、无 `data-holding`、当前无运行工具行、无 running think 行、flow 内无 `[data-streaming]`，且空闲持续 ≥10s（固定下限，暂未接宿主 TTFT 统计）；响应/活动恢复时移除。
 - 实测（mock 新增 `wait-long`：holdMs 12000）：running 行出现后每 1s 刷新用时，10.0s 出现「暂未响应」徽标并随用时延续，12.0s 回答开始后行消失/无残留；截图 wait-badge.png 正常。
+## 2026-12-25 第二十四轮：过程摘要数字滚动与计数口径核对
+
+- 对照结论：参考 `countProcessItems` 与我们 `countsOf` 的口径**一致**（只数 `[data-step-process-content]` 的直接子行：assistant-step reasoning→思考、其他→输出、tool-call→工具、其他→记录）。之前记录「参考 1 条 vs 我们 4 条」是参考在已完成轮次折叠隐藏时 `.dsh-claude-process-summary-fit` 里残留的早期测量文本；展开参考轮次后其摘要同样是「执行 1 次思考，记录 4 条」（实测 ref-summary2.mjs）。因此计数口径无需改动。
+- 数字滚动：`installProcessSummary` 改为分项结构：`.dsh-cetacean-process-summary-part[data-figure]` = words + roll（含隐藏 sizer 撑宽 + digit）+ words；计数变化时旧 digit `data-dsh-cetacean-roll="exit"` 上移淡出、新 digit `enter` 从下方上移进入（160ms cubic-bezier(0.4,0,0.2,1)），160ms 后移除 exit；减弱动效直接替换；全文/紧凑切换只改词与分隔符，不重播数字滚动；`test/run.mjs` summary 采集改为从 part 拼当前 digit。
+- 验证：合成过程组（roll-unit.mjs）记录 1→2 时逐帧出现 `1:exit`+`2:enter`，160ms 后只剩 `2:enter`；thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3、summary「执行 1 次思考，记录 4 条」、无 console 错误。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

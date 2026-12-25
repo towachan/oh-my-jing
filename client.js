@@ -2064,22 +2064,55 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
     /** Replace a process group's header words with a count summary (思考×N · 输出×N …). */
     function installProcessSummary() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const GROUPS = '[data-step-process]'
       const HEADER = 'button[data-process-activity]'
       const CONTENT = '[data-step-process-content]'
       const SUMMARY_CLASS = 'dsh-cetacean-process-summary'
       const REPLACED = 'data-dsh-cetacean-summary-replaced'
+      const ROLL_ATTR = 'data-dsh-cetacean-roll'
+      const ROLL_MS = 160
+      const FIGURES = ['thinking', 'output', 'tool', 'record']
       const states = new WeakMap()
       let queued = false
       let frame = 0
 
       const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
-      const fullWords = () => zh()
-        ? { thinking: (n) => `执行 ${n} 次思考`, output: (n) => `输出 ${n} 段文字`, tool: (n) => `调用 ${n} 次工具`, record: (n) => `记录 ${n} 条`, sep: '，' }
-        : { thinking: (n) => `${n} ${n === 1 ? 'thought' : 'thoughts'}`, output: (n) => `${n} ${n === 1 ? 'output' : 'outputs'}`, tool: (n) => `${n} ${n === 1 ? 'tool call' : 'tool calls'}`, record: (n) => `${n} ${n === 1 ? 'record' : 'records'}`, sep: ', ' }
-      const compactWords = () => zh()
-        ? { thinking: (n) => `思考×${n}`, output: (n) => `输出×${n}`, tool: (n) => `工具×${n}`, record: (n) => `记录×${n}`, sep: ' · ' }
-        : { thinking: (n) => `Thinking×${n}`, output: (n) => `Output×${n}`, tool: (n) => `Tools×${n}`, record: (n) => `Records×${n}`, sep: ' · ' }
+      const templates = () => zh()
+        ? {
+            full: {
+              sep: '，',
+              figures: {
+                thinking: () => ['执行 ', ' 次思考'], output: () => ['输出 ', ' 段文字'],
+                tool: () => ['调用 ', ' 次工具'], record: () => ['记录 ', ' 条'],
+              },
+            },
+            compact: {
+              sep: ' · ',
+              figures: {
+                thinking: () => ['思考×', ''], output: () => ['输出×', ''],
+                tool: () => ['工具×', ''], record: () => ['记录×', ''],
+              },
+            },
+          }
+        : {
+            full: {
+              sep: ', ',
+              figures: {
+                thinking: (n) => ['', n === 1 ? ' thought' : ' thoughts'],
+                output: (n) => ['', n === 1 ? ' output' : ' outputs'],
+                tool: (n) => ['', n === 1 ? ' tool call' : ' tool calls'],
+                record: (n) => ['', n === 1 ? ' record' : ' records'],
+              },
+            },
+            compact: {
+              sep: ' · ',
+              figures: {
+                thinking: () => ['Thinking×', ''], output: () => ['Output×', ''],
+                tool: () => ['Tools×', ''], record: () => ['Records×', ''],
+              },
+            },
+          }
       const countsOf = (content) => {
         const counts = { thinking: 0, output: 0, tool: 0, record: 0 }
         for (const row of content.children) {
@@ -2093,14 +2126,89 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         return counts
       }
-      const words = (table, counts) => {
-        const parts = []
-        for (const key of ['thinking', 'output', 'tool', 'record']) {
-          if (counts[key] > 0) parts.push(table[key](counts[key]))
+      const createPart = (figure) => {
+        const el = document.createElement('span')
+        el.className = 'dsh-cetacean-process-summary-part'
+        el.setAttribute('data-figure', figure)
+        const before = document.createElement('span')
+        before.className = 'dsh-cetacean-process-summary-words'
+        const roll = document.createElement('span')
+        roll.className = 'dsh-cetacean-process-summary-roll'
+        const sizer = document.createElement('span')
+        sizer.className = 'dsh-cetacean-process-summary-sizer'
+        roll.appendChild(sizer)
+        const after = document.createElement('span')
+        after.className = 'dsh-cetacean-process-summary-words'
+        el.append(before, roll, after)
+        return { figure, el, before, roll, sizer, after }
+      }
+      const setCount = (state, part, count) => {
+        const text = String(count)
+        if (part.sizer.textContent !== text) part.sizer.textContent = text
+        let current = null
+        for (const child of part.roll.children) {
+          if (child === part.sizer) continue
+          const status = child.getAttribute(ROLL_ATTR)
+          if (status !== null && status !== 'exit') {
+            current = child
+            break
+          }
         }
-        return parts.join(table.sep)
+        if (current !== null && current.textContent === text) return
+        const animate = current !== null && state.settled && !reduceMotion.matches
+        if (current !== null) {
+          if (animate) {
+            current.setAttribute(ROLL_ATTR, 'exit')
+            const timer = setTimeout(() => {
+              state.timers.delete(timer)
+              current.remove()
+            }, ROLL_MS)
+            state.timers.add(timer)
+          } else {
+            current.remove()
+          }
+        }
+        const digit = document.createElement('span')
+        digit.className = 'dsh-cetacean-process-summary-digit'
+        digit.textContent = text
+        digit.setAttribute(ROLL_ATTR, animate ? 'enter' : 'settled')
+        part.roll.appendChild(digit)
+      }
+      const render = (state, counts, form) => {
+        const spec = templates()[form]
+        let index = 0
+        const alive = new Set()
+        for (const figure of FIGURES) {
+          const count = counts[figure]
+          if (count <= 0) continue
+          let part = state.parts.get(figure) ?? null
+          if (part === null) {
+            part = createPart(figure)
+            state.parts.set(figure, part)
+          }
+          const [beforeText, afterText] = spec.figures[figure](count)
+          const lead = (index === 0 ? '' : spec.sep) + beforeText
+          if (part.before.textContent !== lead) part.before.textContent = lead
+          if (part.after.textContent !== afterText) part.after.textContent = afterText
+          setCount(state, part, count)
+          alive.add(figure)
+          index += 1
+        }
+        for (const [figure, part] of [...state.parts]) {
+          if (alive.has(figure)) continue
+          part.el.remove()
+          state.parts.delete(figure)
+        }
+        for (const figure of FIGURES) {
+          const part = state.parts.get(figure)
+          if (part !== undefined) state.span.appendChild(part.el)
+        }
+        state.form = form
+        state.settled = true
       }
       const cleanupGroup = (state) => {
+        for (const timer of state.timers) clearTimeout(timer)
+        state.timers.clear()
         state.label.removeAttribute(REPLACED)
         state.span.remove()
       }
@@ -2130,14 +2238,14 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
             span.setAttribute('aria-hidden', 'true')
             label.setAttribute(REPLACED, '')
             header.appendChild(span)
-            state = { label, span, key: '' }
+            state = { label, span, key: '', parts: new Map(), timers: new Set(), form: '', settled: false }
             states.set(group, state)
           }
           const key = JSON.stringify(counts)
           if (state.key === key) continue
           state.key = key
-          state.span.textContent = words(fullWords(), counts)
-          if (header.scrollWidth > header.clientWidth + 1) state.span.textContent = words(compactWords(), counts)
+          render(state, counts, 'full')
+          if (header.scrollWidth > header.clientWidth + 1) render(state, counts, 'compact')
         }
       }
       const queue = () => {

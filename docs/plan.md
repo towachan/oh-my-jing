@@ -86,7 +86,7 @@
 2. **chat-anchor 回答首行定位**（已完成 2026-12-25，`installAnswerAnchor`，pref `answerAnchor` 默认 false；实测见 docs/testing.md 第二十二轮）。
 3. **chat-wait 剩余件**（已完成 2026-12-25，第二十三轮）：精确 detail（工具/文件/命令摘要）+ 超时「暂未响应」徽标；等待词轮换未做（可选）。
    - ~~小尾巴（状态切换只动活动词、不动用时后缀）~~ 已完成 2026-12-25。
-4. **过程摘要数字滚动 + 计数口径**：参考 `chat-fold` 计数按语义节点统计（mock 场景参考 1 条 vs 我们按 DOM 行 4 条）且数字有滚动动画；我们目前直接换数字且按行计数。
+4. **过程摘要数字滚动 + 计数口径**（已完成 2026-12-25，第二十四轮）：数字 160ms 上下滚动；计数口径经复核与参考一致（只数内容直接子行，旧差异是参考隐藏时的残留测量文本）。
 5. **M2 设置界面 + 配色**：prefs 目前只有 localStorage（`chatAnimations`/`reasoningDisplay`/`chatReveal`）；需设置页开关/预览 + 主题配色（四候选：深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c，未拍板）。
 6. **其它非动画**：process-column 过程行单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip 离屏行跳过排版。
 7. **收尾待办**：0.4 运行态复核（升级 DSH 后按 dsh-upgrade-plugin）；命名暂缓（候选 `dsh-beluga-ui` / `dsh-moyin-ui` / `dsh-lagoon-ui` / `dsh-fluke-ui`，对外/建仓前再定）；e2e 场景与选择器契约表随新功能同步扩充。
