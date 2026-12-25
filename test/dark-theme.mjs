@@ -30,6 +30,8 @@ const setPrefs = async (page, patch) => {
 }
 const alphaOf = (value) => {
   if (value.startsWith('rgb(')) return 1
+  const srgb = /color\(srgb [^)]*?\/\s*([0-9.]+)\)/.exec(value)
+  if (srgb) return Number(srgb[1])
   const m = /rgba\([^)]*?,\s*([0-9.]+)\)/.exec(value)
   return m ? Number(m[1]) : null
 }
@@ -121,13 +123,18 @@ try {
       pillShadow: pcs?.boxShadow ?? null,
       cardBackdrop: ccs?.backdropFilter ?? null,
       panelBg: panelCs?.backgroundImage ?? null,
+      panelColor: panelCs?.backgroundColor ?? null,
+      panelBackdrop: panelCs?.backdropFilter ?? null,
       panelShadow: panelCs?.boxShadow ?? null,
     }
   })
   check('conversation pill uses dark glass + top highlight', (chat.pillBg ?? '').startsWith('rgba(')
     && alphaOf(chat.pillBg) < 1 && (chat.pillBackdrop ?? '').includes('blur(20px)') && (chat.pillShadow ?? '').includes('inset'), chat)
   check('transparent conversation card does not blur the whole card', chat.cardBackdrop === 'none', chat.cardBackdrop)
-  check('flow panel carries glow and top highlight', (chat.panelBg ?? '').includes('radial-gradient') && (chat.panelShadow ?? '').includes('inset'), { bg: chat.panelBg, shadow: chat.panelShadow })
+  check('flow panel carries glow, glass and top highlight', (chat.panelBg ?? '').includes('radial-gradient')
+    && (chat.panelShadow ?? '').includes('inset') && alphaOf(chat.panelColor) !== null
+    && alphaOf(chat.panelColor) < 1 && alphaOf(chat.panelColor) > 0.5
+    && (chat.panelBackdrop ?? '').includes('blur(20px)'), chat)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })

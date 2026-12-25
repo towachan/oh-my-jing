@@ -1698,9 +1698,12 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
     radial-gradient(35% 30% at 85% 0%, var(--dsh-jing-dark-glow-2) 0%, transparent 65%);
 }
 body[data-oh-my-jing][data-ds-dark-theme] .dsh-jing-flow-panel {
+  background-color: color-mix(in srgb, var(--dsh-jing-flow-bg, #0f1115) 72%, transparent);
   background-image:
     radial-gradient(55% 32% at 50% 0%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
     radial-gradient(30% 24% at 88% 0%, var(--dsh-jing-dark-glow-2) 0%, transparent 68%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
