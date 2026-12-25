@@ -7123,13 +7123,30 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
 .session-activity-flow-chevron { flex: none; width: 12px; line-height: 18px; text-align: center; color: var(--dsw-alias-label-tertiary); transition: transform 120ms ease; }
 .session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-chevron { transform: rotate(90deg); }
-.session-activity-flow-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); }
-.session-activity-flow-dot[data-status="running"] { background: var(--dsw-alias-state-business-primary, var(--dsw-alias-link, currentColor)); }
-.session-activity-flow-dot[data-status="attention"] { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label, currentColor)); }
-.session-activity-flow-dot[data-status="waiting"] { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label, currentColor)); }
-.session-activity-flow-dot[data-status="done"] { background: var(--dsw-alias-state-success-primary, currentColor); }
-.session-activity-flow-dot[data-status="failed"] { background: var(--dsw-alias-state-error-primary, currentColor); }
+.session-activity-details[hidden] { display: none !important; }
 .session-activity-flow-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.session-activity-flow-summary[data-running] .session-activity-flow-text {
+  background-image: linear-gradient(105deg, currentColor 0%, currentColor 38%, color-mix(in srgb, currentColor 45%, #FFFFFF) 50%, currentColor 62%, currentColor 100%);
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: session-activity-shimmer 2.2s linear infinite;
+}
+@keyframes session-activity-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: -60% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-activity-flow-summary[data-running] .session-activity-flow-text {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+}
 .session-activity-flow-meta { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
 .session-activity-flow .session-activity-details { padding: 0 0 6px 24px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow { padding-inline: 12px; }
@@ -7316,10 +7333,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     chevron.className = 'session-activity-flow-chevron'
     chevron.setAttribute('aria-hidden', 'true')
     chevron.textContent = '›'
-    const dot = document.createElement('span')
-    dot.className = 'session-activity-flow-dot'
-    dot.setAttribute('data-status', item.status)
-    dot.setAttribute('aria-hidden', 'true')
+    if (item.status === 'running') summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
     text.textContent = item.text
@@ -7328,7 +7342,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     meta.className = 'session-activity-flow-meta'
     if (metaText !== '') meta.textContent = metaText
     else meta.hidden = true
-    summary.append(chevron, dot, text, meta)
+    summary.append(chevron, text, meta)
     const details = document.createElement('div')
     details.className = 'session-activity-details'
     details.hidden = !open
@@ -7361,8 +7375,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
   function renderAcpGroup(items, context) {
     const { sessionId, turnKey, expanded, translate, sourceLabel, scrollMemory } = context
     const groupKey = `group|${sessionId}|${turnKey}|${ACP_SOURCE}`
-    const open = expanded.has(groupKey)
     const sorted = [...items].sort((left, right) => left.time - right.time || left.id.localeCompare(right.id))
+    const groupIsActive = sorted.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
+    const groupOverrides = context.groupOverrides ?? new Map()
+    const groupActive = context.groupActive ?? new Map()
+    const previousActive = groupActive.get(groupKey)
+    if (previousActive !== undefined && previousActive !== groupIsActive) groupOverrides.delete(groupKey)
+    groupActive.set(groupKey, groupIsActive)
+    const override = groupOverrides.get(groupKey)
+    let open = override === undefined ? groupIsActive : override
     const groupEl = document.createElement('div')
     groupEl.className = 'session-activity-flow-item session-activity-flow-group'
     groupEl.setAttribute('data-session-activity-group', ACP_SOURCE)
@@ -7374,10 +7395,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     chevron.className = 'session-activity-flow-chevron'
     chevron.setAttribute('aria-hidden', 'true')
     chevron.textContent = '›'
-    const dot = document.createElement('span')
-    dot.className = 'session-activity-flow-dot'
-    dot.setAttribute('data-status', aggregateStatus(sorted))
-    dot.setAttribute('aria-hidden', 'true')
+    summary.setAttribute('data-status', aggregateStatus(sorted))
+    if (sorted.some(item => item.status === 'running')) summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
     text.textContent = translate('group.acp').replace('{count}', String(sorted.length))
@@ -7385,7 +7404,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const meta = document.createElement('span')
     meta.className = 'session-activity-flow-meta'
     meta.textContent = formatActivityTime(latest)
-    summary.append(chevron, dot, text, meta)
+    summary.append(chevron, text, meta)
     const body = document.createElement('div')
     body.className = 'session-activity-flow-group-items'
     body.hidden = !open
@@ -7400,27 +7419,23 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     summary.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      const nowOpen = !expanded.has(groupKey)
-      if (nowOpen) {
-        expanded.add(groupKey)
-        ensureChildren()
-      } else {
-        expanded.delete(groupKey)
-      }
-      summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
-      body.hidden = !nowOpen
-      if (nowOpen) restoreDetailScrolls(body, scrollMemory)
+      open = !open
+      groupOverrides.set(groupKey, open)
+      if (open) ensureChildren()
+      summary.setAttribute('aria-expanded', open ? 'true' : 'false')
+      body.hidden = !open
+      if (open) restoreDetailScrolls(body, scrollMemory)
     })
     groupEl.append(summary, body)
     return groupEl
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map()) {
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map()) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
     const others = items.filter(item => item.source !== ACP_SOURCE).sort((left, right) => left.time - right.time)
     const acpItems = items.filter(item => item.source === ACP_SOURCE)
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel }
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive }
     for (const item of others) fragment.appendChild(renderFlowItem(item, context))
     if (acpItems.length > 0) fragment.appendChild(renderAcpGroup(acpItems, context))
     block.replaceChildren(fragment)
@@ -7450,6 +7465,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       root.blocks.clear()
       root.expanded.clear()
       root.scrollMemory.clear()
+      root.groupOverrides.clear()
+      root.groupActive.clear()
       root.sessionId = null
     }
 
@@ -7584,7 +7601,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
-          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory)
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive)
         }
       }
     }
@@ -7608,6 +7625,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           root = {
             content, sessionId: null, offSource: null, offAggregate: null,
             blocks: new Map(), expanded: new Set(), scrollMemory: new Map(),
+            groupOverrides: new Map(), groupActive: new Map(),
           }
           roots.set(content, root)
         }
