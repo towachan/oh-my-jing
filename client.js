@@ -2080,8 +2080,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
   mask-image: var(--dsh-jing-light-art);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: right 28px bottom 24px;
-  mask-position: right 28px bottom 24px;
+  -webkit-mask-position: right 28px bottom 148px;
+  mask-position: right 28px bottom 148px;
   -webkit-mask-size: 340px auto;
   mask-size: 340px auto;
 }
