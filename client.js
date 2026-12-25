@@ -7160,6 +7160,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow-group-items { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
 .session-activity-flow-group-items[data-open] { grid-template-rows: 1fr; opacity: 1; }
 .session-activity-flow-group-inner { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-left: 18px; }
+.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner { max-height: min(400px, 50vh); overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
 .session-activity-flow-group-items .session-activity-flow-summary { min-height: 24px; padding: 2px 0; }
 .session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
 .session-activity-flow-leading { position: relative; flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-tertiary); }
