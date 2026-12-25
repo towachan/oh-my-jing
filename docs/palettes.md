@@ -16,6 +16,7 @@
 **扁平化收尾（2026-12-25 晚，按用户提供的扁平 CSS 逐项落地；覆盖下文更早的光晕/模糊投影记录）**
 
 - **窗口顶线**：`body[data-oh-my-jing]::before` 固定全宽 2px 线性光条（transparent → link 65% → link 45%/白 55% → link 65% → transparent），替换 header 内的 `::before` 顶光。
+- **顶部接触模糊**：浅/暗 `header[data-window-drag]::after` 位于标题栏下方 24px（`top:100%`），`backdrop-filter: blur(12px) saturate(140%)` + 向下 mask 渐隐 + 渐变到 `bg-base`（与底部 seat 渐隐对称）；header 本体仍零阴影/无径向，滚动内容经过标题栏下缘时柔和模糊淡出。
 - **根画布**：**画布微光已加回（2026-12-25 晚，用户反馈变单调）**——浅色 root 保留平直 `linear-gradient(link 10%/6%/10%)` 微染，在 `[data-conversation-content][variant="main"]` 层恢复四层径向 wash（顶部 60%×48%、右上 42%×38%、右下 58%×54%、左下 52%×50%）；暗色 root 恢复左侧微光（link 9% + glow1 50%），content 恢复顶部三团径向 glow（link 16% / glow1 / glow2）；微光放在内容层，标题栏仍保持纯平淡染+顶线；保留 20px 点阵与首屏/面板外右下角线绘。
 - **侧栏**：外层列 `background-image:none`（去掉底部极光与点阵），根玻璃仅保留主题色平涂 + backdrop blur，无 sheen/顶光，`box-shadow: inset -1px 0 0` 1px 右侧实线；右下角线绘保留。激活会话行 `[data-row-key^="session:"][aria-selected="true"]` 与 `[aria-current="page"]` 加 2px 左侧 link 强调竖条。
 - **会话面板/问题卡**：`box-shadow:none`、`background-image:none`，只留 1px 实线边框 + 玻璃底色/模糊（浅色 `.48` + blur24，暗色 `bg-layer-2 58%` + blur24）；不再有扩散投影、内高光/径向 glow。
