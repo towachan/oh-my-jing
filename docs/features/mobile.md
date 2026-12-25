@@ -1,0 +1,23 @@
+# 手机端适配
+
+> 媒体查询在 `client.js` 的 `@media (max-width: 560px)` 与 `@media (orientation: landscape) and (max-height: 480px)`；测试见 [test/mobile.mjs](../../test/mobile.mjs)。
+
+## 已完成
+
+- **列/面板对齐**：≤560px 用负边距抵消宿主滚动容器 32px 横向 padding，让会话面板与输入卡同宽；正文侧边距收紧；active seat 加底部安全区；dock 上边距 8px 并隐藏 activity 统计（保留 usage/context）；状态行与输入卡左右对齐。
+- **触控**：添加/发送/停止 28→32px（圆角 9px），`_trigger` 最小高 32px；输入胶囊右侧留白与双主按钮左移同步调整。
+- **线绘**：活跃会话隐藏主内容 `::after` 线绘（首屏 hero 与侧栏保留）。
+- **过程条目紧凑**：turn 标题 33→28px、activity 标题 32→24px + 上距 16→8；思考/运行/上下文行高 24→20px、成员间距 4→2px；折叠思考根 `[data-variant="think"]:not([data-expanded])` 24→20px（修上窄下宽）；思考正文 padding 4/22→2/16px、compact Markdown 段距 4→2px；展开正文左侧保持 2px secondary 竖线。
+- **横屏短屏**（≤480 高）：列 padding 8/14px、active seat 8/8、隐藏 `[data-composer-dock]`、标题栏 header 与 tabs 收紧（844×390 实测 header 76→68、seat 122→96、面板可见高度 133→160px）。
+- **运行态面板**：手机运行态下面板 bottom 固定为 `seat.top - 1`，并放开 `[data-chat-following-tail]` 的 `overflow-y`，短对话或长对话滚到底时面板都延伸到运行行上方（gap 9px）。
+- **设置页**：390 宽度经侧栏抽屉→账号菜单→设置可打开，无横向溢出。
+- **桌面角色**：≤768px 或横屏 ≤480 高隐藏 canvas 角色并暂停播放（数据仍保留，不影响移动端布局）。
+- **测试**：`test/mobile.mjs` 16 项（390/320/暗色/横屏/运行态/设置页/过程条目）。
+
+## 尚未处理（边角）
+
+- 插件详情页内联设置页手机适配
+- 320 宽度设置页
+- 横屏多行输入展开
+- process-column 单列模式在手机下端行高
+- DSH 0.4 运行态

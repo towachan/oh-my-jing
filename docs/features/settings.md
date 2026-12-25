@@ -1,0 +1,31 @@
+# 设置与偏好
+
+> 设置页通过 `ctx.slots` 注册 `settings.section`（id `oh-my-jing`，order 35，locale `oh-my-jing`）；页面样式在 `SETTINGS_STYLE` / `MASCOT_SETTINGS_STYLE`。
+
+## 分组
+
+设置页当前共 7 组（另有页脚说明）：
+
+1. 主题外观：应用主题（总开关）
+2. 配色方案：深海蓝（默认）/星界紫/夜曲蓝
+3. 字体：字体风格与正文/界面/代码自定义字体栈（见 [fonts.md](fonts.md)）
+4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）
+5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
+6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
+7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/mascot-packs.md](../mascot-packs.md)
+
+## 偏好键（`localStorage['oh-my-jing:prefs']`）
+
+- 主题/外观：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`
+- 动效/阅读：`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`processRows`、`questionCard`
+- 输入框/运行行：`composerScope`、`composerBottomGap`、`runningColor`
+- 桌面角色：`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`
+
+旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。偏好按浏览器保存；角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+
+## 生效与回退
+
+- 设置改动即时生效，按偏好签名分组差量重建对应功能组（不重建无关状态）。
+- `themeEnabled=false`：撤掉主题 token/样式/聊天增强与桌面角色，回退 DSH 默认外观；设置页仍可用。
+- 检测到 `dsh-chat-ux` 时聊天动效让位并显示提示；桌面角色不受它影响。
+- 角色包移除后若为当前选中包，同步清空 `mascotPack` 并停用；角色包同 ID 不覆盖（先移除再导入）。

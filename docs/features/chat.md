@@ -1,0 +1,25 @@
+# 聊天区动效与阅读
+
+> 对应代码在 `client.js` 的 install* 功能组；DOM 契约见 [docs/chat-dom-contract.md](../chat-dom-contract.md)，测试矩阵见 [docs/testing.md](../testing.md)。
+
+## 滚动与跟随
+
+- **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到 `dsh-chat-ux` 启用时让位。
+- **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行对齐对话区顶部；用户滚动即释放。
+
+## 折叠与摘要
+
+- **chat-fold / reasoningDisplay**：思考行运行中自动展开、结束后自动收起；三档 `stepped`（两行步进）/`continuous`/`collapsed`；思考流 280px 裁切窗口（2 行/步、840ms 节奏）；过程组自动折叠与摘要（计数分项 160ms 滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；宿主折叠动画、FLIP 与滚动位置补偿。
+- **process-column（opt-in）**：设置「过程行布局」平铺（默认）/ 单列；单列把展开过程组画成 1px 边框 + 8px 圆角卡片，行间 0.5px 分隔线；纯 CSS + body 属性，不改宿主 DOM。
+- **手机端过程条目**：≤560px 下 turn/activity 标题、思考/运行/上下文行高与间距收紧（见 [mobile.md](mobile.md)）。
+
+## 运行状态与输入反馈
+
+- **chat-wait**：运行行计时、活动词轮换与等待徽标；空闲 ≥10s 显示「暂未响应」；运行行镜像到输入卡上方，宿主行隐藏但继续更新。
+- **chat-send**：发送后用户气泡入场：`flight`（默认，从输入框飞到目标位）或 `grow`。
+- **chat-reveal**：流式新文字 CSS Custom Highlight 淡入（240ms/8 步/错峰 ≤24ms，不改写流式 DOM）。
+- **运行状态镜像**：`installComposerRunningStatus` 把运行行镜像到输入卡上方左侧；图标按配色切换（鲸尾 / 空四角星 / 空凸月）；运行颜色见 [theme.md](theme.md#运行状态行与底栏动态配色)。
+
+## 提问卡片
+
+- **question-card**（默认开）：把模型提问卡片搬到对话流末尾并重绘（标题带、选项/单选/多选、自定义「其他」、跳过/提交、已回答状态）；保留最小化/关闭/倒计时；不抢读者滚动位置；关闭开关恢复宿主卡片；纯 CSS `:has()` 处理 fallback 输入框显示。
