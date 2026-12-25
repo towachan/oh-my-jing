@@ -127,6 +127,38 @@ try {
   check('model controls align to the pill right edge', chatAll?.controls !== null && chatAll?.scroll !== null
     && chatAll.scroll.right - chatAll.controls.right <= 4, { scrollRight: chatAll?.scroll?.right, controlsRight: chatAll?.controls?.right })
   check('conversation roomy gap', chatAll?.rootPadBottom === '16px', chatAll?.rootPadBottom)
+  const styleProbe = await page.evaluate(() => {
+    const resolve = (token) => {
+      const el = document.createElement('span')
+      el.style.color = `var(${token})`
+      document.body.appendChild(el)
+      const color = getComputedStyle(el).color
+      el.remove()
+      return color
+    }
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const dock = document.querySelector('[data-composer-dock]')
+    const add = card?.querySelector('[class*="_add"]')
+    const primary = card?.querySelector('button[class*="_primary"]')
+    const effort = card?.querySelector('[class*="_triggerEffort"]')
+    const pill = dock?.querySelector('[data-composer-stat] [class*="_pill"]')
+    const meter = dock?.querySelector('[class*="_trigger"]')
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
+    const cs = (el) => el ? getComputedStyle(el) : null
+    return {
+      link: resolve('--dsw-alias-link'),
+      secondary: resolve('--dsw-alias-label-secondary'),
+      add: rect(add), addRadius: cs(add)?.borderTopLeftRadius ?? null,
+      primary: rect(primary), primaryRadius: cs(primary)?.borderTopLeftRadius ?? null,
+      effortColor: cs(effort)?.color ?? null,
+      pillColor: cs(pill)?.color ?? null,
+      meterColor: cs(meter)?.color ?? null,
+    }
+  })
+  check('add and primary buttons are compact rounded squares', styleProbe.add?.w === 28 && styleProbe.add?.h === 28 && styleProbe.addRadius === '8px'
+    && styleProbe.primary?.w === 28 && styleProbe.primary?.h === 28 && styleProbe.primaryRadius === '8px', styleProbe)
+  check('effort label uses palette link colour', styleProbe.effortColor !== null && styleProbe.effortColor === styleProbe.link, styleProbe)
+  check('dock stats use readable/accent colours', styleProbe.pillColor === styleProbe.secondary && styleProbe.meterColor === styleProbe.link, styleProbe)
   await page.screenshot({ path: path.join(SHOTS, 'composer-chat-roomy.png') })
 
   // Typing/sending still works in the restyled conversation composer.
@@ -324,7 +356,7 @@ try {
     return result
   })
   check('dual primary buttons do not overlap', synthetic !== null && synthetic.marker === 'conversation'
-    && synthetic.p2Right - synthetic.p1Right >= 34 && synthetic.padRight === '90px'
+    && synthetic.p2Right - synthetic.p1Right >= 34 && synthetic.padRight === '82px'
     && synthetic.hit1 === '__p1' && synthetic.hit2 === '__p2', synthetic)
   check('attachment rail margin reset above pill', synthetic !== null && synthetic.railMarginBottom === '0px', synthetic)
 
@@ -404,15 +436,49 @@ try {
   check('workspace trigger shares 18px radius and hides solid border', trigger !== null && trigger.before.radiusVar === '18px' && trigger.during.border === 'rgba(0, 0, 0, 0)' && trigger.after.border !== 'rgba(0, 0, 0, 0)', trigger)
 
   // Theme off removes the marks and styles even with scope all stored.
+  // Running turn: stop tooltip shows one Esc keycap with a ×2 hint, not two Escs.
+  lastStep = 'tooltip dedup'
+  mock.setScenario('multi-tool-many')
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('提示快捷键测试')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForTimeout(200)
+  await page.locator('[data-composer-card] button[class*="_primary"]').first().hover()
+  await page.waitForTimeout(900)
+  const tooltip = await page.evaluate(() => {
+    const tips = [...document.querySelectorAll('[role="tooltip"]')].filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'
+    })
+    const tip = tips.find((el) => (el.textContent ?? '').includes('停止'))
+    if (!tip) return null
+    const keys = [...tip.querySelectorAll('kbd')].map((k) => ({
+      text: k.textContent,
+      display: getComputedStyle(k).display,
+      after: getComputedStyle(k, '::after').content,
+      repeat: k.getAttribute('data-dsh-jing-keycap-repeat'),
+      dedup: k.hasAttribute('data-dsh-jing-keycap-dedup'),
+    }))
+    return { text: tip.textContent, keys }
+  })
+  check('stop tooltip collapses duplicate Esc into Esc ×2', tooltip !== null && tooltip.keys.length >= 2
+    && tooltip.keys[0].display !== 'none' && tooltip.keys[0].after.includes('×2')
+    && tooltip.keys[1].display === 'none', tooltip)
+  await page.mouse.move(10, 10)
+  await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 30000 })
+  await page.waitForTimeout(400)
+
   lastStep = 'theme off setPrefs'
   await setPrefs(page, { themeEnabled: false, composerScope: 'all' })
   const themeOff = await readComposer(page)
   const themeOffCleanup = await page.evaluate(() => ({
     roots: document.querySelectorAll('[data-dsh-jing-composer-root]').length,
     rowVar: document.querySelector('[data-composer-card]')?.style.getPropertyValue('--dsh-jing-composer-row-h') ?? '',
+    keycaps: document.querySelectorAll('[data-dsh-jing-keycap-dedup], [data-dsh-jing-keycap-repeat]').length,
   }))
   check('theme off clears composer restyle', themeOff?.marker === null && themeOff.bodyScope === null && themeOff.bodyGap === null && themeOff.radius === '28px' && themeOff.border === '0px', themeOff)
-  check('theme off clears composer markers and row var', themeOffCleanup.roots === 0 && themeOffCleanup.rowVar === '', themeOffCleanup)
+  check('theme off clears composer markers, row var and keycap marks', themeOffCleanup.roots === 0 && themeOffCleanup.rowVar === '' && themeOffCleanup.keycaps === 0, themeOffCleanup)
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   fs.writeFileSync(path.join(SHOTS, 'composer-summary.json'), JSON.stringify({ checks, heroBase, heroAll, chatAll, chatCompact, chatTheme, chatHeroScope, heroOnly, themeOff, consoleErrors }, null, 2))
   const failed = checks.filter((c) => !c.ok)
