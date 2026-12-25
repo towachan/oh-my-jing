@@ -249,3 +249,11 @@
 - 理由: `lCanvas = L.background`（#DDE3EE/#E1DCEC/#E0E2EC），`lFlow = mix(L.background, L.surface, 0.75)`（#E8EDF5/#EBE8F4/#EAEBF4）；背景仍保持已压暗的两档种子，所以不会回到最初过亮状态。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
 - 遗留风险: 主面板比画布略亮；真实页面观感与 0.4 运行态待验证。
+
+## [2026-12-25T14:53:31+08:00] 浅色代码块背景加深、过程行文字改用次文色
+- 状态: accepted
+- 上下文: 浅色模式下用户反馈代码块背景不够明显、思考/运行命令等过程行字体偏浅。
+- 备选: [全局加深 label-tertiary（会连带时间戳/图标等一起变深，范围过大）, 只改代码 token（过程行仍浅）, 代码 token 改调色板淡染 + 仅过程行作用域把前景提升到 secondary]
+- 理由: 浅色代码块改用 `mix(L.background, p.secondary, 0.10)`（#CCD6E7/#D5CEE6/#D6D7E7）、banner 0.16；`lSecondary` 额外对 banner 校验 4.5；浅色 `[data-chat-flow]` 内 `[data-disclosure-row]/[data-turn-process]/[data-process-activity]` 颜色设为 `var(--dsw-alias-label-secondary)`。
+- 来源: 用户 2026-12-25 截图反馈；test/settings.mjs 176/176；code-view-light.png
+- 遗留风险: 「已完成，用时…」等非 disclosure 行仍为 tertiary；真实页面观感与 0.4 运行态待验证。

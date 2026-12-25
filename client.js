@@ -129,11 +129,13 @@ window.__ModuleLoader__.load({
       // colours must also hold contrast on it (and on the canvas and panel).
       const lSidebar = mix(L.background, p.secondary, 0.06)
       const dSidebar = mix(D.background, p.primary, 0.30)
+      const lCode = mix(L.background, p.secondary, 0.10)
+      const lCodeBanner = mix(L.background, p.secondary, 0.16)
       // Corrected text / link colours (WCAG AA for body text), valid on the
       // base canvas, the conversation panel and the sidebar.
       const ensureOnBoth = (fg, panel, base, min) => ensureContrast(ensureContrast(fg, panel, min), base, min)
       const ensureOnAll = (fg, base, panel, sidebar, min) => ensureContrast(ensureContrast(ensureContrast(fg, panel, min), base, min), sidebar, min)
-      const lSecondary = ensureOnAll(L.secondaryText, lCanvas, lFlow, lSidebar, 4.5)
+      const lSecondary = ensureContrast(ensureOnAll(L.secondaryText, lCanvas, lFlow, lSidebar, 4.5), lCodeBanner, 4.5)
       const dSecondary = ensureOnAll(D.secondaryText, D.background, dFlow, dSidebar, 4.5)
       const lTertiary = ensureOnAll(mix(L.secondaryText, L.background, 0.16), lCanvas, lFlow, lSidebar, 3.0)
       const dTertiary = ensureOnAll(mix(D.secondaryText, D.background, 0.16), D.background, dFlow, dSidebar, 3.0)
@@ -161,7 +163,6 @@ window.__ModuleLoader__.load({
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
       // Shared surfaces.
-      const lCode = mix(L.surface, L.background, 0.55)
       const dCode = mix(dFlow, p.secondary, 0.12)
       const dCodeBanner = mix(dFlow, p.secondary, 0.18)
       const dInlineCode = mix(dFlow, p.secondary, 0.10)
@@ -179,7 +180,7 @@ window.__ModuleLoader__.load({
         '--dsw-specific-sidebar-nav-item-active': pair(mix(lSidebar, p.secondary, 0.14), mix(D.surface, p.accent, 0.12)),
         '--dsw-specific-sidebar-nav-item-active-accent': pair(mix(lSidebar, p.accent, 0.30), mix(D.surface, p.accent, 0.32)),
         '--dsw-alias-markdown-code-block': pair(lCode, dCode),
-        '--dsw-alias-markdown-code-block-banner': pair(mix(L.surface, L.background, 0.7), dCodeBanner),
+        '--dsw-alias-markdown-code-block-banner': pair(lCodeBanner, dCodeBanner),
         '--dsw-alias-markdown-inline-code': pair(lCode, dInlineCode),
         '--dsw-alias-markdown-tag': pair(lCode, dInlineCode),
         '--dsw-alias-markdown-citation': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
@@ -846,6 +847,14 @@ body[data-oh-my-jing] [data-sidebar-right-panel],
 body[data-oh-my-jing] [data-document-preview] {
   --dsw-alias-bg-base: var(--dsh-jing-flow-bg);
   --dsw-alias-bg-layer-1: var(--dsh-jing-flow-bg);
+}
+
+/* Light mode: process activity rows (thinking, commands, tool rows and their
+   disclosure headers) use the darker secondary ink instead of tertiary. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-disclosure-row],
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-turn-process],
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-process-activity] {
+  color: var(--dsw-alias-label-secondary);
 }
 
 /* Code blocks and expanded command bodies: a palette-tinted card with a

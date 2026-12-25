@@ -275,6 +275,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「画布和data-chat-flow的背景 换回来试试？」（在整体压暗两档后）。
 - 改动：浅色 `lCanvas = L.background`（#DDE3EE/#E1DCEC/#E0E2EC），`lFlow = mix(L.background, L.surface, 0.75)`（#E8EDF5/#EBE8F4/#EAEBF4）；`--dsw-alias-bg-base` 用 lCanvas，flow/预览用 lFlow；文字/链接/警示 ensure 按 lCanvas/lFlow/侧栏校验；暗色不变。
 - 验证：test/settings.mjs 176/176 通过（更新浅色 bg/flow 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十九轮：浅色代码块背景加深、过程行字体加深
+
+- 反馈（浅色截图）：「代码块的背景 和 思考/运行命令 那一块的字体颜色可以深一点」。
+- 改动：浅色 `markdown-code-block` 从 `mix(surface, background, 0.55)` 改为调色板淡染 `mix(background, secondary, 0.10)`（#CCD6E7 / #D5CEE6 / #D6D7E7），banner 0.16（#C2CFE2 / #CDC5E3 / #D0D0E4）；`lSecondary` 额外对 banner 做 4.5 校验。浅色下 `[data-chat-flow]` 内 `[data-disclosure-row]` / `[data-turn-process]` / `[data-process-activity]` 前景色改 `label-secondary`（深色不变）。
+- 验证：test/settings.mjs 176/176 通过；浅色截图 code-view-light.png：代码块自定义 bg rgb(204,214,231)、inset 边框 rgba(18,23,38,0.13) 1px，与面板分离，过程行文字为更深次文色。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
