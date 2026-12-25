@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-25 23:45
+> 更新于 2026-12-25 23:30
 
 ## 现状
 
@@ -8,11 +8,12 @@
   - M6 角色包首版（`ef62c51`）：`index.js` 增加 `/oh-my-jing/mascots` 路由 + `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储；客户端本地目录/ZIP（自写 ZIP、GB18030）、aboutme-pets `actions.json` 与标准 manifest/actions/mappings 双格式、大图集导入期转 160×200×10 列 WebP、设置页第 7 组「桌面角色」、桌面输入卡上方右侧 canvas 播放（idle/thinking/点击/拖拽，手机/短横屏隐藏）；`test/mascot` 11/11。发现角色/Gemini 自动下载明确不做；工坊/选段/跟随模型暂缓；许可写在 NOTICE.md「aboutme-pets / crosspet」章节与 docs/mascot-packs.md。
   - 图标（`6b1c5c9` → `322b9e0`）：`icon.webp` 512×512 完整鲸尾水花（137,766 字节，主导出）；`icon.svg` 为内嵌同款 WebP 的兼容包装（183,896 字节，供未重启进程缓存旧导出路径使用）；设置导航注册 `settings.section.icon`（id `oh-my-jing`）为 currentColor 线条鲸尾+水波+水滴（已放大）。
   - 输入框光标动画（`9c1def8`/`77aafe3`/`29bf211`）：参考 dsh-claude-style caret（MIT，源自 dsh-chat-ux）重写；设置「输入框」组：光标动画（跟随滑动默认/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字；原生=宿主链接色，旧 `link` 归一 native）；覆盖 `[data-composer-input]`、`[data-composer-seat] textarea`、`[data-dsh-jing-question-surface] textarea`；非折叠选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer 回退原生；带洛漓 Pre-flight 修正（1 Blocker+6 Major+4 Nit）；`test/caret` 23/23。
+  - 运行行残影修复（2026-12-25 晚）：父 `.dsh-jing-composer-status-text` 的 background-clip:text 会重绘已验证：改子字形在未变换位置产生上下残影；渐变/流光移到叶子 span `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word`，outAnim 改文本前 cancel；test/running-roll 7/7、running-color 18/18、dark-theme 25/25。
   - 运行行用时前置（2026-12-25 晚）：镜像行把 `用时 X分Y秒` 拆到活动词前面显示为「用时 4秒，活动词 ···」，时钟持续更新只改静态前缀，活动词仍在后面滚动；宿主行文本保持原样；test/running-roll 6/6、running-color 18/18、dark-theme 25/25。
   - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
   - session-activity 整合（2026-12-25 晚）：将独立 dsh-session-activity 整合入 oh-my-jing（Host `src/session-activity/` 服务/JSON/owner RPC + Turn 时间轴映射；Client 面板活动源 + 过程区下方补充信息行）；修复旧条目每轮重复（只显示归属当前 `data-chat-turn` 的条目）；位置改到最后一个过程组 `[data-step-process-content]` 末尾；样式改为过程行同款 disclosure 行、默认折叠、点击展开详情；`test/session-activity-unit.test.mjs` 3/3 + 隔离 e2e 8/8；旧独立插件需在 web profile 禁用（已处理/待重启生效）；旧数据路径不变。详见 docs/features/session-activity.md。
   - UI 术语表（2026-12-25 晚）：新增 `docs/ui-glossary.md`（运行行/过程区/输入框/底栏/会话面板等规范名、别名、DOM 锚点与歧义速查）与项目根 `AGENTS.md`（指向该表并要求改 UI 前先映射术语、新增锚点/别名回写）；README 文档索引加入术语表。
-  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百零九轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
+  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百一十轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
 - 更早已完成：三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端三批/输入框 v1.1/字体/过程单列/提问卡/运行行镜像/主题总开关与设置热更。当前状态以 `docs/features/`、`docs/palettes.md`、`docs/chat-dom-contract.md` 为准。
 - 当前测试基线（本轮已跑）：`settings` 226、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 6；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
 - **卡点/待处理**：运行中的 DSH 宿主进程启动于 12:19，早于 `index.js` host 路由与包元信息改动；`dsh-hmr` 只刷新 `client.js`，所以 `/oh-my-jing/mascots` 在实际页面仍 404（客户端会提示「角色包服务未加载（404）：请重启 DSH 宿主进程…」）。重启后会加载新 `index.js` 并切到 `icon.webp`。

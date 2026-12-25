@@ -34,6 +34,18 @@ const installProbe = (page) => page.evaluate(() => {
     const word = el.textContent ?? ''
     if (window.__roll.words[window.__roll.words.length - 1] !== word) window.__roll.words.push(word)
   }, 25)
+  window.__roll.ghostFrames = 0
+  const sample = () => {
+    const el = document.querySelector('.dsh-jing-composer-status-word')
+    if (el !== null) {
+      const waapi = el.getAnimations().filter((animation) => !(typeof CSSAnimation !== 'undefined' && animation instanceof CSSAnimation))
+      const finishedFill = waapi.some((animation) => animation.playState === 'finished' && animation.effect?.getTiming?.().fill === 'forwards')
+      const running = waapi.some((animation) => animation.playState === 'running')
+      if (finishedFill && running) window.__roll.ghostFrames += 1
+    }
+    window.__roll.ghostRaf = requestAnimationFrame(sample)
+  }
+  window.__roll.ghostRaf = requestAnimationFrame(sample)
 })
 const sendPrompt = async (page, prompt) => {
   await page.locator('[data-composer-input]').click()
@@ -68,10 +80,12 @@ try {
     const text = status?.querySelector('.dsh-jing-composer-status-text')
     const word = status?.querySelector('.dsh-jing-composer-status-word')
     const cs = word ? getComputedStyle(word) : null
+    cancelAnimationFrame(window.__roll.ghostRaf)
     return {
       calls,
       hostOuts: window.__roll.hostOuts,
       words: window.__roll.words,
+      ghostFrames: window.__roll.ghostFrames,
       text: status?.textContent?.trim() ?? null,
       wordText: word?.textContent ?? null,
       wordBg: cs?.backgroundImage ?? null,
@@ -100,6 +114,7 @@ try {
     .filter((pair) => pair.hostOut !== undefined)
   check('mirror starts its out roll in the same frame as the host target change', promptPairs.length >= 1
     && promptPairs.some((pair) => pair.mirrorOut.at - pair.hostOut.at <= 45), { calls: result.calls, hostOuts: result.hostOuts })
+  check('out layer is cancelled before the incoming word, no residual ghost layer', result.ghostFrames === 0, { ghostFrames: result.ghostFrames })
   await context.close()
 
   // Reduced motion: wording updates without any WAAPI animation.

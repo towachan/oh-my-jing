@@ -760,6 +760,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 样式：去掉卡片边框/标题/背景，改为与过程行一致的紧凑 disclosure 行（chevron+状态点+文本+右侧 statusText·HH:mm，`--dsh-content-font-size/-delta`，hover/focus 主文字色；process-column 下 12px 内边距/36px 行高/分隔线）；默认折叠，点击展开 source+lines/description；按 `sessionId|turn|itemId` 记忆展开态；`prefers-reduced-motion` 关闭过渡。
 - 验证：新增 `test/session-activity-unit.test.mjs` 3/3（时间→turn、增量事件读取、RPC enrich/owner-only/失败回退）；隔离真实 DSH + mock LLM + Playwright 8/8（块在 content 末尾、过程行结构、默认折叠/展开、Turn1/Turn2 条目互不混入、无 turn 不进流程、历史折叠隐藏、真实宿主 `/session-activity/list` RPC 200）；`oh-my-jing` 现有 `settings` 226 等回归另列。
 - 未验证：4 档过程展示模式全组合、历史分页 loadOlder、真实长流程生产方联动、右侧栏 embedded 实机隔离（只选 main）。
+## 2026-12-25 第一百一十轮：运行行滚动残影根因修复（父容器 background-clip 重绘子字形）
+
+- 现象：即使目标词同帧起滚，短→长切换仍能看到旧词/上层残影残留一小会儿，且和前缀重叠裁切。
+- 根因（连续帧 + 冻结帧实测）：`.dsh-jing-composer-status-text` 父元素带 `background-image + background-clip:text + text-fill transparent`，会对子 `span.dsh-jing-composer-status-word` 的字形在**父容器坐标（未变换位置）**再画一遍；活动词做 `translateY` 时父层的静态字形副本与子 span 的移动字形同时可见，形成上下两份重叠残影；取消 filter/纯色覆盖仍存在，证实是父层 clip 而非 blur/渐变本身。
+- 修复：父 `.dsh-jing-composer-status-text` 去掉背景渐变/clip/fill/animation，只保留裁剪/省略/nowrap；前缀与后缀改为 `.dsh-jing-composer-status-part` span，流光渐变/shimmer 分别挂在 `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word` 叶子 span 上；`beginMirrorSwap` 在 out 完成、改文本前先 `outAnim.cancel()` 移除填充层；`formatMirrorParts` 时间前置保持。
+- 验证：冻结帧截图 `roll-frozen.png` 只剩淡入的新词（无上层旧字）；连续帧 `roll2-03.png` 干净；`test/running-roll.mjs` 7/7（新增：不存在 finished fill-forwards out 动画与 running in 动画并存的帧）；`test/running-color.mjs` 更新为检查活动词/片段叶子的 shimmer 与渐变，18/18；`test/dark-theme.mjs` 25/25。
+- 未验证：Safari/Firefox 的 background-clip:text 渲染差异；极端低帧率下动画观感。
 
 ## 边界
 

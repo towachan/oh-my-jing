@@ -1171,6 +1171,13 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Shimmer lives on each leaf span, never on the parent: a parent
+   background-clip:text paints a static glyph copy of transformed children,
+   which read as the outgoing wording lingering above the incoming one. */
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-part,
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
+  color: var(--dsh-jing-running-color, var(--dsw-alias-link, currentColor));
   background-image: linear-gradient(105deg,
     var(--dsh-jing-running-color) 0%,
     var(--dsh-jing-running-color) 38%,
@@ -1188,24 +1195,15 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   0% { background-position: 100% 50%; }
   100% { background-position: -60% 50%; }
 }
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-part {
+  white-space: pre;
+}
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
   display: inline-block;
   white-space: pre;
-  background-image: linear-gradient(105deg,
-    var(--dsh-jing-running-color) 0%,
-    var(--dsh-jing-running-color) 38%,
-    color-mix(in srgb, var(--dsh-jing-running-color) 45%, #FFFFFF) 50%,
-    var(--dsh-jing-running-color) 62%,
-    var(--dsh-jing-running-color) 100%);
-  background-size: 260% 100%;
-  background-position: 100% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: dsh-jing-running-shimmer 2.2s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text,
+  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-part,
   body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
     background-image: none;
     -webkit-background-clip: border-box;
@@ -5779,6 +5777,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         )
         swap.outAnim.finished.then(() => {
           if (state.swap !== swap || mirror !== state || textEl === null || !textEl.isConnected) return undefined
+          // Cancel the outgoing animation before swapping the text. Keeping its
+          // fill-forwards layer alive while the new text enters makes Chromium
+          // paint the old text snapshot beside the incoming word (residual ghost).
+          try { swap.outAnim.cancel() } catch {}
           swap.phase = 'in'
           wordEl.textContent = to
           swap.inAnim = wordEl.animate(
@@ -5867,11 +5869,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         if (mirror === null || mirror.mode !== 'word') {
           cancelMirror()
           textEl.textContent = ''
-          const prefixNode = document.createTextNode('')
+          const prefixNode = document.createElement('span')
+          prefixNode.className = 'dsh-jing-composer-status-part'
           const wordEl = document.createElement('span')
           wordEl.className = 'dsh-jing-composer-status-word'
           wordEl.setAttribute('data-dsh-jing-composer-word', '')
-          const suffixNode = document.createTextNode('')
+          const suffixNode = document.createElement('span')
+          suffixNode.className = 'dsh-jing-composer-status-part'
           textEl.append(prefixNode, wordEl, suffixNode)
           mirror = { mode: 'word', prefixNode, wordEl, suffixNode, rawPrefix: '', rawSuffix: '', appliedWord: null, swap: null, pending: undefined }
         }
@@ -5879,8 +5883,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         state.rawPrefix = prefix
         state.rawSuffix = suffix
         const display = formatMirrorParts(prefix, suffix)
-        if (state.prefixNode.data !== display.prefix) state.prefixNode.data = display.prefix
-        if (state.suffixNode.data !== display.suffix) state.suffixNode.data = display.suffix
+        if (state.prefixNode.textContent !== display.prefix) state.prefixNode.textContent = display.prefix
+        if (state.suffixNode.textContent !== display.suffix) state.suffixNode.textContent = display.suffix
         if (state.appliedWord === null) {
           state.appliedWord = word
           state.wordEl.textContent = word
