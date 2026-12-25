@@ -7108,6 +7108,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 
   const PANEL_CSS = `
 .session-activity-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 2px 0 4px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; }
+.session-activity-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
+.session-activity-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.session-activity-collapse > .session-activity-collapse-inner { overflow: hidden; min-height: 0; min-width: 0; }
 .session-activity-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .session-activity-lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; max-height: min(260px, 35vh); overflow: auto; overscroll-behavior: auto; padding: 4px 6px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 11px; line-height: 1.5; }
 .session-activity-empty { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
@@ -7117,12 +7120,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: 28px; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
 .session-activity-flow-summary:hover, .session-activity-flow-summary:focus-visible { color: var(--dsw-alias-label-primary); }
 .session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
-.session-activity-flow-group-items { display: flex; flex-direction: column; min-width: 0; padding-left: 18px; }
-.session-activity-flow-group-items[hidden] { display: none !important; }
+.session-activity-flow-group-items { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
+.session-activity-flow-group-items[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.session-activity-flow-group-inner { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-left: 18px; }
 .session-activity-flow-group-items .session-activity-flow-summary { min-height: 24px; padding: 2px 0; }
 .session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
-.session-activity-flow-chevron { flex: none; width: 12px; line-height: 18px; text-align: center; color: var(--dsw-alias-label-tertiary); transition: transform 120ms ease; }
-.session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-chevron { transform: rotate(90deg); }
+.session-activity-flow-leading { position: relative; flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-tertiary); }
+.session-activity-flow-leading > * { position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; }
+.session-activity-flow-icon { display: inline-flex; opacity: 1; transition: opacity 100ms ease; }
+.session-activity-flow-chevron-down, .session-activity-flow-chevron-up { opacity: 0; transition: opacity 100ms ease; }
+.session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-icon { opacity: 0; }
+.session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-chevron-up { opacity: 1; }
+@media (hover: hover) {
+  .session-activity-flow-summary:hover .session-activity-flow-icon { opacity: 0; }
+  .session-activity-flow-summary[aria-expanded="false"]:hover .session-activity-flow-chevron-down { opacity: 1; }
+}
 .session-activity-details[hidden] { display: none !important; }
 .session-activity-flow-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
 .session-activity-flow-summary[data-running] .session-activity-flow-text {
@@ -7148,18 +7160,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
   }
 }
 .session-activity-flow-meta { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
-.session-activity-flow .session-activity-details { padding: 0 0 6px 24px; }
+.session-activity-flow .session-activity-details { padding: 0; }
+.session-activity-flow .session-activity-details-inner { padding: 0 0 0 24px; min-width: 0; }
+.session-activity-flow .session-activity-details-inner > :last-child { padding-bottom: 6px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow { padding-inline: 12px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-flow-kind] + .session-activity-flow { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-summary { min-height: 36px; box-sizing: border-box; padding-block: 6px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-item + .session-activity-flow-item { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
 @media (max-width: 560px) {
-  .session-activity-flow-group-items { padding-left: 10px; }
-  .session-activity-flow .session-activity-details { padding-left: 14px; }
+  .session-activity-flow-group-inner { padding-left: 10px; }
+  .session-activity-flow .session-activity-details-inner { padding-left: 14px; }
   .session-activity-lines { max-height: 200px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .session-activity-flow-chevron { transition: none; }
+  .session-activity-flow-leading > *, .session-activity-collapse, .session-activity-flow-group-items { transition: none; }
 }
 `
 
@@ -7317,6 +7331,41 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }
   }
 
+  const SESSION_ACTIVITY_ICONS = {
+    sparkle: '<path d="M8 2.2l1.4 4.4L13.8 8l-4.4 1.4L8 13.8l-1.4-4.4L2.2 8l4.4-1.4Z"/>',
+    terminal: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5 6.5 7 8 5 9.5M8.5 9.5H11"/>',
+    file: '<path d="M4.5 2.5H9l2.5 2.5V13.5H4.5Z"/><path d="M9 2.5V5h2.5M6.5 8h3M6.5 10.5h3"/>',
+    memory: '<path d="M4 3.2h8v9.6H4z"/><path d="M6 3.2v9.6M11 7H8.5"/>',
+    web: '<circle cx="8" cy="8" r="5.4"/><path d="M2.6 8h10.8M8 2.6c1.8 1.8 1.8 9 0 10.8M8 2.6c-1.8 1.8-1.8 9 0 10.8"/>',
+    bolt: '<path d="M9 2.5 4.5 9H8l-1 4.5L11.5 7H8Z"/>',
+  }
+
+  function acpToolIconKind(item) {
+    const name = item.text.split(' · ')[0].trim()
+    if (name === 'run_command' || name === 'bash' || name === 'pwsh') return 'terminal'
+    if (name === 'read_file' || name === 'write_file' || name === 'edit_file') return 'file'
+    if (name.startsWith('memory-')) return 'memory'
+    if (name === 'search_web' || name === 'web_fetch' || name.startsWith('web_')) return 'web'
+    return 'bolt'
+  }
+
+  function sessionActivityLeading(kind) {
+    const leading = document.createElement('span')
+    leading.className = 'session-activity-flow-leading'
+    leading.setAttribute('aria-hidden', 'true')
+    const icon = document.createElement('span')
+    icon.className = 'session-activity-flow-icon'
+    icon.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${SESSION_ACTIVITY_ICONS[kind] ?? SESSION_ACTIVITY_ICONS.bolt}</svg>`
+    const down = document.createElement('span')
+    down.className = 'session-activity-flow-chevron-down'
+    down.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5 8 10.5 12 6.5"/></svg>'
+    const up = document.createElement('span')
+    up.className = 'session-activity-flow-chevron-up'
+    up.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 8 5.5 12 9.5"/></svg>'
+    leading.append(icon, down, up)
+    return leading
+  }
+
   function renderFlowItem(item, context) {
     const { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel } = context
     const itemKey = `item|${sessionId}|${turnKey}|${item.id}`
@@ -7329,10 +7378,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
     summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-    const chevron = document.createElement('span')
-    chevron.className = 'session-activity-flow-chevron'
-    chevron.setAttribute('aria-hidden', 'true')
-    chevron.textContent = '›'
+    const leading = sessionActivityLeading(acpToolIconKind(item))
     if (item.status === 'running') summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
@@ -7342,23 +7388,28 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     meta.className = 'session-activity-flow-meta'
     if (metaText !== '') meta.textContent = metaText
     else meta.hidden = true
-    summary.append(chevron, text, meta)
+    summary.append(leading, text, meta)
     const details = document.createElement('div')
-    details.className = 'session-activity-details'
-    details.hidden = !open
-    if (open) fillDetails(details, item, sourceLabel, scrollMemory, scrollKey)
+    details.className = 'session-activity-details session-activity-collapse'
+    const detailsInner = document.createElement('div')
+    detailsInner.className = 'session-activity-collapse-inner session-activity-details-inner'
+    details.appendChild(detailsInner)
+    if (open) details.setAttribute('data-open', '')
+    details.inert = !open
+    if (open) fillDetails(detailsInner, item, sourceLabel, scrollMemory, scrollKey)
     summary.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
       const nowOpen = !expanded.has(itemKey)
       if (nowOpen) {
         expanded.add(itemKey)
-        if (details.childElementCount === 0) fillDetails(details, item, sourceLabel, scrollMemory, scrollKey)
+        if (detailsInner.childElementCount === 0) fillDetails(detailsInner, item, sourceLabel, scrollMemory, scrollKey)
       } else {
         expanded.delete(itemKey)
       }
       summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
-      details.hidden = !nowOpen
+      details.toggleAttribute('data-open', nowOpen)
+      details.inert = !nowOpen
       if (nowOpen) restoreDetailScrolls(details, scrollMemory)
     })
     itemEl.append(summary, details)
@@ -7383,18 +7434,18 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     if (previousActive !== undefined && previousActive !== groupIsActive) groupOverrides.delete(groupKey)
     groupActive.set(groupKey, groupIsActive)
     const override = groupOverrides.get(groupKey)
-    let open = override === undefined ? groupIsActive : override
+    const targetOpen = override === undefined ? groupIsActive : override
+    const autoAnimate = previousActive !== undefined && previousActive !== groupIsActive && override === undefined
+    const initialOpen = autoAnimate ? previousActive : targetOpen
+    let open = targetOpen
     const groupEl = document.createElement('div')
     groupEl.className = 'session-activity-flow-item session-activity-flow-group'
     groupEl.setAttribute('data-session-activity-group', ACP_SOURCE)
     const summary = document.createElement('button')
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
-    summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-    const chevron = document.createElement('span')
-    chevron.className = 'session-activity-flow-chevron'
-    chevron.setAttribute('aria-hidden', 'true')
-    chevron.textContent = '›'
+    summary.setAttribute('aria-expanded', targetOpen ? 'true' : 'false')
+    const leading = sessionActivityLeading('sparkle')
     summary.setAttribute('data-status', aggregateStatus(sorted))
     if (sorted.some(item => item.status === 'running')) summary.setAttribute('data-running', '')
     const text = document.createElement('span')
@@ -7404,18 +7455,33 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const meta = document.createElement('span')
     meta.className = 'session-activity-flow-meta'
     meta.textContent = formatActivityTime(latest)
-    summary.append(chevron, text, meta)
+    summary.append(leading, text, meta)
     const body = document.createElement('div')
-    body.className = 'session-activity-flow-group-items'
-    body.hidden = !open
+    body.className = 'session-activity-flow-group-items session-activity-collapse'
+    const bodyInner = document.createElement('div')
+    bodyInner.className = 'session-activity-collapse-inner session-activity-flow-group-inner'
+    body.appendChild(bodyInner)
+    if (initialOpen) body.setAttribute('data-open', '')
+    body.inert = !initialOpen
     const childContext = { ...context }
     const ensureChildren = () => {
-      if (body.childElementCount > 0) return
+      if (bodyInner.childElementCount > 0) return
       const fragment = document.createDocumentFragment()
       for (const item of sorted) fragment.appendChild(renderFlowItem(item, childContext))
-      body.replaceChildren(fragment)
+      bodyInner.replaceChildren(fragment)
     }
-    if (open) ensureChildren()
+    if (initialOpen || targetOpen) ensureChildren()
+    if (autoAnimate) {
+      const animations = context.mountAnims
+      if (Array.isArray(animations)) {
+        animations.push(() => {
+          body.inert = !targetOpen
+          requestAnimationFrame(() => {
+            if (body.isConnected) body.toggleAttribute('data-open', targetOpen)
+          })
+        })
+      }
+    }
     summary.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
@@ -7423,7 +7489,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       groupOverrides.set(groupKey, open)
       if (open) ensureChildren()
       summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-      body.hidden = !open
+      body.toggleAttribute('data-open', open)
+      body.inert = !open
       if (open) restoreDetailScrolls(body, scrollMemory)
     })
     groupEl.append(summary, body)
@@ -7435,10 +7502,12 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const sourceLabel = translate('content.source')
     const others = items.filter(item => item.source !== ACP_SOURCE).sort((left, right) => left.time - right.time)
     const acpItems = items.filter(item => item.source === ACP_SOURCE)
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive }
+    const mountAnims = []
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims }
     for (const item of others) fragment.appendChild(renderFlowItem(item, context))
     if (acpItems.length > 0) fragment.appendChild(renderAcpGroup(acpItems, context))
     block.replaceChildren(fragment)
+    for (const animate of mountAnims) animate()
     restoreDetailScrolls(block, scrollMemory)
   }
 

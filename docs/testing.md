@@ -805,6 +805,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 子条目折叠 bug：根因是 `.session-activity-details { display:flex }` 压过 `[hidden]` 的 UA `display:none`，第二次点击只改属性不隐藏；新增 `.session-activity-details[hidden] { display:none!important }` 修复并加断言 `computed display === 'none'`。
 - 验证：`test/embedded.mjs` 扩到 **11/11**（运行中分组自动展开+流光+无点、子行默认折叠、子行展开/再点折叠、结束后自动折叠+去流光、手动展开后子/主会话各自条目隔离）；`node --test test/session-activity-unit.test.mjs` 10/10、主会话 `session-activity-acp-e2e.mjs` 10/10 回归通过；文档与术语表同步。
 - 未验证：真实 ACP 生产方高频更新下分组自动开合的时序观感；attention/waiting 态在深色/浅色主题的视觉对比（当前仅由 statusText 表达）。
+## 2026-12-26 第一百一十六轮：补充信息折叠动画与流程行图标/悬停箭头
+
+- 折叠动画：分组体与详情接入统一 `.session-activity-collapse`（`display:grid` + `grid-template-rows:0fr↔1fr` + opacity 过渡 180ms/160ms）；内容包内层 overflow hidden；`data-open` 切换；收起 `inert`；自动展开/折叠也通过挂载后下一帧切换属性产生过渡；`prefers-reduced-motion` 关闭；详情底部 6px 留白移到末子项 padding，避免 0fr 残留 6px 高度。
+- 图标/箭头：按会话流 `DisclosureRow` 行为给 leading 16px 盒：收起显示内联 SVG 图标（ACP 父分组 sparkle；子条目按工具名 terminal/file/memory/web/bolt），hover（`@media (hover:hover)`）图标淡出显示下箭头，展开固定显示上箭头；移除旧的始终显示的 `›` `.session-activity-flow-chevron`；reduced-motion 关闭透明度过渡。
+- 测试：`test/embedded.mjs` 扩到 **13/13**（新增 leading 图标存在、展开上箭头/收起图标、hover 图标→下箭头、展开高度中间采样证明 grid-template-rows 过渡、折叠回 0 高度/opacity 0）；固定 mock `time` 避免轮询重绘打断 hover；临时主会话 `session-activity-acp-e2e.mjs` 10/10 回归通过；文档/术语表/DOM 契约同步。
+- 未验证：Safari/Firefox 的 grid-template-rows fr 过渡差异与 `inert` 兼容；真实 ACP 高频更新时自动开合动画连贯性。
 
 ## 边界
 

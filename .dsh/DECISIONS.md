@@ -934,3 +934,11 @@
 - 备选: 保留绿色点仅运行时隐藏（不采用，用户要求去掉）；分组永远手动的展开（不满足自动折叠）；运行流光挂在摘要父容器（会复现此前 background-clip 重绘子字形残影，不采用）。
 - 来源: 用户 2026-12-26；`test/embedded.mjs` 11/11、session-activity 单测 10/10、主会话 e2e 10/10；文档同步。
 - 遗留风险: ACP 高频更新时自动开合动画未实机长跑；attention/waiting 视觉仅靠 statusText/meta。
+
+## [2026-12-26T02:20:00+08:00] 补充信息折叠加入网格过渡动画；行图标与悬停箭头对齐会话流 DisclosureRow
+- 状态: accepted
+- 上下文: 用户反馈展开/折叠无动画，ACP 父条目希望像会话流一样有图标、悬停才变箭头。
+- 理由/方案: 分组体与详情统一 `.session-activity-collapse`（`display:grid; grid-template-rows:0fr↔1fr` + opacity，180ms/160ms；`data-open`；`inert`；reduced-motion 关闭）；自动开合在挂载后下一帧切换属性产生过渡；leading 16px 盒按 DisclosureRow 行为：idle 图标（ACP 分组 sparkle，子行按工具名 terminal/file/memory/web/bolt），hover 淡出图标显示下箭头，展开显示上箭头；底留白移到末子项避免 0fr 6px 残留。
+- 备选: 仅 CSS height:auto 过渡（浏览器无法动画 auto）；WAAPI 逐次测量高度（需维护多节点/自动开合更复杂，不采用）；保留常显 `›`（用户明确要求图标+hover 箭头，不采用）。
+- 来源: 用户 2026-12-26 反馈；`test/embedded.mjs` 13/13、主会话 e2e 10/10；文档同步。
+- 遗留风险: Firefox/Safari 对 grid fr 过渡/inert 支持需实测；真实高频 ACP 更新下自动开合观感未长跑。

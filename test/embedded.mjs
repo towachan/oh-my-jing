@@ -139,13 +139,14 @@ try {
   const page = await context.newPage()
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
   let activityStatus = 'running'
+  const activityTime = Date.now()
   await page.route('**/session-activity/list', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}')
     const payload = body.payload ?? {}
     const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : 'unknown'
     const items = [{
       id: `acp-${sessionId}-1`, source: 'gemini-acp', status: activityStatus,
-      text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: Date.now(), turn: 1,
+      text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: activityTime, turn: 1,
       description: ['指令摘要'], lines: ['$ echo test', `${sessionId.slice(0, 12)} output`],
     }]
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
@@ -247,39 +248,71 @@ try {
     return {
       dots: document.querySelectorAll('.session-activity-flow-dot').length,
       groupExpanded: groupSummary?.getAttribute('aria-expanded') ?? null,
-      groupBodyHidden: groupBody?.hidden ?? null,
+      groupBodyOpen: groupBody?.hasAttribute('data-open') ?? false,
       groupChildren: groupBody?.querySelectorAll('.session-activity-flow-item').length ?? 0,
       groupRunning: groupSummary?.hasAttribute('data-running') ?? false,
       groupShimmer: (groupStyle?.animationName ?? '').includes('session-activity-shimmer') && (groupStyle?.backgroundImage ?? '').includes('linear-gradient'),
       childRunning: childSummary?.hasAttribute('data-running') ?? false,
       childShimmer: (childStyle?.animationName ?? '').includes('session-activity-shimmer'),
       childExpanded: childSummary?.getAttribute('aria-expanded') ?? null,
-      childDetailsHidden: child?.querySelector('.session-activity-details')?.hidden ?? null,
+      childDetailsOpen: child?.querySelector('.session-activity-details')?.hasAttribute('data-open') ?? false,
+      childDetailsInert: child?.querySelector('.session-activity-details')?.inert ?? null,
+      leadingIcons: document.querySelectorAll('.session-activity-flow-leading .session-activity-flow-icon svg').length,
+      oldChevrons: document.querySelectorAll('.session-activity-flow-chevron').length,
+      groupIconOpacity: groupSummary?.querySelector('.session-activity-flow-icon') ? getComputedStyle(groupSummary.querySelector('.session-activity-flow-icon')).opacity : null,
+      groupUpOpacity: groupSummary?.querySelector('.session-activity-flow-chevron-up') ? getComputedStyle(groupSummary.querySelector('.session-activity-flow-chevron-up')).opacity : null,
+      childIconOpacity: childSummary?.querySelector('.session-activity-flow-icon') ? getComputedStyle(childSummary.querySelector('.session-activity-flow-icon')).opacity : null,
+      childDownOpacity: childSummary?.querySelector('.session-activity-flow-chevron-down') ? getComputedStyle(childSummary.querySelector('.session-activity-flow-chevron-down')).opacity : null,
     }
   })
   check('running ACP group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
-    && runningState.groupBodyHidden === false && runningState.groupChildren === 1
+    && runningState.groupBodyOpen === true && runningState.groupChildren === 1
     && runningState.groupRunning && runningState.groupShimmer && runningState.childRunning && runningState.childShimmer, runningState)
-  check('ACP child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsHidden === true, runningState)
+  check('ACP child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsOpen === false && runningState.childDetailsInert === true, runningState)
+  check('ACP group/child rows show icons with flow-style arrows (expanded up, collapsed icon)', runningState.leadingIcons >= 2 && runningState.oldChevrons === 0
+    && runningState.groupIconOpacity === '0' && runningState.groupUpOpacity === '1'
+    && runningState.childIconOpacity === '1' && runningState.childDownOpacity === '0', runningState)
 
   const embeddedChildSummary = page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item .session-activity-flow-summary').first()
+  const childBox = await embeddedChildSummary.boundingBox()
+  if (childBox) await page.mouse.move(childBox.x + childBox.width / 2, childBox.y + childBox.height / 2)
+  await page.waitForTimeout(180)
+  const hoverState = await page.evaluate(() => {
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const summary = child?.querySelector('.session-activity-flow-summary')
+    return {
+      icon: summary?.querySelector('.session-activity-flow-icon') ? getComputedStyle(summary.querySelector('.session-activity-flow-icon')).opacity : null,
+      down: summary?.querySelector('.session-activity-flow-chevron-down') ? getComputedStyle(summary.querySelector('.session-activity-flow-chevron-down')).opacity : null,
+      matchesHover: summary?.matches(':hover') ?? false,
+    }
+  })
+  check('hovering a collapsed child swaps its icon for the down chevron', hoverState.icon === '0' && hoverState.down === '1', hoverState)
   await embeddedChildSummary.click()
-  await page.waitForTimeout(120)
+  await page.waitForTimeout(60)
+  const childMid = await page.evaluate(() => {
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const details = child?.querySelector('.session-activity-details')
+    return { height: details ? details.getBoundingClientRect().height : 0, transition: details ? getComputedStyle(details).transitionProperty : '' }
+  })
+  await page.waitForTimeout(220)
   const childOpen = await page.evaluate(() => {
     const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
     const details = child?.querySelector('.session-activity-details')
-    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, hidden: details?.hidden ?? null, display: details ? getComputedStyle(details).display : null, text: details?.textContent ?? '', hasMono: details?.querySelector('.session-activity-lines') !== null }
+    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, display: details ? getComputedStyle(details).display : null, height: details ? Math.round(details.getBoundingClientRect().height) : 0, text: details?.textContent ?? '', hasMono: details?.querySelector('.session-activity-lines') !== null }
   })
-  check('clicking an ACP child expands its details', childOpen.expanded === 'true' && childOpen.hidden === false && childOpen.display !== 'none'
-    && childOpen.text.includes('$ echo test') && childOpen.hasMono, childOpen)
+  check('clicking an ACP child expands its details with animated height', childOpen.expanded === 'true' && childOpen.open === true && childOpen.inert === false
+    && childOpen.display === 'grid' && childOpen.height > 0 && childOpen.text.includes('$ echo test') && childOpen.hasMono
+    && childMid.transition.includes('grid-template-rows') && childMid.height > 0 && childMid.height < childOpen.height,
+    { childMid, childOpen })
   await embeddedChildSummary.click()
-  await page.waitForTimeout(120)
+  await page.waitForTimeout(260)
   const childClosed = await page.evaluate(() => {
     const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
     const details = child?.querySelector('.session-activity-details')
-    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, hidden: details?.hidden ?? null, display: details ? getComputedStyle(details).display : null }
+    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, height: details ? Math.round(details.getBoundingClientRect().height) : null, opacity: details ? getComputedStyle(details).opacity : null }
   })
-  check('clicking the same ACP child again collapses it (hidden wins over flex)', childClosed.expanded === 'false' && childClosed.hidden === true && childClosed.display === 'none', childClosed)
+  check('clicking the same ACP child again collapses it with animation back to zero height', childClosed.expanded === 'false' && childClosed.open === false
+    && childClosed.inert === true && childClosed.height === 0 && childClosed.opacity === '0', childClosed)
 
   activityStatus = 'done'
   await page.waitForFunction(() => {
@@ -287,25 +320,29 @@ try {
     const group = emb?.querySelector('.session-activity-flow-group')
     return group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') === 'false'
   }, undefined, { timeout: 6000 }).catch(() => {})
-  await page.waitForTimeout(120)
+  await page.waitForTimeout(320)
   const settled = await page.evaluate(() => {
     const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
     const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
     const group = emb?.querySelector('.session-activity-flow-group')
+    const body = group?.querySelector('.session-activity-flow-group-items')
     return {
       embExpanded: group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
-      embBodyHidden: group?.querySelector('.session-activity-flow-group-items')?.hidden ?? null,
+      embBodyOpen: body?.hasAttribute('data-open') ?? false,
+      embBodyHeight: body ? Math.round(body.getBoundingClientRect().height) : null,
+      embBodyOpacity: body ? getComputedStyle(body).opacity : null,
       embRunning: group?.querySelector('.session-activity-flow-summary')?.hasAttribute('data-running') ?? false,
       mainExpanded: main?.querySelector('.session-activity-flow-group .session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
     }
   })
-  check('finished ACP group auto-collapses and drops the running shimmer', settled.embExpanded === 'false'
-    && settled.embBodyHidden === true && settled.embRunning === false && settled.mainExpanded === 'false', settled)
+  check('finished ACP group auto-collapses with animation and drops the running shimmer', settled.embExpanded === 'false'
+    && settled.embBodyOpen === false && settled.embBodyHeight === 0 && settled.embBodyOpacity === '0'
+    && settled.embRunning === false && settled.mainExpanded === 'false', settled)
 
   // Expand groups manually to check session isolation.
   await page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group .session-activity-flow-summary').first().click()
   await page.locator('[data-conversation-content][data-conversation-variant="main"] .session-activity-flow-group .session-activity-flow-summary').first().click()
-  await page.waitForTimeout(150)
+  await page.waitForTimeout(260)
   const activity = await page.evaluate(() => {
     const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
     const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
