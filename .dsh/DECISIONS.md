@@ -257,3 +257,11 @@
 - 理由: 浅色代码块改用 `mix(L.background, p.secondary, 0.10)`（#CCD6E7/#D5CEE6/#D6D7E7）、banner 0.16；`lSecondary` 额外对 banner 校验 4.5；浅色 `[data-chat-flow]` 内 `[data-disclosure-row]/[data-turn-process]/[data-process-activity]` 颜色设为 `var(--dsw-alias-label-secondary)`。
 - 来源: 用户 2026-12-25 截图反馈；test/settings.mjs 176/176；code-view-light.png
 - 遗留风险: 「已完成，用时…」等非 disclosure 行仍为 tertiary；真实页面观感与 0.4 运行态待验证。
+
+## [2026-12-25T14:55:14+08:00] 浅色会话面板背景再压暗
+- 状态: accepted
+- 上下文: 用户反馈浅色会话面板仍偏白，要求再暗一点。
+- 备选: [改整个浅色种子（画布/表面一起变，用户只指面板）, 保持 0.75（仍偏白）, 把 lFlow 与 surface 的混合比降到 0.40（面板整体更灰但保持比画布略亮）]
+- 理由: `lFlow = mix(L.background, L.surface, 0.40)` → `#E3E8F2` / `#E6E2F0` / `#E5E7F0`；画布仍 `L.background`，侧栏/卡片/代码块不变，右侧预览随 flow 同步。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
+- 遗留风险: 面板与画布亮度差缩小；真实观感与 0.4 运行态待验证。

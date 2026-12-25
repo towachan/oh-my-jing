@@ -280,6 +280,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈（浅色截图）：「代码块的背景 和 思考/运行命令 那一块的字体颜色可以深一点」。
 - 改动：浅色 `markdown-code-block` 从 `mix(surface, background, 0.55)` 改为调色板淡染 `mix(background, secondary, 0.10)`（#CCD6E7 / #D5CEE6 / #D6D7E7），banner 0.16（#C2CFE2 / #CDC5E3 / #D0D0E4）；`lSecondary` 额外对 banner 做 4.5 校验。浅色下 `[data-chat-flow]` 内 `[data-disclosure-row]` / `[data-turn-process]` / `[data-process-activity]` 前景色改 `label-secondary`（深色不变）。
 - 验证：test/settings.mjs 176/176 通过；浅色截图 code-view-light.png：代码块自定义 bg rgb(204,214,231)、inset 边框 rgba(18,23,38,0.13) 1px，与面板分离，过程行文字为更深次文色。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第四十轮：浅色会话面板背景再压暗
+
+- 反馈：「会话面板的白色再暗一点？」。
+- 改动：浅色 `lFlow = mix(L.background, L.surface, 0.40)`：`#E3E8F2` / `#E6E2F0` / `#E5E7F0`（原 0.75：#E8EDF5/#EBE8F4/#EAEBF4）；画布仍为 `L.background`，surface/code/侧栏不变；右侧预览跟随 flow 同步略暗。
+- 验证：test/settings.mjs 176/176 通过（更新浅色 flow 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
