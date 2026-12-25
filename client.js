@@ -168,7 +168,11 @@ window.__ModuleLoader__.load({
       document.body.removeAttribute('data-dsh-jing-composer-scope')
       document.body.removeAttribute('data-dsh-jing-composer-gap')
       for (const card of document.querySelectorAll('[data-dsh-jing-composer]')) card.removeAttribute('data-dsh-jing-composer')
-      for (const root of document.querySelectorAll('[data-dsh-jing-composer-root]')) root.removeAttribute('data-dsh-jing-composer-root')
+      for (const root of document.querySelectorAll('[data-dsh-jing-composer-root]')) {
+        root.removeAttribute('data-dsh-jing-composer-root')
+        root.removeAttribute('data-dsh-jing-composer-dock-inline')
+        root.style.removeProperty('--dsh-jing-composer-dock-shift')
+      }
       for (const card of document.querySelectorAll('[data-composer-card]')) card.style.removeProperty('--dsh-jing-composer-row-h')
     }
     const applyTypography = (prefs) => {
@@ -1104,11 +1108,42 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] [data-composer-input] {
   min-height: 86px;
 }
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] {
+  --dsh-jing-composer-gap-px: 4px;
+}
 body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="compact"] [data-dsh-jing-composer-root="conversation"] {
   padding-bottom: 0;
+  --dsh-jing-composer-gap-px: 0px;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="roomy"] [data-dsh-jing-composer-root="conversation"] {
   padding-bottom: 16px;
+  --dsh-jing-composer-gap-px: 16px;
+}
+/* Dock statistics get compact spacing in the conversation composer; when the
+   card is wide enough (decided in installComposerMarks) they move onto the
+   toolbar row between the tools and the model selector. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
+  gap: 6px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] [data-composer-stat] [class*="_pill"],
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] [class*="_trigger"] {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"][data-dsh-jing-composer-dock-inline] {
+  position: relative;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"][data-dsh-jing-composer-dock-inline] > [data-composer-dock] {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dsh-jing-composer-gap-px, 4px) + 3px);
+  transform: translateX(calc(-50% + var(--dsh-jing-composer-dock-shift, 0px)));
+  padding-top: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"][data-dsh-jing-composer-dock-inline] > [data-composer-dock] > * {
+  pointer-events: auto;
 }
 
 /* Conversation inline layout: the input becomes its own pill, the toolbar row
@@ -3078,14 +3113,60 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       const ATTR = 'data-dsh-jing-composer'
       const ROOT_ATTR = 'data-dsh-jing-composer-root'
       const ROW_VAR = '--dsh-jing-composer-row-h'
+      const DOCK_INLINE = 'data-dsh-jing-composer-dock-inline'
+      const DOCK_SHIFT = '--dsh-jing-composer-dock-shift'
       const INTERESTING = '[data-composer-card], [data-conversation-content], [data-composer-seat]'
       const watchedRows = new Map()
+      const watchedCards = new Set()
+      const updateDockInline = (card) => {
+        const root = card.parentElement
+        if (root === null) return
+        if (card.getAttribute(ATTR) !== 'conversation') {
+          root.removeAttribute(DOCK_INLINE)
+          root.style.removeProperty(DOCK_SHIFT)
+          return
+        }
+        const dock = root.querySelector(':scope > [data-composer-dock]')
+        const row = card.querySelector(':scope > [class*="_row"]')
+        const tools = row === null ? null : row.querySelector(':scope > [class*="_tools"]')
+        const controls = row === null ? null : row.querySelector(':scope > [class*="_trailing"] > [class*="_standardControls"]')
+        if (dock === null || tools === null || controls === null) {
+          root.removeAttribute(DOCK_INLINE)
+          root.style.removeProperty(DOCK_SHIFT)
+          return
+        }
+        const cardRect = card.getBoundingClientRect()
+        const toolsRect = tools.getBoundingClientRect()
+        const controlsRect = controls.getBoundingClientRect()
+        const dockWidth = dock.getBoundingClientRect().width
+        const space = controlsRect.left - toolsRect.right
+        const need = toolsRect.width + controlsRect.width + dockWidth + 20
+        if (dockWidth > 0 && cardRect.width >= need && space >= dockWidth + 8) {
+          const shift = (toolsRect.right + controlsRect.left) / 2 - (cardRect.left + cardRect.right) / 2
+          root.style.setProperty(DOCK_SHIFT, `${Math.round(shift * 10) / 10}px`)
+          root.setAttribute(DOCK_INLINE, '')
+        } else {
+          root.removeAttribute(DOCK_INLINE)
+          root.style.removeProperty(DOCK_SHIFT)
+        }
+      }
       const rowObserver = new ResizeObserver((entries) => {
         for (const entry of entries) {
           const row = entry.target
           const card = watchedRows.get(row)
           if (card === undefined) continue
           card.style.setProperty(ROW_VAR, `${row.getBoundingClientRect().height}px`)
+          updateDockInline(card)
+        }
+      })
+      const cardObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const target = entry.target
+          if (!(target instanceof Element)) continue
+          const card = target.matches('[data-composer-card]')
+            ? target
+            : target.parentElement?.querySelector(':scope > [data-composer-card]') ?? null
+          if (card instanceof Element) updateDockInline(card)
         }
       })
       const setRowWatch = (card, row) => {
@@ -3121,6 +3202,12 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             watchedRows.delete(row)
           }
         }
+        for (const card of [...watchedCards]) {
+          if (!card.isConnected) {
+            cardObserver.unobserve(card)
+            watchedCards.delete(card)
+          }
+        }
         for (const card of document.querySelectorAll('[data-composer-card]')) {
           const kind = kindOf(card)
           const want = kind !== null && (scope === 'all' || scope === kind) ? kind : null
@@ -3139,6 +3226,21 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
           }
           const row = want === 'conversation' ? card.querySelector(':scope > [class*="_row"]') : null
           setRowWatch(card, row)
+          if (want === 'conversation') {
+            if (!watchedCards.has(card)) {
+              watchedCards.add(card)
+              cardObserver.observe(card)
+            }
+            const dock = root?.querySelector(':scope > [data-composer-dock]') ?? null
+            if (dock !== null) cardObserver.observe(dock)
+            updateDockInline(card)
+          } else {
+            if (watchedCards.delete(card)) cardObserver.unobserve(card)
+            if (root !== null) {
+              root.removeAttribute(DOCK_INLINE)
+              root.style.removeProperty(DOCK_SHIFT)
+            }
+          }
         }
       }
       const observer = new MutationObserver((records) => {
@@ -3169,9 +3271,15 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       return () => {
         observer.disconnect()
         rowObserver.disconnect()
+        cardObserver.disconnect()
         watchedRows.clear()
+        watchedCards.clear()
         for (const card of document.querySelectorAll(`[${ATTR}]`)) card.removeAttribute(ATTR)
-        for (const root of document.querySelectorAll(`[${ROOT_ATTR}]`)) root.removeAttribute(ROOT_ATTR)
+        for (const root of document.querySelectorAll(`[${ROOT_ATTR}]`)) {
+          root.removeAttribute(ROOT_ATTR)
+          root.removeAttribute(DOCK_INLINE)
+          root.style.removeProperty(DOCK_SHIFT)
+        }
         for (const card of document.querySelectorAll('[data-composer-card]')) card.style.removeProperty(ROW_VAR)
       }
     }
