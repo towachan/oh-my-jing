@@ -417,3 +417,11 @@
 - 理由: 暗色底色保持 (#07080B/#08060C/#07080C)；三套主题按 palette 提供 glow/glass/dot/highlight/线稿；hero `::before` 点阵 + `::after` 自绘 SVG 线稿（波纹/星轨/弦月五线谱）opacity .055；输入卡/对话胶囊 rgba(surface,.72)+blur(20px)；focus 加 link 35% 圈 + 22px 光晕；菜单暗色 alpha .78 + 顶光；透明 conversation 卡不套 blur；所有规则 `[data-ds-dark-theme]` 门控，浅色不变。
 - 来源: 用户 2026-12-25 建议；test/dark-theme.mjs 14/14；回归 settings 218/218、composer 45/45、question-card 20/20
 - 遗留风险: 毛玻璃真实叠加观感/性能、线稿在宽/窄屏的视觉比重未验收；透明度与微光强度为主观值，可按用户反馈调整。
+
+## [2026-12-25T17:49:02+08:00] 暗色主对话面板补毛玻璃
+- 状态: accepted
+- 上下文: 用户问「会话面板也可以加毛玻璃？」；按主对话面板（`.dsh-jing-flow-panel`）理解并实施，右侧环境/会话面板若也指它可再补。
+- 备选: [保持纯色 flow 面板（用户希望一起玻璃）, 仅主对话面板加（已采用）, 连右侧会话面板一起加（待确认目标）]
+- 理由: `.dsh-jing-flow-panel` 暗色底改 `color-mix(in srgb, var(--dsh-jing-flow-bg) 72%, transparent)` + `backdrop-filter: blur(20px) saturate(150%)`，保留顶部微光与顶光描边；浅色/主题关闭不变。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 14/14
+- 遗留风险: backdrop-filter 性能与真实观感待用户验收；右侧会话面板未改。
