@@ -1415,6 +1415,7 @@ body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surfa
 }
 
 body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] {
+  align-items: center;
   min-height: 0;
   gap: 12px;
   padding: 10px 16px;

@@ -98,6 +98,23 @@ try {
   check('question surface restyled', card.radius === '14px' && card.border === '1px', card)
   check('custom option row gets label', card.optionRows >= 2 && card.customMode === 'row' && card.customLabel === '其他' && card.customLabelRole === 'radio', card)
   check('header keeps its minimize and close controls visible', card.headerButtons >= 2 && card.headerDisplay === 'flex' && card.headerTitled === false, card)
+  const optionAlignment = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-dsh-jing-question-surface] [data-option-row]')]
+    return rows.map((row) => {
+      const button = row.querySelector('button[role]')
+      const mark = button?.firstElementChild
+      if (!button || !mark) return null
+      const b = button.getBoundingClientRect()
+      const m = mark.getBoundingClientRect()
+      return {
+        role: button.getAttribute('role'),
+        hasDescription: row.querySelector('[data-option-description]') !== null,
+        delta: Math.abs((b.top + b.bottom) / 2 - (m.top + m.bottom) / 2),
+      }
+    })
+  })
+  check('single-choice radio is vertically centred in each option row', optionAlignment.length >= 2
+    && optionAlignment.every((row) => row !== null && row.role === 'radio' && row.delta <= 1), optionAlignment)
   check('submit button gets Enter hint', card.shortcut !== null && card.shortcut.includes('Enter'), card)
   check('composer fallback shown while card relocated', card.fallbackDisplay === 'contents', card)
   await page.screenshot({ path: path.join(SHOTS, 'question-card.png') })
