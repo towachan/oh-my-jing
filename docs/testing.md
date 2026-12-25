@@ -206,6 +206,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 回归：thinking-long（flags 全 true、cappedFrames 142、stepChanges 3、summary 正确）、message-long（折叠/展开 724/收起）通过，无 console 错误。
 - 追加（用户反馈「DeepSeek 暗色太蓝、会话流文字太浅」）：DeepSeek 暗色改黑底为主（bg `#0A0B0E` / surface `#15171D`），主文字 `#F3F5F8`、次文提亮 `#A8B0BE`；主题蓝只作点缀（主按钮/开关 `#3464A4` + 白字，链接/焦点 `#4AB3D6`），`label-primary-foreground` 暗色改白；重跑 test/settings.mjs 122/122 通过，截图 chat-deepseek-dark-v2 / settings-deepseek-dark-v2。
 - 未验证：真实用户页面最终观感；DSH 0.4 运行态。
+## 2026-12-25 第二十七轮：真黑底 + 主题点缀（参考 Gemini 设计稿）
+
+- 反馈：DeepSeek 黑底改完后「不太有主题的感觉」；用户提供 Gemini 生成的 True Black / OLED 设计参考（三套配色各有暗色稿 + 亮色 companion：近黑底、深灰卡面、主题色按钮/开关/选中条、金色徽章点缀）。
+- 改动：三套暗色统一真黑底（bg deepseek `#07080B` / gemini `#08060C` / kimi `#07080C`，surface `#101217` / `#100E17` / `#0E1018`，浮层 `#12151C` / `#141020` / `#111420`）；次文提亮（`#A8B0BE` / `#B2A9C6` / `#A9AEC4`）；`darkFilled: true` 全部启用：主按钮/开关/复选框 = 主题饱和色 + 白字（`#3464A4` / `#644BB4` / `#746CAF`，kimi 自动调到白字 4.66）；链接/焦点/激活配色卡/自定义开关用强调色（`#4AB3D6` / `#C846D4` / `#5D9CEC`，自定义开关改用 `--dsw-alias-link`）；`state-warn-*` 映射金色 `warm` 作徽章/提醒点缀（浅底 ensureContrast 到 ≥4.5）；亮色主按钮改为主题次色（`#3464A4` / `#644BB4` / `#746CAF`）并同步 `label-primary-foreground` 白字。
+- 实测（test/settings.mjs，134 项全过）：三套 × 明/暗 token 期望更新（品牌色三套明暗均为 `#3464A4` / `#644BB4` / `#746CAF`；底色如上），对比度配对从 11 组增到 13 组（新增次文对 layer-2、`state-warn-label` 对 bg-base），全部达标；无 console 错误。
+- 截图：`.dsh/tmp/e2e/shots/palette-{deepseek,gemini,kimi}-{light,dark}.png`（设置页）与 `chat-{deepseek,gemini,kimi}-{light,dark}.png`（会话页）。
+- 未验证：真实用户页面最终观感；DSH 0.4 运行态。
 
 ## 边界
 

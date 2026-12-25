@@ -12,7 +12,7 @@
 
 实现集中在 `client.js` 单文件；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 插入插件行 `ui-skin-oh-my-jing`；`client.js` 经 `window.__ModuleLoader__.load` 注册。
 
-- **配色方案**：三套可切换配色——**深海蓝**（默认）、**星界紫**、**夜曲蓝**，经 `ctx.theme.overrideTokens` 映射到 DSH 主题 token（明暗两套）；切换即时生效。状态色与代码高亮保留宿主原样；对比度修正与映射表见 [docs/palettes.md](docs/palettes.md)。
+- **配色方案**：三套可切换配色——**深海蓝**（默认）、**星界紫**、**夜曲蓝**，经 `ctx.theme.overrideTokens` 映射到 DSH 主题 token（明暗两套）；切换即时生效。暗色为真黑底（OLED 风）+ 各主题色/金色点缀（按钮、开关、选中边框、链接、焦点、徽章），亮色用同色系主题按钮；错误/成功等语义状态色与代码高亮保留宿主；对比度修正与映射表见 [docs/palettes.md](docs/palettes.md)。
 - **chat-fold**：思考行自动展开/收起；思考流窗口（上限 280px，2 行/步、840ms 节奏、500ms 过渡）；过程组自动折叠 + 计数摘要（分项数字 160ms 上下滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；`reasoningDisplay` 三档；所有 `DisclosureRow` 与 `button[data-turn-process]` 成员行折叠动画（`durationFor(d)=clamp(180,380,260*sqrt(d/150))`，同时动画 padding/margin）；宿主突然折叠 FLIP + 缓存 scrollTop；展开 120ms 淡入；运行中思考行展开不做固定高度动画；会话流新行 180ms 淡入 + 4px 上移。
 - **chat-follow**：流式列滑入按真实 `scrollTop` 位移补偿；运行状态行反向 transform + sticky 吸附；过程组内部追赶；「回到底部」按钮结构定位；`dsh-chat-ux` 装载时让位。
 - **chat-send**：发送后用户气泡入场——`flight`（默认，从输入框区域飞到目标位置）或 `grow`（原地 scale 0→1 回弹）。

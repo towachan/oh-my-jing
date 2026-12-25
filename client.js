@@ -18,7 +18,8 @@ window.__ModuleLoader__.load({
         primary: '#1B274B',
         secondary: '#3464A4',
         accent: '#4AB3D6',
-        darkSurface: '#191C24',
+        warm: '#D0A150',
+        darkSurface: '#12151C',
         darkText: '#F3F5F8',
         darkFilled: true,
         light: {
@@ -26,8 +27,8 @@ window.__ModuleLoader__.load({
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#0A0B0E', surface: '#15171D', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
-          primaryButton: '#3464A4', secondaryButton: '#15171D', accent: '#4AB3D6', divider: '#242731',
+          background: '#07080B', surface: '#101217', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
+          primaryButton: '#3464A4', secondaryButton: '#101217', accent: '#4AB3D6', divider: '#1E2128',
         },
       },
       gemini: {
@@ -36,15 +37,17 @@ window.__ModuleLoader__.load({
         primary: '#1E1438',
         secondary: '#644BB4',
         accent: '#C846D4',
-        darkSurface: '#1E1438',
+        warm: '#ECA938',
+        darkSurface: '#141020',
         darkText: '#F6F3FC',
+        darkFilled: true,
         light: {
           background: '#F6F3FC', surface: '#FFFFFF', primaryText: '#110B22', secondaryText: '#7B7099',
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
-          background: '#110B22', surface: '#1E1438', primaryText: '#F6F3FC', secondaryText: '#7B7099',
-          primaryButton: '#644BB4', secondaryButton: '#1E1438', accent: '#C846D4', divider: '#2D2052',
+          background: '#08060C', surface: '#100E17', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
+          primaryButton: '#644BB4', secondaryButton: '#100E17', accent: '#C846D4', divider: '#1C1828',
         },
       },
       kimi: {
@@ -53,15 +56,17 @@ window.__ModuleLoader__.load({
         primary: '#1F244D',
         secondary: '#7A72B8',
         accent: '#5D9CEC',
-        darkSurface: '#1F244D',
+        warm: '#D9BE7A',
+        darkSurface: '#111420',
         darkText: '#F6F7FC',
+        darkFilled: true,
         light: {
           background: '#F6F7FC', surface: '#FFFFFF', primaryText: '#121429', secondaryText: '#7E84A3',
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
-          background: '#121429', surface: '#1F244D', primaryText: '#F6F7FC', secondaryText: '#7E84A3',
-          primaryButton: '#7A72B8', secondaryButton: '#1F244D', accent: '#5D9CEC', divider: '#2C3263',
+          background: '#07080C', surface: '#0E1018', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
+          primaryButton: '#7A72B8', secondaryButton: '#0E1018', accent: '#5D9CEC', divider: '#1B1E2C',
         },
       },
     }
@@ -71,7 +76,7 @@ window.__ModuleLoader__.load({
       const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value
       return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)]
     }
-    const rgbToHex = (rgb) => '#' + rgb.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('')
+    const rgbToHex = (rgb) => ('#' + rgb.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('')).toUpperCase()
     const mix = (a, b, t) => {
       const ca = hexToRgb(a)
       const cb = hexToRgb(b)
@@ -120,17 +125,24 @@ window.__ModuleLoader__.load({
       const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), D.background, 3.0)
       const lLink = ensureContrast(p.secondary, L.background, 4.5)
       const dLink = ensureContrast(p.accent, D.background, 4.5)
-      // Light keeps the host polarity (dark ink button with white text). A palette
-      // may switch its dark mode to a filled theme-colour button (darkFilled):
-      // then the brand fill is the theme's sapphire/violet hue with white text.
-      const lBrand = L.primaryButton
-      const dBrand = p.darkFilled ? D.primaryButton : D.primaryText
-      const lBrandHover = ensureContrast(mix(lBrand, p.secondary, 0.45), white, 4.5)
+      // Brand fills are the theme's saturated secondary hue with white text in
+      // both modes (darkFilled keeps this polarity for dark too); the bright
+      // accent hue is reserved for highlights, links, focus and selection.
+      const lBrand = ensureContrast(p.secondary, white, 4.5)
+      const dBrand = p.darkFilled ? ensureContrast(D.primaryButton, white, 4.5) : D.primaryText
+      const lBrandHover = ensureContrast(mix(lBrand, '#000000', 0.10), white, 4.5)
       const dBrandHover = p.darkFilled
         ? ensureContrast(mix(dBrand, white, 0.14), white, 4.5)
         : ensureContrast(mix(dBrand, D.background, 0.12), D.background, 4.5)
       const infoFill = ensureContrast(p.secondary, white, 4.5)
       const infoHover = ensureContrast(mix(infoFill, white, 0.12), white, 4.5)
+      // Warm gold is for small highlights/badges (warn label, status accents),
+      // adjusted for text contrast on each base.
+      const warm = p.warm
+      const lWarnLabel = ensureContrast(warm, L.background, 4.5)
+      const dWarnLabel = ensureContrast(warm, D.background, 4.5)
+      const lWarnPrimary = ensureContrast(warm, L.background, 3.0)
+      const dWarnPrimary = ensureContrast(warm, D.background, 3.0)
       const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
@@ -148,16 +160,16 @@ window.__ModuleLoader__.load({
         '--dsw-alias-card-fill-hover': pair(mix(L.surface, p.secondary, 0.05), mix(D.surface, p.darkText, 0.07)),
         '--dsw-alias-bg-module-platform': pair(mix(L.background, p.secondary, 0.07), mix(D.background, D.surface, 0.5)),
         '--dsw-specific-sidebar-fill': pair(lSidebar, dSidebar),
-        '--dsw-specific-sidebar-nav-item-active': pair(mix(lSidebar, p.secondary, 0.14), mix(D.surface, p.darkText, 0.08)),
-        '--dsw-specific-sidebar-nav-item-active-accent': pair(mix(lSidebar, p.accent, 0.24), mix(D.surface, p.accent, 0.26)),
+        '--dsw-specific-sidebar-nav-item-active': pair(mix(lSidebar, p.secondary, 0.14), mix(D.surface, p.accent, 0.12)),
+        '--dsw-specific-sidebar-nav-item-active-accent': pair(mix(lSidebar, p.accent, 0.30), mix(D.surface, p.accent, 0.32)),
         '--dsw-alias-markdown-code-block': pair(lCode, dCode),
         '--dsw-alias-markdown-code-block-banner': pair(mix(L.surface, L.background, 0.7), mix(D.background, D.surface, 0.55)),
         '--dsw-alias-markdown-inline-code': pair(lCode, mix(D.background, D.surface, 0.5)),
         '--dsw-alias-markdown-tag': pair(lCode, mix(D.background, D.surface, 0.5)),
         '--dsw-alias-markdown-citation': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
         '--dsw-alias-markdown-placeholder': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
-        '--dsw-specific-bubble': pair(mix(L.surface, p.secondary, 0.10), mix(D.background, D.surface, 0.7)),
-        '--dsw-specific-bubble-highlight': pair(mix(L.surface, p.accent, 0.30), mix(D.surface, p.accent, 0.30)),
+        '--dsw-specific-bubble': pair(mix(L.surface, p.secondary, 0.10), mix(mix(D.background, D.surface, 0.7), p.accent, 0.08)),
+        '--dsw-specific-bubble-highlight': pair(mix(L.surface, p.accent, 0.30), mix(mix(D.background, D.surface, 0.7), p.accent, 0.26)),
         '--dsw-specific-input-major': pair(L.surface, mix(D.surface, p.darkText, 0.03)),
         '--dsw-specific-selector': pair(mix(L.surface, L.background, 0.75), mix(D.surface, p.darkText, 0.07)),
         '--dsw-menu-surface-fill': pair(rgba(L.surface, 0.9), rgba(D.surface, 0.9)),
@@ -180,7 +192,7 @@ window.__ModuleLoader__.load({
         '--dsw-alias-brand-text': pair(L.primaryText, D.primaryText),
         '--dsw-alias-brand-primary-invert': pair(L.primaryText, D.primaryText),
         '--dsw-alias-brand-primary-new-colorprimary-new-color': pair(lLink, dLink),
-        ...(p.darkFilled ? { '--dsw-alias-label-primary-foreground': pair(white, white) } : {}),
+        '--dsw-alias-label-primary-foreground': pair(white, p.darkFilled ? white : D.background),
         '--dsw-alias-button-primary-fill': pair(lBrand, dBrand),
         '--dsw-alias-button-primary-hover': pair(lBrandHover, dBrandHover),
         '--dsw-alias-button-primary-dimmed': pair(mix(lBrand, L.background, 0.55), mix(dBrand, D.background, 0.55)),
@@ -199,6 +211,10 @@ window.__ModuleLoader__.load({
         '--dsw-alias-interactive-bg-hover-solid': pair(mix(L.surface, L.background, 0.4), mix(D.surface, p.darkText, 0.06)),
         '--dsw-alias-state-business-primary': pair(lLink, dLink),
         '--dsw-alias-state-business-tertiary': pair(mix(L.background, p.secondary, 0.12), mix(D.background, p.accent, 0.18)),
+        '--dsw-alias-state-warn-label': pair(lWarnLabel, dWarnLabel),
+        '--dsw-alias-state-warn-primary': pair(lWarnPrimary, dWarnPrimary),
+        '--dsw-alias-state-warn-secondary': pair(lWarnPrimary, mix(warm, '#FFFFFF', 0.15)),
+        '--dsw-alias-state-warn-tertiary': pair(mix(L.background, warm, 0.14), mix(D.background, warm, 0.16)),
         '--dsw-alias-trajectory-accent': pair(lLink, dLink),
         '--dsw-alias-hovercard-bg': pair(popBg, popBg),
         '--dsw-alias-hovercard-label-primary': pair(popText, popText),
@@ -801,13 +817,13 @@ body[data-oh-my-jing] .dsh-jing-settings-palette-desc { margin: 0; font-size: 12
 body[data-oh-my-jing] .dsh-jing-palette-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 body[data-oh-my-jing] .dsh-jing-palette { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
 body[data-oh-my-jing] .dsh-jing-palette:hover { background: var(--dsw-alias-interactive-bg-hover); }
-body[data-oh-my-jing] .dsh-jing-palette[data-active] { border-color: var(--dsw-alias-brand-primary); box-shadow: 0 0 0 1px var(--dsw-alias-brand-primary); }
+body[data-oh-my-jing] .dsh-jing-palette[data-active] { border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
 body[data-oh-my-jing] .dsh-jing-palette:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
 body[data-oh-my-jing] .dsh-jing-palette-swatches { display: flex; gap: 4px; }
 body[data-oh-my-jing] .dsh-jing-palette-swatch { width: 16px; height: 16px; border-radius: 50%; border: 0.5px solid var(--dsw-alias-border-l3); box-sizing: border-box; }
 body[data-oh-my-jing] .dsh-jing-palette-name { font-weight: 500; }
 body[data-oh-my-jing] .dsh-jing-switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; background: var(--dsw-alias-bg-layer-2); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
-body[data-oh-my-jing] .dsh-jing-switch[data-checked] { background: var(--dsw-alias-brand-primary, #0e7490); border-color: transparent; }
+body[data-oh-my-jing] .dsh-jing-switch[data-checked] { background: var(--dsw-alias-link, #3464a4); border-color: transparent; }
 body[data-oh-my-jing] .dsh-jing-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-base, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
 body[data-oh-my-jing] .dsh-jing-switch[data-checked] .dsh-jing-switch-thumb { transform: translateX(16px); }
 body[data-oh-my-jing] .dsh-jing-switch:disabled, body[data-oh-my-jing] .dsh-jing-segment-option:disabled { cursor: default; }

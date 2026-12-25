@@ -94,6 +94,8 @@ const contrastReport = () => page.evaluate(() => {
     ['--dsw-alias-label-primary', '--dsw-alias-bg-base', 4.5],
     ['--dsw-alias-label-primary', '--dsw-alias-bg-layer-2', 4.5],
     ['--dsw-alias-label-secondary', '--dsw-alias-bg-base', 4.5],
+    ['--dsw-alias-label-secondary', '--dsw-alias-bg-layer-2', 4.5],
+    ['--dsw-alias-state-warn-label', '--dsw-alias-bg-base', 4.5],
     ['--dsw-alias-label-tertiary', '--dsw-alias-bg-base', 3.0],
     ['--dsw-alias-link', '--dsw-alias-bg-base', 4.5],
     ['--dsw-alias-label-primary-foreground', '--dsw-alias-button-primary-fill', 4.5],
@@ -220,18 +222,18 @@ try {
   check('three groups', s?.groups === 3, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
-  check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#1B274B', { palettes: s?.palettes, tokens: s?.tokens })
+  check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
   await clickPalette('gemini')
   s = await readSettings()
   check('palette gemini applied live', s?.prefs?.palette === 'gemini' && s?.palettes?.active === 'gemini'
-    && s?.tokens?.brand === '#1E1438' && s?.tokens?.bg === '#F6F3FC', { palettes: s?.palettes, tokens: s?.tokens })
+    && s?.tokens?.brand === '#644BB4' && s?.tokens?.bg === '#F6F3FC', { palettes: s?.palettes, tokens: s?.tokens })
   await clickPalette('kimi')
   s = await readSettings()
   check('palette kimi applied live', s?.prefs?.palette === 'kimi' && s?.palettes?.active === 'kimi'
-    && s?.tokens?.brand === '#1F244D' && s?.tokens?.bg === '#F6F7FC', { palettes: s?.palettes, tokens: s?.tokens })
+    && s?.tokens?.brand === '#746CAF' && s?.tokens?.bg === '#F6F7FC', { palettes: s?.palettes, tokens: s?.tokens })
   await clickPalette('deepseek')
   s = await readSettings()
-  check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#1B274B', s?.tokens)
+  check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
   check('no peer banner', s?.banner === null, s?.banner)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)
   check('default reasoning stepped', s?.segments.find((x) => x.label === '思考内容显示')?.active === '两行步进', s?.segments)
@@ -286,11 +288,11 @@ try {
   check('persist chatReveal off', s?.switches.find((x) => x.label === '新文字淡入')?.checked === false)
   check('persist messageEnter grow', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   check('persist answerAnchor on', s?.switches.find((x) => x.label === '回答首行定位')?.checked === true)
-  check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#1E1438', { palettes: s?.palettes, tokens: s?.tokens })
+  check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
   await shot('04-after-reload')
   await clickPalette('deepseek')
   s = await readSettings()
-  check('palette back to deepseek', s?.tokens?.brand === '#1B274B', s?.tokens)
+  check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
   // reasoning collapsed → thinking row never auto-expands, no stream window;
@@ -348,9 +350,9 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#1B274B', '#F4F7FC'], dark: ['#3464A4', '#0A0B0E'] },
-    gemini: { light: ['#1E1438', '#F6F3FC'], dark: ['#F6F3FC', '#110B22'] },
-    kimi: { light: ['#1F244D', '#F6F7FC'], dark: ['#F6F7FC', '#121429'] },
+    deepseek: { light: ['#3464A4', '#F4F7FC'], dark: ['#3464A4', '#07080B'] },
+    gemini: { light: ['#644BB4', '#F6F3FC'], dark: ['#644BB4', '#08060C'] },
+    kimi: { light: ['#746CAF', '#F6F7FC'], dark: ['#746CAF', '#07080C'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)

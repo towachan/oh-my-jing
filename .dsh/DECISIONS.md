@@ -121,3 +121,11 @@
 - 理由: DeepSeek 暗色改 bg `#0A0B0E` / surface `#15171D` / 浮层 `#191C24`（近黑中性色），主文字 `#F3F5F8`、次要文字 `#A8B0BE`（对比从 4.6 提到约 8.9，解决会话流文字发淡）；主题蓝只作点缀：`darkFilled: true` → 主按钮/开关/选中用 `#3464A4` + 白字（5.99）并覆盖 `label-primary-foreground` 暗色为白，链接/焦点/高亮用 `#4AB3D6`；其余 token 公式不变，Gemini/Kimi 暗色保持原样。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 122/122（含对比度断言）与截图 chat-deepseek-dark-v2.png / settings-deepseek-dark-v2.png
 - 遗留风险: 「文字太浅」按「发淡/对比不足」理解处理为提亮次文；Gemini/Kimi 暗色未按黑底改，若用户同样要求需再调。
+
+## [2026-12-25T13:43:19+08:00] 三套暗色统一为真黑底 + 主题点缀（参考 Gemini 设计稿）
+- 状态: accepted
+- 上下文: DeepSeek 暗色改成黑底后用户反馈「不太有主题的感觉」，并提供 Gemini 生成的 True Black / OLED 设计参考（近黑底 + 深灰表面 + 主题色按钮/开关/选中 + 金色徽章，三套各有暗色与亮色 companion）。
+- 备选: [只改 DeepSeek（用户参考图覆盖三套，Gemini/Kimi 也应统一）, 保留蓝紫底只加一点强调色（仍是整片色底，theme 感弱）, 把强调色大量铺到背景（与「黑色为主」冲突）]
+- 理由: 三套暗色统一近黑底（`#07080B` / `#08060C` / `#07080C`）+ 中性深灰表面/浮层；文字提亮；全部 `darkFilled: true`，主按钮/开关/复选框 = 主题饱和色 + 白字（kimi 调为 `#746CAF` 4.66），链接/焦点/选中边框/自定义开关用 accent（`#4AB3D6` / `#C846D4` / `#5D9CEC`）；`warm` 金色映射到 `state-warn-*` 作徽章/提醒点缀（浅底 ensureContrast ≥4.5）；亮色主按钮同步改为主题次色并覆写 `label-primary-foreground` 白字，增强亮色主题感；error/success/done 语义保留宿主。
+- 来源: 用户 2026-12-25 提供 Gemini 设计参考图；test/settings.mjs 134/134 通过（13 组对比度 × 3 套 × 明暗），截图 palette-*/chat-*。
+- 遗留风险: 暗色已改为近黑，若偏爱原色板深色底需回退 `PALETTES.*.dark`；金色用于 warn 状态会使宿主警告文字呈金色（语义仍可辨）；真实页面观感、0.4 运行态未验证。
