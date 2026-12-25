@@ -822,3 +822,10 @@
 - 理由: 更新 composer 测试为 secondary accent High + 0% calm context ramp 绿，45/45 通过；后续改动必须跑相关测试后再写通过。
 - 来源: 用户 2026-12-25（本轮无新视觉改动，修复测试）；composer 45/45、dark-theme 25/25、dock-colors 32/32
 - 遗留风险: 全量其它测试未逐一重跑；0.4 未测。
+
+## [2026-12-25T21:06:37+08:00] 运行行字号加大并恢复流光
+- 状态: accepted
+- 上下文: 用户反馈运行行字号偏小且流光特效消失。
+- 理由: 字号改为内容字号（14px）、行高 22、min-height 28；镜像文字用运行色渐变 + background-clip:text + 2.2s 动画恢复流光，reduced-motion 关闭；保留宿主隐藏行作为数据源。
+- 来源: 用户 2026-12-25；test/running-color.mjs 18/18、mobile 16/16、dark-theme 25/25
+- 遗留风险: 截断省略号/长文案、三套配色高光强度、0.4 未测。

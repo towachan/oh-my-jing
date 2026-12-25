@@ -675,6 +675,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修正：`test/composer.mjs` 颜色探针新增 `--dsh-jing-secondary-accent` 与 `data-ds-dark-theme`；High 断言改为 secondary accent；底栏文本仍 label-secondary，context meter 断言改为 0% calm 绿（浅 `rgb(70,120,78)` / 暗 `rgb(111,175,115)`）。
 - 验证：`test/composer.mjs` 45/45 通过；`dark-theme` 25/25、`dock-colors` 32/32 保持通过。
 - 未验证：其它测试中可能遗留的早期 link 颜色断言（当前全量本轮未跑）。
+## 2026-12-25 第一百轮：运行行字号加大 + 恢复流光特效
+
+- 反馈：用户要求运行行字号大一点，并指出流光特效没了。
+- 根因：本插件把宿主 `[data-chat-running]` 的 TextShimmer 镜像到 `[data-dsh-jing-composer-status]` 时只同步了 `textContent`，丢掉了 `[data-shimmer]` 的 sweep/highlight DOM；字号之前是内容字号 −2px（12px）。
+- 实现：运行行字号改为 `var(--dsh-content-font-size, 14px)`，行高 22px、min-height 28px；镜像文字用运行色做 105° 渐变 + `background-clip:text` + 2.2s 背景位移动画恢复流光（高光=运行色混 45% 白），`prefers-reduced-motion` 关闭动画并回退纯色；不改宿主结构，文本更新不重启动画。
+- 验证：`test/running-color.mjs` 18/18（新增字号 14px + shimmer 动画/渐变断言）；`mobile` 16/16、`dark-theme` 25/25 通过；截图 running-color-warm/brand.png。
+- 未验证：不同运行文案长度截断时渐变/省略号观感、三套配色高光强度、0.4 运行态。
 
 ## 边界
 

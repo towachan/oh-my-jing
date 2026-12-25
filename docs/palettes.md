@@ -45,6 +45,7 @@
 - 以下五处从 link 切到 `--dsh-jing-secondary-accent`：思考展开正文左侧 2px 竖线、思考行内代码 chip（浅色背景/边框 secondary 9%/26%，深色宿主 inline-code 本就来自 secondary）、推理等级 `High`、输入卡底栏统计/触发图标（`[data-composer-stat] svg` 与 dock `_trigger` svg）、侧栏激活会话/导航项左侧 2px 竖条（`[data-row-key^="session:"][aria-selected="true"]::before` 与 `[aria-current="page"]::before`）、顶部对话/轨迹激活标签文字与 2px 下划线（`[class*="_tabs"] [class*="_tabActive"]` 及 `_viewsMoreActive`）、输入卡聚焦边框与顶部 1px 线性高光（cover 所有 composer card/hero/conversation pill 的 `:focus-within` 边框与 `::before` 高光，替换原 link/border-selected）。
 - 其余 link 用途（焦点边框/顶线、激活左竖条、画布 wash/微光、思考块外其他强调、Medium 混色等）保持不变；暖金与发送按钮色职责不变。
 
+- 运行行字号/冷光（2026-12-25 晚）：`[data-dsh-jing-composer-status]` 字号 12→`var(--dsh-content-font-size, 14px)`（默认 14px），行高 20→22px，min-height 26→28px；镜像文字 `.dsh-jing-composer-status-text` 恢复**流光**：用运行色 `--dsh-jing-running-color` 做 105° 线性渐变（38%–62% 中段掺 45% 白高光）+ `background-clip:text` + 260% 背景 2.2s 循环扫过；`prefers-reduced-motion` 下关闭动画并回退纯色。
 **运行状态颜色设置（2026-12-25 晚）**
 
 - 偏好 `runningColor`: `brand`（默认，发送按钮色）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效；旧值/缺省 `theme` 自动归一到 `brand`。
