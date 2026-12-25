@@ -78,7 +78,7 @@ try {
     && hero.glass !== '' && hero.art.includes('data:image/svg'), { glow1: hero.glow1, glow2: hero.glow2, glass: hero.glass, artLen: hero.art.length })
   check('main canvas paints top palette glow', (hero.contentBg ?? '').includes('radial-gradient'), hero.contentBg)
   check('hero paints fading dot grid', (hero.dotBg ?? '').includes('radial-gradient') && (hero.dotMask ?? '').includes('radial-gradient'), { dotBg: hero.dotBg, dotMask: hero.dotMask })
-  check('hero paints low-opacity line art mask', (hero.artMask ?? '').includes('data:image/svg') && Number(hero.artOpacity) <= 0.1, { mask: (hero.artMask ?? '').slice(0, 80), opacity: hero.artOpacity })
+  check('hero paints low-opacity line art mask', (hero.artMask ?? '').includes('data:image/svg') && Number(hero.artOpacity) >= 0.1 && Number(hero.artOpacity) <= 0.2, { mask: (hero.artMask ?? '').slice(0, 80), opacity: hero.artOpacity })
   check('composer card uses dark glass + top highlight', (hero.cardBg ?? '').startsWith('rgba(')
     && alphaOf(hero.cardBg) < 1 && alphaOf(hero.cardBg) > 0.5
     && (hero.cardBackdrop ?? '').includes('blur(20px)') && (hero.cardShadow ?? '').includes('inset'), { cardBg: hero.cardBg, backdrop: hero.cardBackdrop, shadow: hero.cardShadow })

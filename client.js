@@ -1702,7 +1702,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 /* The frosted conversation panel: lower opacity + stronger blur so the palette
    aurora and faint dot grid behind it actually read as glass. */
 body[data-oh-my-jing][data-ds-dark-theme] .dsh-jing-flow-panel {
-  background-color: color-mix(in srgb, var(--dsh-jing-flow-bg, #0f1115) 54%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #1e2028) 58%, transparent);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 28%),
     radial-gradient(55% 32% at 50% 0%, color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%, transparent 72%);
@@ -1732,7 +1732,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   pointer-events: none;
   z-index: -1;
   background-color: var(--dsw-alias-link);
-  opacity: 0.055;
+  opacity: 0.16;
   -webkit-mask-image: var(--dsh-jing-hero-art);
   mask-image: var(--dsh-jing-hero-art);
   -webkit-mask-repeat: no-repeat;
