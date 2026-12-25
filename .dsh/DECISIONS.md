@@ -409,3 +409,11 @@
 - 理由: 大部分依赖宿主内部 store、slots 形状或需补宿主半边（USAGE_PATH/SESSION_SEARCH_PATH/SESSION_PANEL_PATH）；当前可低风险独立做的是侧栏密度（纯 CSS）与会话行右键菜单（事件委托），首页 home-ripple/header-visibility/attention-notifications 为可选切片；详见 docs/plan.md §六点一。
 - 来源: 用户 2026-12-25；explore 静态调研（0.3.0-rc.4 + alpha slot 差异）
 - 遗留风险: 评估为静态源码核对未实测；0.4 slot 差异（sidebar.workspaces.header.action、conversation.hero.headline）需升级后复核。
+
+## [2026-12-25T17:45:52+08:00] 暗色氛围调整：顶部微光、点阵线稿、毛玻璃输入与顶光描边
+- 状态: accepted
+- 上下文: 用户参考哈基米建议（静默底层 + 局部点睛）：纯黑底 + 顶部主题微光 + 卡片 1px 顶光；空会话渐隐点阵 + 极低透明度主题线稿；暗色毛玻璃输入/弹窗 + focus 强调微光；要求先记录 M4 其他功能评估。
+- 备选: [保持现有纯黑扁平（用户希望调一调）, 改浅色一起做（用户只提暗色且浅色刚收尾，不做）, 暗色专属氛围层（已采用）]
+- 理由: 暗色底色保持 (#07080B/#08060C/#07080C)；三套主题按 palette 提供 glow/glass/dot/highlight/线稿；hero `::before` 点阵 + `::after` 自绘 SVG 线稿（波纹/星轨/弦月五线谱）opacity .055；输入卡/对话胶囊 rgba(surface,.72)+blur(20px)；focus 加 link 35% 圈 + 22px 光晕；菜单暗色 alpha .78 + 顶光；透明 conversation 卡不套 blur；所有规则 `[data-ds-dark-theme]` 门控，浅色不变。
+- 来源: 用户 2026-12-25 建议；test/dark-theme.mjs 14/14；回归 settings 218/218、composer 45/45、question-card 20/20
+- 遗留风险: 毛玻璃真实叠加观感/性能、线稿在宽/窄屏的视觉比重未验收；透明度与微光强度为主观值，可按用户反馈调整。

@@ -1,0 +1,180 @@
+/**
+ * Dark-atmosphere e2e: checks the dark-only top glow, card top highlight,
+ * hero dot grid + palette line art, glass composer/input with focus glow, and
+ * that light mode keeps the host surfaces untouched.
+ * Artifacts: .dsh/tmp/e2e/shots/dark-atmosphere-*.png.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from './node_modules/playwright/index.mjs'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
+const SHOTS = path.join(E2E, 'shots')
+fs.mkdirSync(SHOTS, { recursive: true })
+const checks = []
+const consoleErrors = []
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
+const setPrefs = async (page, patch) => {
+  await page.evaluate((p) => {
+    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    Object.assign(prefs, p)
+    localStorage.setItem('oh-my-jing:prefs', JSON.stringify(prefs))
+  }, patch)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(800)
+}
+const alphaOf = (value) => {
+  if (value.startsWith('rgb(')) return 1
+  const m = /rgba\([^)]*?,\s*([0-9.]+)\)/.exec(value)
+  return m ? Number(m[1]) : null
+}
+
+const mock = await startMockLlm()
+let host
+let browser
+try {
+  mock.setScenario('thinking-short')
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', colorScheme: 'dark' })
+  const page = await context.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(900)
+
+  const readHero = () => page.evaluate(() => {
+    const content = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const before = content ? getComputedStyle(content, '::before') : null
+    const after = content ? getComputedStyle(content, '::after') : null
+    const card = document.querySelector('[data-composer-card]')
+    const cs = card ? getComputedStyle(card) : null
+    const bodyCs = getComputedStyle(document.body)
+    return {
+      dark: document.body.hasAttribute('data-ds-dark-theme'),
+      glow1: bodyCs.getPropertyValue('--dsh-jing-dark-glow-1').trim(),
+      glow2: bodyCs.getPropertyValue('--dsh-jing-dark-glow-2').trim(),
+      glass: bodyCs.getPropertyValue('--dsh-jing-dark-glass').trim(),
+      art: bodyCs.getPropertyValue('--dsh-jing-hero-art').trim(),
+      contentBg: content ? getComputedStyle(content).backgroundImage : null,
+      dotBg: before?.backgroundImage ?? null,
+      dotMask: before?.maskImage ?? before?.webkitMaskImage ?? null,
+      artMask: after?.maskImage ?? after?.webkitMaskImage ?? null,
+      artOpacity: after?.opacity ?? null,
+      cardBg: cs?.backgroundColor ?? null,
+      cardBackdrop: cs?.backdropFilter ?? null,
+      cardShadow: cs?.boxShadow ?? null,
+    }
+  })
+  const hero = await readHero()
+  check('dark palette provides glow/glass/art vars', hero.dark === true && hero.glow1 !== '' && hero.glow2 !== ''
+    && hero.glass !== '' && hero.art.includes('data:image/svg'), { glow1: hero.glow1, glow2: hero.glow2, glass: hero.glass, artLen: hero.art.length })
+  check('main canvas paints top palette glow', (hero.contentBg ?? '').includes('radial-gradient'), hero.contentBg)
+  check('hero paints fading dot grid', (hero.dotBg ?? '').includes('radial-gradient') && (hero.dotMask ?? '').includes('radial-gradient'), { dotBg: hero.dotBg, dotMask: hero.dotMask })
+  check('hero paints low-opacity line art mask', (hero.artMask ?? '').includes('data:image/svg') && Number(hero.artOpacity) <= 0.1, { mask: (hero.artMask ?? '').slice(0, 80), opacity: hero.artOpacity })
+  check('composer card uses dark glass + top highlight', (hero.cardBg ?? '').startsWith('rgba(')
+    && alphaOf(hero.cardBg) < 1 && alphaOf(hero.cardBg) > 0.5
+    && (hero.cardBackdrop ?? '').includes('blur(20px)') && (hero.cardShadow ?? '').includes('inset'), { cardBg: hero.cardBg, backdrop: hero.cardBackdrop, shadow: hero.cardShadow })
+
+  const focusBefore = await page.evaluate(async () => {
+    const input = document.querySelector('[data-composer-input]')
+    if (input) input.blur()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const card = document.querySelector('[data-composer-card]')
+    return card ? getComputedStyle(card).boxShadow : null
+  })
+  await page.locator('[data-composer-input]').focus()
+  await page.waitForTimeout(280)
+  const focusAfter = await page.evaluate(() => {
+    const card = document.querySelector('[data-composer-card]')
+    return card ? getComputedStyle(card).boxShadow : null
+  })
+  check('composer focus adds accent glow', focusAfter !== null && focusAfter !== focusBefore
+    && (focusAfter.includes('22px') || focusAfter.includes('glow') || focusAfter.includes('22px 0px')), { before: focusBefore, after: focusAfter })
+  await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
+
+  await setPrefs(page, { composerScope: 'all' })
+  const markedHero = await readHero()
+  check('marked hero card also glass', markedHero.cardBg.startsWith('rgba(') && alphaOf(markedHero.cardBg) < 1
+    && markedHero.cardBackdrop.includes('blur(20px)'), { bg: markedHero.cardBg, backdrop: markedHero.cardBackdrop })
+
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('暗色氛围测试')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+  await page.waitForTimeout(800)
+  const chat = await page.evaluate(() => {
+    const card = document.querySelector('[data-conversation-content][data-content-phase="active"] [data-composer-card]')
+    const pill = card?.querySelector('[data-input-scroll]')
+    const panel = document.querySelector('.dsh-jing-flow-panel')
+    const pcs = pill ? getComputedStyle(pill) : null
+    const ccs = card ? getComputedStyle(card) : null
+    const panelCs = panel ? getComputedStyle(panel) : null
+    return {
+      pillBg: pcs?.backgroundColor ?? null,
+      pillBackdrop: pcs?.backdropFilter ?? null,
+      pillShadow: pcs?.boxShadow ?? null,
+      cardBackdrop: ccs?.backdropFilter ?? null,
+      panelBg: panelCs?.backgroundImage ?? null,
+      panelShadow: panelCs?.boxShadow ?? null,
+    }
+  })
+  check('conversation pill uses dark glass + top highlight', (chat.pillBg ?? '').startsWith('rgba(')
+    && alphaOf(chat.pillBg) < 1 && (chat.pillBackdrop ?? '').includes('blur(20px)') && (chat.pillShadow ?? '').includes('inset'), chat)
+  check('transparent conversation card does not blur the whole card', chat.cardBackdrop === 'none', chat.cardBackdrop)
+  check('flow panel carries glow and top highlight', (chat.panelBg ?? '').includes('radial-gradient') && (chat.panelShadow ?? '').includes('inset'), { bg: chat.panelBg, shadow: chat.panelShadow })
+  await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat.png') })
+
+  await setPrefs(page, { palette: 'gemini' })
+  const gemini = await readHero()
+  check('gemini switches glow/glass/art vars', gemini.glow1 === 'rgba(100, 75, 180, 0.22)' && gemini.glass === 'rgba(26, 22, 36, 0.72)'
+    && gemini.art !== hero.art, { glow1: gemini.glow1, glass: gemini.glass, artChanged: gemini.art !== hero.art })
+  await setPrefs(page, { palette: 'kimi' })
+  const kimi = await readHero()
+  check('kimi switches glow/glass/art vars', kimi.glow1 === 'rgba(122, 114, 184, 0.22)' && kimi.glass === 'rgba(24, 28, 39, 0.72)'
+    && kimi.art !== gemini.art && kimi.art !== hero.art, { glow1: kimi.glow1, glass: kimi.glass })
+
+  // Light mode: none of the dark-only layers should apply.
+  const lightContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', colorScheme: 'light' })
+  const lightPage = await lightContext.newPage()
+  lightPage.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await lightPage.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await lightPage.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await lightPage.waitForTimeout(800)
+  const light = await lightPage.evaluate(() => {
+    const content = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const card = document.querySelector('[data-composer-card]')
+    const cs = card ? getComputedStyle(card) : null
+    const after = content ? getComputedStyle(content, '::after') : null
+    return {
+      dark: document.body.hasAttribute('data-ds-dark-theme'),
+      contentBg: content ? getComputedStyle(content).backgroundImage : null,
+      artMask: after?.maskImage ?? after?.webkitMaskImage ?? null,
+      cardBg: cs?.backgroundColor ?? null,
+      cardBackdrop: cs?.backdropFilter ?? null,
+      cardShadow: cs?.boxShadow ?? null,
+    }
+  })
+  check('light mode keeps host surfaces untouched', light.dark === false && light.contentBg === 'none'
+    && (light.cardBg ?? '').startsWith('rgb(') && alphaOf(light.cardBg) === 1
+    && light.cardBackdrop === 'none' && !(light.cardShadow ?? '').includes('inset'), light)
+  await lightPage.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-light-hero.png') })
+  await lightContext.close()
+
+  check('no console errors', consoleErrors.length === 0, consoleErrors)
+  const failed = checks.filter((c) => !c.ok)
+  console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
+  process.exitCode = failed.length === 0 ? 0 : 1
+} catch (error) {
+  console.error('ERROR', error)
+  process.exitCode = 1
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  mock.stop?.()
+}

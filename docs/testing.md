@@ -392,6 +392,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 洛漓 Pre-flight（`.dsh/review-notes/question-card-preflight.md`）：部分成立，2 Blocker + 7 Major 全部修正：B1 观察器脱管（surface/flow/属性）→ 扩 scope + 过滤 + 移除会自激的 aria-checked 监听（并仅在变化时写属性）；B2 测试 frame 查找错误 → 改查 `[data-question-key]`；M1 fallback 内联 style 抢占 → 纯 CSS :has；M2 reply 样式未受开关门控 → body attr 门控全部 CSS；M3 隐藏 header 丢失控件 → 保留紧凑 header；M4 checkbox 对比度 → 改用 `--dsw-alias-bg-base`；M5 多题复用污染 → 按 aria-labelledby 清选择 + 刷新 role；M6 滚动强写 & runningPin 遮挡 → 移除写滚动、following 集合纳入卡片；M7 宽度错位 → 100% 对齐；N2 Enter 提示禁用/多题隐藏并改内联 SVG；N3 detail 边距统一。
 - 验证：`test/question-card.mjs` 20/20（mock `ask-question-twice`：搬迁/隐藏原 frame/样式/单选圆圈垂直居中/自定义 label/Enter 提示/fallback 显示/头部最小化同步/自定义选中聚焦/选选项清自定义/提交/第二张卡（含两题）/回复块样式/多题翻页清自定义与 radio→checkbox/关闭开关原样交回且 fallback 恢复 none/重新打开再搬迁）；单选项按钮改为 `align-items:center` 让单选框/复选框在整行（含描述第二行）垂直居中；`test/settings.mjs` 218/218；截图 question-card.png、question-card-second.png、question-card-multi.png；无 console 错误。
 - 未验证：timed 模式倒计时/`review` 历史回顾卡真实交互、审批/计划面板抢占 composer fallback 的真实场景、0.4 运行态；语言切换时「其他」文案（沿用 zh() 读 document.lang，N1 未改）。
+## 2026-12-25 第五十八轮：暗色氛围（顶部微光、点阵线稿、毛玻璃输入、顶光描边）
+
+- 需求：用户参考「静默底层 + 局部点睛」配方提出暗色建议（纯黑底 + 顶部极淡主题微光 + 卡片 1px 顶光；空会话渐隐点阵 + 极低透明度主题线稿；悬浮输入框/弹窗暗色毛玻璃 + focus 强调微光）。先记录了 M4 其余功能评估（commit 4cf113d，docs/plan.md §六点一）。
+- 实现：暗色专属变量按 `body[data-dsh-jing-palette]` 定义（glow1/2、dark-glass rgba(darkSurface,.72)、dot、top-highlight、hero-art SVG data URI）；主画布与 flow 面板叠双层 radial-gradient 微光；flow 面板/提问卡/输入卡 inset 1px 顶光；hero 阶段 `[data-conversation-content]::before` 渐隐点阵 + `::after` 自绘线稿 mask（deepseek 波纹/gemini 星轨/kimi 弦月五线谱，opacity .055）；输入卡与对话页胶囊改暗色玻璃（backdrop-filter blur(20px) saturate(150%)）并加 focus 外圈+22px 光晕；透明 conversation 卡不套 backdrop-filter；菜单/弹窗暗色 surface alpha .9→.78（宿主 40px blur）并给 menu material 加顶光；全部规则以 `[data-ds-dark-theme]` 门控，浅色与主题关闭保持原样。
+- 验证：新增 `test/dark-theme.mjs` 14/14（暗色变量/画布微光/点阵/线稿 mask+低透明度/输入卡玻璃+顶光/focus 光晕变化/hero 标记卡玻璃/对话胶囊玻璃且透明卡不糊/flow 面板微光顶光/gemini 与 kimi 变量切换/浅色无变化）；回归 `test/settings.mjs` 218/218、`test/composer.mjs` 45/45、`test/question-card.mjs` 20/20；无 console 错误；截图 dark-atmosphere-hero.png、dark-atmosphere-chat.png、dark-atmosphere-light-hero.png。
+- 未验证：菜单/弹窗毛玻璃真实叠加观感、不同显卡 backdrop-filter 性能、线稿在宽屏/窄屏的视觉比重；线稿透明度(.055)与微光强度为主观值，可按用户反馈微调。
 
 ## 边界
 
