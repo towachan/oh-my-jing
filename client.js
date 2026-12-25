@@ -265,9 +265,9 @@ window.__ModuleLoader__.load({
       const popAction = ensureContrast(p.accent, popBg, 4.5)
       // Shared surfaces. Dark code blocks are palette-tinted (never neutral
       // grey): body just above the near-black canvas, banner one step lighter.
-      const dCode = mix(D.background, p.primary, 0.18)
-      const dCodeBanner = mix(dCode, p.accent, 0.06)
-      const dInlineCode = mix(D.background, p.primary, 0.26)
+      const dCode = mix(D.background, p.primary, 0.28)
+      const dCodeBanner = mix(dCode, p.accent, 0.10)
+      const dInlineCode = mix(D.background, p.secondary, 0.30)
       return {
         '--dsw-alias-bg-base': pair(lCanvas, D.background),
         '--dsw-alias-bg-document-preview': pair(lFlow, dFlow),
@@ -1743,8 +1743,8 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="deepseek"] {
   --dsh-jing-dark-glass: rgba(21, 24, 30, 0.72);
   --dsh-jing-dark-dot: rgba(244, 247, 252, 0.15);
   --dsh-jing-top-highlight: rgba(244, 247, 252, 0.12);
-  --dsh-jing-code-border: rgba(74, 179, 214, 0.20);
-  --dsh-jing-code-top-glow: rgba(244, 247, 252, 0.08);
+  --dsh-jing-code-border: rgba(74, 179, 214, 0.32);
+  --dsh-jing-code-top-glow: rgba(244, 247, 252, 0.12);
   --dsh-jing-code-header-text: #8AA0C2;
   --shiki-foreground: #DCE6F5;
   --shiki-token-constant: #EBCB96;
@@ -1764,8 +1764,8 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="gemini"] {
   --dsh-jing-dark-glass: rgba(26, 22, 36, 0.72);
   --dsh-jing-dark-dot: rgba(244, 240, 255, 0.15);
   --dsh-jing-top-highlight: rgba(244, 240, 255, 0.12);
-  --dsh-jing-code-border: rgba(200, 70, 212, 0.20);
-  --dsh-jing-code-top-glow: rgba(244, 240, 255, 0.08);
+  --dsh-jing-code-border: rgba(200, 70, 212, 0.32);
+  --dsh-jing-code-top-glow: rgba(244, 240, 255, 0.12);
   --dsh-jing-code-header-text: #9E92B8;
   --shiki-foreground: #E7E0F5;
   --shiki-token-constant: #EBC890;
@@ -1785,8 +1785,8 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
   --dsh-jing-dark-glass: rgba(24, 28, 39, 0.72);
   --dsh-jing-dark-dot: rgba(240, 244, 255, 0.15);
   --dsh-jing-top-highlight: rgba(240, 244, 255, 0.12);
-  --dsh-jing-code-border: rgba(93, 156, 236, 0.20);
-  --dsh-jing-code-top-glow: rgba(240, 244, 255, 0.08);
+  --dsh-jing-code-border: rgba(93, 156, 236, 0.32);
+  --dsh-jing-code-top-glow: rgba(240, 244, 255, 0.12);
   --dsh-jing-code-header-text: #8D9BB8;
   --shiki-foreground: #DFE7F5;
   --shiki-token-constant: #E8CE9A;

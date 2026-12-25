@@ -89,7 +89,7 @@ export const SCENARIOS = {
     ],
   },
   'code-colors': {
-    text: ['先看一下这段代码：\n\n```js\n// 注释 comment\nconst answer = compute("whale", 42)\n```\n'],
+    text: ['先看一下这段代码：行内 `inlineVal` 示例\n\n```js\n// 注释 comment\nconst answer = compute("whale", 42)\n```\n'],
     pieceDelayMs: 10,
   },
   'running-hold': {

@@ -546,3 +546,10 @@
 - 理由: 暗色 dCode/dCodeBanner/dInlineCode 改为 palette mix；CSS 覆写 `[data-code-wrap]` 12px 圆角/主题描边/顶光/阴影与 header 分隔线；按主题覆写 Shiki `--shiki-*`（柔和冷白正文、粉彩关键字/函数、暖金字符串/常量、带色雾灰注释）；亮色保持原淡染。
 - 来源: 用户 2026-12-25；test/dark-code.mjs 7/7；回归 settings 218/218、dark-theme 23/23
 - 遗留风险: 长代码/多语言 token 覆盖范围仅验证 JS 示例；diff fence/其他语言配色与 0.4 运行态未测。
+
+## [2026-12-25T18:43:21+08:00] 暗色代码块/行内代码在玻璃面板上增强色相可见度
+- 状态: accepted
+- 上下文: 用户反馈「主会话里的好像还是不太明显」；根因是玻璃面板约 #14171C，与代码体/行内代码色差小。
+- 理由: 暗色 dCode 改 `mix(background, primary, .28)`（#0D111D/#0D0915/#0E0F1F）、banner `accent .10`（#132130/#1D0C21/#18192D）、代码边框 alpha .32、顶光 .12；dInlineCode 改 `mix(background, secondary, .30)`（#152439/#241B3E/#2A2840），行内代码与面板明显区隔；亮色不变。
+- 来源: 用户 2026-12-25；test/dark-code.mjs 8/8
+- 遗留风险: 深色玻璃面板上亮度差仍克制，若需更醒目可继续提高边框/header 对比。
