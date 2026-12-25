@@ -1,11 +1,13 @@
 // Unit lane for the integrated System Monitor host service.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSystemMonitor } from '../src/system-monitor/service.js'
 import { journalScope } from '../src/system-monitor/journal.js'
+import { sensorsSnapshot } from '../src/system-monitor/sensors.js'
+import { resolveMonitorConfig, MONITOR_DEFAULTS } from '../src/system-monitor/config.js'
 
 const owner = { principal: { kind: 'owner' } }
 const guest = { principal: { kind: 'guest' } }
@@ -118,4 +120,68 @@ test('background samplers start/stop cleanly without leaving timers or blocking 
     monitor.stop()
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('generic hwmon scanner returns stable ids, filters noise and handles duplicates', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'oh-my-jing-hwmon-'))
+  try {
+    const chip = (dir, name, files) => {
+      const path = join(root, dir)
+      mkdirSync(path, { recursive: true })
+      writeFileSync(join(path, 'name'), `${name}\n`)
+      for (const [file, value] of Object.entries(files)) writeFileSync(join(path, file), `${value}\n`)
+    }
+    chip('hwmon0', 'chip-a', { temp1_input: 37500, temp1_label: 'Tctl' })
+    chip('hwmon1', 'chip-b', {
+      temp1_input: 30000, temp1_label: 'Dup',
+      temp2_input: 1000, temp2_label: 'Dup',
+      temp10_input: 50000, temp10_label: 'Ten',
+      temp11_input: 200000, // implausible, skipped
+      fan1_input: 1115, fan2_input: 0, fan10_input: 999,
+    })
+    chip('hwmon2', 'chip-c', { temp1_input: 24250 })
+    chip('hwmon3', 'chip-c', { temp1_input: 22750 })
+    const sensors = await sensorsSnapshot(root)
+    const temps = sensors.items.filter((item) => item.kind === 'temp')
+    const fans = sensors.items.filter((item) => item.kind === 'fan')
+    assert.ok(Array.isArray(sensors.items))
+    assert.equal(sensors.items.every((item) => typeof item.id === 'string' && item.id.includes(':')), true)
+    assert.equal(new Set(sensors.items.map((item) => item.id)).size, sensors.items.length)
+    assert.deepEqual(temps.map((item) => item.label), ['Tctl', 'Dup', 'Dup', 'Ten', '', ''])
+    assert.deepEqual(temps.map((item) => item.value), [37.5, 30, 1, 50, 24.3, 22.8])
+    assert.deepEqual(fans.map((item) => item.channel), ['fan1', 'fan10'])
+    assert.deepEqual(fans.map((item) => item.value), [1115, 999])
+    assert.ok(temps.some((item) => item.channel === 'temp10') && temps.some((item) => item.hwmon === 'hwmon3'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('monitor config validates env/plugin values, clamps idle and supports runtime off', () => {
+  const warnings = []
+  const logger = { warn: (message) => warnings.push(message) }
+  const defaults = resolveMonitorConfig({ env: {}, pluginConfig: undefined, logger })
+  assert.deepEqual(defaults, MONITOR_DEFAULTS)
+  const configured = resolveMonitorConfig({
+    env: { OH_MY_JING_MONITOR_SNAPSHOT_MS: '1000', OH_MY_JING_MONITOR_IDLE_MS: '2000', OH_MY_JING_MONITOR_CONTAINER_RUNTIME: 'off' },
+    pluginConfig: { historyMs: 5000, processTop: 20, containerRuntime: 'docker' },
+    logger,
+  })
+  assert.equal(configured.snapshotMs, 1000)
+  assert.equal(configured.idleMs, MONITOR_DEFAULTS.idleMs)
+  assert.equal(configured.historyMs, 5000)
+  assert.equal(configured.processTop, 20)
+  assert.equal(configured.containerRuntime, null)
+  assert.ok(warnings.some((message) => message.includes('IDLE_MS')))
+  const bad = resolveMonitorConfig({
+    env: { OH_MY_JING_MONITOR_SNAPSHOT_MS: '10ms', OH_MY_JING_MONITOR_CONTAINER_RUNTIME: '../bad' },
+    pluginConfig: { processTop: 0 },
+    logger,
+  })
+  assert.equal(bad.snapshotMs, MONITOR_DEFAULTS.snapshotMs)
+  assert.equal(bad.processTop, MONITOR_DEFAULTS.processTop)
+  assert.equal(bad.containerRuntime, 'docker')
+  assert.ok(warnings.length >= 3)
+  const offByPlugin = resolveMonitorConfig({ env: {}, pluginConfig: { containerRuntime: 'none' }, logger })
+  assert.equal(offByPlugin.containerRuntime, null)
 })

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { attachTurns, createTurnEnricher, turnForTime, turnsFromEvents } from '../src/session-activity/turns.js'
 import { createRpcHandler } from '../src/session-activity/rpc.js'
 import { DEFAULT_CONFIG } from '../src/session-activity/config.js'
+import { resolveConfig } from '../src/session-activity/config.js'
 import { createSessionActivityStore, normalizeItem, trimItems } from '../src/session-activity/store.js'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -260,4 +261,19 @@ test('RPC drops turnKey when enrich throws so the client does not cache a turn-l
   assert.equal(result.ok, true)
   assert.equal('turnKey' in result.value, false)
   assert.equal(result.value.items[0].turn, undefined)
+})
+
+test('optional icon is validated, preserved and omitted from over-budget items', () => {
+  const good = normalizeItem({ id: 'i1', source: 's', status: 'done', text: 't', icon: 'terminal', time: 1 }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 32 * 1024 } })
+  assert.equal(good.icon, 'terminal')
+  const bad = normalizeItem({ id: 'i2', source: 's', status: 'done', text: 't', icon: 'toString', time: 1 }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 32 * 1024 } })
+  assert.equal('icon' in bad, false)
+  const tiny = normalizeItem({ id: 'i3', source: 's', status: 'done', text: 'hello', icon: 'terminal', time: 1 }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 70 } })
+  assert.ok(tiny !== null && !('icon' in tiny))
+})
+
+test('session-activity config rejects invalid values with its own error prefix', () => {
+  assert.throws(() => resolveConfig({ maxItemsPerSession: 0 }), /session-activity: maxItemsPerSession/)
+  assert.throws(() => resolveConfig({ bogus: 1 }), /session-activity: unknown config key/)
+  assert.throws(() => resolveConfig({ maxSessionBytes: 100, maxItemBytes: 200 }), /session-activity: maxItemBytes/)
 })

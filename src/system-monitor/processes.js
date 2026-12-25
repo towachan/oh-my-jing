@@ -4,7 +4,6 @@ import { runCommand } from './exec.js'
 
 const DEFAULT_CLK_TCK = 100
 const PAGE_SIZE = 4096
-const CACHE_MS = 2500
 
 function readMemTotal() {
   try {
@@ -26,7 +25,8 @@ function parseStat(text) {
   return { comm, ticks: utime + stime, starttime }
 }
 
-export function createProcessSampler({ logger } = {}) {
+export function createProcessSampler({ config, logger } = {}) {
+  const cacheMs = config?.processCacheMs ?? 2500
   let clkTck = null
   let previousAt = null
   let previous = new Map()
@@ -98,7 +98,7 @@ export function createProcessSampler({ logger } = {}) {
   return {
     async top(limit = 10) {
       if (stopped) return []
-      if (cached !== null && Date.now() - cachedAt < CACHE_MS) return cached.slice(0, limit)
+      if (cached !== null && Date.now() - cachedAt < cacheMs) return cached.slice(0, limit)
       if (inFlight === null) {
         inFlight = sample()
           .then((rows) => {

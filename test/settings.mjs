@@ -287,16 +287,18 @@ try {
     && s?.prefs?.monitorEnabled === true, { prefs: s?.prefs, switches: s?.switches })
   await clickSwitch('启用系统监控')
   s = await readSettings()
-  check('monitor switch off hides sidebar mini, disables journal switch and preserves journal enabled state', s?.prefs?.monitorEnabled === false
+  check('monitor switch off hides sidebar mini, disables journal/focus controls and preserves journal enabled state', s?.prefs?.monitorEnabled === false
     && s?.prefs?.monitorJournal === true
     && s?.switches.find((x) => x.label === '启用系统监控')?.checked === false
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === true
+    && await page.locator('.dsh-jing-focus-add input').isDisabled() === true
     && await page.locator('.dsh-jing-mon-mini').count() === 0, { prefs: s?.prefs, switches: s?.switches })
   await clickSwitch('启用系统监控')
   s = await readSettings()
-  check('monitor switch back on restores sidebar mini and enabled journal switch', s?.prefs?.monitorEnabled === true
+  check('monitor switch back on restores sidebar mini and enabled journal/focus controls', s?.prefs?.monitorEnabled === true
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === false
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true
+    && await page.locator('.dsh-jing-focus-add input').isDisabled() === false
     && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
   check('activity source settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '补充信息' }).count() === 1
     && await page.locator('.dsh-jing-activity-empty').count() === 1)
@@ -320,6 +322,25 @@ try {
   s = await readSettings()
   check('activity source can be removed and empty state returns', Array.isArray(s?.prefs?.activitySources) && s.prefs.activitySources.length === 0
     && await page.locator('.dsh-jing-activity-empty').count() === 1, s?.prefs?.activitySources)
+  check('monitor focus prefixes default empty', JSON.stringify(s?.prefs?.monitorFocusServices ?? []) === '[]'
+    && await page.locator('.dsh-jing-focus-empty').count() === 1, s?.prefs?.monitorFocusServices)
+  await page.locator('.dsh-jing-focus-add input').fill('docker')
+  await page.locator('.dsh-jing-focus-add input').press('Enter')
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('monitor focus prefix can be added by Enter', JSON.stringify(s?.prefs?.monitorFocusServices) === JSON.stringify(['docker'])
+    && await page.locator('.dsh-jing-focus-chip').count() === 1, s?.prefs?.monitorFocusServices)
+  await page.locator('.dsh-jing-focus-add input').fill('docker')
+  await page.locator('.dsh-jing-focus-add .dsh-jing-activity-button').click()
+  await page.waitForTimeout(120)
+  s = await readSettings()
+  check('duplicate monitor focus prefix is rejected', JSON.stringify(s?.prefs?.monitorFocusServices) === JSON.stringify(['docker'])
+    && await page.locator('.dsh-jing-activity-error').count() === 1, s?.prefs?.monitorFocusServices)
+  await page.locator('.dsh-jing-focus-chip button').click()
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('monitor focus prefix can be removed by trash button', JSON.stringify(s?.prefs?.monitorFocusServices ?? []) === '[]'
+    && await page.locator('.dsh-jing-focus-empty').count() === 1, s?.prefs?.monitorFocusServices)
   check('no peer banner', s?.banner === null, s?.banner)
   check('default themeEnabled on', s?.switches.find((x) => x.label === '应用主题')?.checked === true && s?.themeAttr === true)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)

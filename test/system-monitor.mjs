@@ -91,6 +91,7 @@ try {
       scrollable: scroll ? scroll.scrollHeight > scroll.clientHeight : false,
       scrollHeight: scroll?.scrollHeight ?? 0, clientHeight: scroll?.clientHeight ?? 0,
       mini: document.querySelector('.dsh-jing-mon-mini')?.textContent ?? '',
+      showAllToggles: root?.querySelectorAll('.dsh-jing-mon-toggle input[type="checkbox"]').length ?? 0,
       composerDisplay: (() => { const seat = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-seat]'); return seat ? getComputedStyle(seat).display : null })(),
       rootBg: root ? getComputedStyle(root).backgroundColor : null,
       rootColor: root ? getComputedStyle(root).color : null,
@@ -120,10 +121,14 @@ try {
     && typeof snapshotPayload.memory?.total === 'number' && Array.isArray(snapshotPayload.disks)
     && Array.isArray(snapshotPayload.services_system) && Array.isArray(snapshotPayload.services_user)
     && Array.isArray(snapshotPayload.containers) && typeof snapshotPayload.containers_ready === 'boolean'
-    && typeof snapshotPayload.sensors?.temps === 'object' && typeof snapshotPayload.updated_at === 'number', snapshotPayload && {
+    && Array.isArray(snapshotPayload.sensors?.items) && typeof snapshotPayload.updated_at === 'number', snapshotPayload && {
       host: Object.keys(snapshotPayload.host ?? {}), cpu: Object.keys(snapshotPayload.cpu ?? {}),
       keys: Object.keys(snapshotPayload),
     })
+  check('empty focus-service list hides the show-all toggle and shows all active system services', view.showAllToggles === 0, { showAllToggles: view.showAllToggles })
+  const miniAfter = await page.evaluate(() => document.querySelector('.dsh-jing-mon-mini')?.textContent ?? '')
+  const hasTempItem = Array.isArray(snapshotPayload?.sensors?.items) && snapshotPayload.sensors.items.some((item) => item.kind === 'temp' && Number.isFinite(item.value))
+  check('sidebar mini TEMP line shows a real temperature when temperature sensors exist', !hasTempItem || /TEMP\s*[-\d.]+\s*°C/.test(miniAfter), { miniAfter, hasTempItem })
   await page.screenshot({ path: path.join(SHOTS, 'system-monitor.png') })
 
   // Switching back to chat keeps the monitor tab available.
@@ -179,7 +184,7 @@ try {
   await page3.addInitScript(() => {
     try {
       localStorage.setItem('oh-my-jing:prefs', JSON.stringify({
-        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false,
+        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
       }))
     } catch {}
   })
@@ -210,6 +215,8 @@ try {
       journalCard: root?.querySelector('.dsh-jing-mon-journal') !== null,
       cards: root?.querySelectorAll('.dsh-jing-mon-card').length ?? 0,
       hasProcesses: root?.innerText?.includes('进程 Top') ?? false,
+      showAllToggles: root?.querySelectorAll('.dsh-jing-mon-toggle input[type="checkbox"]').length ?? 0,
+      noMatchText: root?.innerText?.includes('没有匹配的服务') ?? false,
     }
   })
   check('themed light palette and custom font drive monitor font and colours', themed.themeOn && themed.palette === 'gemini' && themed.dark === false
@@ -217,6 +224,8 @@ try {
     && /rgb/.test(themed.cardBg) && themed.cardBg !== 'rgba(0, 0, 0, 0)', themed)
   check('journalctl switch off removes the journal card, stops journal polling and keeps processes', themed.journalCard === false && journalRequests3.length === 0
     && themed.cards === 7 && themed.hasProcesses, { ...themed, journalRequests: journalRequests3.length })
+  check('configured focus-service prefixes filter the default system service rows and show the all toggle', themed.showAllToggles === 1
+    && themed.noMatchText === true, { showAllToggles: themed.showAllToggles, noMatchText: themed.noMatchText })
   await context3.close()
 } catch (error) {
   console.error('ERROR', error.message)
