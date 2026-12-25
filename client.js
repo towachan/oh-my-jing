@@ -2973,7 +2973,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-font-preview-prose { font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-primary); }
 .dsh-jing-font-preview-code { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-activity-config { display: flex; flex-direction: column; min-width: 0; padding-bottom: 14px; }
-.dsh-jing-activity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-activity-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-activity-row .dsh-jing-activity-source-name { flex: 0 1 150px; }
+.dsh-jing-activity-row .dsh-jing-activity-input { flex: 1 1 0; min-width: 70px; max-width: none; }
+.dsh-jing-activity-row .dsh-jing-activity-select { flex: 0 0 104px; min-width: 0; }
 .dsh-jing-activity-row:first-of-type { border-top: 0; }
 .dsh-jing-activity-source-name { flex: 0 1 170px; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-jing-activity-input { flex: 1 1 140px; min-width: 100px; max-width: 220px; height: 30px; padding: 4px 9px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
@@ -2982,8 +2985,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-activity-select { flex: 0 1 130px; min-width: 100px; height: 30px; padding: 4px 8px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
 .dsh-jing-activity-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-activity-button { height: 30px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
-.dsh-jing-activity-button:hover { border-color: var(--dsw-jing-secondary-accent, var(--dsw-alias-border-selected)); }
-.dsh-jing-activity-button[data-primary] { border-color: var(--dsw-jing-secondary-accent, var(--dsw-alias-border-selected)); color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
+.dsh-jing-activity-button:hover { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected)); }
+.dsh-jing-activity-remove { flex: none; width: 32px; min-width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-activity-remove:hover { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-activity-button[data-primary] { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected)); color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
 .dsh-jing-activity-empty, .dsh-jing-activity-error { margin: 0; padding: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-activity-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
 .dsh-jing-activity-legend { padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
@@ -4115,8 +4120,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             onChange: (event) => onUpdate({ ...entry, icon: event.target.value }),
           }, activityIconOptions(t)),
           h('button', {
-            type: 'button', className: 'dsh-jing-activity-button', onClick: onRemove,
-          }, t('activitySourceRemove')))
+            type: 'button', className: 'dsh-jing-activity-button dsh-jing-activity-remove',
+            'aria-label': t('activitySourceRemove'), title: t('activitySourceRemove'), onClick: onRemove,
+          }, h('svg', {
+            viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+            strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+          },
+            h('path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.2h5.8l.6-8.2M6.7 7v3.4M9.3 7v3.4' }))))
       }
 
       return function SettingsSection(props) {
