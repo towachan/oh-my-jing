@@ -1123,13 +1123,13 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
 /* Composer controls: compact rounded-square add and send/stop buttons. */
 /* Conversation footer: reserve a small opaque band above the input card so the
    scrolling conversation panel can end with a visible gap above the composer. */
-body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
   padding-top: 16px;
   background: var(--dsw-alias-bg-base);
 }
 /* Soft fade at the bottom of the conversation panel so scrolled-up rows and
    cards end in a padding-like gradient instead of being cut at the border. */
-body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]::before {
   content: "";
   position: absolute;
   left: 0;
@@ -1139,7 +1139,7 @@ body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="mai
   pointer-events: none;
   background: linear-gradient(180deg, transparent 0%, var(--dsw-alias-bg-base) 100%);
 }
-body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]::before {
   background: linear-gradient(180deg, transparent 0%, var(--dsw-alias-bg-base) 100%);
 }
 /* Running status attached to the composer: a left-aligned line above the input
@@ -1219,7 +1219,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-wait-badge {
 body[data-oh-my-jing] [data-conversation-content][data-dsh-jing-composer-running] [data-chat-running] {
   display: none !important;
 }
-body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]:has([data-dsh-jing-composer-status]) {
+body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]:has([data-dsh-jing-composer-status]) {
   padding-top: 8px;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
@@ -2221,12 +2221,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
 }
 /* Light composer seat shares the tinted canvas bottom so the footer band does
    not read as a flat grey rectangle against the palette-washed canvas. */
-body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
   background: transparent;
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
-body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]::before {
   background: none;
 }
 /* Frosted light acrylic header. */
@@ -2637,7 +2637,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     margin-right: -16px;
     padding: 12px 14px 20px;
   }
-  body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+  body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
     padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
   body[data-oh-my-jing] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
@@ -2733,7 +2733,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
     padding: 8px 20px 14px;
   }
-  body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+  body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
     padding-top: 8px;
     padding-bottom: 8px;
   }
@@ -5734,39 +5734,33 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const STATUS = 'data-dsh-jing-composer-status'
       const RUNNING_ATTR = 'data-dsh-jing-composer-running'
-      const CONTENT = '[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"]'
-      let status = null
-      let iconWrap = null
-      let textEl = null
-      let badgeEl = null
-      let statusSeat = null
-      let statusContent = null
-      let iconSrc = null
-      let iconClone = null
-      let iconHtml = ''
+      const states = new Map()
       let queued = false
       let frame = 0
-      let mirror = null
-      const cancelMirror = () => {
+
+      const cancelMirror = (state) => {
+        const mirror = state.mirror
         if (mirror === null) return
         if (mirror.swap !== null) {
           try { mirror.swap.outAnim?.cancel() } catch {}
           try { mirror.swap.inAnim?.cancel() } catch {}
           mirror.swap = null
         }
-        mirror = null
+        state.mirror = null
       }
+
       const beginMirrorSwap = (state, from, to) => {
-        const wordEl = state.wordEl
-        if (wordEl === null || textEl === null) return
+        const mirror = state.mirror
+        const wordEl = mirror?.wordEl
+        if (!(wordEl instanceof HTMLElement) || state.textEl === null) return
         const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
         if (reduce || typeof wordEl.animate !== 'function') {
           wordEl.textContent = to
-          state.swap = null
+          mirror.swap = null
           return
         }
         const swap = { from, to, phase: 'out', outAnim: null, inAnim: null }
-        state.swap = swap
+        mirror.swap = swap
         wordEl.textContent = from
         swap.outAnim = wordEl.animate(
           [
@@ -5776,7 +5770,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           { duration: 120, easing: 'ease-in-out', fill: 'forwards' },
         )
         swap.outAnim.finished.then(() => {
-          if (state.swap !== swap || mirror !== state || textEl === null || !textEl.isConnected) return undefined
+          if (state.mirror !== mirror || mirror.swap !== swap || state.textEl === null || !state.textEl.isConnected) return undefined
           // Cancel the outgoing animation before swapping the text. Keeping its
           // fill-forwards layer alive while the new text enters makes Chromium
           // paint the old text snapshot beside the incoming word (residual ghost).
@@ -5792,27 +5786,28 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           )
           return swap.inAnim.finished
         }).then(() => {
-          if (state.swap !== swap) return
+          if (state.mirror !== mirror || mirror.swap !== swap) return
           try { swap.outAnim?.cancel() } catch {}
           try { swap.inAnim?.cancel() } catch {}
-          state.swap = null
-          const next = state.pending
-          state.pending = undefined
-          if (mirror === state && wordEl.isConnected && next !== undefined && next !== state.appliedWord) {
-            const previous = state.appliedWord
-            state.appliedWord = next
+          mirror.swap = null
+          const next = mirror.pending
+          mirror.pending = undefined
+          if (state.mirror === mirror && wordEl.isConnected && next !== undefined && next !== mirror.appliedWord) {
+            const previous = mirror.appliedWord
+            mirror.appliedWord = next
             beginMirrorSwap(state, previous, next)
-          } else if (mirror === state && wordEl.isConnected) {
-            wordEl.textContent = state.appliedWord
+          } else if (state.mirror === mirror && wordEl.isConnected) {
+            wordEl.textContent = mirror.appliedWord
           }
         }).catch(() => {
-          if (state.swap !== swap) return
-          state.swap = null
+          if (state.mirror !== mirror || mirror.swap !== swap) return
+          mirror.swap = null
           try { swap.outAnim?.cancel() } catch {}
           try { swap.inAnim?.cancel() } catch {}
-          if (mirror === state && wordEl.isConnected) wordEl.textContent = state.appliedWord
+          if (state.mirror === mirror && wordEl.isConnected) wordEl.textContent = mirror.appliedWord
         })
       }
+
       const formatMirrorParts = (prefix, suffix) => {
         // The elapsed time is always present while a Turn runs; keep it in
         // front so the wording after it is the only part that rolls. Host
@@ -5832,7 +5827,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const separator = /[\u4e00-\u9fff]/.test(timeText) || lead.includes('，') ? '，' : ' · '
         return { prefix: `${timeText}${separator}${prefix}`, suffix: trailing }
       }
-      const syncMirrorText = (row, text) => {
+
+      const syncMirrorText = (state, row, text) => {
+        const textEl = state.textEl
         if (textEl === null) return
         const hostWordEl = row.querySelector('[data-dsh-jing-status-word]')
         const hostWord = hostWordEl instanceof HTMLElement ? hostWordEl.textContent ?? '' : ''
@@ -5849,9 +5846,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             prefix = text.slice(0, at)
             suffix = text.slice(at + splitWord.length)
             word = targetWord
-          } else if (mirror !== null && mirror.mode === 'word') {
-            prefix = mirror.rawPrefix
-            suffix = mirror.rawSuffix
+          } else if (state.mirror !== null && state.mirror.mode === 'word') {
+            prefix = state.mirror.rawPrefix
+            suffix = state.mirror.rawSuffix
             word = targetWord
           }
         }
@@ -5862,12 +5859,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           word = hostWord
         }
         if (word === null) {
-          cancelMirror()
+          cancelMirror(state)
           if (textEl.textContent !== text) textEl.textContent = text
           return
         }
-        if (mirror === null || mirror.mode !== 'word') {
-          cancelMirror()
+        if (state.mirror === null || state.mirror.mode !== 'word') {
+          cancelMirror(state)
           textEl.textContent = ''
           const prefixNode = document.createElement('span')
           prefixNode.className = 'dsh-jing-composer-status-part'
@@ -5877,131 +5874,124 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           const suffixNode = document.createElement('span')
           suffixNode.className = 'dsh-jing-composer-status-part'
           textEl.append(prefixNode, wordEl, suffixNode)
-          mirror = { mode: 'word', prefixNode, wordEl, suffixNode, rawPrefix: '', rawSuffix: '', appliedWord: null, swap: null, pending: undefined }
+          state.mirror = { mode: 'word', prefixNode, wordEl, suffixNode, rawPrefix: '', rawSuffix: '', appliedWord: null, swap: null, pending: undefined }
         }
-        const state = mirror
-        state.rawPrefix = prefix
-        state.rawSuffix = suffix
+        const mirror = state.mirror
+        mirror.rawPrefix = prefix
+        mirror.rawSuffix = suffix
         const display = formatMirrorParts(prefix, suffix)
-        if (state.prefixNode.textContent !== display.prefix) state.prefixNode.textContent = display.prefix
-        if (state.suffixNode.textContent !== display.suffix) state.suffixNode.textContent = display.suffix
-        if (state.appliedWord === null) {
-          state.appliedWord = word
-          state.wordEl.textContent = word
+        if (mirror.prefixNode.textContent !== display.prefix) mirror.prefixNode.textContent = display.prefix
+        if (mirror.suffixNode.textContent !== display.suffix) mirror.suffixNode.textContent = display.suffix
+        if (mirror.appliedWord === null) {
+          mirror.appliedWord = word
+          mirror.wordEl.textContent = word
           return
         }
-        if (state.appliedWord === word) {
-          if (state.pending !== undefined) state.pending = undefined
-          if (state.swap === null && state.wordEl.textContent !== word) state.wordEl.textContent = word
+        if (mirror.appliedWord === word) {
+          if (mirror.pending !== undefined) mirror.pending = undefined
+          if (mirror.swap === null && mirror.wordEl.textContent !== word) mirror.wordEl.textContent = word
           return
         }
-        if (state.swap !== null) {
-          state.pending = word
+        if (mirror.swap !== null) {
+          mirror.pending = word
           return
         }
-        const previous = state.appliedWord
-        state.appliedWord = word
-        state.pending = undefined
+        const previous = mirror.appliedWord
+        mirror.appliedWord = word
+        mirror.pending = undefined
         beginMirrorSwap(state, previous, word)
       }
-      const clear = () => {
-        cancelMirror()
-        if (statusContent !== null) {
-          statusContent.removeAttribute(RUNNING_ATTR)
-          statusContent = null
-        }
-        if (status !== null) {
-          status.remove()
-          status = null
-        }
-        iconWrap = null
-        textEl = null
-        badgeEl = null
-        statusSeat = null
-        iconSrc = null
-        iconClone = null
-        iconHtml = ''
-      }
-      const ensure = (seat) => {
-        if (status !== null && statusSeat === seat) return
-        clear()
-        status = document.createElement('div')
+
+      const createState = (seat) => {
+        const status = document.createElement('div')
         status.setAttribute(STATUS, '')
         status.setAttribute('role', 'status')
-        iconWrap = document.createElement('span')
+        const iconWrap = document.createElement('span')
         iconWrap.className = 'dsh-jing-composer-status-icon'
-        textEl = document.createElement('span')
+        const textEl = document.createElement('span')
         textEl.className = 'dsh-jing-composer-status-text'
-        badgeEl = document.createElement('span')
+        const badgeEl = document.createElement('span')
         badgeEl.className = 'dsh-jing-wait-badge'
         badgeEl.setAttribute('data-dsh-jing-composer-badge', '')
         badgeEl.style.display = 'none'
         status.append(iconWrap, textEl, badgeEl)
-        statusSeat = seat
         seat.insertBefore(status, seat.firstChild)
+        return {
+          seat, status, iconWrap, textEl, badgeEl,
+          content: null, iconSrc: null, iconClone: null, iconHtml: '', mirror: null,
+        }
       }
-      const syncIcon = (row) => {
+
+      const clearState = (state) => {
+        cancelMirror(state)
+        if (state.content !== null) state.content.removeAttribute(RUNNING_ATTR)
+        state.status.remove()
+      }
+
+      const syncIcon = (state, row) => {
         const src = row.querySelector('[class*="_runningIcon"]')
         if (src === null) return
         const html = src.innerHTML
-        if (iconSrc !== src) {
-          iconSrc = src
-          iconHtml = html
-          iconClone = src.cloneNode(true)
-          if (iconClone instanceof Element) iconClone.setAttribute('aria-hidden', 'true')
-          iconWrap.replaceChildren(iconClone)
+        if (state.iconSrc !== src) {
+          state.iconSrc = src
+          state.iconHtml = html
+          state.iconClone = src.cloneNode(true)
+          if (state.iconClone instanceof Element) state.iconClone.setAttribute('aria-hidden', 'true')
+          state.iconWrap.replaceChildren(state.iconClone)
           return
         }
-        if (iconHtml !== html && iconClone !== null) {
-          iconHtml = html
-          iconClone.innerHTML = html
+        if (state.iconHtml !== html && state.iconClone !== null) {
+          state.iconHtml = html
+          state.iconClone.innerHTML = html
         }
       }
+
       const sync = () => {
         queued = false
         frame = 0
-        const content = document.querySelector(CONTENT)
-        const row = content === null ? null : content.querySelector('[data-chat-running]')
-        if (content === null || row === null || row.hasAttribute('data-holding')) {
-          clear()
-          return
-        }
-        const seat = content.querySelector('[data-composer-seat]')
-        if (seat === null) {
-          clear()
-          return
-        }
-        if (status === null || statusSeat !== seat || status.parentElement !== seat) {
-          if (status !== null && statusSeat !== seat) clear()
-          if (status === null) {
-            ensure(seat)
-          } else if (status.parentElement !== seat) {
-            seat.insertBefore(status, seat.firstChild)
-            statusSeat = seat
+        const contents = [...document.querySelectorAll('[data-conversation-content][data-content-phase="active"]')]
+          .filter((content) => {
+            const variant = content.getAttribute('data-conversation-variant')
+            return variant === 'main' || variant === 'embedded'
+          })
+        const seen = new Set()
+        for (const content of contents) {
+          const row = content.querySelector('[data-chat-running]')
+          const seat = content.querySelector('[data-composer-seat]')
+          if (row === null || seat === null || row.hasAttribute('data-holding')) continue
+          seen.add(content)
+          let state = states.get(content)
+          if (state === undefined || state.seat !== seat) {
+            if (state !== undefined) clearState(state)
+            state = createState(seat)
+            state.content = content
+            states.set(content, state)
           }
-        }
-        if (statusContent !== content) {
-          if (statusContent !== null) statusContent.removeAttribute(RUNNING_ATTR)
-          statusContent = content
-          statusContent.setAttribute(RUNNING_ATTR, '')
-        }
-        statusContent.setAttribute(RUNNING_ATTR, '')
-        const hostText = row.querySelector('[class*="_runningText"]')
-        const text = hostText === null ? '' : hostText.textContent ?? ''
-        syncMirrorText(row, text)
-        const hostBadge = row.querySelector('[data-dsh-jing-wait-badge]')
-        if (badgeEl !== null) {
+          if (state.status.parentElement !== seat || seat.firstElementChild !== state.status) {
+            seat.insertBefore(state.status, seat.firstChild)
+          }
+          content.setAttribute(RUNNING_ATTR, '')
+          const hostText = row.querySelector('[class*="_runningText"]')
+          const text = hostText === null ? '' : hostText.textContent ?? ''
+          syncMirrorText(state, row, text)
+          const hostBadge = row.querySelector('[data-dsh-jing-wait-badge]')
           const badgeText = hostBadge === null ? '' : hostBadge.textContent ?? ''
           if (badgeText === '') {
-            if (badgeEl.style.display !== 'none') badgeEl.style.display = 'none'
+            if (state.badgeEl.style.display !== 'none') state.badgeEl.style.display = 'none'
           } else {
-            if (badgeEl.textContent !== badgeText) badgeEl.textContent = badgeText
-            if (badgeEl.style.display !== 'inline-flex') badgeEl.style.display = 'inline-flex'
+            if (state.badgeEl.textContent !== badgeText) state.badgeEl.textContent = badgeText
+            if (state.badgeEl.style.display !== 'inline-flex') state.badgeEl.style.display = 'inline-flex'
+          }
+          syncIcon(state, row)
+        }
+        for (const [content, state] of [...states]) {
+          if (!seen.has(content) || !content.isConnected) {
+            clearState(state)
+            states.delete(content)
           }
         }
-        syncIcon(row)
-        if (seat.firstElementChild !== status) seat.insertBefore(status, seat.firstChild)
       }
+
       const queue = () => {
         if (queued) return
         queued = true
@@ -6019,7 +6009,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       return () => {
         observer.disconnect()
         if (frame !== 0) cancelAnimationFrame(frame)
-        clear()
+        for (const state of states.values()) clearState(state)
+        states.clear()
       }
     }
 
@@ -6047,6 +6038,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       let reactionState = null
       let dragging = false
       let dragInfo = null
+      let activeCard = null
+      let embeddedCard = null
       let currentPool = []
       let audio = null
       let imageAbort = null
@@ -6137,19 +6130,44 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         ctx.imageSmoothingEnabled = true
         try { ctx.drawImage(image.source, sx, sy, action.width, action.height, 0, 0, action.width, action.height) } catch {}
       }
+      const cardVisible = (card) => {
+        if (!(card instanceof Element) || !card.isConnected) return false
+        const rect = card.getBoundingClientRect()
+        if (rect.width < 40 || rect.height < 16) return false
+        const style = getComputedStyle(card)
+        return style.visibility !== 'hidden' && style.display !== 'none'
+      }
       const findCard = () => {
+        if (cardVisible(activeCard)) return activeCard
         const cards = [...document.querySelectorAll('[data-composer-card]')]
         let best = null
         let bestArea = 0
         for (const card of cards) {
+          if (!cardVisible(card)) continue
           const rect = card.getBoundingClientRect()
-          if (rect.width < 40 || rect.height < 16) continue
-          const style = getComputedStyle(card)
-          if (style.visibility === 'hidden' || style.display === 'none') continue
           const area = rect.width * rect.height
           if (area > bestArea) { bestArea = area; best = card }
         }
         return best
+      }
+      const trackComposer = (event) => {
+        const target = event.target instanceof Element ? event.target : null
+        const card = target === null ? null : target.closest('[data-composer-card]')
+        if (card === null || !(card instanceof Element) || !card.isConnected) return
+        if (activeCard === card) return
+        activeCard = card
+        schedulePlace()
+      }
+      const syncEmbeddedCard = () => {
+        const current = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] [data-composer-card]')
+        if (current === embeddedCard) return false
+        embeddedCard = current
+        if (current !== null) {
+          activeCard = current
+        } else if (activeCard !== null && activeCard.closest('[data-conversation-variant="embedded"]') !== null) {
+          activeCard = null
+        }
+        return true
       }
       const place = () => {
         if (disposed || wrapper === null || canvas === null) return
@@ -6454,9 +6472,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           window.addEventListener('resize', schedulePlace)
           window.addEventListener('scroll', schedulePlace, true)
           document.addEventListener('visibilitychange', onVisibility)
+          document.addEventListener('focusin', trackComposer, true)
+          document.addEventListener('pointerdown', trackComposer, true)
           motionQuery?.addEventListener?.('change', onMotionChange)
           smallScreenQuery?.addEventListener?.('change', onSmallChange)
           placeTimer = window.setInterval(schedulePlace, 600)
+          syncEmbeddedCard()
           place()
           baseState = baseDesired()
           ensureScene()
@@ -6471,6 +6492,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         raf = 0
         if (placeFrame !== 0) cancelAnimationFrame(placeFrame)
         if (placeTimer !== 0) window.clearInterval(placeTimer)
+        document.removeEventListener('focusin', trackComposer, true)
+        document.removeEventListener('pointerdown', trackComposer, true)
+        activeCard = null
+        embeddedCard = null
         stopAudio()
         closeCache()
         window.removeEventListener('resize', schedulePlace)
@@ -6492,12 +6517,17 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       }
       const observer = new MutationObserver(() => {
         if (disposed || pack === null) return
+        const embeddedChanged = syncEmbeddedCard()
         const next = baseDesired()
         if (next !== baseState) {
           baseState = next
           if (reactionState === null && !dragging) ensureScene()
         }
-        schedulePlace()
+        if (embeddedChanged) {
+          place()
+        } else {
+          schedulePlace()
+        }
       })
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-chat-running', 'data-holding', 'data-content-phase'] })
       void start()
@@ -8404,10 +8434,18 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const kindOf = (card) => {
         const container = card.closest('[data-conversation-content]')
         if (container === null) return null
-        if (container.getAttribute('data-conversation-variant') !== 'main') return null
+        const variant = container.getAttribute('data-conversation-variant')
         const phase = container.getAttribute('data-content-phase')
-        if (phase === 'hero') return 'hero'
-        if (phase === 'active') return 'conversation'
+        if (variant === 'main') {
+          if (phase === 'hero') return 'hero'
+          if (phase === 'active') return 'conversation'
+          return null
+        }
+        if (variant === 'embedded') {
+          // Embedded subagent chats share the conversation composer treatment;
+          // the narrow sidebar simply keeps the dock in its own row.
+          return phase === 'settling' ? null : 'conversation'
+        }
         return null
       }
       const sync = () => {
@@ -9446,8 +9484,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (lines.length < 2) return ''
         return lines.slice(1).join(' · ').replace(/\s+/g, ' ').trim()
       }
-      const activityNow = () => {
-        const flow = document.querySelector('[data-chat-flow]')
+      const activityNow = (flow = document.querySelector('[data-chat-flow]')) => {
         if (flow === null) return null
         const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state], [data-sample][data-state], [data-team-command][data-state]')
         for (let i = rows.length - 1; i >= 0; i -= 1) {
@@ -9466,12 +9503,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const openStates = new Map()
       // Carried across rebuilt running rows inside a turn: the host builds a
       // fresh row at a step boundary (thinking ends, a tool starts), and the
-      // new row should still swap from the previous wording.
-      let lastWord
+      // new row should still swap from the previous wording. Scoped per
+      // Conversation so main and embedded subagent rows do not share a phrase.
+      const lastWords = new Map()
       // Overtime badge: the model has said nothing for this long while the turn waits on it.
       const OVERTIME_MS = 10000
-      let waitStart = 0
-      let badge = null
       const baseTextNode = (running) => {
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
         let node = walker.nextNode()
@@ -9590,6 +9626,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           state = {
             applied: undefined, swap: null, pending: undefined,
             wordSpan: null, textNode: null, raw: '', phrase: '', prefix: true, suffixText: '',
+            waitStart: 0, badge: null, badgeAnim: null, badgeTimer: 0,
           }
           states.set(running, state)
           openStates.set(running, state)
@@ -9613,24 +9650,22 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         running.removeAttribute('data-dsh-jing-status-target')
         state.textNode = null
       }
-      let badgeAnim = null
-      let badgeTimer = 0
-      const clearBadgeLeave = () => {
-        if (badgeAnim !== null) {
-          badgeAnim.onfinish = null
-          badgeAnim.oncancel = null
-          try { badgeAnim.cancel() } catch {}
-          badgeAnim = null
+      const clearBadgeLeave = (state) => {
+        if (state.badgeAnim !== null) {
+          state.badgeAnim.onfinish = null
+          state.badgeAnim.oncancel = null
+          try { state.badgeAnim.cancel() } catch {}
+          state.badgeAnim = null
         }
-        if (badgeTimer !== 0) {
-          clearTimeout(badgeTimer)
-          badgeTimer = 0
+        if (state.badgeTimer !== 0) {
+          clearTimeout(state.badgeTimer)
+          state.badgeTimer = 0
         }
       }
-      const removeBadge = (immediate = false) => {
-        const element = badge
-        badge = null
-        clearBadgeLeave()
+      const removeBadge = (state, immediate = false) => {
+        const element = state.badge
+        state.badge = null
+        clearBadgeLeave(state)
         if (element === null || !element.isConnected) return
         if (immediate || reduceMotion.matches) {
           element.remove()
@@ -9644,26 +9679,26 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           { duration: 120, easing: 'ease-in' },
         )
         const done = () => {
-          if (badgeAnim === anim) badgeAnim = null
-          if (badgeTimer !== 0) { clearTimeout(badgeTimer); badgeTimer = 0 }
+          if (state.badgeAnim === anim) state.badgeAnim = null
+          if (state.badgeTimer !== 0) { clearTimeout(state.badgeTimer); state.badgeTimer = 0 }
           element.remove()
         }
-        badgeAnim = anim
+        state.badgeAnim = anim
         anim.onfinish = done
         anim.oncancel = done
-        badgeTimer = setTimeout(done, 200)
+        state.badgeTimer = setTimeout(done, 200)
       }
-      const showBadge = (running) => {
-        if (badge !== null && badge.isConnected) return
-        clearBadgeLeave()
-        if (badge !== null) badge.remove()
+      const showBadge = (running, state) => {
+        if (state.badge !== null && state.badge.isConnected) return
+        clearBadgeLeave(state)
+        if (state.badge !== null) state.badge.remove()
         const content = running.querySelector('[class*="_runningContent"]') ?? running
         const element = document.createElement('span')
         element.className = 'dsh-jing-wait-badge'
         element.setAttribute('data-dsh-jing-wait-badge', '')
         element.textContent = zh() ? '暂未响应' : 'No response yet'
         content.appendChild(element)
-        badge = element
+        state.badge = element
         if (!reduceMotion.matches) {
           element.animate(
             [
@@ -9674,108 +9709,112 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           )
         }
       }
-      const checkOvertime = (running, act) => {
+      const checkOvertime = (running, state, act) => {
         if (running === null || running.hasAttribute('data-holding')) {
-          waitStart = 0
-          removeBadge()
+          state.waitStart = 0
+          removeBadge(state)
           return
         }
         const flow = running.closest('[data-chat-flow]')
         const idle = act === null
-          && document.querySelector('[data-variant="think"][data-state="running"]') === null
+          && (flow === null || flow.querySelector('[data-variant="think"][data-state="running"]') === null)
           && (flow === null || flow.querySelector('[data-streaming]') === null)
         if (!idle) {
-          waitStart = 0
-          removeBadge()
+          state.waitStart = 0
+          removeBadge(state)
           return
         }
         const now = performance.now()
-        if (waitStart === 0) waitStart = now
-        if (now - waitStart >= OVERTIME_MS) showBadge(running)
+        if (state.waitStart === 0) state.waitStart = now
+        if (now - state.waitStart >= OVERTIME_MS) showBadge(running, state)
       }
       const update = () => {
-        const running = document.querySelector(RUNNING)
-        if (running === null) {
-          lastWord = null
-          for (const [element, state] of [...openStates]) {
-            if (element.isConnected) restoreState(element, state)
-            openStates.delete(element)
-          }
-          return
-        }
+        const runningElements = [...document.querySelectorAll(RUNNING)]
+        const alive = new Set(runningElements)
         for (const [element, state] of [...openStates]) {
-          if (element === running) continue
+          if (alive.has(element)) continue
           if (element.isConnected) restoreState(element, state)
+          removeBadge(state, true)
           openStates.delete(element)
         }
-        const act = activityNow()
         const table = wordsOf()
-        const word = act === null ? null
-          : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
-        const state = stateOf(running)
-        const detail = (() => {
-          if (act === null || act.preparing || act.detail === '') return null
-          const clean = act.detail.length > 32 ? `${act.detail.slice(0, 31).trimEnd()}…` : act.detail
-          if (word === null) return null
-          if (act.activity === 'read' || act.activity === 'readImage') return zh() ? `正在读取 ${clean}` : `Reading ${clean}`
-          if (act.activity === 'edit') return zh() ? `正在编辑 ${clean}` : `Editing ${clean}`
-          if (act.activity === 'write') return zh() ? `正在写入 ${clean}` : `Writing ${clean}`
-          return zh() ? `${word}：${clean}` : `${word}: ${clean}`
-        })()
-        const targetWord = detail ?? word
-        checkOvertime(running, act)
-        if (state.wordSpan !== null && !state.wordSpan.isConnected) {
-          // The host re-rendered its label and dropped the injected span.
-          state.wordSpan = null
-          if (state.textNode !== null && state.textNode.isConnected && state.textNode.parentElement !== null) {
-            const span = document.createElement('span')
-            span.setAttribute('data-dsh-jing-status-word', '')
-            if (state.prefix) state.textNode.parentElement.insertBefore(span, state.textNode)
-            else state.textNode.parentElement.insertBefore(span, state.textNode.nextSibling)
-            state.wordSpan = span
-          } else {
-            state.textNode = null
+        const activeScopes = new Set()
+        for (const running of runningElements) {
+          const flow = running.closest('[data-chat-flow]')
+          const scope = running.closest('[data-conversation-content]') ?? flow ?? document.body
+          activeScopes.add(scope)
+          const act = activityNow(flow)
+          const word = act === null ? null
+            : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
+          const state = stateOf(running)
+          const detail = (() => {
+            if (act === null || act.preparing || act.detail === '') return null
+            const clean = act.detail.length > 32 ? `${act.detail.slice(0, 31).trimEnd()}…` : act.detail
+            if (word === null) return null
+            if (act.activity === 'read' || act.activity === 'readImage') return zh() ? `正在读取 ${clean}` : `Reading ${clean}`
+            if (act.activity === 'edit') return zh() ? `正在编辑 ${clean}` : `Editing ${clean}`
+            if (act.activity === 'write') return zh() ? `正在写入 ${clean}` : `Writing ${clean}`
+            return zh() ? `${word}：${clean}` : `${word}: ${clean}`
+          })()
+          const targetWord = detail ?? word
+          checkOvertime(running, state, act)
+          if (state.wordSpan !== null && !state.wordSpan.isConnected) {
+            // The host re-rendered its label and dropped the injected span.
+            state.wordSpan = null
+            if (state.textNode !== null && state.textNode.isConnected && state.textNode.parentElement !== null) {
+              const span = document.createElement('span')
+              span.setAttribute('data-dsh-jing-status-word', '')
+              if (state.prefix) state.textNode.parentElement.insertBefore(span, state.textNode)
+              else state.textNode.parentElement.insertBefore(span, state.textNode.nextSibling)
+              state.wordSpan = span
+            } else {
+              state.textNode = null
+            }
           }
-        }
-        if (state.textNode === null && !setupState(running, state)) return
-        // Publish the effective target wording before starting the swap so the
-        // visible mirrored status line can start its upward roll in the same
-        // frame instead of waiting for the hidden host word span to change text
-        // at the end of its 120ms out phase.
-        const effectiveWord = targetWord ?? state.phrase
-        const targetAttr = effectiveWord ?? ''
-        if (running.getAttribute('data-dsh-jing-status-target') !== targetAttr) {
-          if (targetAttr === '') running.removeAttribute('data-dsh-jing-status-target')
-          else running.setAttribute('data-dsh-jing-status-target', targetAttr)
-        }
-        if (state.applied === undefined && lastWord !== undefined && lastWord !== targetWord) {
-          const previousWord = lastWord
+          if (state.textNode === null && !setupState(running, state)) continue
+          // Publish the effective target wording before starting the swap so the
+          // visible mirrored status line can start its upward roll in the same
+          // frame instead of waiting for the hidden host word span to change text
+          // at the end of its 120ms out phase.
+          const effectiveWord = targetWord ?? state.phrase
+          const targetAttr = effectiveWord ?? ''
+          if (running.getAttribute('data-dsh-jing-status-target') !== targetAttr) {
+            if (targetAttr === '') running.removeAttribute('data-dsh-jing-status-target')
+            else running.setAttribute('data-dsh-jing-status-target', targetAttr)
+          }
+          const lastWord = lastWords.get(scope)
+          if (state.applied === undefined && lastWord !== undefined && lastWord !== targetWord) {
+            const previousWord = lastWord
+            state.applied = targetWord
+            lastWords.set(scope, targetWord)
+            state.pending = undefined
+            beginSwap(running, state, previousWord, targetWord)
+            continue
+          }
+          lastWords.set(scope, targetWord)
+          if (state.swap !== null) {
+            sync(running, state, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
+            if (targetWord !== state.swap.to) state.pending = targetWord
+            continue
+          }
+          if (state.applied === undefined) {
+            state.applied = targetWord
+            sync(running, state, targetWord)
+            continue
+          }
+          if (state.applied === targetWord) {
+            state.pending = undefined
+            sync(running, state, targetWord)
+            continue
+          }
+          const from = state.applied
           state.applied = targetWord
-          lastWord = targetWord
           state.pending = undefined
-          beginSwap(running, state, previousWord, targetWord)
-          return
+          beginSwap(running, state, from, targetWord)
         }
-        lastWord = targetWord
-        if (state.swap !== null) {
-          sync(running, state, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
-          if (targetWord !== state.swap.to) state.pending = targetWord
-          return
+        for (const scope of [...lastWords.keys()]) {
+          if (!activeScopes.has(scope) || (scope instanceof Element && !scope.isConnected)) lastWords.delete(scope)
         }
-        if (state.applied === undefined) {
-          state.applied = targetWord
-          sync(running, state, targetWord)
-          return
-        }
-        if (state.applied === targetWord) {
-          state.pending = undefined
-          sync(running, state, targetWord)
-          return
-        }
-        const from = state.applied
-        state.applied = targetWord
-        state.pending = undefined
-        beginSwap(running, state, from, targetWord)
       }
       const observer = new MutationObserver((records) => {
         let relevant = false
@@ -9816,23 +9855,21 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         attributeFilter: ['data-shimmer-text', 'data-state', 'data-tool', 'data-program-call', 'data-chat-running', 'hidden'],
       })
       const overtimeTimer = setInterval(() => {
-        const running = document.querySelector(RUNNING)
-        if (running === null) {
-          waitStart = 0
-          removeBadge()
-          return
+        for (const [running, state] of [...openStates]) {
+          if (!running.isConnected) continue
+          checkOvertime(running, state, activityNow(running.closest('[data-chat-flow]')))
         }
-        checkOvertime(running, activityNow())
       }, 400)
       update()
       return () => {
         clearInterval(overtimeTimer)
         observer.disconnect()
-        removeBadge(true)
         for (const [element, state] of [...openStates]) {
+          removeBadge(state, true)
           if (element.isConnected) restoreState(element, state)
           openStates.delete(element)
         }
+        lastWords.clear()
       }
     }
 
