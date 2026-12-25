@@ -88,6 +88,13 @@ try {
       scrollable: scroll ? scroll.scrollHeight > scroll.clientHeight : false,
       scrollHeight: scroll?.scrollHeight ?? 0, clientHeight: scroll?.clientHeight ?? 0,
       mini: document.querySelector('.dsh-jing-mon-mini')?.textContent ?? '',
+      composerDisplay: (() => { const seat = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-seat]'); return seat ? getComputedStyle(seat).display : null })(),
+      rootBg: root ? getComputedStyle(root).backgroundColor : null,
+      rootColor: root ? getComputedStyle(root).color : null,
+      rootFont: root ? getComputedStyle(root).fontFamily : null,
+      expectedBg: (() => { const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base)))'; document.body.appendChild(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value })(),
+      expectedColor: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--dsw-alias-label-primary)'; document.body.appendChild(probe); const value = getComputedStyle(probe).color; probe.remove(); return value })(),
+      bodyFont: getComputedStyle(document.body).fontFamily,
     }
   })
   const requiredText = ['系统监控', '温度 / 风扇', 'CPU', '内存', '磁盘', '网络', 'systemd 服务', '进程 Top', '日志', '容器', '更新于']
@@ -95,8 +102,9 @@ try {
     && view.rootHeight > 400 && view.cards === 8 && view.canvases === 5 && view.tables === 4
     && requiredText.every((text) => view.text.includes(text)), { ...view, text: view.text.slice(0, 200) })
   const pad = Number.parseFloat(view.paddingBottom)
-  check('view uses composer-overlay layout with bottom clearance and its own scroll', view.scrollable && Number.isFinite(pad) && pad >= 150, { paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight })
+  check('view uses composer-overlay layout, hides the input card and scrolls on its own', view.scrollable && view.composerDisplay === 'none' && Number.isFinite(pad) && pad < 60, { paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight, composerDisplay: view.composerDisplay })
   check('monitor cards use theme surface/border tokens instead of hardcoded dark colors', /rgb/.test(view.cardBg ?? '') && view.cardBg !== 'rgba(0, 0, 0, 0)' && /rgb/.test(view.cardBorder ?? ''), { bg: view.cardBg, border: view.cardBorder })
+  check('monitor view background, text color and font follow the active theme', view.rootBg === view.expectedBg && view.rootColor === view.expectedColor && view.rootFont === view.bodyFont, { rootBg: view.rootBg, expectedBg: view.expectedBg, rootColor: view.rootColor, expectedColor: view.expectedColor, rootFont: view.rootFont, bodyFont: view.bodyFont })
 
   check('all four monitor API routes answer 200 from the integrated Node backend', apiResponses.get('snapshot') === 200
     && apiResponses.get('history?range=1h') === 200 && apiResponses.get('processes') === 200 && apiResponses.get('journal?lines=30') === 200, Object.fromEntries(apiResponses))
@@ -114,7 +122,11 @@ try {
   // Switching back to chat keeps the monitor tab available.
   await page.locator('[data-conversation-tabs] [role="tab"]', { hasText: '对话' }).first().click()
   await page.waitForSelector('[data-slot="conversation.chat.flow"]', { timeout: 5000 }).catch(() => {})
-  check('switching back to 对话 works', await page.locator('[data-conversation-tabs] [role="tab"]', { hasText: '系统监控' }).count() === 1)
+  const chatSeat = await page.evaluate(() => {
+    const seat = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-seat]')
+    return { monitorTab: [...document.querySelectorAll('[data-conversation-tabs] [role="tab"]')].some((el) => el.textContent === '系统监控'), display: seat ? getComputedStyle(seat).display : null }
+  })
+  check('switching back to 对话 works and restores the input card', chatSeat.monitorTab && chatSeat.display !== 'none', chatSeat)
   await context.close()
 
   // Theme off must keep the monitor view and sidebar mini usable with DSH tokens.
@@ -149,6 +161,56 @@ try {
   check('themeEnabled=false still renders monitor view and sidebar mini with tokens', off.themeOn === false && off.view && off.cards >= 8 && off.mini
     && off.miniText.includes('CPU') && off.cardBg !== 'rgba(0, 0, 0, 0)' && off.text, off)
   await context2.close()
+
+  // Themed light palette + custom prose/UI fonts, with journalctl switch off:
+  // verify font/colour tokens, journal card/fetch removal and the process card.
+  const context3 = await browser.newContext({ viewport: { width: 1250, height: 850 }, locale: 'zh-CN', colorScheme: 'light' })
+  const page3 = await context3.newPage()
+  page3.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  const journalRequests3 = []
+  page3.on('request', (request) => { if (request.url().includes('/oh-my-jing/monitor/api/journal')) journalRequests3.push(request.url()) })
+  await page3.addInitScript(() => {
+    try {
+      localStorage.setItem('oh-my-jing:prefs', JSON.stringify({
+        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorJournal: false,
+      }))
+    } catch {}
+  })
+  await page3.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page3.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page3.waitForTimeout(400)
+  await page3.locator('[data-composer-input]').click()
+  await page3.keyboard.type('主题与日志开关')
+  await page3.keyboard.press('Enter')
+  await page3.waitForFunction(() => [...document.querySelectorAll('[data-conversation-tabs] [role="tab"]')].some((el) => el.textContent === '系统监控'), undefined, { timeout: 15000 })
+  await page3.locator('[data-conversation-tabs] [role="tab"]', { hasText: '系统监控' }).first().click()
+  await page3.waitForSelector('.dsh-jing-mon-view .dsh-jing-mon-card', { timeout: 15000 })
+  await page3.waitForTimeout(700)
+  const themed = await page3.evaluate(() => {
+    const root = document.querySelector('.dsh-jing-mon-view')
+    const card = root?.querySelector('.dsh-jing-mon-card')
+    const resolve = (property, expression) => { const probe = document.createElement('span'); probe.style[property] = expression; document.body.appendChild(probe); const value = getComputedStyle(probe)[property]; probe.remove(); return value }
+    return {
+      themeOn: document.body.hasAttribute('data-oh-my-jing'),
+      palette: document.body.getAttribute('data-dsh-jing-palette'),
+      dark: document.body.hasAttribute('data-ds-dark-theme'),
+      font: root ? getComputedStyle(root).fontFamily : '',
+      bg: root ? getComputedStyle(root).backgroundColor : '',
+      expectedBg: resolve('backgroundColor', 'var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base)))'),
+      color: root ? getComputedStyle(root).color : '',
+      expectedColor: resolve('color', 'var(--dsw-alias-label-primary)'),
+      cardBg: card ? getComputedStyle(card).backgroundColor : '',
+      journalCard: root?.querySelector('.dsh-jing-mon-journal') !== null,
+      cards: root?.querySelectorAll('.dsh-jing-mon-card').length ?? 0,
+      hasProcesses: root?.innerText?.includes('进程 Top') ?? false,
+    }
+  })
+  check('themed light palette and custom font drive monitor font and colours', themed.themeOn && themed.palette === 'gemini' && themed.dark === false
+    && themed.font.includes('Georgia') && themed.bg === themed.expectedBg && themed.color === themed.expectedColor
+    && /rgb/.test(themed.cardBg) && themed.cardBg !== 'rgba(0, 0, 0, 0)', themed)
+  check('journalctl switch off removes the journal card, stops journal polling and keeps processes', themed.journalCard === false && journalRequests3.length === 0
+    && themed.cards === 7 && themed.hasProcesses, { ...themed, journalRequests: journalRequests3.length })
+  await context3.close()
 } catch (error) {
   console.error('ERROR', error.message)
   checks.push({ name: 'run', ok: false, detail: error.message })

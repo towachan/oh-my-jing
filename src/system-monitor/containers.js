@@ -84,6 +84,12 @@ export function createContainerCache({ env = process.env, logger } = {}) {
       if (stopped || disabled) return
       schedule(0)
     },
+    pause() {
+      if (timer !== null) clearTimeout(timer)
+      timer = null
+      controller?.abort()
+      controller = null
+    },
     stop() {
       stopped = true
       if (timer !== null) clearTimeout(timer)

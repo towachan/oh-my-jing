@@ -10,6 +10,7 @@ import { createHistoryStore } from './history.js'
 
 const PREFIX = '/oh-my-jing/monitor'
 const SNAPSHOT_INTERVAL_MS = 2000
+const IDLE_SUSPEND_MS = 30_000
 const RANGES = { '1h': 3600, '6h': 21600, '24h': 86400 }
 const UNIT_RE = /^[A-Za-z0-9@._:-]{1,128}$/
 
@@ -57,9 +58,11 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
 
   let started = false
   let stopped = false
+  let active = false
   let snapshotCache = null
   let snapshotInFlight = null
   let timer = null
+  let idleTimer = null
   let controller = null
 
   const buildSnapshot = async (signal) => {
@@ -113,13 +116,45 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
   }
 
   const scheduleSnapshot = (delay) => {
-    if (stopped || disabled) return
+    if (stopped || disabled || !active) return
     if (timer !== null) clearTimeout(timer)
     timer = setTimeout(async () => {
       timer = null
       try { await refreshSnapshot() } catch (error) { if (!stopped) warn(`snapshot refresh failed: ${error?.message ?? error}`) }
       scheduleSnapshot(SNAPSHOT_INTERVAL_MS)
     }, delay)
+  }
+
+  // Background collectors start with the first authorized request and pause
+  // after 30s without requests. A disabled monitor front-end therefore leaves
+  // the DSH host idle without any timers or subprocesses.
+  const activate = () => {
+    if (!started || stopped || disabled || active) return
+    active = true
+    controller = new AbortController()
+    containers.start()
+    history.start()
+    scheduleSnapshot(0)
+  }
+  const deactivate = () => {
+    if (!active) return
+    active = false
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+    controller?.abort()
+    controller = null
+    containers.pause()
+    history.pause()
+  }
+  const touch = () => {
+    if (!started || stopped || disabled) return
+    if (!active) activate()
+    if (idleTimer !== null) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      deactivate()
+    }, IDLE_SUSPEND_MS)
+    idleTimer.unref?.()
   }
 
   const route = async (request, url) => {
@@ -159,6 +194,7 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return jsonResponse({ error: 'method not allowed' }, 405, request.method, { allow: 'GET, HEAD' })
       }
+      if (typeof request.url === 'string' && request.url.includes(`${PREFIX}/api/`)) touch()
       const url = new URL(request.url, 'http://127.0.0.1')
       return await route(request, url)
     } catch (error) {
@@ -174,17 +210,15 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
     start() {
       if (started || stopped) return
       started = true
-      if (disabled) return
-      controller = new AbortController()
-      containers.start()
-      history.start()
-      scheduleSnapshot(0)
     },
     stop() {
       if (stopped) return
       stopped = true
       if (timer !== null) clearTimeout(timer)
       timer = null
+      if (idleTimer !== null) clearTimeout(idleTimer)
+      idleTimer = null
+      active = false
       controller?.abort()
       controller = null
       containers.stop()
