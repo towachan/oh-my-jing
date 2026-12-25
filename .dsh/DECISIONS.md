@@ -766,3 +766,10 @@
 - 理由: 新增 `installDockColors`：effort 按 Low/Medium/High/Max 分别 secondary/link mix/link/warm gold；context 百分比按 40/62/80 绿→琥珀→红（claude 默认色标，浅/暗各一套，段内 Oklch 混合），文字与环同色，MutationObserver 响应 DOM/aria-label/明暗变化，主题关闭清理。
 - 来源: 用户 2026-12-25；test/dock-colors.mjs 16/16、mobile 16/16
 - 遗留风险: 真实模型切换与三套配色观感、0.4 未测。
+
+## [2026-12-25T20:47:49+08:00] 缓存命中率与 tok/s 动态着色
+- 状态: accepted
+- 上下文: 用户希望底栏缓存命中百分比与 tok/s 也像上下文百分比一样变色。
+- 理由: `installDockColors` 扩展 cache 坡度（claude 默认 90/92/94/96/98/99 红→绿）与速度档位（20/40/70/100/130 tok/s，同色序）；用 Range 测量 + label 文本裁剪渐变仅染第二段，避免移动 React 管理的文本节点；Observer + ResizeObserver + resize 重算。
+- 来源: 用户 2026-12-25；test/dock-colors.mjs 24/24、mobile 16/16
+- 遗留风险: 三套配色与字体切换后对齐观感、英文 locale 匹配（% / tok/s）、0.4 未测。

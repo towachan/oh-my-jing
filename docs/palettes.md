@@ -34,7 +34,10 @@
 
 - **推理等级**：`installDockColors()` 观察 `[data-composer-card] [class*="_triggerEffort"]` 文本（Low/Medium/High/Max，中英文关键词均可），打 `data-dsh-jing-effort-tier`；颜色取主题 token：Low = `label-secondary`、Medium = link 60% + tertiary 40%、High = `link`、Max = `state-warn-label`（暖金，各主题自动换色）。字体仍 500，不改布局。
 - **上下文百分比/环**：观察 `[data-composer-dock] [class*="_trigger"][aria-label*="%"]` 的百分比，写 `--dsh-jing-context-ink` / `--dsh-jing-context-graphic` 与 `data-dsh-jing-context-tier`；按 claude-style 默认坡度：≤40% calm 绿（浅 `#46784e` / 暗 `#6faf73`）→ 62% amber（`#af784e` / `#cb936c`）→ ≥80% hot 红（`#af514d` / `#d5746a`），段内用 `color-mix(in oklch)` 平滑过渡；文字与 SVG 环 `_fill` 同色，track 保持原边框色。切换明暗主题时自动重算。
-- 主题关闭时清理全部 `data-dsh-jing-effort-tier` / `data-dsh-jing-context-tier` 与内联变量。
+- **缓存命中率**：usage 胶囊第二段（`缓存命中 X%`）按 claude-style 默认坡度着色：<90% 红 → 90/92/94/96/98/99% 依次红→橙→黄→青绿→浅绿→绿（浅色 `#af514d/#af784e/#8b6d42/#779756/#6da173/#46784e`，暗色 `#d5746a/#cb936c/#c09f66/#b0c988/#a2dda4/#6faf73`），阈值间 `color-mix(in oklch)` 平滑过渡。
+- **输出速度 tok/s**：activity 胶囊第二段按速度分档着色（红→橙→黄→青绿→浅绿→绿）：<20 / 20–40 / 40–70 / 70–100 / 100–130 / ≥130 tok/s；78 tok/s 落在黄→青绿过渡段。
+- 这两段用**文本裁剪渐变**实现（不改宿主 DOM）：JS 用 Range 量出第二段文字在 label 内的像素区间，给 label 写 `linear-gradient(90deg, base 0..x1, ramp x1..x2, base x2..100%)` + `background-clip:text`，第一段/分隔符保持原色；Observer 监听字符/布局/窗口变化重算，主题关闭时清理属性与内联样式。
+- 主题关闭时清理全部 `data-dsh-jing-effort-tier` / `data-dsh-jing-context-tier` / `data-dsh-jing-stat` / `data-dsh-jing-stat-tier` 与内联变量。
 
 **用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
 

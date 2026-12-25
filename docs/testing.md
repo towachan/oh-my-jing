@@ -627,6 +627,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：新增 `installDockColors()`（始终启用的 feature）：给 `_triggerEffort` 按 Low/Medium/High/Max 打 tier 属性（CSS 分别用 secondary / link mix / link / warm gold）；给底栏 `[class*="_trigger"][aria-label*="%"]` 解析百分比并写 `--dsh-jing-context-ink`/`--dsh-jing-context-graphic`，按 40/62/80 阈值在绿→琥珀→红之间用 `color-mix(in oklch)` 过渡，文字与环 `_fill` 同色；明暗切换重算，主题关闭清理。
 - 验证：新增 `test/dock-colors.mjs` 16/16（浅/暗：High=link、Low=secondary、Max=warn gold；上下文 0% calm 绿、50% mid、72% hot、92% danger 红，文字与环 stroke 同步）；`mobile` 16/16 通过；截图 dock-colors-light.png / dock-colors-dark.png。
 - 未验证：真实模型切换 Low/High/Max 的端到端状态（测试通过改 label 模拟）、三套配色实际观感、0.4 运行态。
+## 2026-12-25 第九十二轮：缓存命中率与 tok/s 动态着色
+
+- 需求：用户问「缓存命中百分比和 tok/s 也加一下？」
+- 实现：`installDockColors` 扩展：usage 胶囊第二段按 claude 缓存坡度（90/92/94/96/98/99，红→橙→黄→青绿→浅绿→绿）着色；activity 胶囊第二段按速度档位（20/40/70/100/130 tok/s，同色序）着色；用 `Range` 量第二段像素位置 + label 文本裁剪渐变（`background-clip:text`），不改宿主 DOM，第一段与 `·` 保持原色；Observer 监听 text/style/dark/palette + ResizeObserver/window resize 重算，主题关闭清理。
+- 验证：`test/dock-colors.mjs` 24/24（浅/暗：cache 0% 红/99% 绿、speed 10 红/78 中段/150 绿，标签渐变与 data 属性同步、textContent 不变）；`mobile` 16/16；截图 dock-colors-light.png / dock-colors-dark.png。
+- 未验证：三套配色观感、字体切换后渐变对齐（ResizeObserver/body style 监听已加，实机待看）、英文 locale 文案匹配（用 % / tok/s 解析）、0.4 运行态。
 
 ## 边界
 
