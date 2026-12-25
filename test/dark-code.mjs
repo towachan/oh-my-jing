@@ -37,6 +37,8 @@ const readCode = (page) => page.evaluate(() => {
   const bs = getComputedStyle(banner)
   const ps = getComputedStyle(pre)
   const spans = [...code.querySelectorAll('span span')].map((el) => ({ text: el.textContent, color: getComputedStyle(el).color }))
+  const inline = [...document.querySelectorAll('[data-chat-flow] code')].find((el) => el.closest('[data-code-wrap]') === null)
+  const inlineBg = inline ? getComputedStyle(inline).backgroundColor : null
   const colorOf = (needle) => spans.find((s) => s.text.includes(needle))?.color ?? null
   return {
     bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow,
@@ -45,7 +47,7 @@ const readCode = (page) => page.evaluate(() => {
     preColor: ps.color, codeColor: getComputedStyle(code).color,
     keyword: colorOf('const'), string: colorOf('whale'), number: colorOf('42'),
     plain: getComputedStyle(wrap.querySelector('[class*="_plain"]') ?? code).color,
-    spans,
+    spans, inlineBg,
   }
 })
 
@@ -70,11 +72,12 @@ try {
 
   const deepseek = await readCode(page)
   check('deepseek code body/banner are palette-tinted dark', deepseek !== null
-    && deepseek.bg === 'rgb(11, 14, 23)' && deepseek.bannerBg === 'rgb(15, 24, 34)'
+    && deepseek.bg === 'rgb(13, 17, 29)' && deepseek.bannerBg === 'rgb(19, 33, 48)'
     && deepseek.radius === '12px' && deepseek.bannerBorder === '1px', deepseek)
   check('code frame has tinted 1px stroke + top highlight + soft shadow', deepseek !== null
     && deepseek.shadow.includes('inset') && deepseek.shadow.includes('24px')
-    && deepseek.shadow.includes('8px') && deepseek.shadow.includes('rgba(74, 179, 214, 0.2)'), deepseek?.shadow)
+    && deepseek.shadow.includes('8px') && deepseek.shadow.includes('rgba(74, 179, 214, 0.32)'), deepseek?.shadow)
+  check('inline code chip has visible palette tint', deepseek !== null && deepseek.inlineBg === 'rgb(21, 36, 57)', deepseek?.inlineBg)
   check('code foreground uses soft cool white', deepseek !== null
     && deepseek.preColor === 'rgb(220, 230, 245)' && deepseek.codeColor === 'rgb(220, 230, 245)', { pre: deepseek?.preColor, code: deepseek?.codeColor })
   check('syntax tokens use pastel theme + warm gold strings', deepseek !== null
