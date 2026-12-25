@@ -1,18 +1,18 @@
-# 接续：dsh-cetacean-ui 会话区动画补齐与运行状态同步
+# 接续：oh-my-jing 会话区动画补齐与运行状态同步
 > 更新于 2026-12-24 23:55
 
 ## 现状
 
 - 已完成：
-  - 工作区 `dsh-cetacean-ui`（无远端，`main`）工作区干净，最新提交 `e664c2b`（小鲸尾旁文字下移 2px）；本轮 20+ 提交已落到 `main`。
+  - 工作区 `oh-my-jing`（无远端，`main`）工作区干净，最新提交 `e664c2b`（小鲸尾旁文字下移 2px）；本轮 20+ 提交已落到 `main`。
   - M3 会话区动画基本对齐参考：chat-fold（思考自动展开/收起、步进窗口、过程组摘要、长消息折叠、所有 DisclosureRow 与 `button[data-turn-process]` 成员行折叠、宿主突然折叠 FLIP、展开淡入、运行中思考不做高度动画）、chat-follow（按真实 scrollTop 滑入、运行行反向滑入 + sticky 吸附、过程组内部追赶、回到底部按钮）、chat-reveal（Custom Highlight 新文字淡入）、行入场（180ms 淡入 + 4px 上移）、运行状态文字随行动切换 + 上下切换 + 重建行延续、小鲸尾 24px、旁文字下移 2px。
-  - 主题令牌仍是占位配色；偏好走 `localStorage['dsh-cetacean-ui:prefs']`（`chatAnimations`/`reasoningDisplay`/`chatReveal`），刷新生效，设置界面未做。
+  - 主题令牌仍是占位配色；偏好走 `localStorage['oh-my-jing:prefs']`（`chatAnimations`/`reasoningDisplay`/`chatReveal`），刷新生效，设置界面未做。
   - e2e 设施与场景扩充：`spanner-session`/`spanner-long`（`test/fixtures/spanner-session.json`）、`thinking-code`/`thinking-inline-code`/`thinking-burst`/`thinking-rapid`/`tool-bash`（mock-llm 支持 tool_use）；`docs/testing.md` 记录第四至十九轮修复。
   - README、`docs/plan.md`（新增 §六 下一步、§七 补充事实）、`.dsh/DECISIONS.md`（新增运行状态行、折叠动画口径、chat-reveal、命名暂缓 4 条）、项目记忆已同步。
 - 未完成 / 进行中：
   - M2：主题配色（四候选未定）+ 设置界面（动画开关/预览；prefs 迁移到设置页）。
   - 参考里尚未实现的会话动画/体验：chat-send 消息气泡入场、chat-anchor 回答首行定位、chat-wait 超时「暂未响应」与精确 detail、过程摘要数字滚动与计数口径对齐（参考按语义节点统计，我们按 DOM 行）、process-column、chat-files、question-card、message-actions、row-skip。
-  - 命名暂缓（尚未建仓）：当前 `dsh-cetacean-ui` / `ui-skin-cetacean`；候选 beluga/moyin/lagoon/fluke 见 `docs/plan.md` §六。
+  - 命名暂缓（尚未建仓）：当前 `oh-my-jing` / `ui-skin-oh-my-jing`；候选 beluga/moyin/lagoon/fluke 见 `docs/plan.md` §六。
   - 0.4 运行态复核未做；DSH 升级后需按 `dsh-upgrade-plugin` 复核 DOM 契约。
 - 卡在：无。
 
@@ -21,11 +21,11 @@
 1. ~~chat-send 消息气泡入场~~ 已完成 2026-12-25（`installChatSend`，prefs `chatSend`/`messageEnter`）。
 2. ~~chat-anchor 回答首行定位~~ 已完成 2026-12-25（`installAnswerAnchor`，pref `answerAnchor` 默认 false，滚动意图释放）。
 3. ~~chat-wait 剩余件~~ 已完成 2026-12-25（第二十三轮）：精确 detail + 超时「暂未响应」徽标；等待词轮换未做（可选）。
-   - ~~小尾巴（状态切换动画不带动用时后缀）~~ 已完成 2026-12-25（第二十一轮）：活动词拆成 `[data-dsh-cetacean-status-word]` span 单独动画，后缀静态。
+   - ~~小尾巴（状态切换动画不带动用时后缀）~~ 已完成 2026-12-25（第二十一轮）：活动词拆成 `[data-dsh-jing-status-word]` span 单独动画，后缀静态。
 4. ~~过程摘要数字滚动 + 计数口径~~ 已完成 2026-12-25（第二十四轮）：数字滚动 160ms；计数口径与参考一致（旧差异为参考隐藏组残留文本）。
 5. **M2 设置界面 + 配色**：prefs 开关（chatAnimations/reasoningDisplay/chatReveal）+ 预览；配色四候选（深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c）待用户拍板。
 6. 其它非动画：process-column 单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip。
-7. 命名：对外/建仓前再定；若改要同步 package/plugin id/localStorage/CSS 前缀/测试/文档并迁移 prefs。
+7. ~~命名~~ 已完成 2026-12-25：改为 oh-my-jing，并建 GitHub 仓库。
 
 验证入口：`node test/run.mjs <scenario>`；对照 `E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs <scenario>`；宽列 `E2E_VIEWPORT_WIDTH=2400 E2E_CONTENT_WIDTH=1900 E2E_VIEWPORT_HEIGHT=700`。参考仓库克隆在 `.dsh/tmp/dsh-claude-style`（v0.23.5，提交 `596abe6`）。
 

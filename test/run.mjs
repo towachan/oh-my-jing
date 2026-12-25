@@ -66,7 +66,7 @@ try {
   if (process.env.E2E_PREFS) {
     const prefs = process.env.E2E_PREFS
     await context.addInitScript((raw) => {
-      try { window.localStorage.setItem('dsh-cetacean-ui:prefs', raw) } catch {}
+      try { window.localStorage.setItem('oh-my-jing:prefs', raw) } catch {}
     }, prefs)
   }
   page = await context.newPage()
@@ -97,8 +97,8 @@ try {
       const flowYs = [...document.querySelectorAll('[data-chat-flow]')].map((el) => ty(el) ?? 0)
       const maxFlow = flowYs.reduce((best, value) => Math.abs(value) > Math.abs(best) ? value : best, 0)
       const think = document.querySelector('[data-variant="think"]')
-      const win = think === null ? null : think.querySelector('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]')
-      const text = win === null ? null : win.querySelector('[data-dsh-cetacean-reason-text], [data-dsh-claude-reason-text]')
+      const win = think === null ? null : think.querySelector('[data-dsh-jing-reason-window], [data-dsh-claude-reason-window]')
+      const text = win === null ? null : win.querySelector('[data-dsh-jing-reason-text], [data-dsh-claude-reason-text]')
       return {
         t: Math.round(performance.now()),
         flowY: maxFlow,
@@ -126,8 +126,8 @@ try {
         },
         win: win === null ? null : {
           height: Math.round(win.getBoundingClientRect().height),
-          styleHeight: win.style.getPropertyValue('--dsh-cetacean-reason-window-height'),
-          capped: (win.hasAttribute('data-dsh-cetacean-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
+          styleHeight: win.style.getPropertyValue('--dsh-jing-reason-window-height'),
+          capped: (win.hasAttribute('data-dsh-jing-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
           y: ty(text),
         },
         text: text === null ? null : {
@@ -160,14 +160,14 @@ try {
   while (Date.now() < deadline) {
     const state = await page.evaluate(() => {
       const think = document.querySelector('[data-variant="think"]')
-      const win = document.querySelector('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]')
-      const text = win === null ? null : win.querySelector('[data-dsh-cetacean-reason-text], [data-dsh-claude-reason-text]')
+      const win = document.querySelector('[data-dsh-jing-reason-window], [data-dsh-claude-reason-window]')
+      const text = win === null ? null : win.querySelector('[data-dsh-jing-reason-text], [data-dsh-claude-reason-text]')
       const transform = text === null ? '' : getComputedStyle(text).transform
       const match = /matrix\(([^)]+)\)/.exec(transform)
       return {
         thinkRunning: think !== null && think.getAttribute('data-state') === 'running',
         thinkExpanded: think !== null && think.hasAttribute('data-expanded'),
-        capped: win !== null && (win.hasAttribute('data-dsh-cetacean-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
+        capped: win !== null && (win.hasAttribute('data-dsh-jing-reason-capped') || win.hasAttribute('data-dsh-claude-reason-capped')),
         y: match === null ? 0 : Math.abs(Number.parseFloat(match[1].split(',')[5])) || 0,
         assistant: document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length > 0,
         turnTail: document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length > 0,
@@ -249,19 +249,19 @@ try {
       hidden: group.querySelector('[data-step-process-body]')?.hasAttribute('hidden') ?? null,
       header: (group.querySelector('button[data-process-activity]')?.textContent ?? '').trim(),
       summary: (() => {
-        const span = group.querySelector('.dsh-cetacean-process-summary')
+        const span = group.querySelector('.dsh-jing-process-summary')
         if (span === null) return ''
-        const parts = [...span.querySelectorAll('.dsh-cetacean-process-summary-part')]
+        const parts = [...span.querySelectorAll('.dsh-jing-process-summary-part')]
         if (parts.length === 0) return span.textContent ?? ''
         return parts.map((part) => {
           const kids = [...part.children]
           const roll = kids[1]
-          const digit = roll === undefined ? '' : ([...roll.querySelectorAll('.dsh-cetacean-process-summary-digit')]
-            .find((el) => el.getAttribute('data-dsh-cetacean-roll') !== 'exit')?.textContent ?? '')
+          const digit = roll === undefined ? '' : ([...roll.querySelectorAll('.dsh-jing-process-summary-digit')]
+            .find((el) => el.getAttribute('data-dsh-jing-roll') !== 'exit')?.textContent ?? '')
           return (kids[0]?.textContent ?? '') + digit + (kids[2]?.textContent ?? '')
         }).join('')
       })(),
-      replaced: group.querySelectorAll('[data-dsh-cetacean-summary-replaced]').length,
+      replaced: group.querySelectorAll('[data-dsh-jing-summary-replaced]').length,
     })),
     processBodies: [...document.querySelectorAll('[data-step-process-body]')].map((body) => ({
       hidden: body.hasAttribute('hidden'),
@@ -270,28 +270,28 @@ try {
       scrollTop: Math.round(body.scrollTop),
     })),
     messageFolds: [...document.querySelectorAll('[data-message-bubble]')].map((bubble) => ({
-      fold: bubble.getAttribute('data-dsh-cetacean-message-fold'),
+      fold: bubble.getAttribute('data-dsh-jing-message-fold'),
       scrollH: bubble.scrollHeight,
       h: Math.round(bubble.getBoundingClientRect().height),
     })),
-    foldToggles: [...document.querySelectorAll('.dsh-cetacean-message-fold-toggle')].map((toggle) => toggle.textContent),
+    foldToggles: [...document.querySelectorAll('.dsh-jing-message-fold-toggle')].map((toggle) => toggle.textContent),
   }))
 
 
   let messageToggle = null
   try {
-    const toggle = page.locator('.dsh-cetacean-message-fold-toggle').first()
+    const toggle = page.locator('.dsh-jing-message-fold-toggle').first()
     if (await toggle.count() > 0) {
       const before = await page.evaluate(() => {
         const bubble = document.querySelector('[data-message-bubble]')
-        return { fold: bubble?.getAttribute('data-dsh-cetacean-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0) }
+        return { fold: bubble?.getAttribute('data-dsh-jing-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0) }
       })
       await toggle.click()
       await page.waitForTimeout(300)
       const after = await page.evaluate(() => {
         const bubble = document.querySelector('[data-message-bubble]')
-        const button = document.querySelector('.dsh-cetacean-message-fold-toggle')
-        return { fold: bubble?.getAttribute('data-dsh-cetacean-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0), label: button?.textContent ?? null }
+        const button = document.querySelector('.dsh-jing-message-fold-toggle')
+        return { fold: bubble?.getAttribute('data-dsh-jing-message-fold') ?? null, h: Math.round(bubble?.getBoundingClientRect().height ?? 0), label: button?.textContent ?? null }
       })
       await shot('09-message-expanded')
       messageToggle = { before, after }
@@ -305,7 +305,7 @@ try {
       state: row.getAttribute('data-state'),
       expanded: row.hasAttribute('data-expanded'),
     })),
-    windows: document.querySelectorAll('[data-dsh-cetacean-reason-window], [data-dsh-claude-reason-window]').length,
+    windows: document.querySelectorAll('[data-dsh-jing-reason-window], [data-dsh-claude-reason-window]').length,
   }))
 
   // Manual open after settle must stay open (never auto-collapsed). The host
@@ -345,7 +345,7 @@ try {
     await page.waitForTimeout(500)
     await shot('08-scrolled-up')
     follow = await page.evaluate(() => {
-      const button = document.querySelector('[data-dsh-cetacean-follow-tail]')
+      const button = document.querySelector('[data-dsh-jing-follow-tail]')
       const rect = button?.getBoundingClientRect()
       const cards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => card.getBoundingClientRect().height > 0)
       const card = cards.length === 0 ? null : cards.reduce((lowest, item) => item.getBoundingClientRect().top > lowest.getBoundingClientRect().top ? item : lowest)

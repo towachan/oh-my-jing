@@ -72,7 +72,7 @@ export const SCENARIOS = {
     pieceDelayMs: 25,
   },
   'thinking-inline-code': {
-    thinking: chunks("我先看一下这段代码的写法：`getComputedStyle(parent).color`、`node.parentElement` 和 `MutationObserver`。然后说明一下 `--dsh-cetacean-run-color` 的作用。", 2),
+    thinking: chunks("我先看一下这段代码的写法：`getComputedStyle(parent).color`、`node.parentElement` 和 `MutationObserver`。然后说明一下 `--dsh-jing-run-color` 的作用。", 2),
     text: ['好的，', '这是回答。'],
     pieceDelayMs: 30,
   },

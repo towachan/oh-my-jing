@@ -19,7 +19,7 @@ node test/run.mjs thinking-long        # 当前插件
 E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
 ```
 
-场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `dsh-cetacean-ui:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>`、`E2E_VIEWPORT_WIDTH=<px>` 改视口尺寸；`E2E_CONTENT_WIDTH=<px>` 写宿主 `dsh.conversation.contentWidth` 模拟拖宽后的对话列。
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `oh-my-jing:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>`、`E2E_VIEWPORT_WIDTH=<px>` 改视口尺寸；`E2E_CONTENT_WIDTH=<px>` 写宿主 `dsh.conversation.contentWidth` 模拟拖宽后的对话列。
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
@@ -95,7 +95,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 ## 2026-12-24 第六轮：新文字淡入（chat-reveal）
 
 - 用户看对照视频发现 claude-style 有轻微淡入：参考的 chat-reveal 默认开，对 [data-streaming] 内新到的字符用 CSS Custom Highlight API 分 8 步、240ms 由淡到实。
-- 我们补了简化版：MutationObserver 看 [data-streaming] 容器内文本增量 → 记录新增片段 → 每帧按年龄放进 8 个 Highlight（dsh-cetacean-tok-0..7），CSS 用 color-mix(..., var(--dsh-cetacean-run-color) X%, transparent)；不改写流式 DOM。首见容器 ≤200 字才淡入；重写 ≤64 字的尾部增量也淡入；减弱动效时不启用；偏好 chatReveal: "off" 关闭（localStorage，刷新生效）。
+- 我们补了简化版：MutationObserver 看 [data-streaming] 容器内文本增量 → 记录新增片段 → 每帧按年龄放进 8 个 Highlight（dsh-jing-tok-0..7），CSS 用 color-mix(..., var(--dsh-jing-run-color) X%, transparent)；不改写流式 DOM。首见容器 ≤200 字才淡入；重写 ≤64 字的尾部增量也淡入；减弱动效时不启用；偏好 chatReveal: "off" 关闭（localStorage，刷新生效）。
 - 采样指标：reveal（活跃 highlight 片段数）、revealFrames、maxReveal。spanner-session 对照：我们 revealFrames 444 / maxReveal 12，参考 436 / 34；flowFrames 86 vs 83。
 
 ## 2026-12-24 第七轮：思考代码块整片不可见（chat-reveal 误判重写）
@@ -140,7 +140,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 现象：web 搜索能同步到「正在搜索网页」，但运行 bash 时回到「深度求索中」；同时底部「深度求索中，用时…」在流式期间上下抖。
 - 原因 1：bash 运行行是独立 bash 卡片 `[data-inspect-scope][data-sample="bash"][data-state="running"]`，没有 `data-tool`/`data-program-call`，之前的查询漏掉。修复：状态检测选择器加入 `[data-sample][data-state]`（bash→commands，其他→tools）和 `[data-team-command][data-state]`。新增 mock 场景 `tool-bash`（先发 bash 工具调用 `sleep 2 && echo ok`，再回答案）实测：运行期显示「正在运行命令，用时 1秒 ···」，《用时 2秒》仍是运行命令，工具 ok 后回「深度求索中」。
 - 原因 2：运行行是 flow 最后一行，流式换行时：宿主 pin 滚动把列上移 + 我们的 chat-follow 给列加 translateY（再滑回），运行行没抵消这段位移；另外运行中的思考行展开时我们用固定高度动画（按插入时高度），文字在动画期间继续变长，动画一结束高度从 76 跳到 220，运行行也跟着跳 144px。
-- 修复：① chat-follow 的滑入同时给 `[data-chat-running]` 做反向 transform（参考 chat-follow 的 counter-slide），列停它也停；② 新增 `installRunningPin`：跟随尾部时给运行行加 `data-dsh-cetacean-pin`（CSS sticky 到底部，位置按 composer 卡片上沿-12px 算，与回到底部按钮同口径），并加 17px 背景条遮住缝隙；折叠忙碌期间（foldIsBusy）保持吸附，滚动/缩放/属性变化/180ms 轮询刷新；③ 运行中的思考行展开（data-open 且 state=running）不做高度动画，只保留 CSS 淡入，内容自然长高。
+- 修复：① chat-follow 的滑入同时给 `[data-chat-running]` 做反向 transform（参考 chat-follow 的 counter-slide），列停它也停；② 新增 `installRunningPin`：跟随尾部时给运行行加 `data-dsh-jing-pin`（CSS sticky 到底部，位置按 composer 卡片上沿-12px 算，与回到底部按钮同口径），并加 17px 背景条遮住缝隙；折叠忙碌期间（foldIsBusy）保持吸附，滚动/缩放/属性变化/180ms 轮询刷新；③ 运行中的思考行展开（data-open 且 state=running）不做高度动画，只保留 CSS 淡入，内容自然长高。
 - 复测（thinking-long，1900px 列宽）：稳态流式期间运行行 top 从 522 变化到 526 共 4px（此前每换行上下抖）；运行行 1797→1997 随内容自然下移后吸底稳定；结束收起阶段随内容回缩上移，无中间回弹。thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3。
 ## 2026-12-24 第十六轮：状态文字切换的上下滚动淡入淡出
 
@@ -165,12 +165,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 ## 2026-12-25 第二十轮：chat-send 消息气泡入场（flight / grow）
 
 - 需求（handoff 下一步 1）：发送后用户气泡从输入框飞入（默认 flight）或原地长出（grow）；参考 `dsh-claude-style` chat-send（MIT，flight 400ms + landing 150ms，grow scale(0)→1 320ms cubic-bezier(0.34,1.3,0.64,1) 原点 100% 100%）。
-- 实现：`installChatSend(prefs)`；偏好 `chatSend`（默认 true）、`messageEnter`（`flight` 默认 / `grow`）。新提交回声 `[data-chat-flow] [data-submission-echo]` 出现时：flight 隐藏 echo 与替身用户行（`data-dsh-cetacean-sending` 保留布局），克隆气泡为 fixed ghost 从 composer 卡片输入区（left+14/top+10/width-28/高 38）动画到气泡目标位置（WAAPI left/top/width/height 400ms），结束后若真实行位置已对齐直接显示，否则 150ms 微调落地；grow 隐藏 echo，用户行替换后对气泡做 scale 0→1 320ms 回弹。回声节点先在 body 外挂再移入 flow，因此用 body 级 MutationObserver + 按 `[data-chat-flow]` 扫描，而非只看新增节点 closest。
+- 实现：`installChatSend(prefs)`；偏好 `chatSend`（默认 true）、`messageEnter`（`flight` 默认 / `grow`）。新提交回声 `[data-chat-flow] [data-submission-echo]` 出现时：flight 隐藏 echo 与替身用户行（`data-dsh-jing-sending` 保留布局），克隆气泡为 fixed ghost 从 composer 卡片输入区（left+14/top+10/width-28/高 38）动画到气泡目标位置（WAAPI left/top/width/height 400ms），结束后若真实行位置已对齐直接显示，否则 150ms 微调落地；grow 隐藏 echo，用户行替换后对气泡做 scale 0→1 320ms 回弹。回声节点先在 body 外挂再移入 flow，因此用 body 级 MutationObserver + 按 `[data-chat-flow]` 扫描，而非只看新增节点 closest。
 - 实测（.dsh/tmp/chat-send-check.mjs，text-slow）：flight：echo 75ms 出现→隐藏；ghost 从 (341,780,746×38) 逐帧飞到 (969,92,116×42)，约 505ms 时行显示、ghost 移除；grow：气泡 transform scale 0→0.18→…→1（带 overshoot），约 320ms。text-slow/message-long 回归无 console 错误，message-long 折叠仍正常（scrollH 724/h 320）。
 ## 2026-12-25 第二十一轮：状态切换动画只动活动词（不动用时后缀）
 
 - 需求（用户小尾巴）：状态切换时「，用时 X 分 Y 秒 ···」后缀不要跟着滚动/淡入淡出。
-- 实现：installRunningStatus 不再对 `[data-shimmer]` 根做 WAAPI，改为把宿主标签文本拆成两个部分：注入的 `[data-dsh-cetacean-status-word]`（活动词 span，inline-block）+ 宿主文本节点保留「，用时 …」后缀；切换只动画活动词 span（旧词上移淡出 120ms / 新词下方淡入 150ms），后缀保持静止；宿主每秒重渲染会丢掉注入 span/重写文本节点，观察器在微任务内重建 span 并恢复后缀（`state.wordSpan.isConnected` 检查）。
+- 实现：installRunningStatus 不再对 `[data-shimmer]` 根做 WAAPI，改为把宿主标签文本拆成两个部分：注入的 `[data-dsh-jing-status-word]`（活动词 span，inline-block）+ 宿主文本节点保留「，用时 …」后缀；切换只动画活动词 span（旧词上移淡出 120ms / 新词下方淡入 150ms），后缀保持静止；宿主每秒重渲染会丢掉注入 span/重写文本节点，观察器在微任务内重建 span 并恢复后缀（`state.wordSpan.isConnected` 检查）。
 - 验证（.dsh/tmp/swap-check2.mjs / tick-check.mjs）：切到 bash/read 时只有活动词 opacity 0→1、transform 8px；suffix 始终「，用时 1秒 ···」；跨秒刷新时 suffix 变「，用时 2秒 ···」且 0 帧活动词动画（opacity 1、transform none）。rebuild-check 重建行仍切换词；截图 status-swap2.png 版式正常。
 ## 2026-12-25 第二十二轮：chat-anchor 回答首行定位（opt-in）
 
@@ -181,12 +181,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 需求（handoff 下一步 3）：chat-wait 剩余件——精确 detail（工具/文件/命令细节）与超时「暂未响应」徽标；等待词轮换可选未做。
 - 精确 detail：`activityNow` 读取运行行 `innerText`（去掉首行状态词与标题行，取摘要行）作为 detail；read/readImage →「正在读取 <detail>」、edit →「正在编辑 <detail>」、write →「正在写入 <detail>」、commands/tools 等 →「<活动词>：<detail>」；detail 截断 32 字；中英双语。实测 tool-bash：`正在运行命令：sleep 2 && echo ok`（仅运行期显示，think/ok 时回退基础词）。
-- 超时徽标：新增 `.dsh-cetacean-wait-badge`（`--dsw-alias-state-warn-label` 16% 底、11px/16px、圆角 5px），在 waiting row 的 `.runningContent` 里追加，进入/退出 180ms/120ms 缩放+上移+模糊动画（减弱动效禁用）。判定：turn 运行中、无 `data-holding`、当前无运行工具行、无 running think 行、flow 内无 `[data-streaming]`，且空闲持续 ≥10s（固定下限，暂未接宿主 TTFT 统计）；响应/活动恢复时移除。
+- 超时徽标：新增 `.dsh-jing-wait-badge`（`--dsw-alias-state-warn-label` 16% 底、11px/16px、圆角 5px），在 waiting row 的 `.runningContent` 里追加，进入/退出 180ms/120ms 缩放+上移+模糊动画（减弱动效禁用）。判定：turn 运行中、无 `data-holding`、当前无运行工具行、无 running think 行、flow 内无 `[data-streaming]`，且空闲持续 ≥10s（固定下限，暂未接宿主 TTFT 统计）；响应/活动恢复时移除。
 - 实测（mock 新增 `wait-long`：holdMs 12000）：running 行出现后每 1s 刷新用时，10.0s 出现「暂未响应」徽标并随用时延续，12.0s 回答开始后行消失/无残留；截图 wait-badge.png 正常。
 ## 2026-12-25 第二十四轮：过程摘要数字滚动与计数口径核对
 
 - 对照结论：参考 `countProcessItems` 与我们 `countsOf` 的口径**一致**（只数 `[data-step-process-content]` 的直接子行：assistant-step reasoning→思考、其他→输出、tool-call→工具、其他→记录）。之前记录「参考 1 条 vs 我们 4 条」是参考在已完成轮次折叠隐藏时 `.dsh-claude-process-summary-fit` 里残留的早期测量文本；展开参考轮次后其摘要同样是「执行 1 次思考，记录 4 条」（实测 ref-summary2.mjs）。因此计数口径无需改动。
-- 数字滚动：`installProcessSummary` 改为分项结构：`.dsh-cetacean-process-summary-part[data-figure]` = words + roll（含隐藏 sizer 撑宽 + digit）+ words；计数变化时旧 digit `data-dsh-cetacean-roll="exit"` 上移淡出、新 digit `enter` 从下方上移进入（160ms cubic-bezier(0.4,0,0.2,1)），160ms 后移除 exit；减弱动效直接替换；全文/紧凑切换只改词与分隔符，不重播数字滚动；`test/run.mjs` summary 采集改为从 part 拼当前 digit。
+- 数字滚动：`installProcessSummary` 改为分项结构：`.dsh-jing-process-summary-part[data-figure]` = words + roll（含隐藏 sizer 撑宽 + digit）+ words；计数变化时旧 digit `data-dsh-jing-roll="exit"` 上移淡出、新 digit `enter` 从下方上移进入（160ms cubic-bezier(0.4,0,0.2,1)），160ms 后移除 exit；减弱动效直接替换；全文/紧凑切换只改词与分隔符，不重播数字滚动；`test/run.mjs` summary 采集改为从 part 拼当前 digit。
 - 验证：合成过程组（roll-unit.mjs）记录 1→2 时逐帧出现 `1:exit`+`2:enter`，160ms 后只剩 `2:enter`；thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3、summary「执行 1 次思考，记录 4 条」、无 console 错误。
 ## 边界
 

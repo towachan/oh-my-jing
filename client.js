@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-cetacean-ui',
+  id: 'oh-my-jing',
   factory() {
     // M1 placeholder palette: light/dark pairs are required by overrideTokens.
     const THEME_TOKENS = {
@@ -17,10 +17,22 @@ window.__ModuleLoader__.load({
     let answerAnchorHold = false
 
     // Preferences live in localStorage until the settings page (M2) owns them.
-    const PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
+    const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
+    const LEGACY_PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
     const readPrefs = () => {
+      let raw = null
+      try {
+        raw = window.localStorage.getItem(PREF_STORAGE_KEY)
+        if (raw === null) {
+          const legacy = window.localStorage.getItem(LEGACY_PREF_STORAGE_KEY)
+          if (legacy !== null) {
+            window.localStorage.setItem(PREF_STORAGE_KEY, legacy)
+            raw = legacy
+          }
+        }
+      } catch {}
       let stored = {}
-      try { stored = JSON.parse(window.localStorage.getItem(PREF_STORAGE_KEY) || '{}') || {} } catch {}
+      try { stored = JSON.parse(raw || '{}') || {} } catch {}
       return {
         chatAnimations: stored.chatAnimations !== false,
         reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
@@ -405,55 +417,55 @@ window.__ModuleLoader__.load({
      * dsh-chat-ux / dsh-claude-style chat-fold (MIT, © 2026 Alm).
      */
     const CHAT_STYLE = `
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] {
-  --dsh-cetacean-reason-fade: 28px;
-  --dsh-cetacean-reason-fade-near: 12px;
+body[data-oh-my-jing] [data-dsh-jing-reason-window] {
+  --dsh-jing-reason-fade: 28px;
+  --dsh-jing-reason-fade-near: 12px;
   overflow: hidden;
-  height: var(--dsh-cetacean-reason-window-height, auto);
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-cetacean-reason-fade-near)), transparent 100%);
-  mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-cetacean-reason-fade-near)), transparent 100%);
+  height: var(--dsh-jing-reason-window-height, auto);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-jing-reason-fade-near)), transparent 100%);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-jing-reason-fade-near)), transparent 100%);
 }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-reason-capped] {
-  -webkit-mask-image: linear-gradient(transparent 0, black var(--dsh-cetacean-reason-fade), black calc(100% - var(--dsh-cetacean-reason-fade)), transparent 100%);
-  mask-image: linear-gradient(transparent 0, black var(--dsh-cetacean-reason-fade), black calc(100% - var(--dsh-cetacean-reason-fade)), transparent 100%);
+body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped] {
+  -webkit-mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade), black calc(100% - var(--dsh-jing-reason-fade)), transparent 100%);
+  mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade), black calc(100% - var(--dsh-jing-reason-fade)), transparent 100%);
 }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] [data-dsh-cetacean-reason-text] {
+body[data-oh-my-jing] [data-dsh-jing-reason-window] [data-dsh-jing-reason-text] {
   transform: translateY(0);
   transition: transform 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-reason-capped] [data-dsh-cetacean-reason-text] {
+body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped] [data-dsh-jing-reason-text] {
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] {
+  body[data-oh-my-jing] [data-dsh-jing-reason-window] {
     height: auto !important;
     -webkit-mask-image: none;
     mask-image: none;
   }
-  body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window] [data-dsh-cetacean-reason-text] {
+  body[data-oh-my-jing] [data-dsh-jing-reason-window] [data-dsh-jing-reason-text] {
     transform: none !important;
     transition: none;
   }
 }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-status-word] { display: inline-block; white-space: pre; }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-sending] { visibility: hidden !important; }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
-body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningIcon"] {
+body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
+body[data-oh-my-jing] [data-dsh-jing-status-word] { display: inline-block; white-space: pre; }
+body[data-oh-my-jing] [data-dsh-jing-sending] { visibility: hidden !important; }
+body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
+body[data-oh-my-jing] [data-chat-running] [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
 }
-body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningText"] {
+body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
   position: relative;
   top: 2px;
 }
-body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin] {
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin] {
   position: sticky;
-  bottom: var(--dsh-cetacean-running-bottom, 0px);
+  bottom: var(--dsh-jing-running-bottom, 0px);
   z-index: 1;
   background: var(--dsw-alias-bg-base, #ffffff);
 }
-body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-cetacean-pin]::after {
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin]::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -463,44 +475,44 @@ body[data-dsh-cetacean-ui] [data-conversation-scroll] [data-chat-flow] [data-cha
   background: inherit;
   pointer-events: none;
 }
-body[data-dsh-cetacean-ui] .dsh-cetacean-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-follow-tail] { position: fixed !important; left: var(--dsh-cetacean-follow-tail-left, 50vw) !important; bottom: var(--dsh-cetacean-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
-body[data-dsh-cetacean-ui] [data-dsh-cetacean-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
-body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
-body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
-body[data-dsh-cetacean-ui] .dsh-cetacean-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
+body[data-oh-my-jing] .dsh-jing-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+body[data-oh-my-jing] [data-dsh-jing-follow-tail] { position: fixed !important; left: var(--dsh-jing-follow-tail-left, 50vw) !important; bottom: var(--dsh-jing-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
+body[data-oh-my-jing] [data-dsh-jing-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
+body[data-oh-my-jing] .dsh-jing-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+body[data-oh-my-jing] .dsh-jing-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+body[data-oh-my-jing] .dsh-jing-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
 @starting-style {
-  body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
+  body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
     opacity: 0;
     translate: 0 -2px;
   }
-  body[data-dsh-cetacean-ui] [data-step-process] > [data-step-process-body] {
+  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
     opacity: 0;
     translate: 0 -2px;
   }
 }
-body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
+body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
-body[data-dsh-cetacean-ui] [data-step-process] > [data-step-process-body] {
+body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-dsh-cetacean-ui] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul),
-  body[data-dsh-cetacean-ui] [data-step-process] > [data-step-process-body] {
+  body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul),
+  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
     opacity: 1;
     translate: none;
     transition: none;
   }
 }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-0) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 0%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-1) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 26.53%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-2) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 48.98%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-3) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 67.35%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-4) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 82.65%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-5) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 94.9%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-6) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 97.96%, transparent); }
-body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::highlight(dsh-cetacean-tok-7) { color: color-mix(in srgb, var(--dsh-cetacean-run-color, currentColor) 100%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-0) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 0%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-1) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 26.53%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-2) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 48.98%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-3) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 67.35%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-4) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 82.65%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-5) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 94.9%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-6) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 97.96%, transparent); }
+body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-7) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 100%, transparent); }
 `
 
     function installReasoningStream(prefs) {
@@ -509,10 +521,10 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
 
       const THINK_ROW = '[data-variant="think"]'
       const TEXT = '[data-markdown-variant]'
-      const WINDOW = 'data-dsh-cetacean-reason-window'
-      const TEXT_ATTR = 'data-dsh-cetacean-reason-text'
-      const CAPPED = 'data-dsh-cetacean-reason-capped'
-      const HEIGHT_PROP = '--dsh-cetacean-reason-window-height'
+      const WINDOW = 'data-dsh-jing-reason-window'
+      const TEXT_ATTR = 'data-dsh-jing-reason-text'
+      const CAPPED = 'data-dsh-jing-reason-capped'
+      const HEIGHT_PROP = '--dsh-jing-reason-window-height'
       const STEP_LINES = 2
       const CAP_PX = 280
       const HOLD_MS = 840
@@ -1291,8 +1303,8 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       if (typeof document === 'undefined' || document.body === null) return () => {}
       if (prefs === undefined || prefs.chatSend === false) return () => {}
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-      const HIDDEN = 'data-dsh-cetacean-sending'
-      const GHOST = 'data-dsh-cetacean-ghost'
+      const HIDDEN = 'data-dsh-jing-sending'
+      const GHOST = 'data-dsh-jing-ghost'
       const FLOW = '[data-chat-flow]'
       const ECHO = '[data-submission-echo]'
       const USER_ROW = '[data-chat-flow-kind="user"]'
@@ -1689,8 +1701,8 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
      */
     function installRunningPin() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
-      const PIN = 'data-dsh-cetacean-pin'
-      const BOTTOM = '--dsh-cetacean-running-bottom'
+      const PIN = 'data-dsh-jing-pin'
+      const BOTTOM = '--dsh-jing-running-bottom'
       let queued = false
       let frame = 0
       let marked = null
@@ -1778,9 +1790,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
 
     function installFollowTail() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
-      const ATTR = 'data-dsh-cetacean-follow-tail'
-      const LEFT = '--dsh-cetacean-follow-tail-left'
-      const BOTTOM = '--dsh-cetacean-follow-tail-bottom'
+      const ATTR = 'data-dsh-jing-follow-tail'
+      const LEFT = '--dsh-jing-follow-tail-left'
+      const BOTTOM = '--dsh-jing-follow-tail-bottom'
       let queued = false
       let frame = 0
       let marked = null
@@ -1965,8 +1977,8 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const ROW = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"], [data-submission-echo]'
       const BUBBLE = '[data-message-bubble]'
-      const FOLD = 'data-dsh-cetacean-message-fold'
-      const TOGGLE = 'dsh-cetacean-message-fold-toggle'
+      const FOLD = 'data-dsh-jing-message-fold'
+      const TOGGLE = 'dsh-jing-message-fold-toggle'
       const CAP = 320
       const FADE = 40
       const choices = new WeakMap()
@@ -2068,9 +2080,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       const GROUPS = '[data-step-process]'
       const HEADER = 'button[data-process-activity]'
       const CONTENT = '[data-step-process-content]'
-      const SUMMARY_CLASS = 'dsh-cetacean-process-summary'
-      const REPLACED = 'data-dsh-cetacean-summary-replaced'
-      const ROLL_ATTR = 'data-dsh-cetacean-roll'
+      const SUMMARY_CLASS = 'dsh-jing-process-summary'
+      const REPLACED = 'data-dsh-jing-summary-replaced'
+      const ROLL_ATTR = 'data-dsh-jing-roll'
       const ROLL_MS = 160
       const FIGURES = ['thinking', 'output', 'tool', 'record']
       const states = new WeakMap()
@@ -2128,17 +2140,17 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       }
       const createPart = (figure) => {
         const el = document.createElement('span')
-        el.className = 'dsh-cetacean-process-summary-part'
+        el.className = 'dsh-jing-process-summary-part'
         el.setAttribute('data-figure', figure)
         const before = document.createElement('span')
-        before.className = 'dsh-cetacean-process-summary-words'
+        before.className = 'dsh-jing-process-summary-words'
         const roll = document.createElement('span')
-        roll.className = 'dsh-cetacean-process-summary-roll'
+        roll.className = 'dsh-jing-process-summary-roll'
         const sizer = document.createElement('span')
-        sizer.className = 'dsh-cetacean-process-summary-sizer'
+        sizer.className = 'dsh-jing-process-summary-sizer'
         roll.appendChild(sizer)
         const after = document.createElement('span')
-        after.className = 'dsh-cetacean-process-summary-words'
+        after.className = 'dsh-jing-process-summary-words'
         el.append(before, roll, after)
         return { figure, el, before, roll, sizer, after }
       }
@@ -2169,7 +2181,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           }
         }
         const digit = document.createElement('span')
-        digit.className = 'dsh-cetacean-process-summary-digit'
+        digit.className = 'dsh-jing-process-summary-digit'
         digit.textContent = text
         digit.setAttribute(ROLL_ATTR, animate ? 'enter' : 'settled')
         part.roll.appendChild(digit)
@@ -2284,9 +2296,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       const STAGGER_MS = 4.8
       const FIRST_SIGHT_LIMIT = 200
       const REWRITE_LIMIT = 64
-      const PREFIX = 'dsh-cetacean-tok-'
-      const RUN_ATTR = 'data-dsh-cetacean-reveal-run'
-      const RUN_COLOR = '--dsh-cetacean-run-color'
+      const PREFIX = 'dsh-jing-tok-'
+      const RUN_ATTR = 'data-dsh-jing-reveal-run'
+      const RUN_COLOR = '--dsh-jing-run-color'
       const CONTAINER = '[data-streaming]'
       const snapshots = new WeakMap()
       const runs = []
@@ -2570,7 +2582,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (phrase === undefined) return false
         const at = raw.indexOf(phrase)
         const span = document.createElement('span')
-        span.setAttribute('data-dsh-cetacean-status-word', '')
+        span.setAttribute('data-dsh-jing-status-word', '')
         if (at === 0) node.parentElement.insertBefore(span, node)
         else node.parentElement.insertBefore(span, node.nextSibling)
         state.raw = raw
@@ -2696,8 +2708,8 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (badge !== null) badge.remove()
         const content = running.querySelector('[class*="_runningContent"]') ?? running
         const element = document.createElement('span')
-        element.className = 'dsh-cetacean-wait-badge'
-        element.setAttribute('data-dsh-cetacean-wait-badge', '')
+        element.className = 'dsh-jing-wait-badge'
+        element.setAttribute('data-dsh-jing-wait-badge', '')
         element.textContent = zh() ? '暂未响应' : 'No response yet'
         content.appendChild(element)
         badge = element
@@ -2757,7 +2769,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           state.wordSpan = null
           if (state.textNode !== null && state.textNode.isConnected && state.textNode.parentElement !== null) {
             const span = document.createElement('span')
-            span.setAttribute('data-dsh-cetacean-status-word', '')
+            span.setAttribute('data-dsh-jing-status-word', '')
             if (state.prefix) state.textNode.parentElement.insertBefore(span, state.textNode)
             else state.textNode.parentElement.insertBefore(span, state.textNode.nextSibling)
             state.wordSpan = span
@@ -2869,17 +2881,17 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
     return {
       inject: ['theme'],
       apply(ctx) {
-        ctx.effect(() => ctx.theme.overrideTokens('dsh-cetacean-ui', THEME_TOKENS))
+        ctx.effect(() => ctx.theme.overrideTokens('oh-my-jing', THEME_TOKENS))
         ctx.effect(() => {
           const style = document.createElement('style')
-          style.id = 'dsh-cetacean-ui-style'
-          style.setAttribute('data-plugin', 'dsh-cetacean-ui')
+          style.id = 'oh-my-jing-style'
+          style.setAttribute('data-plugin', 'oh-my-jing')
           style.textContent = CHAT_STYLE
           document.head.appendChild(style)
-          document.body.setAttribute('data-dsh-cetacean-ui', '')
+          document.body.setAttribute('data-oh-my-jing', '')
           return () => {
             style.remove()
-            document.body.removeAttribute('data-dsh-cetacean-ui')
+            document.body.removeAttribute('data-oh-my-jing')
           }
         })
         const prefs = readPrefs()
