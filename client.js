@@ -159,7 +159,9 @@ window.__ModuleLoader__.load({
       const lSidebar = mix(L.background, p.secondary, 0.06)
       const dSidebar = p.darkSidebar ?? mix(D.background, D.surface, 0.45)
       const lCode = mix(L.surface, L.background, 0.55)
-      const dCode = mix(D.background, D.surface, 0.4)
+      const dCode = mix(D.surface, p.secondary, 0.18)
+      const dCodeBanner = mix(D.surface, p.secondary, 0.25)
+      const dInlineCode = mix(D.surface, p.secondary, 0.14)
       return {
         '--dsw-alias-bg-base': pair(L.background, D.background),
         '--dsh-jing-flow-bg': pair(lFlow, dFlow),
@@ -173,9 +175,9 @@ window.__ModuleLoader__.load({
         '--dsw-specific-sidebar-nav-item-active': pair(mix(lSidebar, p.secondary, 0.14), mix(D.surface, p.accent, 0.12)),
         '--dsw-specific-sidebar-nav-item-active-accent': pair(mix(lSidebar, p.accent, 0.30), mix(D.surface, p.accent, 0.32)),
         '--dsw-alias-markdown-code-block': pair(lCode, dCode),
-        '--dsw-alias-markdown-code-block-banner': pair(mix(L.surface, L.background, 0.7), mix(D.background, D.surface, 0.55)),
-        '--dsw-alias-markdown-inline-code': pair(lCode, mix(D.background, D.surface, 0.5)),
-        '--dsw-alias-markdown-tag': pair(lCode, mix(D.background, D.surface, 0.5)),
+        '--dsw-alias-markdown-code-block-banner': pair(mix(L.surface, L.background, 0.7), dCodeBanner),
+        '--dsw-alias-markdown-inline-code': pair(lCode, dInlineCode),
+        '--dsw-alias-markdown-tag': pair(lCode, dInlineCode),
         '--dsw-alias-markdown-citation': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
         '--dsw-alias-markdown-placeholder': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
         '--dsw-specific-bubble': pair(mix(L.surface, p.secondary, 0.10), mix(mix(D.background, D.surface, 0.7), p.accent, 0.08)),
@@ -191,11 +193,11 @@ window.__ModuleLoader__.load({
         '--dsw-alias-label-caption': pair(lTertiary, dTertiary),
         '--dsw-alias-label-dimmed': pair(mix(L.secondaryText, L.background, 0.5), mix(D.secondaryText, D.background, 0.5)),
         '--dsw-alias-link': pair(lLink, dLink),
-        '--dsw-alias-border-l1': pair(rgba(L.primaryText, 0.05), rgba(D.primaryText, 0.07)),
-        '--dsw-alias-border-l2': pair(rgba(L.primaryText, 0.11), rgba(D.primaryText, 0.13)),
-        '--dsw-alias-border-l2-darkmode-thin': pair(rgba(L.primaryText, 0.08), rgba(D.primaryText, 0.07)),
-        '--dsw-alias-border-l3': pair(rgba(L.primaryText, 0.16), rgba(D.primaryText, 0.18)),
-        '--dsw-alias-border-l4': pair(rgba(L.primaryText, 0.22), rgba(D.primaryText, 0.24)),
+        '--dsw-alias-border-l1': pair(rgba(L.primaryText, 0.07), rgba(D.primaryText, 0.11)),
+        '--dsw-alias-border-l2': pair(rgba(L.primaryText, 0.13), rgba(D.primaryText, 0.17)),
+        '--dsw-alias-border-l2-darkmode-thin': pair(rgba(L.primaryText, 0.10), rgba(D.primaryText, 0.10)),
+        '--dsw-alias-border-l3': pair(rgba(L.primaryText, 0.18), rgba(D.primaryText, 0.23)),
+        '--dsw-alias-border-l4': pair(rgba(L.primaryText, 0.24), rgba(D.primaryText, 0.29)),
         '--dsw-alias-border-selected': pair(lLink, dLink),
         '--dsw-alias-appearance-selected-border': pair(lLink, dLink),
         '--dsw-alias-brand-primary': pair(lBrand, dBrand),
@@ -831,6 +833,17 @@ body[data-oh-my-jing] .dsh-jing-flow-panel {
   background: var(--dsh-jing-flow-bg, transparent);
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   border-radius: 18px;
+}
+
+/* Code blocks and expanded command bodies: a palette-tinted card with a
+   visible hairline so they read as their own surface over the flow panel. */
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-code-wrap] {
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2, transparent);
+}
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="others"] pre,
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="bash"] pre {
+  border-width: 1px;
+  border-color: var(--dsw-alias-border-l2, transparent);
 }
 
 /* Settings page: rendered in Settings and on the Plugins detail page. */

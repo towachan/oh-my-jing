@@ -185,3 +185,11 @@
 - 理由: `installRunningPin` 每次更新时检查运行行下方是否存在可见的后续行（`[data-chat-flow-key] / [data-message-bubble] / [data-pending-steering] / [data-submission-echo]` 中 rect.top ≥ row.bottom-1 且不在运行行子树内）；有则移除 `data-dsh-jing-tail`，否则设置；CSS 把 `::after` 限制在 `[data-dsh-jing-tail]`，运行行末尾时保留原缝隙遮罩行为。
 - 来源: 用户 2026-12-25 截图反馈；新增 test/steer.mjs 6/6；test/settings.mjs 164/164；steer-bubble.png
 - 遗留风险: 后续新增的非上述选择器行类型若出现在运行行下方需补选择器；真实页面观感与 0.4 运行态未验证。
+
+## [2026-12-25T14:30:39+08:00] 代码块/展开行动内容改用调色板淡染背景并加强边框
+- 状态: accepted
+- 上下文: 用户截图反馈代码块背景与对话面板几乎同色、展开的行动内容边框不明显，希望从 palette 取合适颜色做背景。
+- 备选: [沿用近黑 `mix(bg,surface,.4)`（与面板 #0F1115 几乎无差，用户不满意）, 直接用强调色/主色实色（太亮、抢正文）, 只改边框不改背景（代码块与正文仍糊在一起）]
+- 理由: 暗色代码块用调色板次色淡染：`markdown-code-block = mix(surface, secondary, 0.18)`（#1D2839 / #261E3B / #282A3F）、banner 0.25（#1F2D43 / #2B2245 / #2F3049）、inline/tag 0.14；在浅一档黑面板上清晰分层且保留文本对比（正文对代码底 ≥7.4、次文对 banner ≥5.0）。边框 alpha 上调（浅 0.07/0.13/0.18/0.24，暗 0.11/0.17/0.23/0.29）；`[data-code-wrap]` 用 inset border-l2 1px，命令体 `[data-variant=others/bash] pre` 改 1px border-l2。亮色不动。
+- 来源: 用户 2026-12-25 截图反馈；test/settings.mjs 164/164；DOM 实测与 code-view.png
+- 遗留风险: 边框 alpha 上调会影响全站细分割线的观感；真实页面观感与 0.4 运行态待验证。

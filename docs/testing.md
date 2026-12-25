@@ -240,6 +240,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 现象（用户截图）：运行中插话发送后，插话气泡顶部被盖住一截。复现（`wait-long` 场景 + 排队行「插话发送」按钮）：插话气泡 rect top=353 与运行行 bottom=353 相接，运行行 `::after`（17px 缝隙遮罩，背景 flow-bg、所在行 z-index 1）盖住了气泡顶部 17px；气泡本身 42px 高正常。
 - 修复：`installRunningPin` 新增 `data-dsh-jing-tail`——只有运行行下方没有可见的后续行（`[data-chat-flow-key] / [data-message-bubble] / [data-pending-steering] / [data-submission-echo]` 且 rect.top >= row.bottom-1）时才标记；CSS 的 `::after` 改为仅 `[data-dsh-jing-pin][data-dsh-jing-tail]::after` 生效。插话行存在时不再画遮罩，气泡完整显示。
 - 新增 `test/steer.mjs`：6/6 通过（插话按钮存在、气泡高度 ≥40、运行行无 tail 标记、`::after` content none、气泡顶部命中元素为 bubble、无 console 错误）；test/settings.mjs 164/164 通过；截图 steer-bubble.png。
+## 2026-12-25 第三十二轮：代码块与展开行动内容的背景/边框加明显
+
+- 反馈（用户截图）：代码块背景与对话面板几乎同色、展开的行动内容边框不明显，问 palette 里有没有合适背景。
+- 改动：暗色代码块背景改用调色板淡染——`markdown-code-block` = `mix(surface, secondary, 0.18)`（#1D2839 / #261E3B / #282A3F），banner 0.25（#1F2D43 / #2B2245 / #2F3049），行内代码/tag 0.14（#1C2534 / #231C35 / #242639）；边框 alpha 略加强（浅 0.07/0.13/0.18/0.24，暗 0.11/0.17/0.23/0.29）；`[data-code-wrap]` 加 1px inset border-l2，`[data-variant="others"] pre`/`[data-variant="bash"] pre` 用 1px border-l2。亮色代码块保持原浅灰底。
+- 验证：test/settings.mjs 164/164；DOM 实测 `[data-code-wrap]` 背景 rgb(29,40,57)、inset 边框 rgba(182,190,204,0.17) 1px；截图 code-view.png（展开思考中的代码块）。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
