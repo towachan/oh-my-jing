@@ -553,3 +553,10 @@
 - 理由: 暗色 dCode 改 `mix(background, primary, .28)`（#0D111D/#0D0915/#0E0F1F）、banner `accent .10`（#132130/#1D0C21/#18192D）、代码边框 alpha .32、顶光 .12；dInlineCode 改 `mix(background, secondary, .30)`（#152439/#241B3E/#2A2840），行内代码与面板明显区隔；亮色不变。
 - 来源: 用户 2026-12-25；test/dark-code.mjs 8/8
 - 遗留风险: 深色玻璃面板上亮度差仍克制，若需更醒目可继续提高边框/header 对比。
+
+## [2026-12-25T18:47:27+08:00] 会话顶部标题栏暗色毛玻璃
+- 状态: accepted
+- 上下文: 用户要求顶部标题栏（会话上方）也加毛玻璃。
+- 理由: 根 `[data-phase]:has(> [data-slot="conversation.header"])` 顶部铺主题微光作为可模糊背景；`header[data-window-drag]` 半透明 `bg-layer-2 56%` + blur(20px) saturate(150%) + sheen + 1px 主题色底边 + inset 顶光；浅色不变。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 24/24
+- 遗留风险: 活跃会话双行标题/标签栏与折叠侧栏下的观感未实测；0.4 未测。

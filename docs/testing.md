@@ -449,6 +449,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 验证：新增 `test/dark-code.mjs` 7/7（deepseek 底色/顶栏/圆角/描边顶光阴影/正文色/关键字·字符串·数字色；gemini/kimi 底色与 token 切换）；回归 `test/settings.mjs` 218/218、`test/dark-theme.mjs` 23/23；截图 dark-code-deepseek.png / dark-code-gemini.png。
 - 调整（用户反馈「主会话里的好像还是不太明显」）：根因是代码体/行内代码在玻璃面板（约 `#14171C`）上色相差太小；暗色代码体改 `primary .28`、banner `accent .10`、边框 alpha `.20→.32`、顶光 `.08→.12`；行内代码改 `mix(background, secondary, .30)`（deepseek `#152439` 等），与玻璃面板形成蓝/紫色相区分；`test/dark-code.mjs` 8/8（新增行内代码背景断言，deepseek 期望更新）。
 - 未验证：真实长代码/多语言高亮（TS/JSON/Bash）观感、代码内 diff fence、浅色代码块未改需确认无回归、0.4 运行态。
+## 2026-12-25 第六十五轮：会话顶部标题栏暗色毛玻璃
+
+- 需求：用户「顶部标题栏（会话的上方）也加一下毛玻璃效果」。
+- 实现：暗色下 `[data-phase]:has(> [data-slot="conversation.header"])` 顶部叠主题微光（link 16% + glow1）；`[data-slot="conversation.header"] header[data-window-drag]` 用 `color-mix(bg-layer-2 56%, transparent)` + `backdrop-filter: blur(20px) saturate(150%)` + 顶部 sheen/主题色微调 1px 底边 + inset 顶光；浅色不变。
+- 验证：`test/dark-theme.mjs` 24/24（新增断言：header 背景 alpha 0.4–1、backdrop blur(20px)、inset 阴影、1px 底边、linear-gradient 背景）；截图 dark-atmosphere-hero.png。
+- 未验证：活跃会话 76px 标题栏与标签下的观感、窗口拖拽区交互、侧栏折叠时的对齐、0.4 运行态。
 
 ## 边界
 
