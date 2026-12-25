@@ -102,11 +102,25 @@ try {
     const mdColor = getComputedStyle(md).color
     const mdLum = lum(mdColor); const tertiaryLum = lum(tertiary)
     const ic = getComputedStyle(inline)
+    const chipProbe = document.createElement('span')
+    chipProbe.style.backgroundColor = 'color-mix(in srgb, var(--dsh-jing-secondary-accent) 9%, #FFFFFF)'
+    document.body.appendChild(chipProbe)
+    const chipBg = getComputedStyle(chipProbe).backgroundColor
+    chipProbe.remove()
+    const lineProbe = document.createElement('span')
+    lineProbe.style.borderColor = 'color-mix(in srgb, var(--dsh-jing-secondary-accent) 72%, transparent)'
+    lineProbe.style.borderStyle = 'solid'
+    document.body.appendChild(lineProbe)
+    const thinkLine = getComputedStyle(lineProbe).borderColor
+    lineProbe.remove()
+    const bodyEl = think.querySelector('[class*="_thinkBody"]')
     const pre = wrap.querySelector('pre')
     const spans = [...wrap.querySelectorAll('code span span')].map((s) => ({ text: s.textContent, color: getComputedStyle(s).color }))
     const colorOf = (needle) => spans.find((s) => s.text.includes(needle))?.color ?? null
     return {
-      inline: { bg: ic.backgroundColor, color: ic.color },
+      inline: { bg: ic.backgroundColor, color: ic.color, chipBg },
+      leftLine: bodyEl ? getComputedStyle(bodyEl).borderLeftColor : null,
+      thinkLine,
       pre: { color: getComputedStyle(pre).color, bg: getComputedStyle(wrap).backgroundColor },
       keyword: colorOf('const'), comment: colorOf('注释'),
       mdColor, mdLum, tertiaryLum,
@@ -115,9 +129,13 @@ try {
   check('thinking fenced code keeps light text + dark syntax tokens', thinking !== null
     && thinking.pre.bg === 'rgb(13, 17, 29)' && thinking.pre.color === 'rgb(220, 230, 245)'
     && thinking.keyword === 'rgb(147, 199, 255)' && thinking.comment === 'rgb(126, 144, 173)', thinking)
-  check('thinking inline code becomes a light high-contrast chip', thinking !== null
-    && thinking.inline.color === 'rgb(18, 23, 38)' && thinking.inline.bg !== 'rgb(204, 215, 231)'
+  check('thinking inline code becomes a light high-contrast chip (secondary tint)', thinking !== null
+    && thinking.inline.color === 'rgb(18, 23, 38)'
+    && thinking.inline.bg === thinking.inline.chipBg
     && !thinking.inline.bg.startsWith('rgb(204'), thinking?.inline)
+  check('thinking body left rule uses palette secondary accent', thinking !== null
+    && thinking.leftLine !== null && thinking.leftLine === thinking.thinkLine,
+    { leftLine: thinking?.leftLine, expected: thinking?.thinkLine })
   check('thinking non-code text uses a deeper ink than tertiary', thinking !== null
     && thinking.mdLum !== null && thinking.tertiaryLum !== null
     && thinking.mdLum < thinking.tertiaryLum - 0.03, { md: thinking?.mdColor, lum: thinking?.mdLum, tertiaryLum: thinking?.tertiaryLum })

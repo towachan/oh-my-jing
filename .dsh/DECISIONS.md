@@ -787,3 +787,10 @@
 - 理由: 删除「跟随主题」，选项定为发送按钮色（默认，`--dsw-alias-button-primary-fill`）/链接色/暖金色/次文字；`runningColor` 默认 `brand`，旧 `theme` 归一为 `brand`；保留图标+文字同色。
 - 来源: 用户 2026-12-25；test/running-color.mjs 10/10、settings 222/222
 - 遗留风险: 深色发送按钮色对近黑对比度约 3.1–3.3:1，13px 状态文字低于 4.5；若嫌暗可切链接色（此前的 9x 轮记录里 `theme=link` 已被本轮取代）。
+
+## [2026-12-25T20:57:59+08:00] 思考竖线/chip、High、底栏图标切到 secondary 强调色
+- 状态: accepted
+- 上下文: 用户觉得 link 用得最多，指定四处改用 secondary。
+- 理由: 新增 `--dsh-jing-secondary-accent`（始终取调色板 secondary 并做表面 4.5 对比度修正）；思考正文左竖线、思考行内 chip、High effort、底栏统计/触发 svg 改用它；其他 link 用途/flat 强调保持不变。
+- 来源: 用户 2026-12-25；test/dock-colors.mjs 26/26、test/light-code.mjs 7/7
+- 遗留风险: 深色 secondary 亮度观感、手机端图标、0.4 未测。

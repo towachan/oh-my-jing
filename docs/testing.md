@@ -645,6 +645,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：移除重复的「跟随主题」；选项改为 **发送按钮色（默认）/ 链接色 / 暖金色 / 次文字**；`runningColor` 默认 `brand`，旧 `theme`/缺省归一为 `brand`；`--dsh-jing-running-color` 的 brand 取 `--dsw-alias-button-primary-fill`（与发送按钮填充同色），link/warm/secondary 保持原 token；图标+文字+星轨/弦月蒙版仍同色。
 - 验证：`test/running-color.mjs` 10/10（浅色 deepseek、暗色 gemini：四选项颜色匹配对应 token，并断言发送按钮色与链接色不同）；`test/settings.mjs` 222/222（默认/重置均为「发送按钮色」+ `brand`，切 warm 持久化）；截图 running-color-brand.png / running-color-warm.png。
 - 未验证：深色下发送按钮色（deepseek #3464A4 / gemini #644BB4 对近黑约 3.1–3.3:1，图标+粗体 13px 可读但低于 4.5）实机观感；手机设置页宽度；0.4 未测。
+## 2026-12-25 第九十五轮：四处强调色切到 secondary
+
+- 需求：用户将「思考块左竖线、思考行内 chip、推理等级 High、底栏图标」指定切为 secondary。
+- 实现：新增 `--dsh-jing-secondary-accent`（固定调色板 secondary、按表面 4.5:1 修正；浅色≈link、深色区别于 accent）；四处替换为 secondary accent：思考正文 2px 左竖线、思考行内 chip（浅色 bg/border）、High effort、底栏 `[data-composer-stat] svg` 与 dock `_trigger` svg。
+- 验证：`test/dock-colors.mjs` 26/26（High 改断言 secondary accent，深色断言 secondary accent ≠ link；新增两个底栏图标颜色断言）；`test/light-code.mjs` 7/7（chip 背景与 2px 左竖线匹配 secondary 派生色）；截图 light-code-thinking.png。
+- 未验证：三套主题深色实际 secondary 亮度观感、手机端底栏图标、0.4 运行态。
 
 ## 边界
 

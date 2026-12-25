@@ -39,6 +39,12 @@
 - 这两段用**文本裁剪渐变**实现（不改宿主 DOM）：JS 用 Range 量出第二段文字在 label 内的像素区间，给 label 写 `linear-gradient(90deg, base 0..x1, ramp x1..x2, base x2..100%)` + `background-clip:text`，第一段/分隔符保持原色；Observer 监听字符/布局/窗口变化重算，主题关闭时清理属性与内联样式。
 - 主题关闭时清理全部 `data-dsh-jing-effort-tier` / `data-dsh-jing-context-tier` / `data-dsh-jing-stat` / `data-dsh-jing-stat-tier` 与内联变量。
 
+**Secondary 强调色迁移（2026-12-25 晚）**
+
+- 新增 `--dsh-jing-secondary-accent` token：固定取当前调色板 `secondary` 种子（浅色 `#3464A4/#644BB4/#7A72B8`、深色同种子），并按所在表面做 4.5:1 对比度修正；浅色下与 link 同为 secondary 派生（大致相同），深色下不再切到 accent（例如深海蓝深色 secondary≈`#527BB2`，而 link 为 `#4AB3D6`）。
+- 以下四处从 link 切到 `--dsh-jing-secondary-accent`：思考展开正文左侧 2px 竖线、思考行内代码 chip（浅色背景/边框 secondary 9%/26%，深色宿主 inline-code 本就来自 secondary）、推理等级 `High`、输入卡底栏统计/触发图标（`[data-composer-stat] svg` 与 dock `_trigger` svg）。
+- 其余 link 用途（焦点边框/顶线、激活左竖条、画布 wash/微光、思考块外其他强调、Medium 混色等）保持不变；暖金与发送按钮色职责不变。
+
 **运行状态颜色设置（2026-12-25 晚）**
 
 - 偏好 `runningColor`: `brand`（默认，发送按钮色）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效；旧值/缺省 `theme` 自动归一到 `brand`。
