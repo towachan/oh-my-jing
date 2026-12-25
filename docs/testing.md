@@ -798,6 +798,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：`createFlowDecoration` 由单 main 会话改为按 `[data-conversation-content]` 的 `roots` Map：main 与 embedded 各按自己的 `data-conversation-session` 订阅 `store.observe`、维护 blocks/expanded/scrollMemory、在各自的 `[data-slot="conversation.chat.flow"]` 查找过程组/兜底锚点；会话切换或侧栏关闭清理订阅与块；`createActivityStore.aggregate.version(sessionId)` 改为按会话版本，避免多会话互相触发整块重绘；`renderFlowBlock` 使用各 root 的 sessionId/展开态。
 - 验证：`test/embedded.mjs` 扩到 6/6（新增 embedded 子代理自己的 `session-activity` ACP 分组配置/展开条目属于子会话、主会话只显示自己的条目互不串台）；`node --test test/session-activity-unit.test.mjs` 10/10；临时 `session-activity-acp-e2e.mjs` 10/10 回归通过（主会话原行为不变）；`docs/features/session-activity.md`、`docs/ui-glossary.md`、`docs/chat-dom-contract.md` 同步去掉「只挂 main」限制。
 - 未验证：真实 ACP 生产方把子会话日志写入 `sessionActivity`（ACP 侧接入中，本轮用 mock RPC 验证渲染/隔离）；多个 embedded 窗口同时打开、手机窄屏 embedded 补充信息排版；4 档过程展示模式下的 embedded。
+## 2026-12-26 第一百一十五轮：补充信息行去状态点/运行流光、ACP 分组自动折叠、子条目折叠修复
+
+- 样式：移除所有 `.session-activity-flow-dot` 状态圆点（含绿色 done 点）；running 单条行与含 running 子条目的 ACP 分组摘要加 `data-running`，在 `.session-activity-flow-text` 叶子 span 上做 2.2s 流光（`session-activity-shimmer`，reduced-motion 关闭）；其他状态由 statusText/meta 表达。
+- 自动折叠：ACP 分组在任一子条目为 running/attention/waiting 时自动展开，全部结束（done/failed/canceled/inactive）后自动折叠；用户点击分组写入 `groupOverrides`，活动状态切换时清除覆盖回到自动规则；分组展开时才懒建子行，子行默认折叠。
+- 子条目折叠 bug：根因是 `.session-activity-details { display:flex }` 压过 `[hidden]` 的 UA `display:none`，第二次点击只改属性不隐藏；新增 `.session-activity-details[hidden] { display:none!important }` 修复并加断言 `computed display === 'none'`。
+- 验证：`test/embedded.mjs` 扩到 **11/11**（运行中分组自动展开+流光+无点、子行默认折叠、子行展开/再点折叠、结束后自动折叠+去流光、手动展开后子/主会话各自条目隔离）；`node --test test/session-activity-unit.test.mjs` 10/10、主会话 `session-activity-acp-e2e.mjs` 10/10 回归通过；文档与术语表同步。
+- 未验证：真实 ACP 生产方高频更新下分组自动开合的时序观感；attention/waiting 态在深色/浅色主题的视觉对比（当前仅由 statusText 表达）。
 
 ## 边界
 

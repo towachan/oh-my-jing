@@ -138,13 +138,16 @@ try {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
   const page = await context.newPage()
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
-  let rpcSeq = 0
+  let activityStatus = 'running'
   await page.route('**/session-activity/list', async (route) => {
     const body = JSON.parse(route.request().postData() || '{}')
     const payload = body.payload ?? {}
     const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : 'unknown'
-    const items = [{ id: `acp-${sessionId}-1`, source: 'gemini-acp', status: 'done', text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: Date.now(), turn: 1 }]
-    rpcSeq += 1
+    const items = [{
+      id: `acp-${sessionId}-1`, source: 'gemini-acp', status: activityStatus,
+      text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: Date.now(), turn: 1,
+      description: ['指令摘要'], lines: ['$ echo test', `${sessionId.slice(0, 12)} output`],
+    }]
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       type: 'server-response', rpcId: body.rpcId,
       result: { ok: true, value: { sessionId, revision: 1, runId: 'embedded-e2e', turnKey: '1:1000', items } },
@@ -228,7 +231,78 @@ try {
 
   // Session activity must also decorate the embedded conversation, scoped to its own session.
   await page.waitForSelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow', { timeout: 10000 })
-  await page.waitForTimeout(200)
+  await page.waitForTimeout(400)
+  const runningState = await page.evaluate(() => {
+    const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
+    const block = emb?.querySelector('.session-activity-flow')
+    const group = block?.querySelector('.session-activity-flow-group')
+    const groupSummary = group?.querySelector('.session-activity-flow-summary')
+    const groupBody = group?.querySelector('.session-activity-flow-group-items')
+    const child = groupBody?.querySelector('.session-activity-flow-item')
+    const childSummary = child?.querySelector('.session-activity-flow-summary')
+    const childText = child?.querySelector('.session-activity-flow-text')
+    const groupText = group?.querySelector('.session-activity-flow-text')
+    const groupStyle = groupText ? getComputedStyle(groupText) : null
+    const childStyle = childText ? getComputedStyle(childText) : null
+    return {
+      dots: document.querySelectorAll('.session-activity-flow-dot').length,
+      groupExpanded: groupSummary?.getAttribute('aria-expanded') ?? null,
+      groupBodyHidden: groupBody?.hidden ?? null,
+      groupChildren: groupBody?.querySelectorAll('.session-activity-flow-item').length ?? 0,
+      groupRunning: groupSummary?.hasAttribute('data-running') ?? false,
+      groupShimmer: (groupStyle?.animationName ?? '').includes('session-activity-shimmer') && (groupStyle?.backgroundImage ?? '').includes('linear-gradient'),
+      childRunning: childSummary?.hasAttribute('data-running') ?? false,
+      childShimmer: (childStyle?.animationName ?? '').includes('session-activity-shimmer'),
+      childExpanded: childSummary?.getAttribute('aria-expanded') ?? null,
+      childDetailsHidden: child?.querySelector('.session-activity-details')?.hidden ?? null,
+    }
+  })
+  check('running ACP group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
+    && runningState.groupBodyHidden === false && runningState.groupChildren === 1
+    && runningState.groupRunning && runningState.groupShimmer && runningState.childRunning && runningState.childShimmer, runningState)
+  check('ACP child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsHidden === true, runningState)
+
+  const embeddedChildSummary = page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item .session-activity-flow-summary').first()
+  await embeddedChildSummary.click()
+  await page.waitForTimeout(120)
+  const childOpen = await page.evaluate(() => {
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const details = child?.querySelector('.session-activity-details')
+    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, hidden: details?.hidden ?? null, display: details ? getComputedStyle(details).display : null, text: details?.textContent ?? '', hasMono: details?.querySelector('.session-activity-lines') !== null }
+  })
+  check('clicking an ACP child expands its details', childOpen.expanded === 'true' && childOpen.hidden === false && childOpen.display !== 'none'
+    && childOpen.text.includes('$ echo test') && childOpen.hasMono, childOpen)
+  await embeddedChildSummary.click()
+  await page.waitForTimeout(120)
+  const childClosed = await page.evaluate(() => {
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const details = child?.querySelector('.session-activity-details')
+    return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, hidden: details?.hidden ?? null, display: details ? getComputedStyle(details).display : null }
+  })
+  check('clicking the same ACP child again collapses it (hidden wins over flex)', childClosed.expanded === 'false' && childClosed.hidden === true && childClosed.display === 'none', childClosed)
+
+  activityStatus = 'done'
+  await page.waitForFunction(() => {
+    const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
+    const group = emb?.querySelector('.session-activity-flow-group')
+    return group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') === 'false'
+  }, undefined, { timeout: 6000 }).catch(() => {})
+  await page.waitForTimeout(120)
+  const settled = await page.evaluate(() => {
+    const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
+    const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const group = emb?.querySelector('.session-activity-flow-group')
+    return {
+      embExpanded: group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+      embBodyHidden: group?.querySelector('.session-activity-flow-group-items')?.hidden ?? null,
+      embRunning: group?.querySelector('.session-activity-flow-summary')?.hasAttribute('data-running') ?? false,
+      mainExpanded: main?.querySelector('.session-activity-flow-group .session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+    }
+  })
+  check('finished ACP group auto-collapses and drops the running shimmer', settled.embExpanded === 'false'
+    && settled.embBodyHidden === true && settled.embRunning === false && settled.mainExpanded === 'false', settled)
+
+  // Expand groups manually to check session isolation.
   await page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group .session-activity-flow-summary').first().click()
   await page.locator('[data-conversation-content][data-conversation-variant="main"] .session-activity-flow-group .session-activity-flow-summary').first().click()
   await page.waitForTimeout(150)
@@ -242,6 +316,7 @@ try {
     const group = embBlock?.querySelector('.session-activity-flow-group')
     const embChild = embBlock?.querySelector('[data-session-activity-item]')
     const mainGroup = mainBlock?.querySelector('.session-activity-flow-group')
+    const mainChild = mainBlock?.querySelector('[data-session-activity-item]')
     return {
       embSession, mainSession,
       embHasBlock: Boolean(embBlock), embTurn: embBlock?.getAttribute('data-session-activity-turn') ?? null,
@@ -250,19 +325,18 @@ try {
       embBlockInsideProcess: embBlock?.parentElement?.hasAttribute('data-step-process-content') ?? false,
       embGroupText: group?.querySelector('.session-activity-flow-text')?.textContent ?? null,
       embGroupExpanded: group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
-      embChildren: embBlock?.querySelectorAll('[data-session-activity-item]').length ?? 0,
       mainHasBlock: Boolean(mainBlock),
-      mainItemId: mainBlock?.querySelector('[data-session-activity-item]')?.getAttribute('data-session-activity-item') ?? null,
+      mainItemId: mainChild?.getAttribute('data-session-activity-item') ?? null,
       mainGroupText: mainGroup?.querySelector('.session-activity-flow-text')?.textContent ?? null,
-      mainContainsEmb: mainBlock?.querySelector('[data-session-activity-item]')?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
+      mainContainsEmb: mainChild?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
       embContainsMain: embChild?.getAttribute('data-session-activity-item')?.includes(mainSession) ?? false,
       embContainsOwn: embChild?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
     }
   })
-  check('embedded subagent conversation also renders its own session-activity ACP group', activity.embHasBlock
+  check('embedded subagent conversation renders its own session-activity ACP group after manual expand', activity.embHasBlock
     && activity.embTurn === '1' && activity.embItemId === `acp-${activity.embSession}-1`
     && activity.embGroupText === 'ACP 工具调用（1）' && activity.embGroupExpanded === 'true'
-    && activity.embChildren === 1 && activity.embContainsOwn && !activity.embContainsMain
+    && activity.embContainsOwn && !activity.embContainsMain
     && activity.embChildText?.includes(activity.embSession.slice(0, 12)), activity)
   check('main conversation keeps only its own session-activity items', activity.mainHasBlock
     && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（1）'

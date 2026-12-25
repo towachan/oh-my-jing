@@ -926,3 +926,11 @@
 - 备选: 仅主会话显示（原状，用户要求覆盖）；为 embedded 另写独立渲染（重复代码，不采用）；通过右侧面板查看（用户要在过程区下方看）。
 - 来源: 用户 2026-12-26；`test/embedded.mjs` 6/6（含 embedded 子会话分组与主/子互不串台）、session-activity 单测 10/10、主会话 e2e 10/10；文档同步。
 - 遗留风险: 真实 ACP 生产方写入子会话日志尚未落双方联调（当前 mock RPC 验证）；多个 embedded 窗口同时打开与手机窄屏 embedded 补充信息排版未实机验证。
+
+## [2026-12-26T02:00:00+08:00] 补充信息行去状态点改运行流光、ACP 分组自动折叠、子条目折叠修复
+- 状态: accepted
+- 上下文: ACP 日志接入后用户提出三点：不要原绿色状态点、运行中加流光；多条 ACP 折叠行希望运行中自动展开、做完自动折叠；子条目点击展开后再次点击无法折叠。
+- 理由/方案: 移除 `.session-activity-flow-dot`；running 单条行与含 running 子条目的分组摘要挂 `data-running`，在 `.session-activity-flow-text` 叶子做 `background-clip:text` 流光（避免父层 background-clip 残影，reduced-motion 关闭）；`renderAcpGroup` 用 `groupOverrides` + `groupActive` 实现活跃（running/attention/waiting）自动展开、全部结束自动折叠，手动切换在活动状态变化时复位；`.session-activity-details[hidden] { display:none!important }` 修复作者 `display:flex` 压过 UA hidden 的问题。
+- 备选: 保留绿色点仅运行时隐藏（不采用，用户要求去掉）；分组永远手动的展开（不满足自动折叠）；运行流光挂在摘要父容器（会复现此前 background-clip 重绘子字形残影，不采用）。
+- 来源: 用户 2026-12-26；`test/embedded.mjs` 11/11、session-activity 单测 10/10、主会话 e2e 10/10；文档同步。
+- 遗留风险: ACP 高频更新时自动开合动画未实机长跑；attention/waiting 视觉仅靠 statusText/meta。

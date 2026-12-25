@@ -142,7 +142,8 @@
 | `[data-slot="conversation.chat.flow"]` 直接子级 `[data-chat-turn]` 与 `[data-chat-flow-kind="assistant-step"]`（排除 `data-chat-group-part="reasoning"` 的分片） | 无过程组轮次的兜底挂载点 | 块直接插入 flow，位于该轮首条非 reasoning 的 assistant-step 前；该轮后续出现过程组时自动迁回内容末尾；优先跳过 reasoning 分片 |
 | `[data-session-activity-flow]`、`data-session-activity-turn`、`data-session-activity-standalone` | 流程内补充信息块与轮次/兜底定位 | 自有标记；MutationObserver 忽略自有块增删，避免自触发 |
 | `[data-session-activity-item]`、`[data-session-activity-group="gemini-acp"]`、`.session-activity-flow-group-items` | 条目/ACP 分组/懒子行容器 | 分组行默认折叠，子行打开时才创建；默认展开态按 `group|sessionId|turn|source` 与 `item|sessionId|turn|itemId` 记忆 |
-| `.session-activity-details`、`.session-activity-lines`、`data-session-activity-scroll-key` | 详情与等宽滚动输出块 | `scrollTop` 必须在挂载到真实 DOM 后恢复（不能在离屏 fragment 上赋值）；输出块 `max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto` |
+| `.session-activity-details`、`.session-activity-lines`、`data-session-activity-scroll-key` | 详情与等宽滚动输出块 | `.session-activity-details[hidden]` 必须显式 `display:none!important`（作者 `display:flex` 会压过 UA hidden）；`scrollTop` 必须在挂载到真实 DOM 后恢复（不能在离屏 fragment 上赋值）；输出块 `max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto` |
+| `.session-activity-flow-summary[data-running]`、`[data-status]`、`.session-activity-flow-text` | 运行流光与状态语义 | 状态圆点已移除；running 的行/分组摘要加 `data-running`，`text` 叶子 span 用 `background-clip:text` + `session-activity-shimmer`；`prefers-reduced-motion` 关闭；分组自动展开规则在 `renderAcpGroup` 内（活跃= running/attention/waiting，手动覆盖在状态切换时清除） |
 | `sessionPanelActivities` id `session-activity`（右侧会话面板） | 会话面板活动源与头部岛计数 | 仍显示该会话全部条目（含无 `turn` 的旧条目）；头部岛把其中 `running`/`attention` 合并计数 |
 
 ## Embedded 子代理窗口主题化（2026-12-26，0.3.0-rc.4 核对）
