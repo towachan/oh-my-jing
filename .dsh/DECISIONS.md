@@ -667,3 +667,10 @@
 - 理由: 浅色围栏代码块用暗色方案 A 主题色模块（局部 token/Shiki 变量），12px 圆角/主题描边/顶光/投影；思考区恢复冷白前景与 9 类语法 token；思考行内代码改浅色 chip（primary 字色 + link 9% 白底 + tinted 边框）；普通行内代码保持原 token。
 - 来源: 用户 2026-12-25 截图；test/light-code.mjs 5/5、light-theme 9/9、dark-theme 25/25、dark-code 8/8
 - 遗留风险: 仅验证 JS 示例；diff fence/其它语言 token 与多主题需实机再看。
+
+## [2026-12-25T19:35:28+08:00] 浅色思考区非代码文字改深墨
+- 状态: accepted
+- 上下文: 用户要求加深思考区非代码文字；宿主 compact markdown 默认 tertiary 浅灰。
+- 理由: `[data-variant="think"] [data-markdown-variant="compact"]` 改 `color-mix(primary 72%, secondary 28%)`；仅正文，代码块与行内代码颜色规则独占不变。
+- 来源: 用户 2026-12-25；test/light-code.mjs 6/6
+- 遗留风险: 思考标题/折叠摘要未改色；可按观感继续调混合比。

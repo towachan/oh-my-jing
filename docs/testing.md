@@ -533,6 +533,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：浅色 `[data-code-wrap]` 改暗色混合代码卡（同暗色方案 A 配色：deepseek `#0D111D/#132130`、gemini `#0D0915/#1D0C21`、kimi `#0E0F1F/#18192D`；12px 圆角/主题描边/顶光/投影；局部覆写 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*` 为暗色粉彩，不影响其它预览）；对 `[data-variant="think"] [data-code-wrap]` 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码改浅色 chip（primary 墨色 + link 9% 白底 + link 26% 边 + 白内高光）。
 - 验证：新增 `test/light-code.mjs` 5/5（普通代码块深底/顶栏/圆角/描边/前景/token；思考代码块冷白+语法色；思考行内代码浅色 chip）；回归 light-theme 9/9、dark-theme 25/25、dark-code 8/8；截图 light-code-normal.png / light-code-thinking.png。
 - 未验证：长代码/多语言 token 覆盖（JS 示例以外）、diff fence、其他主题思考区观感、0.4 运行态。
+## 2026-12-25 第七十八轮：浅色思考区非代码文字加深
+
+- 需求：用户「再把思考里面不是代码的字体颜色加深一点」。
+- 实现：light `[data-variant="think"] [data-markdown-variant="compact"]` 颜色改 `color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%)`；覆盖宿主 compact 默认 `--dsw-alias-label-tertiary` 浅灰；代码块与行内代码各有独立颜色不受影响。
+- 验证：`test/light-code.mjs` 6/6（新增思考非代码文字亮度低于 tertiary 断言）；截图 light-code-thinking.png。
+- 未验证：思考标题/折叠摘要未改色（仅正文）；三套主题实际观感；0.4 运行态。
 
 ## 边界
 
