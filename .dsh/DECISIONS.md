@@ -674,3 +674,11 @@
 - 理由: `[data-variant="think"] [data-markdown-variant="compact"]` 改 `color-mix(primary 72%, secondary 28%)`；仅正文，代码块与行内代码颜色规则独占不变。
 - 来源: 用户 2026-12-25；test/light-code.mjs 6/6
 - 遗留风险: 思考标题/折叠摘要未改色；可按观感继续调混合比。
+
+## [2026-12-25T19:49:41+08:00] 手机端基础适配批（≤560px）
+- 状态: accepted
+- 上下文: 用户要求实测手机端并先做基础批；实测确认底栏 0px 间距/4px 底距、状态行未对齐卡片、面板比卡片窄 32px 且正文边距 60px、320 操作栏与时间戳重叠。
+- 备选: [只加底栏 padding（面板/边距/操作栏问题仍在）, 处理宿主结构大改（需跨模块/风险高）, 纯 CSS 媒体查询基础批（已采用）]
+- 理由: `@media (max-width:560px)` 列宽 `calc(100%+32px)` + `margin-inline:-16px` 对齐卡片；seat bottom 12px+safe-area、dock margin-top 8、隐藏 activity stat；状态行 `calc(100%-32px)` 居中；320 操作栏靠加宽内容解决。
+- 来源: 用户 2026-12-25；`test/mobile.mjs` 10/10；composer 45/45、light-theme 9/9、dark-theme 25/25
+- 遗留风险: 依赖宿主 scroll 左右 padding 32px 的数值抵消；手机线绘仍可能透在面板下、横屏未做紧凑、触控目标仍 28px；设置页/插件详情手机端未测。

@@ -114,3 +114,14 @@
 | `[data-code-wrap]` 及 `[data-code-block-banner]`、`pre`/`code` | 代码块暗色/浅色混合（Dark Hybrid）样式与局部变量作用域 | 浅色在 `[data-code-wrap]` 内覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`；不影响其它预览 |
 | `[data-variant="think"] [data-code-wrap]` 下 `pre span[style*="--shiki-token-*"]` | 思考 compact markdown 恢复暗色模块前景与 9 类 token 色 | 宿主 `.compact pre/span { color: inherit !important }` 需以更高优先级 `!important` 覆盖 |
 | `[data-variant="think"] [data-markdown-variant="compact"]` | 思考正文深墨色（覆盖宿主 tertiary） | 行内代码 `:not(pre) > code` 单独用浅色 chip + primary 墨色 |
+
+
+## 手机端基础适配（`@media (max-width: 560px)`，2026-12-25）
+
+| 选择器 / 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])` | 列宽抵消宿主 `.scroll` 32px 左右 padding，面板与输入卡同宽 | 依赖宿主列 `width:100%`/`max-width` 规则；宿主 scroll 无稳定 data 属性，当前用宿主 padding 16/32 的数值抵消 |
+| `[data-conversation-content]...active [data-composer-seat]` | 底部 `padding-bottom: calc(12px + env(safe-area-inset-bottom))` | 仅 active；hero 居中布局不变 |
+| `[data-dsh-jing-composer-root="conversation"] > [data-composer-dock]` | 窄屏卡与 dock 间距 `margin-top:8px` | dock 内有 `[data-composer-stat="activity"]`（轮/步·tok/s）与 `"usage"`（token/缓存） |
+| `[data-composer-dock] [data-composer-stat="activity"]` | 窄屏隐藏活动统计，保留 usage + context meter | 若宿主改 stat id 需同步契约 |
+| `[data-dsh-jing-composer-status]` | 窄屏与输入卡同宽（`calc(100% - 32px)` 居中） | 桌面仍由 `--dsh-composer-card-max-width` 控制 |

@@ -539,6 +539,17 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：light `[data-variant="think"] [data-markdown-variant="compact"]` 颜色改 `color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%)`；覆盖宿主 compact 默认 `--dsw-alias-label-tertiary` 浅灰；代码块与行内代码各有独立颜色不受影响。
 - 验证：`test/light-code.mjs` 6/6（新增思考非代码文字亮度低于 tertiary 断言）；截图 light-code-thinking.png。
 - 未验证：思考标题/折叠摘要未改色（仅正文）；三套主题实际观感；0.4 运行态。
+## 2026-12-25 第七十九轮：手机端基础适配（≤560px）
+
+- 实测（390×844 / 320×568 / 430×932 / 横屏 844×390，浅/暗色，`composerScope` off/all，对比 `themeEnabled:false` 宿主基线）：确认底栏拥挤（卡片底=统计行顶 0px 间距、距屏底 4px）、运行状态行按 seat 100% 铺开（x0..383 vs 卡片 x16..367）、面板比输入卡窄 32px 且正文左右各 60px、320 下消息操作栏与时间戳重叠；无横向页面溢出/console 错误。
+- 实现（`@media (max-width: 560px)`，全部挂 `body[data-oh-my-jing]`）：
+  1. 对话列 `width: calc(100% + 32px); max-width: none; margin-left/right: -16px; padding: 12px 14px 20px`，面板与输入卡同宽对齐（390 下 x16..367 宽351），正文边距 60→30px（320 内容宽度 253）。
+  2. active `[data-composer-seat]` 增加 `padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px))`；`[data-composer-root="conversation"] > [data-composer-dock]` `margin-top: 8px`（390 实测卡底 794→dock 顶 802，dock 底 828 距屏底 16）。
+  3. `[data-composer-dock] [data-composer-stat="activity"]` 窄屏 `display:none`，保留 usage（token/cache）与 context %；390/320 统计不截断。
+  4. 运行状态行 `width/max-width: calc(100% - 32px); margin-inline:auto`，与卡片左右对齐且仍位于卡片上方 6px。
+  5. 320 消息操作栏因列加宽恢复不重叠（无需额外隐藏按钮）。
+- 验证：新增 `test/mobile.mjs` 10/10（390/320 面板对齐与边距、底栏间距与底距、dock 精简不溢出、运行状态行对齐、320 操作栏不重叠不溢出、暗色同项）；回归 `composer` 45/45、`light-theme` 9/9、`dark-theme` 25/25；截图 `.dsh/tmp/e2e/shots/mobile-390-chat.png` / `mobile-390-running.png` / `mobile-320-chat.png` / `mobile-390-dark-chat.png`。
+- 后续批次（未做）：手机线绘策略（隐藏/缩小，当前仍透在面板下）、横屏 844×390 紧凑布局（面板可见高度仅约 133px）、触控目标 28→32–36px、其它页面（设置页/插件详情）手机适配、0.4 运行态。
 
 ## 边界
 
