@@ -2354,6 +2354,35 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
 }
 
+/* Mobile basics: tighten panel/content side padding, keep composer footer off
+   the bottom edge with breathing room, condense the stats dock on narrow
+   screens, align the running status row with the input card, and give the
+   message action row room at 320px. */
+@media (max-width: 560px) {
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
+    width: calc(100% + 32px);
+    max-width: none;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 12px 14px 20px;
+  }
+  body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  body[data-oh-my-jing] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
+    margin-top: 8px;
+  }
+  body[data-oh-my-jing] [data-composer-dock] [data-composer-stat="activity"] {
+    display: none;
+  }
+  body[data-oh-my-jing] [data-dsh-jing-composer-status] {
+    width: calc(100% - 32px);
+    max-width: calc(100% - 32px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 `
     const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
 .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
