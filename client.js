@@ -21,14 +21,14 @@ window.__ModuleLoader__.load({
         warm: '#D0A150',
         darkSurface: '#15181E',
         darkSidebar: '#040507',
-        darkText: '#F3F5F8',
+        darkText: '#D9DEE7',
         darkFilled: true,
         light: {
           background: '#F4F7FC', surface: '#FFFFFF', primaryText: '#121726', secondaryText: '#6E82A5',
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#07080B', surface: '#181B22', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
+          background: '#07080B', surface: '#181B22', primaryText: '#D9DEE7', secondaryText: '#A8B0BE',
           primaryButton: '#3464A4', secondaryButton: '#181B22', accent: '#4AB3D6', divider: '#23262E',
         },
       },
@@ -41,14 +41,14 @@ window.__ModuleLoader__.load({
         warm: '#ECA938',
         darkSurface: '#1A1624',
         darkSidebar: '#050408',
-        darkText: '#F6F3FC',
+        darkText: '#E0DCEB',
         darkFilled: true,
         light: {
           background: '#F6F3FC', surface: '#FFFFFF', primaryText: '#110B22', secondaryText: '#7B7099',
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
-          background: '#08060C', surface: '#181420', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
+          background: '#08060C', surface: '#181420', primaryText: '#E0DCEB', secondaryText: '#B2A9C6',
           primaryButton: '#644BB4', secondaryButton: '#181420', accent: '#C846D4', divider: '#241F31',
         },
       },
@@ -61,14 +61,14 @@ window.__ModuleLoader__.load({
         warm: '#D9BE7A',
         darkSurface: '#181C27',
         darkSidebar: '#040508',
-        darkText: '#F6F7FC',
+        darkText: '#DDE0EB',
         darkFilled: true,
         light: {
           background: '#F6F7FC', surface: '#FFFFFF', primaryText: '#121429', secondaryText: '#7E84A3',
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
-          background: '#07080C', surface: '#161A24', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
+          background: '#07080C', surface: '#161A24', primaryText: '#DDE0EB', secondaryText: '#A9AEC4',
           primaryButton: '#7A72B8', secondaryButton: '#161A24', accent: '#5D9CEC', divider: '#222736',
         },
       },
@@ -124,7 +124,7 @@ window.__ModuleLoader__.load({
       // The conversation flow panel is a theme-tinted surface (light wash /
       // deep theme blue); text colours are checked against it as well.
       const lFlow = mix(L.background, p.secondary, 0.10)
-      const dFlow = mix(D.background, p.secondary, 0.30)
+      const dFlow = mix(D.background, p.secondary, 0.18)
       // Corrected text / link colours (WCAG AA for body text).
       const lSecondary = ensureContrast(L.secondaryText, lFlow, 4.5)
       const dSecondary = ensureContrast(D.secondaryText, dFlow, 4.5)
@@ -358,6 +358,7 @@ window.__ModuleLoader__.load({
       let glide = null
       let scanQueued = false
       let disposed = false
+      let readerHoldUntil = 0
       let lastScrollTop = null
       let resizeObserver = null
       let submissionHoldUntil = 0
@@ -410,7 +411,7 @@ window.__ModuleLoader__.load({
 
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
       const startSlide = (distance) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || answerAnchorHold || !scrollerCanScroll()) {
+        if (performance.now() < readerHoldUntil || column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || answerAnchorHold || !scrollerCanScroll()) {
           stopGlide()
           return
         }
@@ -496,7 +497,15 @@ window.__ModuleLoader__.load({
       }
 
       const onScroll = () => {
-        if (scroller !== null) lastScrollTop = scroller.scrollTop
+        const top = scroller === null ? null : scroller.scrollTop
+        if (top !== null && lastScrollTop !== null && top < lastScrollTop - 0.5) {
+          // Scrolling upward while the host still treats the reader as near the
+          // floor: pause the column glide so growth does not tug the panel in
+          // the opposite direction frame after frame.
+          readerHoldUntil = performance.now() + 450
+          stopGlide()
+        }
+        if (top !== null) lastScrollTop = top
         if (!following() || reduceMotion.matches) stopGlide()
       }
 
