@@ -46,6 +46,8 @@ const readSurfaces = (page) => page.evaluate(() => {
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
     contentLineMask: contentAfter?.maskImage ?? contentAfter?.webkitMaskImage ?? null,
     contentLineOpacity: contentAfter?.opacity ?? null,
+    contentLinePosition: contentAfter?.maskPosition ?? contentAfter?.webkitMaskPosition ?? null,
+    contentLineSize: contentAfter?.maskSize ?? contentAfter?.webkitMaskSize ?? null,
     sidebarLineMask: sidebarAfter?.maskImage ?? sidebarAfter?.webkitMaskImage ?? null,
     sidebarLineOpacity: sidebarAfter?.opacity ?? null,
     columnLineBg: columnCs?.backgroundImage ?? null,
@@ -77,7 +79,7 @@ try {
   await page.waitForTimeout(700)
 
   const deepseek = await readSurfaces(page)
-  check('light flow panel is frosted glass with specular rim and tinted shadow', deepseek.panelBg === 'rgba(255, 255, 255, 0.58)'
+  check('light flow panel is frosted glass with specular rim and tinted shadow', deepseek.panelBg === 'rgba(255, 255, 255, 0.48)'
     && (deepseek.panelBackdrop ?? '').includes('blur(24px)')
     && (deepseek.panelShadow ?? '').includes('rgba(255, 255, 255, 0.55')
     && (deepseek.panelShadow ?? '').includes('rgba(27, 39, 75') && deepseek.panelShadow.includes('inset'), deepseek)
@@ -86,23 +88,23 @@ try {
     && (deepseek.pillBackdrop ?? '').includes('blur(20px)')
     && (deepseek.pillShadow ?? '').includes('rgba(255, 255, 255') && deepseek.pillShadow.includes('inset'), deepseek)
   check('light header and sidebar are frosted glass', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
-    && (deepseek.headerBackdrop ?? '').includes('blur(20px)')
+    && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
     && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
-  check('light conversation background and sidebar carry palette line art', (deepseek.contentLineMask ?? '').includes('url(')
+  check('light conversation outer background carries bottom-right line art', (deepseek.contentLineMask ?? '').includes('url(')
     && deepseek.contentLineOpacity === '0.14'
+    && (deepseek.contentLineSize ?? '').includes('300px')
+    && (deepseek.contentLinePosition ?? '').includes('32px') && (deepseek.contentLinePosition ?? '').includes('28px')
     && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.16', deepseek)
-  check('active conversation column shows fixed line art behind messages', (deepseek.columnLineBg ?? '').includes('data:image/svg+xml')
-    && deepseek.columnLineAttachment === 'fixed', { bg: deepseek.columnLineBg?.slice(0, 90), attachment: deepseek.columnLineAttachment })
+  check('active conversation column no longer paints line art inside the panel', deepseek.columnLineBg === 'none', deepseek.columnLineBg)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readSurfaces(page)
   check('gemini light sidebar/panel shadows switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
     && (gemini.panelShadow ?? '').includes('rgba(17, 11, 34') && (gemini.panelShadow ?? '').includes('inset')
-    && gemini.contentLineMask !== deepseek.contentLineMask
-    && gemini.columnLineBg !== deepseek.columnLineBg, gemini)
+    && gemini.contentLineMask !== deepseek.contentLineMask, gemini)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-gemini.png') })
 
   await setPrefs(page, { palette: 'kimi' })
@@ -110,8 +112,7 @@ try {
   check('kimi light sidebar/panel shadows switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
     && kimi.sidebarBg !== gemini.sidebarBg
     && (kimi.panelShadow ?? '').includes('rgba(18, 20, 41') && (kimi.panelShadow ?? '').includes('inset')
-    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask
-    && kimi.columnLineBg !== deepseek.columnLineBg && kimi.columnLineBg !== gemini.columnLineBg, kimi)
+    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask, kimi)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)

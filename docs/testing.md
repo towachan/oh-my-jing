@@ -488,6 +488,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：light root background-image 改为整幅主题轻染 `linear-gradient(180deg, link 8% 0%, link 4% 55%, link 8% 100%)` + 顶部/右上/右下/左下四层淡彩 wash；light active `[data-composer-seat]` 背景及 `::before` 渐隐统一 `color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base))`，与画布底部融合。
 - 验证：`test/dark-theme.mjs` 25/25（浅色 root 断言含 linear-gradient + radial-gradient）；`test/light-theme.mjs` 8/8；截图 light-atmosphere-chat.png / dark-atmosphere-light-hero.png。
 - 未验证：三套浅色主题实际观感微调、不同缩放下底栏与画布过渡、0.4 运行态。
+## 2026-12-25 第七十一轮：线绘移到面板外右下角、面板再透、标题栏毛玻璃加强
+
+- 需求：用户三点：把线绘移到会话面板外的背景上放右下角；会话面板毛玻璃再透一点；顶部标题栏也加毛玻璃。
+- 实现：移除对话列 `--dsh-jing-light-art-color` 背景；light 主内容 `::after` 线绘改 `mask-position: right 32px bottom 28px`、`mask-size: 300px auto`（仍在面板外背景层，位于 `content` 内、玻璃面板后面）；面板 `rgba(255,255,255,.58→.48)`、sheen `.50→.42`，保持 `blur(24px)`、镜面内描边与主题阴影；light 标题栏改 `rgba(255,255,255,.54)` + `blur(24px) saturate(180%)` + sheen `.46→0` + `inset 0 0 0 1px rgba(255,255,255,.45)`；暗色不变。
+- 验证：`test/light-theme.mjs` 8/8（面板 0.48、标题栏 blur24、主内容线绘 size/position 右下断言、列不再有背景线绘）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png。
+- 未验证：右下角线绘与右侧栏/输入区的重叠观感（不同宽度）、面板透明度 .48 下长文本可读性、0.4 运行态。
 
 ## 边界
 
