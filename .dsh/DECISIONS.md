@@ -984,3 +984,12 @@
 - 理由: 默认不擅自向宿主注册监控 slot、不启动后台采集/日志查询；需要时在设置第 8 组手动开启。
 - 来源: 用户 2026-12-26 要求；`test/settings.mjs` 234/234、`test/system-monitor.mjs` 13/13（测试上下文显式开启）、`test/system-monitor-unit.test.mjs` 3/3。
 - 遗留风险: 上一版曾因默认 true 被 `writePrefs` 写入 localStorage（只要改过任意设置），这些浏览器会保留显式 true；需手动关开关或清 localStorage 才回到默认关。
+
+## [2026-12-26T02:25:00+08:00] ACP 父分组展开高度上限与思考/过程组一致
+- 状态: accepted
+- 上下文: 用户确认 ACP 父条目展开需要高度限制，并指定「高度可以和思考的那个一样」。
+- 方案: 在 `.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner` 上加 `max-height:min(400px,50vh); overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:auto; scrollbar-gutter:stable`（与宿主 `ChatGroupSeat.module.css .body` 的思考/过程组展开上限一致）；收起仍靠外层 `grid-template-rows:0fr` 动画；子条目详情 `.session-activity-lines` 保持 `min(260px,35vh)`（窄屏 200px）；子行展开动画不变。
+- 备选: 给父分组固定 px（不能随视口；否决）；只给父分组加滚动而无高度上限（没有效果，否决）；用运行中思考流裁切窗口的 280px 上限（行为是无滚动渐隐+位移，与分组展开不同；当前未采用）。
+- 理由: 复用宿主思考/过程组的既有高度语义，桌面/不同视口自适应，不改变子条目详情节流。
+- 来源: 用户 2026-12-26 要求；`test/embedded.mjs` 14/14（20 个 ACP 子项下父分组高度≤400、overflow-y auto、可内部滚动）。
+- 遗留风险: 若用户实际指的是运行中「思考流窗口」的 280px 裁切高度，应将 max-height 改为 280px；本轮按思考/过程组 `min(400px,50vh)` 实现。滚动条出现/extent 与 host 过程组 fade 遮罩未完全对齐（当前无渐隐 mask）；手机窄屏未单独验证。

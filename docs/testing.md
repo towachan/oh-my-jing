@@ -844,6 +844,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 按用户要求把 `monitorEnabled` 与 `monitorJournal` 的默认值由开改为关：`normalizePrefs` 用 `=== true`；设置页两个 Switch 的 checked 用 `=== true`、日志开关在总开关未开启时禁用；总开关 slot 注册、`MonitorView` journalEnabled 均按 `=== true` 判断；设置文案标注「默认关闭」。已显式保存过的旧值保留。
 - 测试调整：system-monitor e2e 测试上下文显式写入 `monitorEnabled:true`（以及需要时的 `monitorJournal:true/false`），仍 13/13；settings 新增/改写为「默认都关、日志开关默认禁用、开总开关显示迷你条且日志仍关、独立打开日志、关总开关隐藏迷你条并禁用日志且保留日志偏好、重开恢复」等检查，234/234。`test/system-monitor-unit.test.mjs` 3/3、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 保持。
 - 注意：之前版本在显式改过任一设置后会经 `writePrefs` 把默认值 true 写进 localStorage；这些已保存显式值不会自动重置为 false（重置按钮/清 localStorage 才会回到新默认）。
+## 2026-12-26 第一百二十二轮：ACP 父分组展开高度上限
+
+- 用户要求 ACP 父条目展开高度与「思考的那个」一致。按宿主思考/过程组的 `ChatGroupSeat.module.css .body` 规则实现：`.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner` 加 `max-height:min(400px,50vh); overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:auto; scrollbar-gutter:stable`；子条目详情仍保持 `min(260px,35vh)`（窄屏 200px）独立滚动，折叠动画仍由外层 grid `0fr↔1fr` 负责。
+- 测试：`test/embedded.mjs` 把 mock ACP 条目由 1 条扩为 20 条（两会话各 20 条），更新分组计数断言并新增「父分组高度 ≤400px、overflow-y auto、scrollHeight>clientHeight」检查；因多行增加首帧耗时，子行展开中间态等待 60→100ms；**14/14 通过**。`test/system-monitor*` 其它测试不受本次仅 `PANEL_CSS` 改动影响。
+- 注：若用户所指「思考」是运行中的思考流裁切窗口（`CAP_PX=280`）而非宿主过程组 `min(400px,50vh)`，把 max-height 改为 280px 即可（当前按过程组/思考组实现）。
 
 ## 边界
 

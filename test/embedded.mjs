@@ -144,11 +144,12 @@ try {
     const body = JSON.parse(route.request().postData() || '{}')
     const payload = body.payload ?? {}
     const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : 'unknown'
-    const items = [{
-      id: `acp-${sessionId}-1`, source: 'gemini-acp', status: activityStatus,
-      text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: activityTime, turn: 1,
+    const items = Array.from({ length: 20 }, (_, index) => ({
+      id: `acp-${sessionId}-${index + 1}`, source: 'gemini-acp', status: activityStatus,
+      text: index === 0 ? `ACP 测试 · ${sessionId.slice(0, 12)}` : `ACP 测试调用 ${index + 1}`,
+      time: activityTime + index, turn: 1,
       description: ['指令摘要'], lines: ['$ echo test', `${sessionId.slice(0, 12)} output`],
-    }]
+    }))
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       type: 'server-response', rpcId: body.rpcId,
       result: { ok: true, value: { sessionId, revision: 1, runId: 'embedded-e2e', turnKey: '1:1000', items } },
@@ -266,7 +267,7 @@ try {
     }
   })
   check('running ACP group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
-    && runningState.groupBodyOpen === true && runningState.groupChildren === 1
+    && runningState.groupBodyOpen === true && runningState.groupChildren === 20
     && runningState.groupRunning && runningState.groupShimmer && runningState.childRunning && runningState.childShimmer, runningState)
   check('ACP child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsOpen === false && runningState.childDetailsInert === true, runningState)
   check('ACP group/child rows show icons with flow-style arrows (expanded up, collapsed icon)', runningState.leadingIcons >= 2 && runningState.oldChevrons === 0
@@ -288,7 +289,7 @@ try {
   })
   check('hovering a collapsed child swaps its icon for the down chevron', hoverState.icon === '0' && hoverState.down === '1', hoverState)
   await embeddedChildSummary.click()
-  await page.waitForTimeout(60)
+  await page.waitForTimeout(100)
   const childMid = await page.evaluate(() => {
     const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
     const details = child?.querySelector('.session-activity-details')
@@ -351,6 +352,7 @@ try {
     const embBlock = emb?.querySelector('.session-activity-flow')
     const mainBlock = main?.querySelector('.session-activity-flow')
     const group = embBlock?.querySelector('.session-activity-flow-group')
+    const groupInner = group?.querySelector('.session-activity-flow-group-inner')
     const embChild = embBlock?.querySelector('[data-session-activity-item]')
     const mainGroup = mainBlock?.querySelector('.session-activity-flow-group')
     const mainChild = mainBlock?.querySelector('[data-session-activity-item]')
@@ -362,6 +364,10 @@ try {
       embBlockInsideProcess: embBlock?.parentElement?.hasAttribute('data-step-process-content') ?? false,
       embGroupText: group?.querySelector('.session-activity-flow-text')?.textContent ?? null,
       embGroupExpanded: group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+      embGroupHeight: groupInner ? Math.round(groupInner.getBoundingClientRect().height) : null,
+      embGroupOverflowY: groupInner ? getComputedStyle(groupInner).overflowY : null,
+      embGroupScrollable: groupInner ? groupInner.scrollHeight > groupInner.clientHeight : false,
+      embGroupMaxHeight: groupInner ? getComputedStyle(groupInner).maxHeight : null,
       mainHasBlock: Boolean(mainBlock),
       mainItemId: mainChild?.getAttribute('data-session-activity-item') ?? null,
       mainGroupText: mainGroup?.querySelector('.session-activity-flow-text')?.textContent ?? null,
@@ -372,12 +378,18 @@ try {
   })
   check('embedded subagent conversation renders its own session-activity ACP group after manual expand', activity.embHasBlock
     && activity.embTurn === '1' && activity.embItemId === `acp-${activity.embSession}-1`
-    && activity.embGroupText === 'ACP 工具调用（1）' && activity.embGroupExpanded === 'true'
+    && activity.embGroupText === 'ACP 工具调用（20）' && activity.embGroupExpanded === 'true'
     && activity.embContainsOwn && !activity.embContainsMain
     && activity.embChildText?.includes(activity.embSession.slice(0, 12)), activity)
   check('main conversation keeps only its own session-activity items', activity.mainHasBlock
-    && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（1）'
+    && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（20）'
     && activity.mainContainsEmb === false && activity.mainSession !== activity.embSession, activity)
+  check('expanded ACP parent group is capped at min(400px, 50vh) and scrolls internally', activity.embGroupHeight !== null
+    && activity.embGroupHeight <= 400 && activity.embGroupHeight > 0 && activity.embGroupOverflowY === 'auto'
+    && activity.embGroupScrollable === true && /400px|50vh/.test(activity.embGroupMaxHeight ?? ''), {
+      height: activity.embGroupHeight, overflowY: activity.embGroupOverflowY,
+      scrollable: activity.embGroupScrollable, maxHeight: activity.embGroupMaxHeight,
+    })
 
   const mainInput = await page.locator('[data-conversation-content][data-conversation-variant="main"] [data-composer-input]').boundingBox()
   if (mainInput) await page.mouse.click(mainInput.x + mainInput.width / 2, mainInput.y + mainInput.height / 2)
