@@ -958,3 +958,12 @@
 - 备选: 保留 Flask 外部服务（用户要求 Node 重写，否决）；iframe 嵌旧 HTML（用户要求直接 React，否决）；插件 spawn Python 子进程（仍依赖 Python/venv 且生命周期复杂，否决）；中文/英文标签用 System Monitor（英文 98px 超宿主 88px 上限，英文改 `Monitor`）；迷你条点击打开面板（用户要求不点击）。
 - 来源: 用户 2026-12-26 决策与命名反馈；洛漓 Pre-flight 3B/9M/4N（journal 权限、异步非阻塞、路由/slot 冲突、blank tab 约束、overlay 布局、磁盘/进程口径、owner/unit 校验、Canvas 主题、独立样式/store、SQLite WAL/迁移、去私有服务名）；`test/system-monitor-unit.test.mjs` 3/3、`test/system-monitor.mjs` 9/9、settings 226/226、embedded 13/13。
 - 遗留风险: 空白/Hero 会话没有 tab 条且迷你条不可点击，用户需先进入已有会话；当前运行用户无 systemd-journal/adm 组，系统 journal 只能降级为 user scope；旧 Flask systemd/9091/UFW 仍运行，旧历史库未自动迁移；手机窄屏与多 embedded 同时监控负载未验证。
+
+## [2026-12-26T01:45:00+08:00] 系统监控设置开关、隐藏输入卡与主题一致性修复
+- 状态: accepted
+- 上下文: 用户把运行用户加入 systemd-journal 并重启 dsh-web 后，要求插件设置新增「系统监控」总开关与 journalctl 开关并写清权限；同时反馈进入系统监控 tab 后输入卡仍显示、监控字体/颜色未跟随主题。
+- 方案: 设置第 8 组新增 `monitorEnabled`（默认开，动态注销/注册 conversation.view 与 sidebar.footer.action，关闭即隐藏入口、停止轮询；Host 首个授权 API 请求才激活采集，30s 空闲暂停，重新打开后恢复）与 `monitorJournal`（默认开，关闭不请求 `/api/journal`、不渲染日志卡；受总开关禁用；说明系统用户需在 systemd-journal/adm 组否则仅 journalctl --user）；根元素加 `data-dsh-jing-monitor-view` 并由独立样式隐藏 `[data-composer-seat]`（切回对话恢复，去掉 composer 大留白改 24px）；根背景用 `--dsh-jing-flow-bg`、内容字体用 `--dsh-jing-font-prose`、颜色用 `--dsw-alias-label-primary`，mini 用 UI 字体，journal 用代码字体/代码块背景，Canvas 字体读计算样式并随主题重绘。
+- 备选: 保留输入卡悬浮（用户反馈不要，否决）；只给监控加 CSS 覆盖而不改 Canvas（字体无法跟随，否决）；把总开关做成仅隐藏组件但仍保留 tab（会留空标签，改为动态注销 slot）；Host 永远后台采样（关闭后仍耗 systemctl，改为请求驱动+空闲暂停）；用 adm 代替 systemd-journal（范围更大，不推荐）。
+- 理由: 满足开关语义与即时生效；监控是只读仪表盘不需要输入卡；主题字体/配色/背景与卡片 token 显式绑定，亮暗/三配色/自定义字体及 themeEnabled=false 均可用。
+- 来源: 用户 2026-12-26 反馈；`test/system-monitor.mjs` 12/12、`test/system-monitor-unit.test.mjs` 3/3、`test/settings.mjs` 232/232、`test/mascot.mjs` 11/11；手动探针验证监控 tab 激活时关闭/重开总开关即时移除/恢复 view/tab/mini。
+- 遗留风险: 本机 `/etc/group` 已加用户到 systemd-journal:x:999，但当前 `systemd --user` 管理器仍是旧进程（2026-12-19 启动），重启 dsh-web 后宿主进程仍未继承 gid 999，运行态仍为 `journalctl --user`；需重新登录或重启用户管理器后再重启 DSH 宿主，才能验证 system scope。旧 Flask systemd 服务/9091/UFW 仍运行，旧历史库未迁移；手机窄屏与多 embedded 监控负载未验证。

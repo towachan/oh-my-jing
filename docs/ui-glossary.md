@@ -91,8 +91,9 @@
 
 | 规范名称 | 常见口语/别名 | 指代 | 锚点 |
 | --- | --- | --- | --- |
-| **系统监控（tab）** | 监控、系统监控、System Monitor、Monitor | 对话视图标签栏中的只读主机监控页（React 原生，无 iframe）；位于「对话」「轨迹」之后（order 20）；含主机/传感器/CPU/内存/磁盘/网络/systemd 服务/进程 Top/journal/容器；`themeEnabled=false` 仍可用；空白/Hero 会话不显示 tab 条 | `conversation.view` slot id `oh-my-jing-monitor`；根 `.dsh-jing-mon-view`（`data-conversation-composer-overlay`），内层 `.dsh-jing-mon-scroll`；locale ns `systemMonitor` |
-| **监控侧栏迷你条** | 侧栏监控、迷你状态、sidebar mini | 左侧栏底部不可点击的监控状态行（CPU/TEMP/MEM/DISK/NET），与监控 tab 共用 snapshot 轮询；窄侧栏不显示 | `sidebar.footer.action` slot id `oh-my-jing-monitor-mini`；`.dsh-jing-mon-mini`（无 button/role/tabIndex） |
+| **系统监控（tab）** | 监控、系统监控、System Monitor、Monitor | 对话视图标签栏中的只读主机监控页（React 原生，无 iframe）；位于「对话」「轨迹」之后（order 20）；含主机/传感器/CPU/内存/磁盘/网络/systemd 服务/进程 Top/journal/容器；tab 激活时隐藏输入卡；字体/配色/背景跟随主题与自定义字体；`themeEnabled=false` 仍可用；空白/Hero 会话不显示 tab 条；设置页总开关关闭后入口消失 | `conversation.view` slot id `oh-my-jing-monitor`；根 `.dsh-jing-mon-view`（`data-conversation-composer-overlay`），内层 `.dsh-jing-mon-scroll`；locale ns `systemMonitor` |
+| **监控侧栏迷你条** | 侧栏监控、迷你状态、sidebar mini | 左侧栏底部不可点击的监控状态行（CPU/TEMP/MEM/DISK/NET），与监控 tab 共用 snapshot 轮询；窄侧栏不显示；设置页「启用系统监控」关闭后隐藏 | `sidebar.footer.action` slot id `oh-my-jing-monitor-mini`；`.dsh-jing-mon-mini`（无 button/role/tabIndex） |
+| **系统监控设置** | 系统监控开关、journalctl 开关、journal 权限 | 设置页第 8 组「系统监控」：启用系统监控（隐藏/恢复 tab+迷你条，停止轮询，后台空闲 30s 暂停）；启用 journalctl 日志（控制查询与日志卡片；说明运行用户需在 systemd-journal 或 adm 组，否则 journalctl --user 仅当前用户日志） | `.dsh-jing-settings-group` 第 8 组；prefs `monitorEnabled`/`monitorJournal` |
 | **系统监控后端** | monitor API、只读监控服务、host monitor | Node Host 内置采集器与 owner-only 只读 API；不监听独立端口；历史 SQLite 在 `$DSH_HOME/oh-my-jing/monitor/history.sqlite3`；journal 权限不足时降级为 `scope:'user'` | Host `src/system-monitor/*`；路由前缀 `/oh-my-jing/monitor`（`api/snapshot|history|processes|journal`） |
 
 ## 6. 常见歧义速查

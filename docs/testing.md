@@ -825,6 +825,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - Client：`client.js` 新增 `MONITOR_NS` 双语字典、`SYSTEM_MONITOR_STYLE`、Canvas 绘制/主题重绘、共享 `createMonitorStore`、`MonitorView`（React 完整移植旧页：host/范围/传感器/CPU/内存/磁盘/网络/服务/进程/journal/容器）、不可点击 `MonitorMini`；注册 `conversation.view` id `oh-my-jing-monitor` order 20 与 `sidebar.footer.action` id `oh-my-jing-monitor-mini`。
 - 验证：`node --test test/system-monitor-unit.test.mjs` 3/3；`test/system-monitor.mjs` 9/9（侧栏 mini 不可点击、tab 顺序 对话/轨迹/系统监控、8 卡片/5 Canvas/4 表格、主题 token 卡片、overlay 底部留白 190px/独立滚动、4 API 200、snapshot 字段、切回对话、themeEnabled=false 仍可用）；`test/settings.mjs` 226/226、`test/embedded.mjs` 13/13 回归；临时探针截图（不提交）。
 - 未验证：手机窄屏 tab / 多 embedded 子代理同时监控的负载；真实旧 Flask 服务停用与 UFW 9091 关闭（B 类，待用户确认后处理）；旧历史 SQLite 未自动迁移；真实系统 journal 全量看不到（当前降级 user scope）。
+## 2026-12-26 第一百一十九轮：系统监控设置开关 + 隐藏输入卡 + 主题字体/颜色修复
+
+- 用户反馈：`systemd-journal` 组已加并重启，要求插件设置增加「系统监控总开关」和「journalctl 开关」并说明用户权限；反馈监控 tab 输入卡仍显示、监控字体/颜色不跟主题。
+- 设置：第 8 组「系统监控」两开关（`monitorEnabled`/`monitorJournal` 默认 true）；总开关动态注销/注册 `conversation.view` + `sidebar.footer.action` slot（关闭后 tab/迷你条消失，store 停止轮询；Host 首个授权请求才启动采集，30s 空闲暂停）；日志开关受总开关禁用，关闭后不发起 `/api/journal`、不渲染日志卡、进程卡单列；文案说明需 `systemd-journal`/`adm` 组、否则 `journalctl --user` 仅当前用户日志。
+- 输入卡：根增加 `data-dsh-jing-monitor-view`，独立样式 `[data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat] { display:none!important }`；去掉底部 composer 大留白（改 24px）；切回对话恢复输入卡。
+- 主题字体/颜色：`.dsh-jing-mon-view` 背景 `--dsh-jing-flow-bg`、字体 `--dsh-jing-font-prose`、正文 `--dsw-alias-label-primary`；mini 用 UI 字体；journal 用代码字体+代码块背景；Canvas 标签字体改读计算样式、颜色仍读 token 并随主题重绘；输入 checkbox 用主题 accent。
+- Host：`service.js` 后台改为首次 API 请求激活，30s 空闲暂停 snapshot/history/containers（`containers.pause()`/`history.pause()`）；`start()` 不再自动起循环；路由/单测保持。
+- 验证：`node --test test/system-monitor-unit.test.mjs` 3/3；`test/system-monitor.mjs` 12/12（新增隐藏输入卡+切回恢复、根主题背景/字体/颜色、浅色 gemini+自定义 Georgia 字体、journal 开关关闭无请求/无日志卡/7 卡片/进程保留；既有 mini/tab/API/themeEnabled=false 全保留）；`test/settings.mjs` 232/232（8 组、两个开关默认/关闭禁用日志开关并隐藏 mini/恢复、权限文案）；`test/mascot.mjs` 11/11；手动探针验证监控 tab 激活时切换总开关即时移除/恢复 tab、mini、view，无 console error。
+- 权限实测：`/etc/group` 已包含运行用户于 `systemd-journal` 组，但重启后的 DSH 宿主进程 `Groups:` 仍未包含该组 gid（`systemd --user` 管理器仍是加组前启动的旧进程），因此运行态仍走 `journalctl --user`；需重新登录/重启用户 systemd manager 后再重启 DSH 宿主。
+- 未验证：重新登录后的 `scope:'system'` 实际响应与 UI 无降级提示；手机窄屏/多 embedded 并发监控；旧 Flask 服务/9091/UFW 停用；旧历史库迁移。
 
 ## 边界
 

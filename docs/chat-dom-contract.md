@@ -161,7 +161,8 @@
 | 宿主标记 / 自有标记 | 用途 | 备注 |
 | --- | --- | --- |
 | `conversation.view` slot（id `oh-my-jing-monitor`, order 20） | 对话/轨迹旁新增「系统监控」React tab | 无需 snapshot builder；`DefaultConversationViews` 按 viewId 渲染 slot；blank/hero 阶段宿主隐藏 tab 条；英文标签用 `Monitor` 以适配 `.tabLabel{max-width:88px}` |
-| `data-conversation-composer-overlay=""` + 根 `.dsh-jing-mon-view` | 监控 tab 布局 | 根 `height:100%;min-height:0;isolation:isolate`；内层 `.dsh-jing-mon-scroll` 独立滚动，底部预留 `calc(var(--dsh-composer-height,152px)+44px)`，避免 composerSeat overlay 遮挡与 sticky 表头越界 |
+| `data-conversation-composer-overlay=""` + `data-dsh-jing-monitor-view=""` + 根 `.dsh-jing-mon-view` | 监控 tab 布局 | 根 `height:100%;min-height:0;isolation:isolate`；独立样式 `[data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat]{display:none!important}` 在监控 tab 隐藏输入卡（切回对话恢复）；内层 `.dsh-jing-mon-scroll` 独立滚动，底部仅 24px 留白；背景/字体/颜色取主题 token（`--dsh-jing-flow-bg`、`--dsh-jing-font-prose`、`--dsw-alias-label-primary`） |
 | `sidebar.footer.action` slot（id `oh-my-jing-monitor-mini`） | 左侧栏不可点击迷你状态 | 纯 div（无 button/role/tabIndex/onClick），`wide=false` 不渲染；共享 snapshot store |
 | `src/system-monitor/*` + `/oh-my-jing/monitor` prefix route | Node 只读监控 API | owner-only（peer.principal.kind === 'owner'，否则 403）；GET/HEAD；cache-control:no-store；`api/{snapshot,history,processes,journal}` |
 | `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 历史采样 SQLite（WAL / 10s / 24h） | 旧 Flask 历史库不自动迁移，可停旧服务后手工单向复制 |
+| prefs `monitorEnabled` / `monitorJournal`（`oh-my-jing:prefs`） | 设置页第 8 组两个开关 | 默认均开；总开关动态注销/注册 tab 与 side footer slot；日志开关关闭时不请求 `/api/journal`、不渲染日志卡片；Host 后台首个请求激活、30s 空闲暂停 |

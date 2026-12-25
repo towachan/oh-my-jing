@@ -58,6 +58,10 @@ export function createHistoryStore({ dbPath, sampler, env = process.env, logger 
       open()
       schedule(0)
     },
+    pause() {
+      if (timer !== null) clearTimeout(timer)
+      timer = null
+    },
     stop() {
       stopped = true
       if (timer !== null) clearTimeout(timer)

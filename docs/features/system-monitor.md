@@ -9,10 +9,14 @@
 - 注册 `conversation.view` slot：id `oh-my-jing-monitor`，order 20（位于 `对话` 0、`轨迹` 10 之后），locale 命名空间 `systemMonitor`；中文标签「系统监控」（52px，宿主 `.tabLabel` 上限 88px 内），英文标签 `Monitor`（49px，避免 `System Monitor` 98px 被截断）；页面标题中文「系统监控」/英文 `System Monitor`。
 - 纯 React 视图（无 iframe）：复用原 Flask 页面功能并以 React/Canvas 重写——主机信息、1h/6h/24h 历史范围、温度/风扇、CPU 当前/每核/历史、内存/交换/磁盘/历史、网络实时/历史、systemd 服务（系统/用户、过滤、显示全部开关）、进程 Top、journal 30 行、容器表。
 - 布局与主题：
-  - 根 `.dsh-jing-mon-view` 带 `data-conversation-composer-overlay=""`（让宿主将输入卡改为 overlay 定位，不保留 Chat 的宽度手柄/滚动占位）、`height:100%; min-height:0; isolation:isolate`；内层 `.dsh-jing-mon-scroll` 独立滚动并预留 `padding-bottom: calc(var(--dsh-composer-height, 152px) + 44px)`，内容不被底部输入卡遮挡、表头 sticky 不越过 tab 激活线。
-  - 所有颜色/边框/背景使用 `--dsw-alias-*`、`--dsw-specific-input-major`、`--dsh-jing-secondary-accent` 等 token；卡片与主题扁平风格一致（1px 边框、12px 圆角、零投影）；暗/亮/三套配色自动跟随；`themeEnabled=false` 时基础样式仍工作（独立 `<style id="oh-my-jing-monitor-style">`，不挂 `body[data-oh-my-jing]`）。
-  - Canvas 颜色通过临时探针解析 CSS 变量并在主题/配色变化（MutationObserver `data-ds-dark-theme`/`data-dsh-jing-palette`/`data-oh-my-jing`/class/style）时重绘；DPR + ResizeObserver 适配窗口变化。
-  - 轮询：共享 store 每 2.5s 拉 snapshot（后台页暂停、恢复立即刷新、AbortController 取消在途），历史 15s、进程 5s、日志 15s；tab 关闭后额外轮询停止，snapshot 仍由侧栏 mini 共享订阅；日志滚动保留在底部。
+  - 根 `.dsh-jing-mon-view` 带 `data-conversation-composer-overlay=""` 与 `data-dsh-jing-monitor-view=""`；`height:100%; min-height:0; isolation:isolate`。`data-conversation-composer-overlay` 让宿主把 `.viewArea` 变成满高独立区域并隐藏 Chat 宽度手柄；`data-dsh-jing-monitor-view` 配合独立样式 `[data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat] { display:none !important; }` **在系统监控 tab 下完全隐藏底部输入卡**（切回对话立即恢复）；内层 `.dsh-jing-mon-scroll` 独立滚动，`padding-bottom:24px`（不再为输入卡预留大块留白），表头 sticky 不越过 tab 激活线。
+  - 颜色/字体显式跟随主题：根背景取 `--dsh-jing-flow-bg`（回退到宿主 document preview/base），正文颜色 `--dsw-alias-label-primary`，内容字体 `--dsh-jing-font-prose`（回退 `--dsw-font-family`），侧栏 mini 用 UI 字体 `--dsh-jing-font-ui`/`--dsw-font-family`，日志用 `--dsh-jing-font-code`；卡片/边框/状态色全部用 `--dsw-alias-*`、`--dsw-specific-input-major`、`--dsh-jing-secondary-accent` 等 token，与主题扁平风格一致（1px 边框、12px 圆角、零投影）；暗/亮/三套配色与自定义字体（含衬线/楷体、正文/UI/代码字体）自动跟随；`themeEnabled=false` 时基础样式仍工作（独立 `<style id="oh-my-jing-monitor-style">`，不挂 `body[data-oh-my-jing]`）。
+  - Canvas 颜色与字体通过临时探针/计算样式读取主题 token（不再写死 `sans-serif`），并在主题/配色/字体变化（MutationObserver `data-ds-dark-theme`/`data-dsh-jing-palette`/`data-oh-my-jing`/class/style）时重绘；DPR + ResizeObserver 适配窗口变化。
+  - 轮询：共享 store 每 2.5s 拉 snapshot（后台页暂停、恢复立即刷新、AbortController 取消在途），历史 15s、进程 5s、日志 15s；tab 关闭后额外轮询停止，snapshot 仍由侧栏 mini 共享订阅；日志滚动保留在底部。`journalctl` 开关关闭时不发起 `/api/journal` 请求、不渲染日志卡片，进程卡片改为单列。
+- 插件设置开关（设置页第 8 组「系统监控」）：
+  - **启用系统监控**（`monitorEnabled`，默认开）：动态注册/注销 `conversation.view` 与 `sidebar.footer.action` 两个 slot；关闭后 tab 入口、侧栏迷你条同时消失，共享 store 因无订阅停止轮询；Host 后台采集在首个授权 API 请求才激活，空闲 30s 自动暂停，重新打开后下一次请求恢复（不依赖重启）。
+  - **启用 journalctl 日志**（`monitorJournal`，默认开，受总开关禁用）：控制是否查询/展示 journalctl 最近 30 行。说明文案写明权限：运行 DSH 的系统用户必须在 `systemd-journal` 或 `adm` 组才能读取完整系统日志；未加入时只显示当前用户日志（`journalctl --user`）。关闭后不查询、不显示日志卡片。
+  - 偏好保存在会话语义同等的 localStorage（`oh-my-jing:prefs`：`monitorEnabled`、`monitorJournal`），改动即时生效并跨刷新保存。
 - 空白/Hero 会话约束：DSH 在 blank/hero 阶段隐藏 tab 条（`ConversationHeader.tsx` `hideChrome: blank`、`ConversationSession.tsx` `showTabs`），且没有可点击的侧栏入口（用户选择迷你条不点击），所以**新建空白会话时只能先进入任意已有会话，再从顶部 tab 打开系统监控**。
 
 ### 2. 左侧栏底部迷你状态
@@ -40,13 +44,13 @@
   - 容器：异步 `docker ps --format '{{json .}}'`（5s）+ `docker stats --no-stream --format '{{json .}}'`（6s），5s 串行后台缓存；
   - 进程：异步读 `/proc`，`lastIndexOf(')')` 解析 comm，`starttime` 防 PID 复用，`getconf CLK_TCK`；不阻塞事件循环；
   - 日志：异步 `journalctl -q ... -o short-iso`；无 `systemd-journal`/`adm` 组时降级为 `journalctl --user` 并在响应 `scope:'user'`，UI 提示仅当前用户日志。
-- 异步与生命周期：全部子进程用异步 `execFile`（`timeout`/`maxBuffer`/`SIGKILL`/AbortSignal）；后台循环为串行 `setTimeout`（非 `setInterval`），`stop()` 清定时器、abort 在途、关闭 SQLite、清缓存；路由注册失败（如其它插件占用同名 prefix）时只 warn 不留后台定时器。
+- 异步与生命周期：全部子进程用异步 `execFile`（`timeout`/`maxBuffer`/`SIGKILL`/AbortSignal）；后台循环为串行 `setTimeout`（非 `setInterval`），`stop()` 清定时器、abort 在途、关闭 SQLite、清缓存；路由注册失败（如其它插件占用同名 prefix）时只 warn 不留后台定时器。后台在首个授权 API 请求才启动（`start()` 本身不跑采集），每次请求重置 30s 空闲计时器；空闲后暂停 snapshot/history/containers 定时器（DB 保持打开但不采样），下一次请求恢复，便于「系统监控」总开关关闭后宿主真正空闲。
 - 存储：`$DSH_HOME/oh-my-jing/monitor/history.sqlite3`（`node:sqlite`，WAL、`busy_timeout=5000`、`samples(ts PRIMARY KEY,cpu,mem,swap,rx,tx)`、10s 采样、24h 保留）；旧 Flask 面板的历史库不会自动导入，如需保留历史可在停旧服务后把旧 `history.sqlite3` 复制到该路径（单向，公开插件代码不硬编码旧仓路径）。测试/隔离可设 `OH_MY_JING_MONITOR_DISABLE_BG=1` 关闭后台定时器/采样器。
-- 迁移/安全：新后端只通过 DSH 同源 owner 路由访问，不再监听 `0.0.0.0:9091`；旧 Flask/gunicorn 服务仅作过渡对照，验证完成后再停用并关闭 9091 端口/防火墙规则（B 类操作，会先告知）；旧 `dsh-shorekeeper` 插件在 profile 禁用，避免侧栏出现两个迷你条；它原 `/shorekeeper` 路由与新 `/oh-my-jing/monitor` 无冲突。
+- 迁移/安全：新后端只通过 DSH 同源 owner 路由访问，不再监听 `0.0.0.0:9091`；旧 Flask/gunicorn 服务仅作过渡对照，验证完成后再停用并关闭 9091 端口/防火墙规则（B 类操作，会先告知）；旧独立监控插件在 profile 禁用，避免侧栏出现两个迷你条；其旧路由与新 `/oh-my-jing/monitor` 无冲突。
 
 ## 权限与已知限制
 
-- 系统 journal：当前 DSH 运行用户不在 `systemd-journal`/`adm` 组，后端自动降级为 `journalctl --user`（`scope:'user'`），UI 标注「仅当前用户日志」；如需完整系统日志，需要把运行用户加入 `systemd-journal` 组并重启 user systemd/重新登录（系统权限变更，C 类，由用户决定）。
+- 系统 journal：运行用户需属于 `systemd-journal`（或 `adm`）组，后端才用系统 journal（响应 `scope:'system'`）；否则自动降级为 `journalctl --user`（`scope:'user'`），UI 标注「仅当前用户日志」。注意：仅把用户加入组并重启 `dsh-web` 不足以生效——`systemd --user` 管理器本身在登录时继承 supplementary groups，必须重新登录/重启用户 systemd manager（或整机重启）后再重启 DSH 宿主；实测本机 `/etc/group` 已含用户但 DSH 宿主进程的 `Groups:` 仍无 `999` 时，监控保持 user scope。
 - 服务白名单（顶栏默认显示的活动系统服务）为通用列表：`docker`、`containerd`、`ssh`、`sshd`、`tailscaled`、`ufw`、`systemd-networkd`、`NetworkManager`、`dsh-web`；完整列表可勾选「显示系统服务」查看，过滤框同时匹配名称与描述；不再硬编码个人服务名。
 - 历史：旧 Flask 数据不自动迁移；新库从零采样（10s 一条，24h 约 8640 条上限）。
 - 空白/Hero 会话没有 tab（宿主布局决定）；侧栏迷你条不可点击。
@@ -55,6 +59,6 @@
 ## 测试
 
 - 单测：`node --test test/system-monitor-unit.test.mjs`（3/3：snapshot 路由契约/owner 鉴权/HEAD/405/404、history/processes/journal 数据形状与参数校验、后台启停幂等且不阻塞）。
-- e2e：`node test/system-monitor.mjs`（9/9：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、composer overlay 底部留白与独立滚动、4 条 API 200、snapshot 字段、切回对话、`themeEnabled=false` 下视图与迷你条仍可用）。
+- e2e：`node test/system-monitor.mjs`（12/12：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示）。
+- 回归：`test/settings.mjs` 232/232（含第 8 组与两个开关默认值/关闭后隐藏迷你条并禁用日志开关/重开恢复、日志权限文案）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 通过。
 - 对照：开发期用运行中的旧 Flask `/api/snapshot` 核对 host/memory/disks/services/containers/sensors；`services` 系统 130/user 11、磁盘与传感器数值一致；容器/历史/日志/进程形状验证。
-- 回归：`test/settings.mjs` 226/226、`test/embedded.mjs` 13/13 通过。

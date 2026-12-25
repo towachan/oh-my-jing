@@ -396,6 +396,8 @@ window.__ModuleLoader__.load({
       caretMotion: stored.caretMotion === 'off' ? 'off' : 'typing',
       caretColor: ['brand', 'warm', 'secondary'].includes(stored.caretColor) ? stored.caretColor : 'native',
       caretShape: stored.caretShape === 'block' ? 'block' : 'line',
+      monitorEnabled: stored.monitorEnabled !== false,
+      monitorJournal: stored.monitorJournal !== false,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -439,6 +441,8 @@ window.__ModuleLoader__.load({
       && a.caretMotion === b.caretMotion
       && a.caretColor === b.caretColor
       && a.caretShape === b.caretShape
+      && a.monitorEnabled === b.monitorEnabled
+      && a.monitorJournal === b.monitorJournal
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2997,6 +3001,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretColorWarm: '暖金色',
         caretColorSecondary: '次文字',
         mascotGroup: '桌面角色',
+        monitorGroup: '系统监控',
+        monitorEnabledTitle: '启用系统监控',
+        monitorEnabledDesc: '在「对话 / 轨迹」旁显示「系统监控」tab，并在左侧栏底部显示不可点击的迷你状态条；关闭后隐藏入口并停止监控轮询，后台采集在空闲后自动暂停。',
+        monitorJournalTitle: '启用 journalctl 日志',
+        monitorJournalDesc: '查询并显示 journalctl 最近 30 行日志。需要运行 DSH 的系统用户属于 systemd-journal 或 adm 组，才能看到完整的系统日志；未加入时只显示当前用户日志（journalctl --user）。关闭后不查询日志，也不显示日志卡片。',
         mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
         mascotEnabledTitle: '启用桌面角色',
         mascotEnabledDesc: '在输入卡上方右侧显示所选角色包，随运行状态和点击、拖拽切换动作。',
@@ -3117,6 +3126,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretColorWarm: 'Warm',
         caretColorSecondary: 'Secondary',
         mascotGroup: 'Desktop mascot',
+        monitorGroup: 'System Monitor',
+        monitorEnabledTitle: 'Enable System Monitor',
+        monitorEnabledDesc: 'Show the System Monitor tab next to Chat / Trajectory and the non-clickable mini status in the sidebar footer. When off, the entries are hidden and monitor polling stops; background sampling pauses after it goes idle.',
+        monitorJournalTitle: 'Enable journalctl logs',
+        monitorJournalDesc: 'Query and show the last 30 lines from journalctl. The system user running DSH must belong to the systemd-journal or adm group to read the full system journal; otherwise only the current user journal (journalctl --user) is shown. When off, logs are neither queried nor displayed.',
         mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
         mascotEnabledTitle: 'Enable desktop mascot',
         mascotEnabledDesc: 'Show the selected pack above the right side of the composer and switch actions with running state, clicks and drags.',
@@ -4354,6 +4368,29 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }),
               }),
               h(MascotPanel, { prefs, t, themeOff }))),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('monitorGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('monitorEnabledTitle'),
+                desc: t('monitorEnabledDesc'),
+                control: h(Switch, {
+                  checked: prefs.monitorEnabled !== false,
+                  label: t('monitorEnabledTitle'),
+                  onChange: (on) => writePrefs({ monitorEnabled: on }),
+                }),
+              }),
+              h(Row, {
+                title: t('monitorJournalTitle'),
+                desc: t('monitorJournalDesc'),
+                disabled: prefs.monitorEnabled === false,
+                control: h(Switch, {
+                  checked: prefs.monitorJournal !== false,
+                  label: t('monitorJournalTitle'),
+                  disabled: prefs.monitorEnabled === false,
+                  onChange: (on) => writePrefs({ monitorJournal: on }),
+                }),
+              }))),
           h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
       }
     }
@@ -10100,8 +10137,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.loadFailed': 'Connection failed (monitor unavailable)',
   }
   const SYSTEM_MONITOR_STYLE = `
-.dsh-jing-mon-view { display: flex; flex-direction: column; height: 100%; min-height: 0; isolation: isolate; }
-.dsh-jing-mon-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 22px calc(var(--dsh-composer-height, 152px) + 44px); color: var(--dsw-alias-label-primary); font-size: 14px; }
+.dsh-jing-mon-view { display: flex; flex-direction: column; height: 100%; min-height: 0; isolation: isolate; background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base))); color: var(--dsw-alias-label-primary); font-family: var(--dsh-jing-font-prose, var(--dsw-font-family)); }
+.dsh-jing-mon-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 22px 24px; color: var(--dsw-alias-label-primary); font-size: 14px; }
+/* The System Monitor is a read-only dashboard: no input card while its tab is active. */
+[data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat] { display: none !important; }
+.dsh-jing-mon-grid1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .dsh-jing-mon-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
 .dsh-jing-mon-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 .dsh-jing-mon-host { min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; overflow-wrap: anywhere; }
@@ -10136,6 +10176,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 .dsh-jing-mon-card-head h3 { margin: 0; }
 .dsh-jing-mon-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
 .dsh-jing-mon-input { margin-left: auto; width: 170px; max-width: 100%; height: 26px; padding: 0 8px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
+.dsh-jing-mon-toggle input { accent-color: var(--dsw-alias-brand-primary, var(--dsw-alias-link)); }
 .dsh-jing-mon-table-wrap { min-width: 0; max-height: 300px; overflow: auto; }
 .dsh-jing-mon-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .dsh-jing-mon-table th, .dsh-jing-mon-table td { padding: 4px 7px; text-align: left; border-bottom: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
@@ -10146,8 +10187,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 .dsh-jing-mon-warn { color: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label)); }
 .dsh-jing-mon-bad { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label)); }
 .dsh-jing-mon-empty { color: var(--dsw-alias-label-tertiary); font-size: 12px; padding: 8px 0; }
-.dsh-jing-mon-journal { margin: 0; max-height: 320px; overflow: auto; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.dsh-jing-mon-mini { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); user-select: none; }
+.dsh-jing-mon-journal { margin: 0; max-height: 320px; overflow: auto; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 8px; background: var(--dsw-alias-markdown-code-block, var(--dsw-alias-bg-base)); color: var(--dsw-alias-label-secondary); font-family: var(--dsh-jing-font-code, var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace))); font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dsh-jing-mon-mini { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); font-family: var(--dsh-jing-font-ui, var(--dsw-font-family)); user-select: none; }
 .dsh-jing-mon-mini-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dsh-jing-mon-mini-label { flex: none; width: 30px; }
 .dsh-jing-mon-mini-bar { flex: 1 1 auto; height: 4px; min-width: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent); }
@@ -10160,7 +10201,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
   .dsh-jing-mon-grid3, .dsh-jing-mon-grid2, .dsh-jing-mon-tables { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .dsh-jing-mon-scroll { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 36px); gap: 12px; }
+  .dsh-jing-mon-scroll { padding: 12px 12px 24px; gap: 12px; }
   .dsh-jing-mon-card { padding: 12px; }
   .dsh-jing-mon-ranges { margin-left: 0; }
   .dsh-jing-mon-input { width: 100%; margin-left: 0; }
@@ -10214,6 +10255,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       success: monCssColor('var(--dsw-alias-state-success-primary, var(--dsw-alias-state-business-primary, var(--dsw-alias-link)))', '#3fb950'),
       warn: monCssColor('var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label))', '#d29922'),
       error: monCssColor('var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label))', '#f85149'),
+      font: (() => { try { return getComputedStyle(canvas).fontFamily || 'sans-serif' } catch { return 'sans-serif' } })(),
     }
   }
   function monSetupCanvas(canvas, fallbackHeight = 80) {
@@ -10254,7 +10296,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const list = Array.isArray(points) ? points : []
     if (list.length === 0) {
       ctx.fillStyle = colors.tertiary
-      ctx.font = '11px sans-serif'
+      ctx.font = `11px ${colors.font}`
       ctx.fillText(opts.empty ?? '', 4, h / 2)
       return
     }
@@ -10284,7 +10326,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       ctx.stroke()
     }
     ctx.fillStyle = colors.secondary
-    ctx.font = '10px sans-serif'
+    ctx.font = `10px ${colors.font}`
     ctx.fillText(unit === 'percent' ? `${max.toFixed(0)}%` : monFmtBytes(max), 2, 10)
     if (opts.legend) {
       ctx.textAlign = 'right'
@@ -10319,7 +10361,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     line(rx, colors.success)
     line(tx, colors.link)
     ctx.fillStyle = colors.secondary
-    ctx.font = '10px sans-serif'
+    ctx.font = `10px ${colors.font}`
     ctx.fillText(`${labels.peak} ${monFmtRate(max)}`, 2, 10)
     ctx.textAlign = 'right'
     ctx.fillText(labels.legend, w - 4, 10)
@@ -10455,8 +10497,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }, deps)
   }
 
-  function useMonitorPoll(load, intervalMs, deps) {
+  function useMonitorPoll(load, intervalMs, deps, enabled = true) {
     React.useEffect(() => {
+      if (!enabled) return undefined
       let stopped = false
       let timer = null
       let controller = null
@@ -10482,7 +10525,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         controller?.abort()
         document.removeEventListener('visibilitychange', onVisibility)
       }
-    }, deps)
+    }, [...deps, enabled])
   }
 
   function MonitorMini({ wide, store, t: translate }) {
@@ -10514,7 +10557,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           `${monFmtRate(data.network?.rx_rate ?? 0)} / ${monFmtRate(data.network?.tx_rate ?? 0)}`)))
   }
 
-  function MonitorView({ store, t: translate }) {
+  function MonitorView({ store, t: translate, journalEnabled = true }) {
     const t = typeof translate === 'function' ? translate : (key) => MONITOR_ZH[key] ?? key
     const state = useMonitorStore(store)
     const themeTick = useMonitorThemeTick()
@@ -10548,6 +10591,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }, 5000, [])
 
     useMonitorPoll(async (signal) => {
+      if (!journalEnabled) return
       const response = await fetch(`${MONITOR_API}/journal?lines=30`, { cache: 'no-store', signal })
       if (!response.ok) return
       const value = await response.json()
@@ -10558,7 +10602,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         const element = journalRef.current
         if (element !== null && atBottom) element.scrollTop = element.scrollHeight
       })
-    }, 15000, [])
+    }, 15000, [journalEnabled], journalEnabled)
 
     useMonitorCanvas(cpuCanvas, (canvas) => {
       if (data?.cpu) monDrawCpuCores(canvas, data.cpu.per_core)
@@ -10629,7 +10673,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                 h('td', { className: row.active === 'active' ? 'dsh-jing-mon-ok' : (row.active === 'failed' ? 'dsh-jing-mon-bad' : 'dsh-jing-mon-warn') }, `${row.active}/${row.sub}`),
                 h('td', { className: 'is-desc', title: row.description ?? '' }, row.description ?? ''))))))
 
-    return h('div', { className: 'dsh-jing-mon-view', 'data-conversation-composer-overlay': '' },
+    return h('div', { className: 'dsh-jing-mon-view', 'data-conversation-composer-overlay': '', 'data-dsh-jing-monitor-view': '' },
       h('div', { className: 'dsh-jing-mon-scroll' },
         h('div', { className: 'dsh-jing-mon-head' },
           h('h2', null, t('view.heading')),
@@ -10696,7 +10740,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               h('div', { className: 'dsh-jing-mon-tables' },
                 h('div', null, h('h4', null, t('monitor.system')), serviceTable(systemRows, t('monitor.noServices'))),
                 h('div', null, h('h4', null, t('monitor.user')), serviceTable(userRows, t('monitor.noServices'))))),
-            h('div', { className: 'dsh-jing-mon-grid2' },
+            h('div', { className: journalEnabled ? 'dsh-jing-mon-grid2' : 'dsh-jing-mon-grid1' },
               h('div', { className: 'dsh-jing-mon-card' },
                 h('h3', null, t('monitor.processes'), h('span', { className: 'dsh-jing-mon-hint' }, t('monitor.byCpu'))),
                 h('div', { className: 'dsh-jing-mon-table-wrap' },
@@ -10711,10 +10755,12 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                             h('td', { className: process.cpu >= 50 ? 'dsh-jing-mon-warn' : '' }, Number(process.cpu).toFixed(1)),
                             h('td', null, Number(process.mem).toFixed(1)),
                             h('td', { className: 'is-desc', title: process.command ?? '' }, process.command ?? ''))))))),
-              h('div', { className: 'dsh-jing-mon-card' },
-                h('h3', null, t('monitor.journal'), h('span', { className: 'dsh-jing-mon-hint' }, t('monitor.journalSub'))),
-                journal.scope === 'user' ? h('div', { className: 'dsh-jing-mon-hint', style: { marginBottom: '6px' } }, t('monitor.journalUserOnly')) : null,
-                h('pre', { ref: journalRef, className: 'dsh-jing-mon-journal' }, journal.lines.length > 0 ? journal.lines.join('\n') : t('monitor.noJournal')))),
+              journalEnabled
+                ? h('div', { className: 'dsh-jing-mon-card' },
+                    h('h3', null, t('monitor.journal'), h('span', { className: 'dsh-jing-mon-hint' }, t('monitor.journalSub'))),
+                    journal.scope === 'user' ? h('div', { className: 'dsh-jing-mon-hint', style: { marginBottom: '6px' } }, t('monitor.journalUserOnly')) : null,
+                    h('pre', { ref: journalRef, className: 'dsh-jing-mon-journal' }, journal.lines.length > 0 ? journal.lines.join('\n') : t('monitor.noJournal')))
+                : null),
             h('div', { className: 'dsh-jing-mon-card' },
               h('h3', null, t('monitor.containers')),
               data.containers_ready === false
@@ -10988,20 +11034,50 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // renders both in the Settings dialog and on the Plugins detail page.
         ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
         if (h !== null) {
-          const MonitorViewSlot = (props) => h(MonitorView, { ...props, store: monitorStore })
+          const useMonitorPrefs = () => {
+            const [prefs, setPrefs] = React.useState(() => getPrefs())
+            React.useEffect(() => subscribePrefs(setPrefs), [])
+            return prefs
+          }
+          const MonitorViewSlot = (props) => {
+            const prefs = useMonitorPrefs()
+            return h(MonitorView, { ...props, store: monitorStore, journalEnabled: prefs.monitorJournal !== false })
+          }
           const MonitorMiniSlot = (props) => h(MonitorMini, { ...props, store: monitorStore })
-          ctx.slots.inject('conversation.view', () => ctx.slots.register({
-            name: 'conversation.view',
-            id: 'oh-my-jing-monitor',
-            order: 20,
-            locale: MONITOR_NS,
-            label: () => monitorT('view.label'),
-          }, MonitorViewSlot))
-          ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-            name: 'sidebar.footer.action',
-            id: 'oh-my-jing-monitor-mini',
-            locale: MONITOR_NS,
-          }, MonitorMiniSlot))
+          // Master switch: unregister both entries when off so no tab label or
+          // mini status remains; the store stops polling once subscribers drop.
+          ctx.effect(() => {
+            let disposeView = null
+            let disposeMini = null
+            let enabled = null
+            const reconcile = (prefs) => {
+              const on = prefs.monitorEnabled !== false
+              if (on === enabled) return
+              enabled = on
+              if (disposeView !== null) { disposeView(); disposeView = null }
+              if (disposeMini !== null) { disposeMini(); disposeMini = null }
+              if (!on) return
+              disposeView = ctx.slots.inject('conversation.view', () => ctx.slots.register({
+                name: 'conversation.view',
+                id: 'oh-my-jing-monitor',
+                order: 20,
+                locale: MONITOR_NS,
+                label: () => monitorT('view.label'),
+              }, MonitorViewSlot))
+              disposeMini = ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+                name: 'sidebar.footer.action',
+                id: 'oh-my-jing-monitor-mini',
+                locale: MONITOR_NS,
+              }, MonitorMiniSlot))
+            }
+            reconcile(getPrefs())
+            const off = subscribePrefs(reconcile)
+            return () => {
+              off()
+              if (disposeView !== null) disposeView()
+              if (disposeMini !== null) disposeMini()
+            }
+          }, 'oh-my-jing: system monitor slots')
 
           const t = ctx.locale.bind(SETTINGS_NS)
           const SettingsNavIcon = ({ size = 16 }) => h('svg', {

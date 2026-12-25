@@ -251,7 +251,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('seven groups', s?.groups === 7, s?.groups)
+  check('eight groups', s?.groups === 8, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -266,6 +266,22 @@ try {
   await clickPalette('deepseek')
   s = await readSettings()
   check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
+  check('monitor settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '系统监控' }).count() === 1)
+  check('monitor switches default on', s?.switches.find((x) => x.label === '启用系统监控')?.checked === true
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true, s?.switches)
+  const journalDesc = await page.locator('.dsh-jing-settings-row', { has: page.locator('.dsh-jing-settings-row-title', { hasText: '启用 journalctl 日志' }) }).locator('.dsh-jing-settings-row-desc').textContent()
+  check('journal switch explains user-group permission fallback', journalDesc.includes('systemd-journal') && journalDesc.includes('adm') && journalDesc.includes('journalctl --user'), journalDesc)
+  check('sidebar mini present before monitor switch', await page.locator('.dsh-jing-mon-mini').count() === 1)
+  await clickSwitch('启用系统监控')
+  s = await readSettings()
+  check('monitor switch off hides sidebar mini and disables journal switch', s?.prefs?.monitorEnabled === false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === true
+    && await page.locator('.dsh-jing-mon-mini').count() === 0, { prefs: s?.prefs, switches: s?.switches })
+  await clickSwitch('启用系统监控')
+  s = await readSettings()
+  check('monitor switch back on restores sidebar mini and journal switch', s?.prefs?.monitorEnabled !== false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === false
+    && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
   check('no peer banner', s?.banner === null, s?.banner)
   check('default themeEnabled on', s?.switches.find((x) => x.label === '应用主题')?.checked === true && s?.themeAttr === true)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)
@@ -335,7 +351,7 @@ try {
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
     && s?.segments.find((x) => x.label === '光标动画')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 7 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 8 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
