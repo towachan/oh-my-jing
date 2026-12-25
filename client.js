@@ -19,7 +19,8 @@ window.__ModuleLoader__.load({
         secondary: '#3464A4',
         accent: '#4AB3D6',
         warm: '#D0A150',
-        darkSurface: '#12151C',
+        darkSurface: '#15181E',
+        darkSidebar: '#040507',
         darkText: '#F3F5F8',
         darkFilled: true,
         light: {
@@ -27,8 +28,8 @@ window.__ModuleLoader__.load({
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#07080B', surface: '#101217', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
-          primaryButton: '#3464A4', secondaryButton: '#101217', accent: '#4AB3D6', divider: '#1E2128',
+          background: '#0F1115', surface: '#181B22', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
+          primaryButton: '#3464A4', secondaryButton: '#181B22', accent: '#4AB3D6', divider: '#23262E',
         },
       },
       gemini: {
@@ -38,7 +39,8 @@ window.__ModuleLoader__.load({
         secondary: '#644BB4',
         accent: '#C846D4',
         warm: '#ECA938',
-        darkSurface: '#141020',
+        darkSurface: '#1A1624',
+        darkSidebar: '#050408',
         darkText: '#F6F3FC',
         darkFilled: true,
         light: {
@@ -46,8 +48,8 @@ window.__ModuleLoader__.load({
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
-          background: '#08060C', surface: '#100E17', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
-          primaryButton: '#644BB4', secondaryButton: '#100E17', accent: '#C846D4', divider: '#1C1828',
+          background: '#0F0D15', surface: '#181420', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
+          primaryButton: '#644BB4', secondaryButton: '#181420', accent: '#C846D4', divider: '#241F31',
         },
       },
       kimi: {
@@ -57,7 +59,8 @@ window.__ModuleLoader__.load({
         secondary: '#7A72B8',
         accent: '#5D9CEC',
         warm: '#D9BE7A',
-        darkSurface: '#111420',
+        darkSurface: '#181C27',
+        darkSidebar: '#040508',
         darkText: '#F6F7FC',
         darkFilled: true,
         light: {
@@ -65,8 +68,8 @@ window.__ModuleLoader__.load({
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
-          background: '#07080C', surface: '#0E1018', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
-          primaryButton: '#7A72B8', secondaryButton: '#0E1018', accent: '#5D9CEC', divider: '#1B1E2C',
+          background: '#0E1016', surface: '#161A24', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
+          primaryButton: '#7A72B8', secondaryButton: '#161A24', accent: '#5D9CEC', divider: '#222736',
         },
       },
     }
@@ -148,7 +151,7 @@ window.__ModuleLoader__.load({
       const popAction = ensureContrast(p.accent, popBg, 4.5)
       // Shared surfaces.
       const lSidebar = mix(L.background, p.secondary, 0.06)
-      const dSidebar = mix(D.background, D.surface, 0.45)
+      const dSidebar = p.darkSidebar ?? mix(D.background, D.surface, 0.45)
       const lCode = mix(L.surface, L.background, 0.55)
       const dCode = mix(D.background, D.surface, 0.4)
       return {

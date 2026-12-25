@@ -6,15 +6,15 @@
 
 | id | 名称 | 主色 | 次色 | 强调 | 暖点 | 浅底 | 深底 | 中性 |
 |---|---|---|---|---|---|---|---|---|
-| `deepseek`（默认） | 深海蓝 / Deep Sapphire | `#1B274B` | `#3464A4` | `#4AB3D6` | `#D0A150` | `#F4F7FC` | `#07080B` | `#6E82A5` |
-| `gemini` | 星界紫 / Celestial Violet | `#1E1438` | `#644BB4` | `#C846D4` | `#ECA938` | `#F6F3FC` | `#08060C` | `#7B7099` |
-| `kimi` | 夜曲蓝 / Nocturne Blue | `#1F244D` | `#7A72B8` | `#5D9CEC` | `#D9BE7A` | `#F6F7FC` | `#07080C` | `#7E84A3` |
+| `deepseek`（默认） | 深海蓝 / Deep Sapphire | `#1B274B` | `#3464A4` | `#4AB3D6` | `#D0A150` | `#F4F7FC` | `#0F1115` | `#6E82A5` |
+| `gemini` | 星界紫 / Celestial Violet | `#1E1438` | `#644BB4` | `#C846D4` | `#ECA938` | `#F6F3FC` | `#0F0D15` | `#7B7099` |
+| `kimi` | 夜曲蓝 / Nocturne Blue | `#1F244D` | `#7A72B8` | `#5D9CEC` | `#D9BE7A` | `#F6F7FC` | `#0E1016` | `#7E84A3` |
 
 每套另含明/暗各一份 `background / surface / primaryText / secondaryText / primaryButton / secondaryButton / accent / divider`，直接对应原始 palette JSON 的 `uiApplication`；暗色表面（`darkSurface`）用于浮层/提示（hovercard/tooltip/toast）底色。
 
 **暗色：真黑底 + 主题点缀（2026-12-25，参考用户提供的 Gemini「True Black / OLED」设计稿）**
 
-- 三套暗色统一以近黑为底，不再整片铺主题色：背景 deepseek `#07080B` / gemini `#08060C` / kimi `#07080C`；表面 `#101217` / `#100E17` / `#0E1018`；浮层 `#12151C` / `#141020` / `#111420`；层 2/3 用白混合提层，边框用白 alpha。
+- 三套暗色统一以近黑为底，不再整片铺主题色，并区分「主会话面板 / 纯黑侧栏 / 浮起卡片」三层：主会话区（`bg-base`，`ConversationRoot` 用它）deepseek `#0F1115` / gemini `#0F0D15` / kimi `#0E1016`；侧栏用新增的 `darkSidebar` 纯黑 `#040507` / `#050408` / `#040508`（与主会话区形成对比）；卡片/输入面（`surface`）`#181B22` / `#181420` / `#161A24`；浮层（`darkSurface`）`#15181E` / `#1A1624` / `#181C27`；层 2/3 用白混合提层，边框用白 alpha。
 - 文字提亮、保证会话流清晰：主文字 `#F3F5F8` / `#F6F3FC` / `#F6F7FC`；次文 `#A8B0BE` / `#B2A9C6` / `#A9AEC4`（对暗底约 8–9，不再是 4.6 的灰蓝）。
 - 主题色作点缀：三套都用 `darkFilled: true`，暗色主按钮/开关/复选框/选中 = 主题饱和色 + 白字（保证对比 ≥4.5：deepseek `#3464A4`、gemini `#644BB4`、kimi 调整后 `#746CAF`），`label-primary-foreground` 明暗都为白；链接、焦点环、侧栏/选中背景的强调色、用户气泡微染用亮强调色（`#4AB3D6` / `#C846D4` / `#5D9CEC`）。
 - 金色 `warm: #D0A150 / #ECA938 / #D9BE7A` 映射到 `state-warn-*`（文字对比用 `ensureContrast` 修正到 ≥4.5）作为徽章/提醒类点缀（如「暂未响应」徽标、警告文字）；error/success/done 等语义色仍保留宿主。
