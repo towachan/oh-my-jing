@@ -776,6 +776,15 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - UI：`source==='gemini-acp'` 在同一 Turn 折成一个默认折叠「ACP 工具调用（N）」分组行（状态优先级 attention>running>waiting>failed>canceled>done>inactive；子行懒创建、子行默认折叠）；提权自检等其他 source 行排在分组上方、直接用 item.text 去掉「补充信息 ·」前缀；组/子行/单条共用过程行样式、process-column 分隔线/内边距/36px 行高；无 `[data-step-process]` 轮次兜底直接挂 flow 该轮 assistant-step 前并标 standalone，后续有过程组自动迁回；详情懒渲染、描述与 lines 完全同行去重、source=gemini-acp/多行/长行用等宽 pre-wrap 滚动块（min-width 0、max-width 100%、max-height 260px/35vh、overscroll-behavior auto、窄屏缩进/200px）；样式独立于 themeEnabled；flow sync 用 store aggregate.version + locale epoch 做 O(1) 重绘判定并保存/恢复输出 scrollTop。
 - 验证：`node --test test/session-activity-unit.test.mjs` 7/7（Turn 映射、RPC enrich、预算截断保留输出、公平淘汰、单调 revision/驱逐 unchanged、RPC cursor/turnKey、owner-only）；隔离真实 DSH e2e 10/10（过程末尾/分组/懒展开/等宽滚动/去重/游标短包/多轮隔离/无过程组兜底/themeEnabled=false 保留）；真实宿主 RPC 探针（全量→turnKey 变化→unchanged 短包）；settings.mjs 226/226。测试脚本 `.dsh/tmp/session-activity-acp-e2e.mjs`、`.dsh/tmp/session-activity-real-rpc.mjs`（临时）。
 - 未验证：4 档过程展示模式全组合、历史分页 loadOlder、真实生产方长流程 running→attention→done、手机 320–390px 触控观感、dsh-gemini-acp 接入与旧 toolLog/旧数据清理。
+## 2026-12-26 第一百一十二轮：ACP 单轨适配 Post-flight 修复（4 Major + 5 Nit）
+
+- 洛漓冷启动 Post-flight：0 Blocker / 4 Major / 5 Nit；4 个 Major 全部实跑复现并修复：
+  1. `turns.js`：`turnsOf` 无 sessions/无 session 返回 `null`，`enrich` 不再吞 `readEvents` 错误（向上抛出由 RPC 省略 turnKey）；`turnKey` 对无 sessions 返回 null，避免缓存无 turn 基线。
+  2. `client.js`：`fillDetails` 不再在离屏 fragment 上设 `scrollTop`，改为挂 `data-session-activity-scroll-key`，`renderFlowBlock` 挂载后与点击展开后 `restoreDetailScrolls` 恢复；探针 scrollBefore=200→scrollAfter=200。
+  3. `store.js`：`trimStringList` 改按 `JSON.stringify` 字节二分查找（码点切分）截断末尾条目，转义密集输出不再整行丢弃/浪费预算；探针 quotes/ansi 均保留 2–3 行且 32767/32765 字节贴近 32KiB。
+  4. `store.js`：`loadSession` 缓存命中刷新 Map 顺序（真正 LRU）；探针热会话驱逐前后 revision 不变。
+- Nit 修复：`singleLine/multiLine` 与客户端 `cleanSingleLine/cleanMultiLine` 截断避免劈裂 UTF-16 代理对；客户端无基线收到 unchanged 改走 errorIntervalMs 退避（探针 150ms 紧循环 0 次）；无过程组兜底优先跳过 `reasoning` 分片；`upsertNow` 规范化 id 查重（带空白 id 命中 no-op）；`trimItems` 精确字节检查计入落盘 wrapper（探针 1000 限制落盘 693B）；更新 `createFlowDecoration` JSDoc、`chat-dom-contract.md`、`plan.md`/handoff 轮次；`session-activity.md` 澄清 `dsh-escalation-review` 未追踪 upsert Promise。
+- 验证：`node --test test/session-activity-unit.test.mjs` 10/10；`.dsh/tmp/session-activity-acp-e2e.mjs` 10/10；真实宿主 RPC 探针 4 项 checks；`.dsh/tmp/verify-postflight-host.mjs` 与 `.dsh/tmp/verify-postflight-client.mjs` 复跑通过（fuzzViolations 0、lru evictedHotSession false、tightLoopCallsIn150ms 0、scrollAfterRebuild 200、t2PlacedBeforePart response）。
 
 ## 边界
 

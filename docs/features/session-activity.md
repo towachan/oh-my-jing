@@ -88,7 +88,7 @@ sessionActivity?.upsert(dshSessionId, {
 
 约束与约定：
 
-1. **服务与生命周期**：每次调用动态 `ctx.get('sessionActivity')`（或 `ctx.inject(['sessionActivity'])` 响应重绑）；`upsert` 返回永不 reject 的 `Promise<boolean>`，热路径 fail-open 不阻塞流，但要像 `dsh-escalation-review`/原 `#noteToolLog` 那样追踪 in-flight Promise，在 `dispose()` 中 `Promise.allSettled` 排空，防止终态丢失。
+1. **服务与生命周期**：每次调用动态 `ctx.get('sessionActivity')`（或 `ctx.inject(['sessionActivity'])` 响应重绑）；`upsert` 返回永不 reject 的 `Promise<boolean>`，热路径 fail-open 不阻塞流，但要像原 `toolLog` 的 `#noteToolLog` 那样追踪 in-flight Promise，在 `dispose()` 中 `Promise.allSettled` 排空，防止终态丢失。注意 `dsh-escalation-review` 当前只追踪模型评审 `work`、**未**追踪它自己的 `activity.upsert` Promise，ACP 接入不要照抄这一点。
 2. **整条替换**：每次 upsert 尽量发送该条目的完整当前快照（未传的可选字段会被删除）；`time` 始终是 `startedAt`；`id` 一旦生成不复用。
 3. **状态归一化**：`cancelled→canceled`、`in_progress→running`、`pending→waiting/attention`、`completed→done`；`attention` 优先于 `running`；权限等待与决定（allow/deny/mode/via）放 `statusText`/`description`。
 4. **精简口径**（延续五条）：`file` 类只留操作 + 路径（可选行号范围，进 `description`）；`memory-*` 只留工具名 + topic/query/section；`run_command` 只留命令 + **单份去重输出**（放 `lines`，如 `['$ npm test', output]`）；其他工具仅简短摘要；不存敏感参数/凭据，入库前剥离 ANSI 转义并确保整个 item JSON ≤32 KiB（超限自行保头/尾截断，不依赖服务端兜底）。
@@ -98,8 +98,9 @@ sessionActivity?.upsert(dshSessionId, {
 
 ## 测试与限制
 
-- 单测：`node --test test/session-activity-unit.test.mjs`（7 项：时间→Turn 映射/增量事件、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、RPC since 游标与 turnKey 失效）。
+- 单测：`node --test test/session-activity-unit.test.mjs`（10 项：时间→Turn 映射/增量事件与瞬时失败传播、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、转义密集/代理对截断、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、LRU 保活+规范化 id no-op+落盘字节上限、RPC since 游标与 turnKey 失效、enrich 抛错不返回 turnKey）。
 - 端到端：隔离真实 DSH + mock LLM + Playwright（`.dsh/tmp/session-activity-acp-e2e.mjs`，本地临时验证）：10 项通过——过程区末尾、提权自检在 ACP 分组上方且无前缀、ACP 分组默认折叠与懒子行、聚合状态优先级、子行默认折叠、展开命令详情（description + 等宽 pre-wrap 滚动块 + 完整输出）、description/lines 去重、since 游标与 unchanged 短包、多轮归属隔离、无过程组兜底独立块、`themeEnabled=false` 保留功能与样式；真实宿主 RPC 链路另探针验证全量→`turnKey` 变化→`unchanged` 短包正常。
+- Post-flight（洛漓冷启动）发现并已修 4 Major + 5 Nit：`createTurnEnricher` 瞬时错误传播/无 sessions 返回 `null` turnKey、`scrollMemory` 改为 DOM 挂载后再恢复（离屏 fragment 不再夹紧为 0）、`trimStringList` 改按 JSON 转义字节二分截断（密集转义不再整行丢弃）、store 缓存命中刷新 LRU；另修 unchanged 无基线紧循环、兜底跳过 `reasoning` 分片、规范化 id 查重、落盘 wrapper 字节余量、代理对安全截断与文档漂移。复核探针：scrollBefore=200→scrollAfter=200、tightLoopCallsIn150ms=0、转义密集输出保持 3 行且用满预算、LRU 热会话保留。
 - 未验证：4 档过程展示模式全组合、历史分页 `loadOlder`、真实 `running→attention→done` 生产方长流程、手机 320–390px 触控滚动实机观感、旧 `dsh-gemini-acp` 接入后的清理与旧数据。
 
 ## 排障与迁移

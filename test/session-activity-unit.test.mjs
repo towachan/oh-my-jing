@@ -5,7 +5,7 @@ import { attachTurns, createTurnEnricher, turnForTime, turnsFromEvents } from '.
 import { createRpcHandler } from '../src/session-activity/rpc.js'
 import { DEFAULT_CONFIG } from '../src/session-activity/config.js'
 import { createSessionActivityStore, normalizeItem, trimItems } from '../src/session-activity/store.js'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -55,6 +55,11 @@ test('turn enricher reads Session events incrementally and tolerates missing ses
   assert.equal(second[0].turn, 2)
   assert.deepEqual(calls, [[0, 2], [2, 4]])
   assert.deepEqual(await enrich('missing', [{ id: 'c', time: 3500 }]), [{ id: 'c', time: 3500 }])
+  assert.equal(await enrich.turnKey('missing'), null)
+  const brokenCtx = { get: (name) => name === 'sessions' ? { get: () => ({ seq: 2, readEvents: async () => { throw new Error('log unavailable') } }) } : undefined }
+  const broken = createTurnEnricher(brokenCtx)
+  await assert.rejects(() => broken('s1', [{ id: 'x', time: 1500 }]))
+  assert.equal(await broken.turnKey('s1'), null)
 })
 
 test('RPC list adds turn metadata, keeps raw store shape on failure, and stays owner-only', async () => {
@@ -183,4 +188,76 @@ test('RPC unchanged requires matching turnKey cursor and returns bad-request for
   const bad = await handler('list', { sessionId: 's1', sinceRevision: 5 }, undefined, owner)
   assert.equal(bad.ok, false)
   assert.equal(bad.error.code, 'session-activity/bad-request')
+})
+
+test('escape-heavy and surrogate-edge truncation stays within budget and never drops the whole line', () => {
+  const item = normalizeItem({
+    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    lines: ['cmd', '"'.repeat(6000)],
+  }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 5000 } })
+  assert.equal(item.lines.length, 2)
+  assert.ok(item.lines[1].length > 100)
+  assert.ok(item.lines[1].endsWith('…'))
+  assert.ok(Buffer.byteLength(JSON.stringify(item), 'utf8') <= 5000)
+
+  const ansi = normalizeItem({
+    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    lines: ['cmd', '\u001b'.repeat(2000)],
+  }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 4000 } })
+  assert.equal(ansi.lines.length, 2)
+  assert.ok(ansi.lines[1].length > 10)
+  assert.ok(Buffer.byteLength(JSON.stringify(ansi), 'utf8') <= 4000)
+
+  const clipped = normalizeItem({
+    id: 'a', source: 'gemini-acp', status: 'done', text: '😀'.repeat(200), time: 1,
+  }, { limits: DEFAULT_CONFIG })
+  // text max 300 -> cut at 299 would split an emoji; verify no lone surrogate remains.
+  const hasLone = (text) => Buffer.from(text, 'utf8').toString('utf8') !== text
+  assert.equal(hasLone(clipped.text), false)
+  assert.ok(clipped.text.endsWith('…'))
+})
+
+test('LRU keeps hot sessions cached and normalized ids hit no-op; persisted file stays within session cap', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oh-my-jing-sa2-'))
+  try {
+    const limits = { ...DEFAULT_CONFIG, maxSessionBytes: 2000 }
+    const store = createSessionActivityStore({ dir, limits, logger: { warn() {} }, runId: 'r1' })
+    const base = { id: 'one', source: 'gemini-acp', status: 'done', text: 'read_file', time: 1000 }
+    assert.equal(await store.upsert('hot', base), true)
+    const hot = await store.list('hot')
+    for (let index = 0; index < 63; index += 1) await store.list(`filler-${index}`)
+    const refreshed = await store.list('hot')
+    assert.equal(refreshed.revision, hot.revision)
+    await store.list('filler-63')
+    const stillHot = await store.list('hot')
+    assert.equal(stillHot.revision, hot.revision)
+
+    const before = await store.list('hot')
+    assert.equal(await store.upsert('hot', { ...base, id: ' one ' }), true)
+    const after = await store.list('hot')
+    assert.equal(after.revision, before.revision)
+
+    const big = await store.upsert('big', {
+      id: 'big', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+      lines: ['cmd', 'x'.repeat(5000)],
+    })
+    assert.equal(big, true)
+    const stored = JSON.parse(readFileSync(join(dir, 'big.json'), 'utf8'))
+    assert.ok(Buffer.byteLength(JSON.stringify(stored), 'utf8') <= limits.maxSessionBytes)
+    await store.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('RPC drops turnKey when enrich throws so the client does not cache a turn-less baseline', async () => {
+  const service = { list: async () => ({ sessionId: 's1', revision: 3, runId: 'r1', items: [{ id: 'a', status: 'done', source: 'gemini-acp', text: 'x', time: 1500 }] }) }
+  const handler = createRpcHandler(service, {
+    turnKey: async () => '1:1000',
+    enrich: async () => { throw new Error('transient read failure') },
+  })
+  const result = await handler('list', { sessionId: 's1' }, undefined, { principal: { kind: 'owner' } })
+  assert.equal(result.ok, true)
+  assert.equal('turnKey' in result.value, false)
+  assert.equal(result.value.items[0].turn, undefined)
 })

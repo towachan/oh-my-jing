@@ -133,3 +133,14 @@
 | `@media (orientation: landscape) and (max-height: 480px)` | 横屏短屏：header `header[data-window-drag]` min-height/padding、`[class*="_tabs"]` margin-top、列 padding、active seat padding、`[data-composer-dock]` display none | 依赖宿主 header 的 `.tabs` 类名片段 `_tabs` |
 | `button[data-turn-process]`、`button[data-process-activity]`、`[data-step-process-body] [data-chat-flow-key]`、`[data-step-process-body] [data-disclosure-row]` | ≤560px 过程条目紧凑：标题 28/24 高，行高 `calc(20px + delta)`，成员 margin-top 2 | 宿主 disclosure row 固定 `height:calc(24px + delta)`；宿主 `.content > ... ~ [data-chat-flow-key]` 特异性高，手机规则用 `!important` 压 margin |
 | `[data-variant="think"] [class*="_thinkBody"]`、`[data-variant="think"] [data-markdown-variant="compact"] :is(p,ul,ol,blockquote)` | 手机端思考正文 padding/段落间距收紧 | 不影响代码块/行内 chip 的独立规则 |
+
+## 流程内补充信息（session-activity，2026-12-26，0.3.0-rc.4 核对）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-slot="conversation.chat.flow"]` 直接子级 `[data-step-process][data-chat-turn]` | 过程组所在的轮次 | 每个 Turn 取最后一个过程组；块插入其 `[data-step-process-content]` 末尾 |
+| `[data-slot="conversation.chat.flow"]` 直接子级 `[data-chat-turn]` 与 `[data-chat-flow-kind="assistant-step"]`（排除 `data-chat-group-part="reasoning"` 的分片） | 无过程组轮次的兜底挂载点 | 块直接插入 flow，位于该轮首条非 reasoning 的 assistant-step 前；该轮后续出现过程组时自动迁回内容末尾；优先跳过 reasoning 分片 |
+| `[data-session-activity-flow]`、`data-session-activity-turn`、`data-session-activity-standalone` | 流程内补充信息块与轮次/兜底定位 | 自有标记；MutationObserver 忽略自有块增删，避免自触发 |
+| `[data-session-activity-item]`、`[data-session-activity-group="gemini-acp"]`、`.session-activity-flow-group-items` | 条目/ACP 分组/懒子行容器 | 分组行默认折叠，子行打开时才创建；默认展开态按 `group|sessionId|turn|source` 与 `item|sessionId|turn|itemId` 记忆 |
+| `.session-activity-details`、`.session-activity-lines`、`data-session-activity-scroll-key` | 详情与等宽滚动输出块 | `scrollTop` 必须在挂载到真实 DOM 后恢复（不能在离屏 fragment 上赋值）；输出块 `max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto` |
+| `sessionPanelActivities` id `session-activity`（右侧会话面板） | 会话面板活动源与头部岛计数 | 仍显示该会话全部条目（含无 `turn` 的旧条目）；头部岛把其中 `running`/`attention` 合并计数 |
