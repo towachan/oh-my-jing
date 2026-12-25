@@ -1083,6 +1083,12 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
   --dsw-font-mono: var(--dsh-jing-font-code);
 }
 /* Composer controls: compact rounded-square add and send/stop buttons. */
+/* Conversation footer: reserve a small opaque band above the input card so the
+   scrolling conversation panel can end with a visible gap above the composer. */
+body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
+  padding-top: 12px;
+  background: var(--dsw-alias-bg-base);
+}
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
   width: 28px;
@@ -3631,10 +3637,24 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
         const parentStyle = getComputedStyle(entry.parent)
         const originLeft = parentRect.left + (Number.parseFloat(parentStyle.borderLeftWidth) || 0)
         const originTop = parentRect.top + (Number.parseFloat(parentStyle.borderTopWidth) || 0)
+        // Stop the panel above the composer seat with a small gap when the
+        // transcript scrolls up under the sticky footer; otherwise its bottom
+        // edge would sit flush against (and behind) the input card.
+        const content = column.closest('[data-conversation-content]')
+        const seat = content === null ? null : content.querySelector('[data-composer-seat]')
+        const seatRect = seat === null ? null : seat.getBoundingClientRect()
+        let bottom = rect.bottom
+        if (seatRect !== null && seatRect.height > 0) bottom = Math.min(bottom, seatRect.top - 1)
+        const height = Math.max(0, bottom - rect.top)
+        if (height <= 0) {
+          if (entry.panel.style.display !== 'none') entry.panel.style.display = 'none'
+          return
+        }
+        if (entry.panel.style.display === 'none') entry.panel.style.removeProperty('display')
         entry.panel.style.left = `${rect.left - originLeft}px`
         entry.panel.style.top = `${rect.top - ty - originTop}px`
         entry.panel.style.width = `${rect.width}px`
-        entry.panel.style.height = `${rect.height}px`
+        entry.panel.style.height = `${height}px`
       }
       const update = () => {
         queued = false
@@ -3664,10 +3684,12 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
       observer = new MutationObserver(schedule)
       observer.observe(document.body, { childList: true, subtree: true })
       window.addEventListener('resize', schedule)
+      window.addEventListener('scroll', schedule, true)
       schedule()
       return () => {
         observer.disconnect()
         window.removeEventListener('resize', schedule)
+        window.removeEventListener('scroll', schedule, true)
         if (frame !== 0) cancelAnimationFrame(frame)
         if (resizeObserver !== null) resizeObserver.disconnect()
         for (const column of [...entries.keys()]) detach(column)
