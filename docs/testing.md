@@ -177,6 +177,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求（handoff 下一步 2）：回答开始生成时，若读者跟随尾部，把回答首行带到对话区顶部并保持在那里阅读；参考 `dsh-claude-style` chat-anchor（默认 pref `answerAnchor: false`）。
 - 实现：`installAnswerAnchor(prefs)`（`answerAnchor: true` 时安装，默认关）。MutationObserver 看 flow 内 `data-streaming` / `data-chat-flow-kind` 变化；取最后一个非 process-member 的 `assistant-step` 行且含 `[data-streaming]`；要求 flow 在 `[data-chat-following-tail]` 中；按 `scroller.scrollTop + rowTop - scrollerTop` 写入 scrollTop，并用 ResizeObserver（行 + 列）在内容增长/上方思考折叠时继续对齐，`answerAnchorHold` 让 chat-follow 停滑；用户滚轮/触摸/键盘滚动/拖滚动条（pointerdown 在 scroller）释放；回答 streaming 标记消失 400ms 后释放；每行只锚一次（WeakSet）。
 - 复测：text-overflow（520px 高视口）topRel 从 232→0 后 scrollTop 固定在 228 不随内容增长；spanner-session（4s 思考 + 答案）在思考折叠后仍保持 topRel 0（scrollTop 256，following false）；滚轮上滚后 released 且不再被拉回；未开启 pref 时无行为变化。
+## 2026-12-25 第二十三轮：chat-wait 精确 detail 与超时「暂未响应」徽标
+
+- 需求（handoff 下一步 3）：chat-wait 剩余件——精确 detail（工具/文件/命令细节）与超时「暂未响应」徽标；等待词轮换可选未做。
+- 精确 detail：`activityNow` 读取运行行 `innerText`（去掉首行状态词与标题行，取摘要行）作为 detail；read/readImage →「正在读取 <detail>」、edit →「正在编辑 <detail>」、write →「正在写入 <detail>」、commands/tools 等 →「<活动词>：<detail>」；detail 截断 32 字；中英双语。实测 tool-bash：`正在运行命令：sleep 2 && echo ok`（仅运行期显示，think/ok 时回退基础词）。
+- 超时徽标：新增 `.dsh-cetacean-wait-badge`（`--dsw-alias-state-warn-label` 16% 底、11px/16px、圆角 5px），在 waiting row 的 `.runningContent` 里追加，进入/退出 180ms/120ms 缩放+上移+模糊动画（减弱动效禁用）。判定：turn 运行中、无 `data-holding`、当前无运行工具行、无 running think 行、flow 内无 `[data-streaming]`，且空闲持续 ≥10s（固定下限，暂未接宿主 TTFT 统计）；响应/活动恢复时移除。
+- 实测（mock 新增 `wait-long`：holdMs 12000）：running 行出现后每 1s 刷新用时，10.0s 出现「暂未响应」徽标并随用时延续，12.0s 回答开始后行消失/无残留；截图 wait-badge.png 正常。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

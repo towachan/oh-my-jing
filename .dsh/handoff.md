@@ -20,7 +20,7 @@
 
 1. ~~chat-send 消息气泡入场~~ 已完成 2026-12-25（`installChatSend`，prefs `chatSend`/`messageEnter`）。
 2. ~~chat-anchor 回答首行定位~~ 已完成 2026-12-25（`installAnswerAnchor`，pref `answerAnchor` 默认 false，滚动意图释放）。
-3. **chat-wait 剩余件**（参考 `features/chat-wait`）：超时「暂未响应」徽标、精确 detail（工具/文件/命令细节）；等待词轮换可选。
+3. ~~chat-wait 剩余件~~ 已完成 2026-12-25（第二十三轮）：精确 detail + 超时「暂未响应」徽标；等待词轮换未做（可选）。
    - ~~小尾巴（状态切换动画不带动用时后缀）~~ 已完成 2026-12-25（第二十一轮）：活动词拆成 `[data-dsh-cetacean-status-word]` span 单独动画，后缀静态。
 4. **过程摘要数字滚动 + 计数口径**（参考 `features/chat-fold/fold.css` `.dsh-claude-process-summary-roll`、计数按语义节点）：我们当前直接换数字、按 DOM 行计数（mock 场景参考 1 条 vs 我们 4 条）。
 5. **M2 设置界面 + 配色**：prefs 开关（chatAnimations/reasoningDisplay/chatReveal）+ 预览；配色四候选（深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c）待用户拍板。

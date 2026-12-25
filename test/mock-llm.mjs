@@ -41,6 +41,11 @@ export const SCENARIOS = {
     toolUse: [{ name: 'bash', input: { command: 'sleep 2 && echo ok' } }],
     after: { text: ['命令跑完了。'], pieceDelayMs: 30 },
   },
+  'wait-long': {
+    holdMs: 12000,
+    text: ['等了一会儿，', '这是迟到的回答。'],
+    pieceDelayMs: 30,
+  },
   'thinking-short': {
     thinking: ['嗯，', '先看看这个问题，', '再给出简短的回答。'],
     text: ['好的，', '这是简短的回答。'],

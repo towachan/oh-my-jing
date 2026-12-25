@@ -2406,6 +2406,14 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         if (name === 'ask_user_question' || name === 'request_user_input') return 'questions'
         return 'tools'
       }
+      const STATE_WORDS = ['运行中', 'Running', '実行中', 'corriendo', '正在运行']
+      const summaryOf = (row) => {
+        if (!(row instanceof HTMLElement)) return ''
+        const lines = row.innerText.split('\n').map((line) => line.trim()).filter(Boolean)
+        while (lines.length > 0 && STATE_WORDS.includes(lines[0])) lines.shift()
+        if (lines.length < 2) return ''
+        return lines.slice(1).join(' · ').replace(/\s+/g, ' ').trim()
+      }
       const activityNow = () => {
         const flow = document.querySelector('[data-chat-flow]')
         if (flow === null) return null
@@ -2418,7 +2426,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           if (row.hasAttribute('data-tool')) activity = activityOf(row.getAttribute('data-tool') || '')
           else if (row.hasAttribute('data-program-call')) activity = activityOf(row.getAttribute('data-program-call') || '')
           else if (row.hasAttribute('data-sample')) activity = row.getAttribute('data-sample') === 'bash' ? 'commands' : 'tools'
-          return { activity, preparing: state === 'preparing' }
+          return { activity, preparing: state === 'preparing', detail: state === 'running' ? summaryOf(row) : '' }
         }
         return null
       }
@@ -2427,6 +2435,10 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       // fresh row at a step boundary (thinking ends, a tool starts), and the
       // new row should still swap from the previous wording.
       let lastWord
+      // Overtime badge: the model has said nothing for this long while the turn waits on it.
+      const OVERTIME_MS = 10000
+      let waitStart = 0
+      let badge = null
       const baseTextNode = (running) => {
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
         let node = walker.nextNode()
@@ -2550,6 +2562,66 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         return state
       }
+      const removeBadge = () => {
+        if (badge === null) return
+        const element = badge
+        badge = null
+        if (!element.isConnected) return
+        if (reduceMotion.matches) {
+          element.remove()
+          return
+        }
+        const anim = element.animate(
+          [
+            { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+            { transform: 'translate(-6px, 6px) scale(0)', opacity: 0, filter: 'blur(2px)' },
+          ],
+          { duration: 120, easing: 'ease-in' },
+        )
+        const done = () => element.remove()
+        anim.onfinish = done
+        anim.oncancel = done
+        setTimeout(done, 200)
+      }
+      const showBadge = (running) => {
+        if (badge !== null && badge.isConnected) return
+        if (badge !== null) badge.remove()
+        const content = running.querySelector('[class*="_runningContent"]') ?? running
+        const element = document.createElement('span')
+        element.className = 'dsh-cetacean-wait-badge'
+        element.setAttribute('data-dsh-cetacean-wait-badge', '')
+        element.textContent = zh() ? '暂未响应' : 'No response yet'
+        content.appendChild(element)
+        badge = element
+        if (!reduceMotion.matches) {
+          element.animate(
+            [
+              { transform: 'translate(-8px, 8px) scale(0)', opacity: 0, filter: 'blur(2px)' },
+              { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+            ],
+            { duration: 180, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' },
+          )
+        }
+      }
+      const checkOvertime = (running, act) => {
+        if (running === null || running.hasAttribute('data-holding')) {
+          waitStart = 0
+          removeBadge()
+          return
+        }
+        const flow = running.closest('[data-chat-flow]')
+        const idle = act === null
+          && document.querySelector('[data-variant="think"][data-state="running"]') === null
+          && (flow === null || flow.querySelector('[data-streaming]') === null)
+        if (!idle) {
+          waitStart = 0
+          removeBadge()
+          return
+        }
+        const now = performance.now()
+        if (waitStart === 0) waitStart = now
+        if (now - waitStart >= OVERTIME_MS) showBadge(running)
+      }
       const update = () => {
         const running = document.querySelector(RUNNING)
         if (running === null) {
@@ -2561,6 +2633,17 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         const word = act === null ? null
           : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
         const state = stateOf(running)
+        const detail = (() => {
+          if (act === null || act.preparing || act.detail === '') return null
+          const clean = act.detail.length > 32 ? `${act.detail.slice(0, 31).trimEnd()}…` : act.detail
+          if (word === null) return null
+          if (act.activity === 'read' || act.activity === 'readImage') return zh() ? `正在读取 ${clean}` : `Reading ${clean}`
+          if (act.activity === 'edit') return zh() ? `正在编辑 ${clean}` : `Editing ${clean}`
+          if (act.activity === 'write') return zh() ? `正在写入 ${clean}` : `Writing ${clean}`
+          return zh() ? `${word}：${clean}` : `${word}: ${clean}`
+        })()
+        const targetWord = detail ?? word
+        checkOvertime(running, act)
         if (state.wordSpan !== null && !state.wordSpan.isConnected) {
           // The host re-rendered its label and dropped the injected span.
           state.wordSpan = null
@@ -2575,34 +2658,34 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           }
         }
         if (state.textNode === null && !setupState(running, state)) return
-        if (state.applied === undefined && lastWord !== undefined && lastWord !== word) {
+        if (state.applied === undefined && lastWord !== undefined && lastWord !== targetWord) {
           const previousWord = lastWord
-          state.applied = word
-          lastWord = word
+          state.applied = targetWord
+          lastWord = targetWord
           state.pending = undefined
-          beginSwap(running, state, previousWord, word)
+          beginSwap(running, state, previousWord, targetWord)
           return
         }
-        lastWord = word
+        lastWord = targetWord
         if (state.swap !== null) {
           sync(running, state, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
-          if (word !== state.swap.to) state.pending = word
+          if (targetWord !== state.swap.to) state.pending = targetWord
           return
         }
         if (state.applied === undefined) {
-          state.applied = word
-          sync(running, state, word)
+          state.applied = targetWord
+          sync(running, state, targetWord)
           return
         }
-        if (state.applied === word) {
+        if (state.applied === targetWord) {
           state.pending = undefined
-          sync(running, state, word)
+          sync(running, state, targetWord)
           return
         }
         const from = state.applied
-        state.applied = word
+        state.applied = targetWord
         state.pending = undefined
-        beginSwap(running, state, from, word)
+        beginSwap(running, state, from, targetWord)
       }
       const observer = new MutationObserver((records) => {
         let relevant = false
@@ -2642,9 +2725,20 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         attributes: true,
         attributeFilter: ['data-shimmer-text', 'data-state', 'data-tool', 'data-program-call', 'data-chat-running', 'hidden'],
       })
+      const overtimeTimer = setInterval(() => {
+        const running = document.querySelector(RUNNING)
+        if (running === null) {
+          waitStart = 0
+          removeBadge()
+          return
+        }
+        checkOvertime(running, activityNow())
+      }, 400)
       update()
       return () => {
+        clearInterval(overtimeTimer)
         observer.disconnect()
+        removeBadge()
         const running = document.querySelector(RUNNING)
         if (running === null) return
         const state = states.get(running)
