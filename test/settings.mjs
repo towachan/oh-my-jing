@@ -267,20 +267,36 @@ try {
   s = await readSettings()
   check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
   check('monitor settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '系统监控' }).count() === 1)
-  check('monitor switches default on', s?.switches.find((x) => x.label === '启用系统监控')?.checked === true
-    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true, s?.switches)
+  check('monitor switches default off', s?.switches.find((x) => x.label === '启用系统监控')?.checked === false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === true, s?.switches)
   const journalDesc = await page.locator('.dsh-jing-settings-row', { has: page.locator('.dsh-jing-settings-row-title', { hasText: '启用 journalctl 日志' }) }).locator('.dsh-jing-settings-row-desc').textContent()
-  check('journal switch explains user-group permission fallback', journalDesc.includes('systemd-journal') && journalDesc.includes('adm') && journalDesc.includes('journalctl --user'), journalDesc)
-  check('sidebar mini present before monitor switch', await page.locator('.dsh-jing-mon-mini').count() === 1)
+  check('journal switch explains default off and user-group permission fallback', journalDesc.includes('默认关闭') && journalDesc.includes('systemd-journal') && journalDesc.includes('adm') && journalDesc.includes('journalctl --user'), journalDesc)
+  check('sidebar mini absent while monitor defaults off', await page.locator('.dsh-jing-mon-mini').count() === 0)
   await clickSwitch('启用系统监控')
   s = await readSettings()
-  check('monitor switch off hides sidebar mini and disables journal switch', s?.prefs?.monitorEnabled === false
+  check('monitor switch on shows sidebar mini and enables journal switch while journal stays off', s?.prefs?.monitorEnabled === true
+    && s?.switches.find((x) => x.label === '启用系统监控')?.checked === true
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === false
+    && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
+  await clickSwitch('启用 journalctl 日志')
+  s = await readSettings()
+  check('journal switch turns on independently while monitor stays on', s?.prefs?.monitorJournal === true
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true
+    && s?.prefs?.monitorEnabled === true, { prefs: s?.prefs, switches: s?.switches })
+  await clickSwitch('启用系统监控')
+  s = await readSettings()
+  check('monitor switch off hides sidebar mini, disables journal switch and preserves journal enabled state', s?.prefs?.monitorEnabled === false
+    && s?.prefs?.monitorJournal === true
+    && s?.switches.find((x) => x.label === '启用系统监控')?.checked === false
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === true
     && await page.locator('.dsh-jing-mon-mini').count() === 0, { prefs: s?.prefs, switches: s?.switches })
   await clickSwitch('启用系统监控')
   s = await readSettings()
-  check('monitor switch back on restores sidebar mini and journal switch', s?.prefs?.monitorEnabled !== false
+  check('monitor switch back on restores sidebar mini and enabled journal switch', s?.prefs?.monitorEnabled === true
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.disabled === false
+    && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === true
     && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
   check('no peer banner', s?.banner === null, s?.banner)
   check('default themeEnabled on', s?.switches.find((x) => x.label === '应用主题')?.checked === true && s?.themeAttr === true)
