@@ -746,14 +746,16 @@ body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: n
 body[data-oh-my-jing] [data-chat-running] [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
+  color: var(--dsw-alias-link, currentColor);
 }
 body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
   position: relative;
   top: 2px;
 }
-/* Per-palette running icon: Deep Sapphire keeps the host whale tail, Celestial
-   Violet draws a four-point sparkle and Nocturne Blue a crescent moon. The
-   alternate icons are monochrome masks tinted with the palette link colour. */
+/* Per-palette running icon, unified as hollow line art: Deep Sapphire keeps
+   the host whale tail, Celestial Violet draws a four-point sparkle outline and
+   Nocturne Blue a crescent moon outline. All use the palette link colour and a
+   matching 1-unit stroke in the 16-unit viewBox. */
 body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] > *,
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] > * {
   display: none !important;
@@ -769,13 +771,13 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*=
   mask: center / contain no-repeat var(--dsh-jing-running-mask);
 }
 body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] {
-  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M8 1.1 9.8 6.2 14.9 8 9.8 9.8 8 14.9 6.2 9.8 1.1 8 6.2 6.2Z'/%3E%3C/svg%3E");
+  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M8 1.8 9.7 6.3 14.2 8 9.7 9.7 8 14.2 6.3 9.7 1.8 8 6.3 6.3Z'/%3E%3C/svg%3E");
 }
 body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before {
   animation: dsh-jing-icon-twinkle 2.2s ease-in-out infinite;
 }
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] {
-  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M10.4 1.7a6.5 6.5 0 1 0 3.9 11.1 5.2 5.2 0 0 1-3.9-11.1Z'/%3E%3C/svg%3E");
+  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M10.3 2.1a6 6 0 1 0 3.7 10.9 4.9 4.9 0 0 1-3.7-10.9Z'/%3E%3C/svg%3E");
 }
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
   animation: dsh-jing-icon-float 2.6s ease-in-out infinite;
