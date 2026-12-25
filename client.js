@@ -291,8 +291,8 @@ window.__ModuleLoader__.load({
         '--dsw-specific-bubble-highlight': pair(mix(L.surface, p.accent, 0.30), mix(mix(D.background, D.surface, 0.7), p.accent, 0.26)),
         '--dsw-specific-input-major': pair(L.surface, mix(D.surface, p.darkText, 0.03)),
         '--dsw-specific-selector': pair(mix(L.surface, L.background, 0.75), mix(D.surface, p.darkText, 0.07)),
-        '--dsw-menu-surface-fill': pair(rgba(L.surface, 0.9), rgba(D.surface, 0.78)),
-        '--dsw-specific-menu': pair(rgba(L.surface, 0.9), rgba(D.surface, 0.78)),
+        '--dsw-menu-surface-fill': pair(rgba('#FFFFFF', 0.78), rgba(D.surface, 0.78)),
+        '--dsw-specific-menu': pair(rgba('#FFFFFF', 0.78), rgba(D.surface, 0.78)),
         '--dsw-alias-label-primary': pair(L.primaryText, D.primaryText),
         '--dsw-alias-label-primary-bluish': pair(L.primaryText, D.primaryText),
         '--dsw-alias-label-secondary': pair(lSecondary, dSecondary),
@@ -1977,6 +1977,168 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
   body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
     background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base)));
   }
+}
+/* Light atmosphere: tinted canvas + pastel wash, etched micro-dot grid,
+   white porcelain/frosted acrylic cards, tinted diffused shadows and subtle
+   white inset highlights. Uses the same palette hues in a light key. */
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"] {
+  --dsh-jing-light-wash-1: rgba(74, 179, 214, 0.14);
+  --dsh-jing-light-wash-2: rgba(52, 100, 164, 0.08);
+  --dsh-jing-light-dot: rgba(27, 39, 75, 0.09);
+  --dsh-jing-light-border: rgba(27, 39, 75, 0.08);
+  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
+  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
+  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
+  --dsh-jing-light-sidebar: rgba(235, 241, 248, 0.72);
+  --dsh-jing-light-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 8px 24px -6px rgba(27, 39, 75, 0.08);
+  --dsh-jing-light-shadow-card: 0 1px 2px rgba(27, 39, 75, 0.04), 0 12px 32px -8px rgba(27, 39, 75, 0.10);
+  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 10px 28px -8px rgba(27, 39, 75, 0.12);
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] {
+  --dsh-jing-light-wash-1: rgba(200, 70, 212, 0.10);
+  --dsh-jing-light-wash-2: rgba(100, 75, 180, 0.08);
+  --dsh-jing-light-dot: rgba(17, 11, 34, 0.09);
+  --dsh-jing-light-border: rgba(17, 11, 34, 0.08);
+  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
+  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
+  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
+  --dsh-jing-light-sidebar: rgba(238, 232, 248, 0.72);
+  --dsh-jing-light-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 8px 24px -6px rgba(17, 11, 34, 0.08);
+  --dsh-jing-light-shadow-card: 0 1px 2px rgba(17, 11, 34, 0.04), 0 12px 32px -8px rgba(17, 11, 34, 0.10);
+  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 10px 28px -8px rgba(17, 11, 34, 0.12);
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
+  --dsh-jing-light-wash-1: rgba(93, 156, 236, 0.12);
+  --dsh-jing-light-wash-2: rgba(122, 114, 184, 0.08);
+  --dsh-jing-light-dot: rgba(18, 20, 41, 0.09);
+  --dsh-jing-light-border: rgba(18, 20, 41, 0.08);
+  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
+  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
+  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
+  --dsh-jing-light-sidebar: rgba(232, 236, 248, 0.72);
+  --dsh-jing-light-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 8px 24px -6px rgba(18, 20, 41, 0.08);
+  --dsh-jing-light-shadow-card: 0 1px 2px rgba(18, 20, 41, 0.04), 0 12px 32px -8px rgba(18, 20, 41, 0.10);
+  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 10px 28px -8px rgba(18, 20, 41, 0.12);
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+}
+/* Soft pastel wash at the top of the conversation root. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
+  background-image:
+    radial-gradient(55% 40% at 50% -10%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
+    radial-gradient(35% 30% at 88% 0%, var(--dsh-jing-light-wash-2) 0%, transparent 65%);
+  background-repeat: no-repeat;
+}
+/* Etched micro-dot grid behind the hero and active main canvas. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"] {
+  isolation: isolate;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image: radial-gradient(var(--dsh-jing-light-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 54% at 50% 32%, #000 10%, transparent 76%);
+  mask-image: radial-gradient(ellipse 72% 54% at 50% 32%, #000 10%, transparent 76%);
+}
+/* White porcelain conversation panel with tinted diffused shadow. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
+  background-color: var(--dsh-jing-light-panel);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 30%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-color: var(--dsh-jing-light-border);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-shadow-card);
+}
+/* Frosted light acrylic header. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
+  background-color: var(--dsh-jing-light-glass);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 65%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--dsh-jing-light-border);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight);
+}
+/* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
+  background-color: var(--dsw-alias-bg-base);
+  background-image:
+    radial-gradient(95% 42% at 30% 100%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
+    radial-gradient(85% 36% at 18% 100%, var(--dsh-jing-light-wash-2) 0%, transparent 72%),
+    radial-gradient(var(--dsh-jing-light-dot) 1px, transparent 1px);
+  background-size: auto, auto, 20px 20px;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div {
+  background-color: var(--dsh-jing-light-sidebar);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 18%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset -1px 0 0 0 var(--dsh-jing-light-border);
+}
+/* Light frosted composer surfaces (hero card, scope-off card and inline pill). */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
+  background: var(--dsh-jing-light-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-color: var(--dsh-jing-light-border);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within {
+  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] {
+  background: var(--dsh-jing-light-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-color: var(--dsh-jing-light-border);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
+  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
+  background: var(--dsh-jing-light-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-color: var(--dsh-jing-light-border);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-composer-shadow);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
+  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsh-jing-light-composer-shadow);
+}
+/* Question surface: white porcelain with a tinted shadow in light mode. */
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
+  background-color: var(--dsh-jing-light-glass);
+  border-color: var(--dsh-jing-light-border);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-shadow);
+}
+/* Sticky rows over the light frosted panel stay transparent + blurred. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+  background: transparent;
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
+  body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+    background: var(--dsh-jing-light-panel-solid, var(--dsh-jing-flow-bg));
+  }
+}
+/* Light translucent menus get a white inset top highlight. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-menu-material="translucent"] > div[aria-hidden="true"]:first-child {
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight);
 }
 
 `

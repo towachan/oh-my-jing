@@ -458,6 +458,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 调整（用户要求会话根区域微光改铺到左边）：root background-image 从顶部横向光改为左侧纵向椭圆光（`radial-gradient(240px 64% at 0% 46%, link 15%)`、`radial-gradient(190px 50% at 0% 30%, glow1)`）；`test/dark-theme.mjs` 24/24 通过。
 - 调整二（用户反馈左侧微光再弱一点）：link 15%→9%、glow1 100%→50%，半径 240/190→220/170px；`test/dark-theme.mjs` 24/24。
 - 未验证：活跃会话 76px 标题栏与标签下的观感、窗口拖拽区交互、侧栏折叠时的对齐、0.4 运行态。
+## 2026-12-25 第六十六轮：浅色主题淡彩氛围 + 白瓷/磨砂玻璃层次
+
+- 需求：用户给出哈基米浅色主题建议：带色相画布+纯白卡片、顶部淡彩晕染、主题色弥散阴影、浅色蚀刻微点阵、白色磨砂亚克力（输入框/标题栏/弹窗）、暖金点睛/可选深色代码块。
+- 实现：见 docs/palettes.md「浅色氛围」：三套浅色 palette 变量（wash/dot/border/highlight/glass/panel/sidebar/tinted shadows）；root 顶部淡彩 wash；主内容微点阵 mask；面板/标题栏/侧栏/输入卡/内联胶囊/问题卡白色磨砂 + 主题色阴影 + 白色内高光；侧栏外层底部淡彩+点阵；菜单浅色 token 改 `rgba(255,255,255,.78)`；浅色 sticky 思考表头/运行行透明 blur 回退；修复自测中浅色 seat::before 渐隐在无夹取时显示白色横条的问题（沿用暗色 canvas 渐隐，不覆写浅色）。
+- 验证：新增 `test/light-theme.mjs` 6/6（面板/胶囊/标题栏/侧栏玻璃与主题色阴影、gemini/kimi 切换）；`test/dark-theme.mjs` 25/25（浅色断言改为 wash+dot+玻璃，暗色粘性表头规则保留）；`test/settings.mjs` 218/218；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png / dark-atmosphere-light-hero.png。
+- 未验证：浅色代码块（未改）与可选深色混合代码卡、浅色弹窗真实观感、侧栏折叠/抽屉浅色态、不同屏幕色温、0.4 运行态。
 
 ## 边界
 
