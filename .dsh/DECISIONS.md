@@ -993,3 +993,12 @@
 - 理由: 复用宿主思考/过程组的既有高度语义，桌面/不同视口自适应，不改变子条目详情节流。
 - 来源: 用户 2026-12-26 要求；`test/embedded.mjs` 14/14（20 个 ACP 子项下父分组高度≤400、overflow-y auto、可内部滚动）。
 - 遗留风险: 若用户实际指的是运行中「思考流窗口」的 280px 裁切高度，应将 max-height 改为 280px；本轮按思考/过程组 `min(400px,50vh)` 实现。滚动条出现/extent 与 host 过程组 fade 遮罩未完全对齐（当前无渐隐 mask）；手机窄屏未单独验证。
+
+## [2026-12-26T02:35:00+08:00] ACP 父分组展开高度改为思考流窗口 280px（修订上条）
+- 状态: accepted
+- 上下文: 用户确认所指「思考的那个」是运行中的思考流裁切窗口（`CAP_PX = 280`），不是宿主思考/过程组 `min(400px,50vh)`。
+- 方案: `.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner` 的 `max-height` 从 `min(400px,50vh)` 改为 `280px`；仍保持 `overflow-y:auto`、`overscroll-behavior-y:auto`、`scrollbar-gutter:stable`，子条目详情上限与折叠动画不变。
+- 备选: 保持 min(400px,50vh)（与用户所指不符，否决）；实现思考流同款渐隐+位移而非内部滚动（用户只要求高度一致，ACP 列表需要可读/可回溯，保留滚动，否决）。
+- 理由: 与思考流窗口 CAP_PX=280 数值一致，桌面/窄屏统一。
+- 来源: 用户 2026-12-26 追问确认；`test/embedded.mjs` 14/14（20 个 ACP 子项下高度≤280、overflow-y auto、可滚动、maxHeight 含 280px）。
+- 遗留风险: 思考流窗口用 fade mask/位移且无滚动条，ACP 父分组是 280px 内部滚动、没有渐隐遮罩；手机窄屏未单独截图验证。
