@@ -88,7 +88,10 @@ try {
   check('new wording enters from below and text follows host', inn !== undefined && inn.transforms[0] === 'translateY(8px)'
     && inn.transforms[1] === 'translateY(0px)' && inn.duration === 150
     && out !== undefined && inn.at >= out.at && inn.word !== out.word
-    && result.words.length >= 2 && result.text === result.hostText, { inn, out, words: result.words, text: result.text, hostText: result.hostText })
+    && result.words.length >= 2 && result.text?.includes(result.wordText) === true
+    && result.text?.startsWith('用时') === true
+    && result.text.indexOf('用时') < result.text.indexOf(result.wordText)
+    && result.hostText?.includes(result.wordText) === true, { inn, out, words: result.words, text: result.text, hostText: result.hostText, word: result.wordText })
   check('animation pairs only swap different wording (clock ticks stay still)', result.calls.length >= 2
     && result.calls.length % 2 === 0
     && result.calls.every((call, index) => index % 2 === 1 || call.word !== result.calls[index + 1]?.word), result.calls)

@@ -5811,6 +5811,25 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           if (mirror === state && wordEl.isConnected) wordEl.textContent = state.appliedWord
         })
       }
+      const formatMirrorParts = (prefix, suffix) => {
+        // The elapsed time is always present while a Turn runs; keep it in
+        // front so the wording after it is the only part that rolls. Host
+        // suffixes look like "，用时 4秒 ···" (zh) or " for 4s ···" (en).
+        const trailingMatch = suffix.match(/^(.*?)(\s*·{3})$/s)
+        const core = trailingMatch === null ? suffix : trailingMatch[1]
+        const trailing = trailingMatch === null ? '' : trailingMatch[2]
+        let rest = core
+        let lead = ''
+        const leadMatch = rest.match(/^[\s，,、:：]+/)
+        if (leadMatch !== null) {
+          lead = leadMatch[0]
+          rest = rest.slice(lead.length)
+        }
+        const timeText = rest.trim()
+        if (timeText === '') return { prefix, suffix }
+        const separator = /[\u4e00-\u9fff]/.test(timeText) || lead.includes('，') ? '，' : ' · '
+        return { prefix: `${timeText}${separator}${prefix}`, suffix: trailing }
+      }
       const syncMirrorText = (row, text) => {
         if (textEl === null) return
         const hostWordEl = row.querySelector('[data-dsh-jing-status-word]')
@@ -5829,8 +5848,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             suffix = text.slice(at + splitWord.length)
             word = targetWord
           } else if (mirror !== null && mirror.mode === 'word') {
-            prefix = mirror.prefixNode.data
-            suffix = mirror.suffixNode.data
+            prefix = mirror.rawPrefix
+            suffix = mirror.rawSuffix
             word = targetWord
           }
         }
@@ -5854,11 +5873,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           wordEl.setAttribute('data-dsh-jing-composer-word', '')
           const suffixNode = document.createTextNode('')
           textEl.append(prefixNode, wordEl, suffixNode)
-          mirror = { mode: 'word', prefixNode, wordEl, suffixNode, appliedWord: null, swap: null, pending: undefined }
+          mirror = { mode: 'word', prefixNode, wordEl, suffixNode, rawPrefix: '', rawSuffix: '', appliedWord: null, swap: null, pending: undefined }
         }
         const state = mirror
-        if (state.prefixNode.data !== prefix) state.prefixNode.data = prefix
-        if (state.suffixNode.data !== suffix) state.suffixNode.data = suffix
+        state.rawPrefix = prefix
+        state.rawSuffix = suffix
+        const display = formatMirrorParts(prefix, suffix)
+        if (state.prefixNode.data !== display.prefix) state.prefixNode.data = display.prefix
+        if (state.suffixNode.data !== display.suffix) state.suffixNode.data = display.suffix
         if (state.appliedWord === null) {
           state.appliedWord = word
           state.wordEl.textContent = word
