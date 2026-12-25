@@ -921,6 +921,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
   z-index: 1;
+  padding-bottom: 12px;
   background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base, #ffffff)));
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
@@ -1086,7 +1087,7 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
 /* Conversation footer: reserve a small opaque band above the input card so the
    scrolling conversation panel can end with a visible gap above the composer. */
 body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
-  padding-top: 12px;
+  padding-top: 16px;
   background: var(--dsw-alias-bg-base);
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
@@ -4217,14 +4218,6 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
           marked = null
         }
         if (row === null || scroller === null) return
-        // A fold's height change reads to the host as a reader leaving the tail;
-        // keep the pin standing while our glide rolls so the row does not jump.
-        const following = flow.closest('[data-chat-following-tail]') !== null || foldIsBusy()
-        if (!following) {
-          clearMark(row)
-          marked = null
-          return
-        }
         const visibleCards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => {
           const rect = card.getBoundingClientRect()
           return rect.width > 0 && rect.height > 0
@@ -4235,7 +4228,9 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
         if (card === null) return
         const scRect = scroller.getBoundingClientRect()
         const cardRect = card.getBoundingClientRect()
-        const bottom = Math.round(Math.max(0, scRect.bottom - cardRect.top + 12))
+        const seat = card.matches('[data-composer-seat]') ? card : card.closest('[data-composer-seat]')
+        const anchorTop = seat !== null ? seat.getBoundingClientRect().top - 1 : cardRect.top - 17
+        const bottom = Math.round(Math.max(0, scRect.bottom - anchorTop))
         row.setAttribute(PIN, '')
         row.style.setProperty(BOTTOM, `${bottom}px`)
         // The seam cover below the row must not paint over rows that follow it
@@ -4267,7 +4262,6 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
           watchedCard = card
           sizeObserver.observe(card)
         }
-        const seat = card.matches('[data-composer-seat]') ? card : card.closest('[data-composer-seat]')
         if (watchedSeat !== seat) {
           if (watchedSeat !== null) sizeObserver.unobserve(watchedSeat)
           watchedSeat = seat
@@ -4347,7 +4341,9 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
         const scRect = scroller.getBoundingClientRect()
         const cardRect = card.getBoundingClientRect()
         const left = Math.round(scRect.left + scRect.width / 2)
-        const bottom = Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12)
+        const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
+        const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
+        const bottom = Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
         button.setAttribute(ATTR, '')
         button.style.setProperty(LEFT, `${left}px`)
         button.style.setProperty(BOTTOM, `${bottom}px`)

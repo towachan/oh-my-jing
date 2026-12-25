@@ -185,8 +185,41 @@ try {
   })
   check('scrolled-up panel leaves a gap above the composer', gap !== null
     && gap.scrollable === true && gap.scrollTop === 0 && gap.panelHeight > 100
-    && gap.gap >= 10 && gap.panelBottom <= gap.cardTop - 10 && gap.paddingTop === '12px', gap)
+    && gap.gap >= 10 && gap.panelBottom <= gap.cardTop - 10 && gap.paddingTop === '16px', gap)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-gap.png') })
+
+  // While a slow turn runs, scrolling up must keep the running row pinned
+  // above the composer with padding inside the panel edge.
+  mock.setScenario('running-hold')
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('运行行滚动吸附测试')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
+  await page.waitForTimeout(450)
+  const pinned = await page.evaluate(() => {
+    const sc = document.querySelector('[data-conversation-scroll]')
+    const row = document.querySelector('[data-chat-running]')
+    const panel = document.querySelector('.dsh-jing-flow-panel')
+    const card = document.querySelector('[data-composer-card]')
+    if (!sc || !row || !panel || !card) return null
+    const r = row.getBoundingClientRect(); const p = panel.getBoundingClientRect(); const c = card.getBoundingClientRect()
+    const cs = getComputedStyle(row)
+    return {
+      scrollTop: Math.round(sc.scrollTop), pin: row.hasAttribute('data-dsh-jing-pin'),
+      rowTop: Math.round(r.top), rowBottom: Math.round(r.bottom), panelBottom: Math.round(p.bottom),
+      cardTop: Math.round(c.top), paddingBottom: cs.paddingBottom,
+    }
+  })
+  check('running row stays pinned above the panel edge when scrolled up', pinned !== null
+    && pinned.pin === true && pinned.scrollTop === 0
+    && Math.abs(pinned.rowBottom - pinned.panelBottom) <= 2
+    && pinned.rowBottom <= pinned.cardTop - 14
+    && pinned.paddingBottom === '12px', pinned)
+  await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-running-scroll.png') })
+  await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 15000 })
+  await page.waitForTimeout(300)
 
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readHero()
