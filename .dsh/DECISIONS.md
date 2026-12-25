@@ -241,3 +241,11 @@
 - 理由: background → #DDE3EE/#E1DCEC/#E0E2EC，surface → #ECF0F7/#EEECF6/#EDEEF7；派生画布 #E8EDF5/#EBE8F4/#EAEBF4，侧栏约 #D3DBEA/#DAD3E9/#DADBE9；对比逻辑不变。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
 - 遗留风险: 继续变灰可能损失「浅色清爽」感，如需回暖可回调种子；真实观感与 0.4 运行态待验证。
+
+## [2026-12-25T14:51:22+08:00] 浅色主题将画布与对话面板背景换回
+- 状态: accepted
+- 上下文: 用户在两度压暗浅色主题后要求把画布与 `data-chat-flow` 面板背景换回来试试。
+- 备选: [维持上一轮互换（面板比画布暗）, 换回（面板比画布亮，画布为种子 background）, 只改一处（仍是互换关系，不满足）]
+- 理由: `lCanvas = L.background`（#DDE3EE/#E1DCEC/#E0E2EC），`lFlow = mix(L.background, L.surface, 0.75)`（#E8EDF5/#EBE8F4/#EAEBF4）；背景仍保持已压暗的两档种子，所以不会回到最初过亮状态。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
+- 遗留风险: 主面板比画布略亮；真实页面观感与 0.4 运行态待验证。

@@ -270,6 +270,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「再下调一档」。
 - 改动：浅色种子再降约 8–9 个亮度级：background #DDE3EE/#E1DCEC/#E0E2EC，surface #ECF0F7/#EEECF6/#EDEEF7；画布 #E8EDF5/#EBE8F4/#EAEBF4，面板/预览=background，侧栏约 #D3DBEA/#DAD3E9/#DADBE9；暗色不变。文字/链接/警示对比由 ensureOnAll 自动跟随并仍通过。
 - 验证：test/settings.mjs 176/176 通过（更新画布/点色 bg 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十八轮：浅色画布与面板背景换回
+
+- 反馈：「画布和data-chat-flow的背景 换回来试试？」（在整体压暗两档后）。
+- 改动：浅色 `lCanvas = L.background`（#DDE3EE/#E1DCEC/#E0E2EC），`lFlow = mix(L.background, L.surface, 0.75)`（#E8EDF5/#EBE8F4/#EAEBF4）；`--dsw-alias-bg-base` 用 lCanvas，flow/预览用 lFlow；文字/链接/警示 ensure 按 lCanvas/lFlow/侧栏校验；暗色不变。
+- 验证：test/settings.mjs 176/176 通过（更新浅色 bg/flow 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
