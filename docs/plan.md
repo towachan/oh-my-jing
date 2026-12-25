@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-25 夜收尾）：项目 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`，公开 MIT main 已推 origin），linked 在 `web` profile；主题三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端/输入框 v1.1/字体/提问卡/过程单列均已完成。2026-12-26 追加：来源父分组泛化为按 source 通用分组并支持设置页「补充信息 → 来源显示配置」（e2e 4/4、embedded 14/14、settings 238/238）；2026-12-26 追加：来源父分组展开高度上限同思考流窗口 280px+内部滚动（embedded 14/14）；2026-12-26 追加：系统监控设置两个开关默认关闭（settings 234/234）；2026-12-26 追加：系统监控详情页字号对齐会话正文（e2e 13/13）；2026-12-26 追加：系统监控设置总开关/journal 开关、隐藏输入卡、主题字体/颜色修复（单测 3/3、e2e 12/12、settings 232/232、mascot 11/11）；2026-12-26 追加：通用系统监控整合（Node Host 采集+owner 只读 API、对话/轨迹旁「系统监控」React tab、不可点击侧栏迷你条、主题风格与 journal user-scope 降级；单测 3/3、e2e 9/9）；2026-12-26 追加：embedded 子代理窗口补全主题，且补充信息流程行按会话扩展到 embedded；补充信息去状态点改运行流光、来源分组运行自动展开/完成折叠、子条目折叠修复、折叠动画与流程行同款图标/hover 箭头、移除会话面板补充信息重复展示（`test/embedded` 13/13）；2026-12-26 追加：右侧栏 embedded 子代理窗口补全主题（运行行/输入框/桌面角色；运行行增强+镜像按会话多实例、吉祥物跟随活动输入卡；`test/embedded` 4/4）；2026-12-26 凌晨追加：sessionActivity 承接 来源工具调用单轨直发（oh-my-jing 侧完成容量/公平淘汰/条件轮询/来源分组/兜底/懒渲染；待 外部生产方 接入并清理旧 toolLog）；2026-12-25 晚追加：整合 独立补充信息插件（宿主 `src/session-activity/` 服务/RPC/存储 + Turn 归属；客户端面板活动源 + 每轮过程区下方过程行样式补充信息行，默认折叠、按轮过滤）；M6 角色包本地目录/ZIP 导入 + 桌面播放首版（不内置素材；工坊/跟随模型暂缓，发现角色/Gemini 自动下载明确不做）；图标换鲸尾水花（`icon.webp` 137KB 主导出 + `icon.svg` 184KB 兼容包装，设置导航自定义线条图标）；输入框光标滑动 + 方块形状 + 颜色（跟随原生/发送按钮色/暖金色/次文字）；镜像运行行活动词自下而上滚动修复；README 改为功能索引，细节拆 `docs/features/`。测试基线：`settings` 226、`embedded` 6、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`running-color` 18、`running-roll` 7、`mobile` 16、`mascot` 11、`caret` 23、`fonts` 17、`follow` 7、`steer` 6；docs/testing.md 至第一百二十七轮。**待办：运行中的 DSH 宿主进程启动早于 host 路由，`/oh-my-jing/mascots` 仍 404，需重启宿主加载新 `index.js`。**
+> 状态（2026-12-26 收尾）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；测试与验收见 `docs/testing.md` 至第一百二十七轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -125,3 +125,14 @@
 - 本插件在 `web` profile 为 linked 包，`dsh-hmr` 会纳入 linked 源码：改完保存后刷新页面即可生效，无需重复 install；不要再每轮调 install/重载。
 - 真实 bash 运行行 DOM：`[data-inspect-scope][data-sample="bash"][data-variant="bash"][data-state="running"]`（无 `data-tool`）；通用工具行 `[data-tool]`、程序调用 `[data-program-call]`、命令状态 `[data-variant="others"]`、team 命令 `[data-team-command]`。
 - 运行状态行选择器依赖：`[data-chat-running]`、`[data-shimmer]`、`[class*="_runningIcon"]`、`[class*="_runningText"]`；宿主每秒重渲染文本，替换需在 MutationObserver 微任务内完成。
+
+
+## 六点二、2026-12-26 收尾状态与下一步
+
+- 已完成并推送：系统监控整合（`071783c` 起）、设置第 8 组两个开关默认关与 focus 前缀、监控主题/字号/布局修复；补充信息泛化（`7764d5c`、`b7027b0`、`0a82c27`）——按 source 通用分组、来源配置 `activitySources`、工具图标规则 `activityIconRules`、`item.icon` 可选字段、280px 父分组高度；`f83165a` 增加 AGENTS 设计原则（泛化/通用/配置化）；`f6bdc9d` 清除私有仓库名引用。
+- 当前测试基线：settings 245、system-monitor 16、embedded 14、session-activity-groups 7、session-activity-unit 12、system-monitor-unit 5、mascot 11；历史基线见 docs/testing.md。
+- 下一步（按优先级）：
+  1. 用户按需在设置页验证「补充信息 → 来源显示配置 / 工具图标规则」与本机监控（默认关闭，需手动启用；关注服务前缀默认空=全部系统服务）。
+  2. 到 dev-server-setup 收尾旧 Flask 监控服务：停旧 systemd、清理 9091/UFW（见会话 handoff；本仓代码已不依赖）。
+  3. 未验证项：Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器长列表/配置编辑器、旧历史库迁移。
+  4. 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。

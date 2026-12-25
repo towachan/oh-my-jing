@@ -1,55 +1,32 @@
-# 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-26 03:45
+# 接续：oh-my-jing（系统监控 + 通用补充信息 + 泛化配置化收尾）
+> 更新于 2026-12-26 04:40
 
 ## 现状
 
-- 项目：`oh-my-jing`（公开 MIT，main 已推 origin main 已推（当前见 `git log -1`）），`web` profile linked + dsh-hmr；`dsh-claude-style` 保持禁用。
-- 本轮完成：
-  - M6 角色包首版（`ef62c51`）：`index.js` 增加 `/oh-my-jing/mascots` 路由 + `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储；客户端本地目录/ZIP（自写 ZIP、GB18030）、aboutme-pets `actions.json` 与标准 manifest/actions/mappings 双格式、大图集导入期转 160×200×10 列 WebP、设置页第 7 组「桌面角色」、桌面输入卡上方右侧 canvas 播放（idle/thinking/点击/拖拽，手机/短横屏隐藏）；`test/mascot` 11/11。发现角色/Gemini 自动下载明确不做；工坊/选段/跟随模型暂缓；许可写在 NOTICE.md「aboutme-pets / crosspet」章节与 docs/mascot-packs.md。
-  - 图标（`6b1c5c9` → `322b9e0`）：`icon.webp` 512×512 完整鲸尾水花（137,766 字节，主导出）；`icon.svg` 为内嵌同款 WebP 的兼容包装（183,896 字节，供未重启进程缓存旧导出路径使用）；设置导航注册 `settings.section.icon`（id `oh-my-jing`）为 currentColor 线条鲸尾+水波+水滴（已放大）。
-  - 输入框光标动画（`9c1def8`/`77aafe3`/`29bf211`）：参考 dsh-claude-style caret（MIT，源自 dsh-chat-ux）重写；设置「输入框」组：光标动画（跟随滑动默认/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字；原生=宿主链接色，旧 `link` 归一 native）；覆盖 `[data-composer-input]`、`[data-composer-seat] textarea`、`[data-dsh-jing-question-surface] textarea`；非折叠选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer 回退原生；带洛漓 Pre-flight 修正（1 Blocker+6 Major+4 Nit）；`test/caret` 23/23。
-  - 运行行残影修复（2026-12-25 晚）：父 `.dsh-jing-composer-status-text` 的 background-clip:text 会重绘已验证：改子字形在未变换位置产生上下残影；渐变/流光移到叶子 span `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word`，outAnim 改文本前 cancel；test/running-roll 7/7、running-color 18/18、dark-theme 25/25。
-  - 运行行用时前置（2026-12-25 晚）：镜像行把 `用时 X分Y秒` 拆到活动词前面显示为「用时 4秒，活动词 ···」，时钟持续更新只改静态前缀，活动词仍在后面滚动；宿主行文本保持原样；test/running-roll 6/6、running-color 18/18、dark-theme 25/25。
-  - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
-  - 工具图标规则 UI（2026-12-26）：prefs `activityIconRules: [{match,icon}]`（≤32、去重、精确/尾 `*` 前缀，icon 不含 auto）；设置页「补充信息 → 工具图标规则」可添加/换图标/垃圾桶移除；子行解析顺序 合法 item.icon → 规则 → bolt（分组 auto 同规则，非 auto 仍按来源配置）；groups 7/7、settings 245/245。
-  - Post-flight 修正（2026-12-26）：传感器跨 hwmon 同名标签消歧补 hwmon/id、idle 钳制单测真实覆盖（10000/5000→20000）、图标夹具显式 constructor/auto 回退（groups 7/7）、runtime 大小写/非对象 pluginConfig warn、focus 去重大小写不敏感与 showAll 复位、网格防窄屏溢出、文档键名/残留修正。
-  - 全局泛化/配置化（2026-12-26 收尾）：1) 监控关注服务前缀 prefs `monitorFocusServices` + 设置页编辑（默认空=全部活动系统服务并隐藏全选；配置后前缀筛选）；2) 通用 hwmon 传感器扫描（`sensors.items`，唯一 id、标签/通道自然排序、-50..150°C 与风扇范围过滤、UI 截断/高度 190px 滚动），移除固定芯片/标签；3) session-activity `item.icon` 可选字段（host 校验/预算回退、client `Object.hasOwn` 白名单）+ 删除工具名→图标硬编码（分组 icon 配置，子行仅 item.icon/bolt）；4) 监控 `config.js` 统一 env/plugin.config.monitor 校验（采样/空闲/保留/容器/进程、containerRuntime 支持 off/ENOENT 退避），`apply(ctx, pluginConfig)` 透传；5) 旧错误前缀改 `session-activity:`、当前 handoff/plan 旧特指清理。测试：monitor-unit 5/5、session-unit 12/12、groups 7/7、embedded 14/14、system-monitor 16/16、settings 242/242（mascot 11/11 回归）。
-  - 来源配置 UI 与去特指（2026-12-26）：`client.js` 移除来源硬编码（旧来源常量/旧分组函数/固定分组标签/icon/详情特判），`sourceGroupMeta` 读 prefs `activitySources`（`[{source,label,icon}]`，未配置 `<source>（N）`+首条 item.icon/bolt）；设置页新增第 9 组「补充信息 → 来源显示配置」（添加/改标签/改图标/移除，最多 16 条、source 去重）；`detailsUseCodeBlock` 只按多行/超长行通用规则；prefs 变化刷新流程块。测试：groups 4/4（alpha/beta/gamma 配置）、embedded 14/14（mock-source）、settings 238/238、mascot 11/11、unit 10/10；当前代码/功能文档/术语/README/NOTICE/测试已无 来源/escalation 特指，历史 docs/testing 旧轮次与旧 DECISIONS 保留原文。
-  - 来源父分组泛化（2026-12-26）：移除来源专用 `来源分组函数（旧名）` 与 others 平铺；`renderFlowBlock` 按 `source` 通用分组并按首条时间排序，所有来源成组（单条也成组）；标签/图标改由 prefs `activitySources` 配置（未配置 `<source>（N）` 与首条 item.icon/bolt）；自动展收、手动覆盖、懒创建、280px 内部滚动、详情规则复用；新增 `test/session-activity-groups.mjs` 4/4、embedded 14/14；`其他来源` 不再平铺（单条也会是「来源条目（1）」组，需展开看子行）。
-  - 来源父分组高度上限（2026-12-26）：`.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner` 加 `max-height:280px; overflow-y:auto; overscroll-behavior-y:auto; scrollbar-gutter:stable`，与思考流裁切窗口 CAP_PX=280 同高（用户已确认指思考流窗口）；子条目详情仍 260px/35vh（窄屏 200px）；embedded 测试 mock 改为每会话 20 条来源条目 并新增高度/滚动断言，14/14 通过（子行中间态等待 100ms）。
-  - 系统监控开关默认关闭（2026-12-26 第四轮）：`monitorEnabled`/`monitorJournal` 默认值改为 off（`=== true`），设置文案标默认关闭；settings 234/234、e2e 13/13（测试显式开启）。注意旧版本已通过 `writePrefs` 保存过 true 的显式值会保留，清 localStorage/手动关可回到关闭。
-  - 系统监控字号对齐（2026-12-26 第三轮）：详情页所有 HTML 文字改用 `var(--dsh-content-font-size, 14px)`，Canvas 标签取正文计算字号-2px，传感器格子加宽防换行；e2e 13/13（新增字号一致断言）。
-  - 系统监控开关与主题修复（2026-12-26 第二轮）：设置第 8 组「系统监控」新增 `monitorEnabled`（总开关动态注销/注册 tab+迷你条；Host 首个 API 请求才启动采集、30s 空闲暂停）与 `monitorJournal`（关闭时不请求 `/api/journal`、不渲染日志卡；文案说明 systemd-journal/adm 组权限与 user journal 回退）；监控根加 `data-dsh-jing-monitor-view` 并用 CSS 隐藏 `[data-composer-seat]`（切回对话恢复，底部留白改 24px）；监控根背景/字体/颜色显式跟随 `--dsh-jing-flow-bg`/`--dsh-jing-font-prose`/`--dsw-alias-label-primary`，Canvas 字体也读主题，mini 用 UI 字体、journal 用代码字体；测试 system-monitor 3/3 单测、12/12 e2e、settings 232/232、mascot 11/11；权限实测：组已加但 DSH 宿主进程未继承 999（systemd --user 管理器旧），需重新登录/重启用户管理器后重启宿主才能从 user scope 变 system。
-  - 通用系统监控整合（2026-12-26）：Node 重写原本地只读监控后台进 Host（`src/system-monitor/*`，`/oh-my-jing/monitor` owner-only 路由、`node:sqlite` 历史、异步采集/串行定时/stop 清理、journal 权限不足降级 user scope）；React 视图注册 `conversation.view` id `oh-my-jing-monitor`（中文「系统监控」/英文 `Monitor`，order 20，主题 token/Canvas 重绘/composer overlay）；左侧栏不可点击迷你条 `sidebar.footer.action` id `oh-my-jing-monitor-mini`；不保留旧 main 面板；旧独立监控插件需在 web profile 禁用（待处理/本地已禁用）；旧 Flask systemd 服务仍在运行，待验证后停用并关 9091/UFW（B 类）；旧 history.sqlite3 未自动迁移。测试：system-monitor 单测 3/3、e2e 9/9，settings 226/226、embedded 13/13；洛漓 Pre-flight 3B/9M/4N 已落实；空白/Hero 会话无 tab 条（宿主限制），迷你条不点击。
-  - 补充信息面板去重（2026-12-26）：按用户要求，流程区已展示的来源条目不再在会话面板重复显示——移除 `sessionPanelActivities` 的 `session-activity` 活动源及 icon/content 槽；主会话右上角环境面板不再有「补充信息」分区/头部岛计数；数据与 main+embedded 流程区保留；`test/embedded` 13/13 回归；无 turn 条目仅存储无 UI 入口。
-  - 补充信息折叠动画与图标（2026-12-26）：分组体/详情统一 `.session-activity-collapse` 网格 0fr↔1fr+透明度过渡（180/160ms，reduced-motion 关闭，自动开合同样走过渡，收起 inert）；leading 改为会话流 DisclosureRow 式图标（分组图标可配置；子行 item.icon/bolt），非展开 hover 图标→下箭头、展开上箭头；修复详情 0fr 残留 6px（底留白移到末子项 padding）；`test/embedded.mjs` 13/13（含 hover 与过渡中间高度断言）、主会话 e2e 10/10 回归；文档同步。
-  - 补充信息 UI 精修（2026-12-26）：去掉所有状态点（原绿色 done 点等）；running 行/含 running 的来源分组摘要加 2.2s 流光（叶子 span，reduced-motion 关闭）；来源分组运行中（running/attention/waiting）自动展开、全部结束自动折叠，用户手动开关在活动态切换时复位；修复子条目展开后无法折叠（`.session-activity-details[hidden]` 被 `display:flex` 压过，新增 `display:none!important`）；`test/embedded.mjs` 扩到 11/11，session-activity 单测 10/10、主会话 e2e 10/10 回归。
-  - embedded 补充信息（2026-12-26）：派洛漓/Gemini 复核等子代理会话的生产方日志现在也会在 embedded 子代理窗口的过程区下方显示：`createFlowDecoration` 改为按 `[data-conversation-content]` 多 root（main+embedded 各按自身 `data-conversation-session` 订阅/渲染/展开态/兜底锚点，关窗清理；`aggregate.version(sessionId)` 按会话）；`test/embedded.mjs` 6/6，session-activity 单测 10/10、主会话 e2e 10/10 回归；文档去掉「只挂 main」限制；仍待真实 来源 侧接入后用真实子会话数据验收。
-  - embedded 子代理窗口主题化（2026-12-26）：右侧栏 `variant="embedded"` 子代理聊天此前缺运行行/输入框/吉祥物——seat 规则、`installComposerMarks`、`installComposerRunningStatus`、宿主 `installRunningStatus`（活动词/等待徽标）全部改为按会话多实例；吉祥物单只跟随活动输入卡（打开即跟到 embedded 输入卡，点击/聚焦可切回）；新增 `test/embedded.mjs` 4/4；回归 running-roll 7/7、running-color 18/18、mascot 11/11、settings 226/226；限制：多 embedded 窗同时打开取首个、只读 one-shot 无输入卡不显示吉祥物。
-  - session-activity 承接外部来源单轨（2026-12-26 凌晨）：按最终 handoff 适配 oh-my-jing——容量 32KiB/500 条/1MiB、lines 64×16384 保换行、预算内截断、按 source 维度公平淘汰、单调 revision + 内存 LRU、RPC sinceRevision/RunId/TurnKey + enrich 成功才 unchanged、客户端按来源每轮分组默认折叠/懒子行、详情去重+等宽滚动块、无过程组轮次兜底 flow、O(1) version 重绘/scrollTop 记忆、themeEnabled=false 保留。契约见 docs/features/session-activity.md「生产方写入契约」。测试：单测 10/10、隔离真实 DSH e2e 10/10、真实宿主 RPC 探针、settings 226/226；洛漓 Pre-flight 2B/6M/4N 与 Post-flight 4M/5N 已处理。下一步：把契约回传并改外部生产方（删本地 tool-log/client 缓存，动态 upsert、状态归一化、time 固定 startedAt、在途排空、节流/剥 ANSI；旧 ~59MiB 目录由用户拍板处理）。
-  - session-activity 整合（2026-12-25 晚）：将独立 独立补充信息插件 整合入 oh-my-jing（Host `src/session-activity/` 服务/JSON/owner RPC + Turn 时间轴映射；Client 面板活动源 + 过程区下方补充信息行）；修复旧条目每轮重复（只显示归属当前 `data-chat-turn` 的条目）；位置改到最后一个过程组 `[data-step-process-content]` 末尾；样式改为过程行同款 disclosure 行、默认折叠、点击展开详情；`test/session-activity-unit.test.mjs` 3/3 + 隔离 e2e 8/8；旧独立插件需在 web profile 禁用（已处理/待重启生效）；旧数据路径不变。详见 docs/features/session-activity.md。
-  - UI 术语表（2026-12-25 晚）：新增 `docs/ui-glossary.md`（运行行/过程区/输入框/底栏/会话面板等规范名、别名、DOM 锚点与歧义速查）与项目根 `AGENTS.md`（指向该表并要求改 UI 前先映射术语、新增锚点/别名回写）；README 文档索引加入术语表。
-  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百二十七轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
-- 更早已完成：三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端三批/输入框 v1.1/字体/过程单列/提问卡/运行行镜像/主题总开关与设置热更。当前状态以 `docs/features/`、`docs/palettes.md`、`docs/chat-dom-contract.md` 为准。
-- 当前测试基线（本轮已跑）：`settings` 245、`system-monitor` 16、`embedded` 14、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 7；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
-- **卡点/待处理**：`index.js`/`src/session-activity/*` 改动需重启 DSH 宿主才生效（`dsh-hmr` 只刷新 `client.js`）；当前实时会话尚未重启验证新宿主与 来源 生产方写入。下一步是回传契约并在外部生产方接入（动态 upsert、状态归一化、time 固定 startedAt、in-flight 排空、节流/剥 ANSI；旧目录由用户 C 类拍板处理）。
-- 未完成/暂缓：M6 工坊（场景勾选/裁剪）、跟随模型路由；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；0.4 运行态未复核；QueueDock textarea 未单独 e2e；真实长 IME、Firefox/Safari 未测。
+- 项目：`oh-my-jing`（公开 MIT，main 已推 origin main；当前 HEAD `f6bdc9d`），`web` profile linked + dsh-hmr；`dsh-claude-style` 保持禁用。
+- 本轮已完成并推送：
+  - **系统监控**（`src/system-monitor/*`，`/oh-my-jing/monitor` owner-only 只读路由）：Node 采集（system/journal/containers/processes/history，异步 `execFile`+超时/abort、串行定时、空闲暂停）、`node:sqlite` 历史；React `conversation.view` id `oh-my-jing-monitor`（中文「系统监控」/英文 `Monitor`，order 20，主题 token/Canvas 重绘/隐藏输入卡/字号=正文）；侧栏不可点迷你条 `oh-my-jing-monitor-mini`；设置第 8 组「系统监控」两开关默认关（`monitorEnabled`/`monitorJournal`）+「关注的服务前缀」（`monitorFocusServices`，默认空=全部 active/failed 系统服务并隐藏全选）；通用 hwmon 扫描 `sensors.items`（无硬件白名单、唯一 id、自然排序、过滤、重复标签消歧、卡片限高滚动）；`config.js` 统一 `env > plugin config.monitor > defaults`（采样/空闲/保留/容器/进程/top/containerRuntime，非法 warn 回退，idle 钳制，runtime 可 off/ENOENT 60s 退避）；`apply(ctx, pluginConfig)` 透传 `monitor`/`sessionActivity`。
+  - **补充信息 session-activity**（`src/session-activity/*`）：Host 服务/RPC/JSON + Turn 映射；按 `source` 通用分组（单条也成组、运行活跃自动展开/结束折叠、子行懒创建、父分组 280px 内部滚动）；设置第 9 组「补充信息」——「来源显示配置」`activitySources`（≤16，label/icon）与「工具图标规则」`activityIconRules`（≤32，精确或尾 `*` 前缀，先匹配先生效）；子行图标解析 `item.icon` → 规则 → `bolt`；分组 icon 取来源配置，auto 用首条同链路解析；`item.icon` host/client 校验与预算回退；旧独立插件和旧来源特指已清（历史 docs/testing 旧轮次与旧 DECISIONS 保留）。
+  - **泛化/配置化/清理**：按 `AGENTS.md` 新增设计原则，移除服务白名单、硬件传感器白名单、工具名图标硬编码、旧错误前缀 `dsh-session-activity:`（现 `session-activity:`）；当前 handoff/plan/功能文档/测试无 ACP/escalation 特指；私有仓库名已从全部跟踪文件移除（NOTICE 删节）。
+  - **其它既有功能**：主题三套配色/扁平玻璃/微光/线绘/字体/输入框 v1.1/光标滑动/问题卡/过程单列/运行行镜像与滚动/嵌入式子代理主题/角色包首版（本地目录/ZIP 导入、canvas 播放、不内置素材）均保留；docs/features 已拆分索引。
+- 当前未完成/待处理：无阻塞。旧 Flask 监控 systemd 服务/9091/UFW 由 `dev-server-setup` 收尾（已给 handoff，本仓代码不依赖）；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器/规则编辑器未实机验证；M6 工坊/跟随模型、M4 chat-files/row-skip/message-actions、`composer-markdown`、手机端遗留仍暂缓。
+- 本轮测试基线：`settings` 245、`system-monitor` 16、`embedded` 14、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`caret` 23、`running-roll` 7；其余历史基线见 `docs/testing.md`。
+- 关键提交：`f6bdc9d`（私有名清理）、`0a82c27`（工具图标规则）、`b7027b0`（Post-flight 修正）、`7764d5c`（泛化收尾）、`f83165a`（AGENTS 原则）、`071783c`/`a73f00f`/`1fd9d66`/`db34474`（监控整合与后续）。
 
 ## 下一步
 
-1. 用户在方便时重启 DSH 宿主进程（会短暂中断当前 Web 会话，设置与 `$DSH_HOME/oh-my-jing/mascots` 文件保留），刷新页面后确认：`/oh-my-jing/mascots` 不再 404、插件页图标为完整 WebP、设置→桌面角色可导入本地角色包（aboutme-pets 选单个 `pets/<name>` 目录或单包 ZIP；100 个动作约 1 分钟，转换期保持标签页打开）。
-2. 若继续 M6：先做真实 aboutme-pets 包导入验收，再按用户意愿评估工坊/裁剪/跟随模型；发现角色不做。
-3. 若继续 M4：从 chat-files / row-skip / message-actions 中评估；`composer-markdown` 单独立项 Pre-flight。
-4. 升级 DSH 后做 0.4 运行态复核并更新 `docs/chat-dom-contract.md`；补齐 mobile 遗留。
+1. 用户按需刷新页面检查设置页：补充信息来源配置/工具图标规则（`run_*`→终端、`read_file`→文件、`memory-*`→记忆、`search_web`/`web_*`→网页可按需加）；监控默认关闭需手动启用，关注服务前缀默认空=全部系统服务。
+2. 到 `dev-server-setup` 完成旧监控服务收尾：停旧 Flask/gunicorn systemd、删 9091/对应 UFW 规则、保留仓库/数据/回滚；按该仓既有规则更新 handoff/docs。
+3. 可选后续：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea/真实长 IME/Firefox/Safari。
+4. 升级 DSH 后做 0.4 运行态复核（含 `apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证和手机窄屏验证。
 
 ## 关键约束
 
-- 本插件在 `web` profile 为 linked + dsh-hmr：改 `client.js` 保存刷新即可，**不要每轮 install/重载**；改 `index.js`（host 路由/包元信息/导出）必须重启 DSH 宿主进程才生效。`dsh-claude-style` 保持禁用。
-- 图标：DSH 包元信息图标上限 256 KiB（支持 svg/png/jpeg/webp）；`package.json` `exports["./icon"]` 指向 `icon.webp`，`icon.svg` 仅为旧进程兼容包装，改图标需同时重建两者且保持 <256KiB（当前 137KB/184KB）。
-- 角色包许可：不内置任何素材；aboutme-pets 无根 LICENSE（README：`pets/dsh` 禁商用+公开二创署名上游；其余 crosspet 立绘 CC BY-NC-SA 4.0）；仅用户本地导入自用，测试夹具必须自绘合成，不提交其素材。
-- 主题：样式挂 `body[data-oh-my-jing]`，浅色用 `:not([data-ds-dark-theme])`；`themeEnabled=false` 清 token/功能组/body attrs；面板是列外兄弟层 `.dsh-jing-flow-panel`（不要把背景搬回列）；浅色 seat 透明+blur20 不加 tint，线绘在 content::after（right 28/bottom 148/340px）；扁平化约束见 docs/features/theme.md。
-- 运行行：`installComposerRunningStatus` 镜像到 `[data-dsh-jing-composer-status]`，宿主行隐藏但继续更新；镜像行拆 `.dsh-jing-composer-status-word` + 前后缀，保持 120ms 上移/150ms 下进与时钟静止。
-- 光标动画：prefs `caretMotion`（typing 默认/off）、`caretShape`（line/block）、`caretColor`（native/brand/warm/secondary）；布局关键点：只给成功定位的 input 打 `data-dsh-jing-caret`，layer 插 input.parentElement 并重置 grid/padding/padding-box，问题卡 `.field > *` 需完整重置；`data-composer-chip-selected` 不画；reduced-motion 还原原生；`themeEnabled=false`/peer 清理所有 `data-dsh-jing-caret*` 与 tone 属性。
-- 局部设置/偏好：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`composerScope`、`composerBottomGap`、`runningColor`、`processRows`、`questionCard`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`、`caretMotion`、`caretShape`、`caretColor`、`monitorEnabled`、`monitorJournal`、`monitorFocusServices`、`activitySources`；手写 `prefsEqual` 新增字段必须同步。
-- 所有功能遵循 `dsh-chat-ux` 同场让位（聊天动效、运行行、光标动画均按 `!peer` 门控）。
-- 公开仓库文档/提交不写本地绝对路径/用户名；A 类操作（改代码/跑检查/commit）做完报告，commit 后同轮 push；决策记 `.dsh/DECISIONS.md`。
+- 本插件在 `web` profile 为 linked + dsh-hmr：改 `client.js` 刷新即可，改 `index.js`/`src/**` 必须重启 DSH 宿主；不要每轮 install/重载。
+- `AGENTS.md` 设计原则：功能优先泛化、通用、配置化，不做只服务单一来源/场景的专属硬编码；特例说明边界并尽量配置化。
+- 所有设置存浏览器 `localStorage['oh-my-jing:prefs']`，新增 prefs 字段必须同步 `normalizePrefs` 与手写 `prefsEqual`；设置页当前 9 组（主题/配色/字体/输入框/动效/阅读与滚动/桌面角色/系统监控/补充信息）；改字体/主题/监控/来源配置实时生效。
+- 系统监控默认关闭（`monitorEnabled`/`monitorJournal` false）；`monitorFocusServices` 空=显示全部系统服务；Host 配置 `src/system-monitor/config.js` 优先级 env > plugin config.monitor > 默认，非法只 warn 回退；旧 Flask 服务不应再被新代码依赖。
+- 补充信息来源配置 `activitySources` 控制父分组 label/icon；`activityIconRules` 控制子行/auto 回退；子行 `item.icon` 优先级最高；父分组展开高度 280px 内部滚动；`source` 数据层通用，无 ACP/escalation 特例（历史文档记录除外）。
+- 主题：样式挂 `body[data-oh-my-jing]`，浅色用 `:not([data-ds-dark-theme])`，面板是列外兄弟层 `.dsh-jing-flow-panel`；`themeEnabled=false` 清理 token/功能组；`dsh-chat-ux` 同场让位（聊天动效/运行行/光标按 `!peer`）。
+- 运行行/光标/角色包等既有实现约束见 `docs/features/` 与 `docs/chat-dom-contract.md`；角色包不内置素材（aboutme-pets/crosspet 许可要求仅本地导入，不自分发）。
+- 公开仓库文档/提交不写本机绝对路径、用户名、hostname、私有仓库名；NOTICE 只保留公开第三方署名；A 类操作做完报告，commit 后同轮 push；决策记 `.dsh/DECISIONS.md`。
