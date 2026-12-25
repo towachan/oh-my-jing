@@ -1,6 +1,6 @@
 # 桌面角色包（M6 最小闭环）
 
-> 2026-12-25 首版：本地角色包导入 + 选择 + 页面播放。仓库**不内置任何角色素材**；工坊选段/场景编辑、跟随模型、发现角色/Gemini 自动下载暂未实现。许可边界见 [NOTICE.md](../NOTICE.md) 与下文。
+> 2026-12-25 首版：本地角色包导入 + 选择 + 页面播放。仓库**不内置任何角色素材**；工坊选段/场景编辑、跟随模型暂未实现；**「发现角色」/ Gemini 预览与自动下载明确不做**。许可边界见 [NOTICE.md](../NOTICE.md) 与下文。
 
 ## 支持的角色包
 
@@ -43,8 +43,13 @@ aboutme-pets 的动作通常是 `640×360 × 8 列 × 15 行`（`5120×5400`，�
 - 运行时状态：无运行行 → `idle`；有 `[data-chat-running]:not([data-holding])` 或 `[data-dsh-jing-composer-status]` → `thinking`；点击 → 从 `poke-left/poke-right/tickle/happy` 中随机播一次后回到基础场景；拖拽（>4px）→ `drag` 循环，松手回位并回到基础场景。
 - aboutme-pets 默认映射：`idle=[idleAnimationId]`；`thinking/writing` = 分类含「工作状态/工作/职业/办公」的动作（最多 6 个）；`poke-left/poke-right/tickle/happy` = 分类含「点击回应/点击/情绪反应/情绪/玩耍/互动」的动作（最多 8 个）；`drag` = `movement.dragAnimationId` 或「拖拽」分类；标准包以自带 `mappings.json` 为准，缺少的场景回退 `idle`。
 - 动效：`requestAnimationFrame` 驱动，尊重 `prefers-reduced-motion`（定格 `still` 帧）、页面隐藏暂停；解码图集 LRU 缓存 ≤128 MiB（单张超出时只保留当前）；`mascotSound=true` 且动作有音轨时以 0.35 音量播放（浏览器自动播放限制可能要求先点击页面）；暂不裁剪音轨。
-- 限制：工坊（场景勾选/裁剪）、跟随模型 `models` 路由、多角色切换/随机、内置角色、Gemini 发现/下载预览均未做。
+- 限制：工坊（场景勾选/裁剪）、跟随模型 `models` 路由、多角色切换/随机、内置角色均未做；**「发现角色」/ Gemini 预览与自动下载明确不做**（用户 2026-12-25 决定）。
 
 ## 许可提醒
 
-本插件不随包分发任何第三方角色素材。aboutme-pets 的 `pets/dsh` 素材**禁止商用，公开二创须署名上游**；其余角色包的基础立绘来自 `lokicorvus/crosspet`（CC BY-NC-SA 4.0：署名、非商用、相同方式共享）。请仅在遵守来源许可的前提下导入自用，并保留包内 `LICENSE`；不要把导入后的素材再分发进本 MIT 仓库。
+完整声明见 [NOTICE.md](../NOTICE.md)。本插件不随包分发任何第三方角色素材，「发现角色」/ Gemini 预览与自动下载不做。
+
+- 来源：[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)。核对于 2026-12-25：仓库**没有根 LICENSE 文件**（GitHub 显示 `license: null`，`/license` 404），README 是唯一授权说明。
+- `pets/dsh` 来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)：**素材禁止商用；二创在公开渠道须署名上游仓库**；上游 LICENSE 是代码 MIT，不覆盖素材限制。
+- 其余角色包（dsh1/gpt/claude/gemini/qwen/glm/grok/kimi）的基础立绘来自 [lokicorvus/crosspet](https://github.com/lokicorvus/crosspet)，按 **CC BY-NC-SA 4.0**（署名、非商用、相同方式共享）授权；动作/音轨由 aboutme-pets 作者生成，README 末尾也重申仓库按 CC BY-NC-SA 4.0 授权（禁止商用、公开使用须署名）。
+- 我们的做法：用户自行下载并通过本地目录/ZIP 导入，文件仅保存到宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`；不改按 MIT 再分发，不打包预览图，不提供自动下载。请保留包内 LICENSE/署名并仅按来源许可自用。

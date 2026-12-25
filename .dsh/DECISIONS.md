@@ -836,3 +836,10 @@
 - 理由: 新增 `/oh-my-jing/mascots` 路由与 `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储（跨浏览器/持久化，避免 OPFS Safari/ITP 限制）；aboutme-pets 用 actions.json 全量动作 + manifest 元数据，大图集采样转 160×200×10 列 WebP；标准包直接归一化；设置页第 7 组桌面角色；页面 canvas 播放器，手机/短横屏隐藏；未内置任何第三方素材，NOTICE 记录 MIT 代码归属与 aboutme 许可限制。
 - 来源: 用户 2026-12-25；test/mascot.mjs 11/11、settings 222/222、mobile 16/16；洛漓 Pre-flight 笔记 .dsh/review-notes/m6-preflight.md
 - 遗留风险: 完整 aboutme 包转码耗时/内存（无取消）、工坊/选段/跟随模型/发现下载未做、目录导入非 Chromium 兼容、真实角色观感与音效、0.4 未测。
+
+## [2026-12-25T21:32:07+08:00] 「发现角色」不做；aboutme-pets / crosspet 许可落盘
+- 状态: accepted
+- 上下文: 用户确认“发现角色 角色不做”，并询问相关许可能否写下来。
+- 理由: M6 范围固定为本地目录/ZIP 导入 + 桌面播放；不实现发现角色/Gemini 预览与自动下载，仓库不打包任何 aboutme-pets 素材。许可记录写入 NOTICE.md 新章节与 docs/mascot-packs.md：aboutme-pets 无根 LICENSE（GitHub license: null），README 声明 pets/dsh 禁止商用、公开二创须署名上游（上游 LICENSE 是代码 MIT 不覆盖素材）；其余包立绘来自 lokicorvus/crosspet 按 CC BY-NC-SA 4.0，仓库作者生成动作/音轨并重申 CC BY-NC-SA 4.0；用户本地导入自用并自行遵守。
+- 来源: 用户 2026-12-25；hunmer/aboutme-pets README 与 GitHub API（2026-12-25 核对）
+- 遗留风险: 许可为来源 README 声明，若上游后续变更需复核；不再实现发现角色下载，无新增许可面。
