@@ -20,7 +20,7 @@
 
 ## 下一步
 
-1. 用户离开期间已完成字体功能第一版（settings 195 项 + check-font 探针）；下一步待用户验收字体观感与选择，进阶字体项（系统字体枚举/webfont/字号行高）可选。
+1. 字体功能已完成并过洛漓 Pre-flight（settings 200 项、fonts 17 项、follow 7 项）；下一步排期为「输入框重绘（composer）v1」——范围（关闭/仅首页/仅对话/全部）+ 底部间距（紧凑/默认/宽松）+ 卡片/输入框/占位/工具栏/响应式纯客户端重绘（默认关、不动 IME/粘贴、契约失效回退原生），开始前派洛漓 Pre-flight；`composer-markdown`（草稿 Markdown/公式原位渲染）单列为后续待评估。
 2. 0.4 运行态复核（升级 DSH 后按 `dsh-upgrade-plugin`）；把 new selectors 在 0.4 上核对后补 `docs/chat-dom-contract.md`。
 3. 其它非动画：process-column、chat-files、question-card、message-actions、row-skip。
 4. 可选项：chat-wait 等待词轮换；英文设置页/插件详情行内设置页验证。

@@ -345,3 +345,11 @@
 - 理由: `dCode / dCodeBanner = mix(D.background, D.primaryText, 0.24)`：#313439/#34313C/#32353C，banner 同色保证次文对比 ≥4.59；inline/tag 0.20：#2A2C32/#2D2A34/#2B2D34。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 200/200；test/fonts.mjs 17/17；fonts-chat.png
 - 遗留风险: 灰底明暗为主观观感，可继续调比例；0.4 运行态未验证。
+
+## [2026-12-25T15:51:06+08:00] 排期：输入框重绘（composer）列为下一候选，拆 v1 外观重绘与 composer-markdown
+- 状态: accepted
+- 上下文: 用户问 plan 后续功能并确认排入「输入框重绘」；参考仓库该功能由 composer（范围/底部间距/卡片/占位/响应式）与 composer-markdown（草稿 Markdown/公式渲染）两部分组成。
+- 备选: [整包照搬（含草稿渲染，Lexical/paste/许可风险大，不拆不可控）, 只做外观重绘先落地（纯客户端 CSS/DOM，默认关可回退）, 不做（用户明确要排）]
+- 理由: v1 只做纯客户端外观重绘：偏好 `composerScope`（关闭/仅首页/仅对话/全部，默认关闭）与 `composerBottomGap`（紧凑/默认/宽松）；卡片圆角/边框/字号/间距、输入框高度（首页高、对话随草稿）、占位提示、工具栏/窄屏适配；不动编辑器/粘贴/IME，composition 守卫；契约失效还原宿主布局；themeEnabled 关闭时禁用/回退。`composer-markdown` 单独评估。
+- 来源: 用户 2026-12-25 要求排期；docs/plan.md M4/§六；参考 .dsh/tmp/dsh-claude-style packages/client/src/features/composer*
+- 遗留风险: 宿主输入框 DOM 契约多（card/seat/input/placeholder/toolbar）、IME 与多段草稿边界需 e2e；开始前需洛漓 Pre-flight；未实现前不得视为已有能力。
