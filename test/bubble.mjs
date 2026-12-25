@@ -19,15 +19,15 @@ const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(o
 const EXPECT = {
   deepseek: {
     light: { bg: 'rgb(225, 236, 249)', border: 'rgb(189, 212, 238)', text: 'rgb(18, 23, 38)', code: 'rgba(27, 39, 75, 0.08)', gold: 'rgb(208, 161, 80)' },
-    dark: { bg: 'rgb(19, 30, 54)', border: 'rgb(40, 69, 117)', text: 'rgb(244, 247, 252)', code: 'rgb(11, 18, 34)', gold: 'rgb(208, 161, 80)' },
+    dark: { bg: 'rgb(19, 30, 54)', border: 'rgb(40, 69, 117)', text: 'rgb(211, 222, 239)', code: 'rgb(11, 18, 34)', gold: 'rgb(208, 161, 80)' },
   },
   gemini: {
     light: { bg: 'rgb(234, 227, 250)', border: 'rgb(208, 194, 240)', text: 'rgb(17, 11, 34)', code: 'rgba(30, 20, 56, 0.08)', gold: 'rgb(236, 169, 56)' },
-    dark: { bg: 'rgb(27, 19, 51)', border: 'rgb(63, 46, 115)', text: 'rgb(246, 243, 252)', code: 'rgb(16, 10, 32)', gold: 'rgb(236, 169, 56)' },
+    dark: { bg: 'rgb(27, 19, 51)', border: 'rgb(63, 46, 115)', text: 'rgb(224, 217, 242)', code: 'rgb(16, 10, 32)', gold: 'rgb(236, 169, 56)' },
   },
   kimi: {
     light: { bg: 'rgb(228, 232, 250)', border: 'rgb(197, 204, 232)', text: 'rgb(18, 20, 41)', code: 'rgba(31, 36, 77, 0.08)', gold: 'rgb(217, 190, 122)' },
-    dark: { bg: 'rgb(22, 27, 56)', border: 'rgb(58, 63, 115)', text: 'rgb(246, 247, 252)', code: 'rgb(13, 16, 36)', gold: 'rgb(217, 190, 122)' },
+    dark: { bg: 'rgb(22, 27, 56)', border: 'rgb(58, 63, 115)', text: 'rgb(217, 223, 241)', code: 'rgb(13, 16, 36)', gold: 'rgb(217, 190, 122)' },
   },
 }
 
@@ -69,7 +69,7 @@ const readBubble = (page) => page.evaluate(() => {
     padding: cs.padding, font: cs.fontSize, line: cs.lineHeight, shadow: cs.boxShadow,
     parentMax: parent ? getComputedStyle(parent).maxWidth : null,
     bubbleW: Math.round(br.width), contentW: Math.round(cr?.width ?? 0), parentW: Math.round(pr?.width ?? 0),
-    after: { content: after.content, w: after.width, h: after.height, bw: after.borderRightWidth, right: after.borderRightColor, bottom: after.borderBottomColor },
+    after: { content: after.content, w: after.width, h: after.height, bw: after.borderLeftWidth, left: after.borderLeftColor, top: after.borderTopColor, radius: after.borderTopLeftRadius },
     code: cc ? { bg: cc.backgroundColor, padding: cc.padding, radius: cc.borderRadius, font: cc.fontSize } : null,
   }
   if (temp) temp.remove()
@@ -115,7 +115,7 @@ try {
         && b.bubbleW <= Math.round(b.contentW * 0.8) + 2, b)
       check(`${mode}/${palette}: bubble gold corner + inline code chip`, b !== null
         && b.after.content !== 'none' && b.after.w === '12px' && b.after.h === '12px' && b.after.bw === '2px'
-        && b.after.right === e.gold && b.after.bottom === e.gold
+        && b.after.radius === '10px' && b.after.left === e.gold && b.after.top === e.gold
         && b.code !== null && b.code.bg === e.code
         && b.code.padding === '1px 5px' && b.code.radius === '4px', b)
       if (palette === 'deepseek') {
