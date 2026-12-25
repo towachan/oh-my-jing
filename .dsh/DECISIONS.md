@@ -501,3 +501,10 @@
 - 理由: 确认是滚动列 `padding:16px 28px 20px` 的 20px 底内边距与 pin 行的 4px 叠加；运行中（列 `:has([data-chat-running])`）把列 `padding-bottom` 设为 0，由 pinned 运行行自身 4px padding 留白，尾部与上滚吸附时底边都对齐面板底边；非运行状态保留 20px。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 19/19
 - 遗留风险: 若运行行以外内容同时在尾部出现，底部 20px 恢复时机可能有极小高度变化，观感待用户确认。
+
+## [2026-12-25T18:21:58+08:00] 运行行上下内边距 4/8px
+- 状态: accepted
+- 上下文: 用户反馈运行行上下 padding 略窄。
+- 理由: pinned 运行行 `padding: 0 12px 4px` → `4px 12px 8px`；宿主 `.runningContent` 自带 4px margin-top，视觉上下约 8px 对称；行背景仍覆盖到面板底边。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 19/19
+- 遗留风险: 数值可按观感继续微调。
