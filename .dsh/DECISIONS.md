@@ -329,3 +329,11 @@
 - 理由: 正文改为在 `[data-conversation-scroll]` 上重绑宿主 8 个 `--dsw-font-markdown-*` 简写 token（沿用分拆 weight/size/line-height 子变量，零类名依赖，自动覆盖标题/表格/引用/compact 思考）；UI/code fallback 镜像宿主两段式并去裸 `monospace`；解析支持 `/[,，]/`、`-apple-system`/`BlinkMacSystemFont`、`+`，提交回写规范化列表；FontInput 检查 `isComposing`/229 并统一 blur 提交；关闭主题字体控件禁用 + clearTypography；补 `--dsw-font-mono` 同绑。
 - 来源: `.dsh/review-notes/font-preflight.md`；test/settings.mjs 200/200；test/fonts.mjs 17/17（新增）；test/steer.mjs 6/6；thinking-long 通过
 - 遗留风险: 字体观感与未安装中文字体时的回退待用户验收；英文界面/0.4 运行态未验证。
+
+## [2026-12-25T15:44:14+08:00] 暗色代码块背景改中性灰
+- 状态: accepted
+- 上下文: 用户反馈暗色下代码块背景又不明显，要求改灰色背景试试。
+- 备选: [维持主题蓝淡染（用户觉得不明显）, 更亮蓝/紫（偏离灰底要求）, 以主文字提亮的中性灰：block mix(D.background, D.primaryText, 0.18)]
+- 理由: 代码块改中性灰 #27292E/#292730/#272930（banner 0.24、inline 0.14），与面板 #0F1115 明显分层，正文/次文对比 7.8–8.1 / 4.6–4.9 仍达标；亮色不变。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 200/200；test/fonts.mjs 17/17；fonts-chat.png
+- 遗留风险: 灰色深浅为主观观感，可再调 0.18 比例；0.4 运行态未验证。

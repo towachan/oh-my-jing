@@ -343,6 +343,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 排查：新增 `test/mock-llm.mjs` 的 `multi-tool` / `multi-tool-many`（20 步工具调用）/ `multi-tool-slow` 场景与 `steps` 序列支持；新增 `test/follow.mjs` 7 项——先发 `spanner-session` 建立长历史，再跑 20 步工具回合并带自定义字体 prefs（serif + LXGW WenKai/Inter/JetBrains Mono），逐帧采样 `data-chat-following-tail` / scrollTop / floor / 回到底部按钮。结果：全程 `following` 未掉、跟随中 `top` 与 `floor` 差不超过 30px 的违例 0、回合结束仍跟尾且回到底部按钮不显示；长历史 + 多步工具 + 自定义字体未复现。另用切标签页/隐藏页探针未观察到断开（headless visibility 未真正隐藏）。
 - 可能原因（未证实）：用户页面在我改字体期间一直开着，而我多轮保存 `client.js`（中间还有一次语法错误保存）；若本机运行 dsh-client-hmr/开发 watcher，重建插件会被热替换进已打开页面，插件 remount/阅读位置重算可能让宿主停止跟随；刷新页面可排除。另 DSH 宿主语义：读者上滚超过约 25px 后自动跟随会停止（回到底部按钮出现），需点按钮或滚回底部才恢复。
 - 结论：当前提交下未复现代码缺陷；已加 `test/follow.mjs` 作为自动跟随回归门禁。需用户刷新后确认是否仍出现，以及出问题时是否可见向下按钮/是否手动上滚过。
+## 2026-12-25 第五十轮：暗色代码块背景改中性灰
+
+- 反馈：「暗色主题代码块的背景 又不太明显了 改成灰色背景看看？」。
+- 改动：暗色 `markdown-code-block` 从主题淡染 `mix(dFlow, secondary, 0.12)` 改为中性灰 `mix(D.background, D.primaryText, 0.18)`：#27292E / #292730 / #272930；banner 0.24（#313439 / #34313C / #32353C）、inline/tag 0.14（#202126 / #221F28 / #202228）；亮色不变。
+- 验证：test/settings.mjs 200/200、test/fonts.mjs 17/17 通过；截图 fonts-chat.png（代码块灰底与面板明显分离）；无 console 错误。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
