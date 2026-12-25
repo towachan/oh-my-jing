@@ -385,3 +385,11 @@
 - 理由: 对话页 dock 紧凑化（gap 6px、统计/上下文按钮 padding 5px）；`cardObserver` 同时观察卡片与 dock，满足 `tools + controls + dock + 20 <= card` 且中间空间足够时给 root 加 `data-dsh-jing-composer-dock-inline`，用 `--dsh-jing-composer-dock-shift` 让 dock 居中于 tools 与模型选择器之间，并以 `--dsh-jing-composer-gap-px` 对齐底部间距；窄卡片/长标签自动回落卡片下方。
 - 来源: 用户 2026-12-25 要求；test/composer.mjs 45/45
 - 遗留风险: 真实长模型名/更多统计项、高 DPI 小数像素取整、0.4 运行态未实测。
+
+## [2026-12-25T17:08:40+08:00] M4 首项：过程行单列布局（process-column）
+- 状态: accepted
+- 上下文: 用户说「做 M4 吧」；M4 剩余 5 项经调研评估（依赖/复杂度）后先做纯 CSS 的 process-column。
+- 备选: [先做 question-card（需搬迁宿主 React DOM，中风险，下一步评估）, 先做 chat-files/row-skip/message-actions（依赖宿主组件/路由或时序敏感，暂缓）, process-column（body 属性 + CSS，先落地）]
+- 理由: 偏好 `processRows: flat|column`（默认 flat）；设置「阅读与滚动 → 过程行布局」；单列卡片 1px border-l1、8px 圆角、内容行 12px 内边距 + 0.5px 分隔线、disclosure 36px 节奏、字体增量跟随；不做参考里的 Claude 专属 `data-dsh-claude-part` 隐藏图标与设置预览卡。
+- 来源: 用户 2026-12-25「做 M4 吧」；explore 调研；test/process-column.mjs 7/7；test/settings.mjs 214/214
+- 遗留风险: 长过程组滚动条外观、浅色边框观感、0.4 运行态未实测；M4 其余 4 项未动。

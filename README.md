@@ -21,8 +21,9 @@
 - **chat-anchor（opt-in）**：`answerAnchor: true` 时，回答开始生成且读者跟随尾部 → 把回答首行对齐到对话区顶部并保持阅读，用户滚动即释放。
 - **输入框重绘（v1.1）**：设置页新增「输入框」组——重绘范围（关闭 / 仅首页 / 仅对话 / 全部，默认关闭）与底部间距（紧凑 / 默认 / 宽松，仅对话页生效）。首页保持卡片式（18px 圆角 + 1px 边框 + 主题阴影、字号 +1、输入框加高 86px）；对话页改为内联布局：输入区独立胶囊（14px 圆角 + 1px 边框 + focus 环）、发送/停止按钮内嵌胶囊右下、工具栏（+ / 权限 / 模型选择器等）移到胶囊下方画布上，无工作区触发态虚线框也移到胶囊上；添加/发送/停止按钮统一 28px 圆角方形（8px 圆角）；模型选择器的推理等级用主题链接色，输入框下方统计（轮/步·tok/s、缓存命中、上下文百分比）用次文色 + 主题色图标/百分比；卡片宽度足够时这行统计会与模型选择器并入工具条同一行（空间不足时自动回到输入框下方）；停止提示的重复 Esc 折叠为「Esc ×2」；触屏字号 ≥16px，跟随按钮/运行行随底部间距同步；纯客户端 CSS/DOM，不改宿主编辑器/粘贴/IME，不改占位文案；主题关闭时禁用并回退。
 **字体**：设置页新增「字体」组——字体风格（跟随 DSH / 衬线正文 / 楷体正文）与自定义正文/界面/代码字体栈（逗号分隔，优先于方案；留空跟随 DSH），纯客户端 CSS 变量覆盖，不改宿主字体设置；关闭主题时整体回退。正文覆盖 Markdown 正文与标题、表格单元格、引用，界面/代码分别覆盖 `--dsw-font-family` / `--ds-font-family-code`，字体名做白名单归一化防 CSS 注入。
-**设置页**：在 DSH 设置面板的「Oh My Jing」分区（`settings.section`，id `oh-my-jing`）里集中调整：主题总开关（「应用主题」，关闭后不应用配色/皮肤与聊天增强，恢复 DSH 默认外观，设置页仍可用；开关状态会保存）、配色方案、字体、输入框重绘与以上动效：聊天区动效总开关、思考内容显示（两行步进 / 逐字跟随 / 保持折叠）、新文字淡入、消息气泡动画与入场方式（飞入 / 原地长出）、回答首行定位。改动即时生效，无需刷新；若检测到 `dsh-chat-ux` 同场接管会显示提示。
-- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`composerScope`、`composerBottomGap`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
+**设置页**：在 DSH 设置面板的「Oh My Jing」分区（`settings.section`，id `oh-my-jing`）里集中调整：主题总开关（「应用主题」，关闭后不应用配色/皮肤与聊天增强，恢复 DSH 默认外观，设置页仍可用；开关状态会保存）、配色方案、字体、输入框重绘与以上动效：聊天区动效总开关、思考内容显示（两行步进 / 逐字跟随 / 保持折叠）、新文字淡入、消息气泡动画与入场方式（飞入 / 原地长出）、过程行布局（平铺 / 单列）、回答首行定位。改动即时生效，无需刷新；若检测到 `dsh-chat-ux` 同场接管会显示提示。
+- **process-column（M4）**：设置页「过程行布局」选「单列」时，展开的过程组绘制成带 1px 边框、8px 圆角与行间细分隔线的单列卡片（行内边距 12px、展开行 36px 节奏）；「平铺」保持宿主原布局；纯 CSS + body 属性，跟随「应用主题」开关。
+- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`composerScope`、`composerBottomGap`、`processRows`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
 
 ## 安装与重载
 

@@ -379,6 +379,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：对话页 dock 紧凑化（gap 6px、统计/上下文按钮左右 padding 5px）；`installComposerMarks` 用 `cardObserver` 同时观察卡片与 dock，按 `tools.width + controls.width + dock.width + 20` 与中间可用宽度判定，空间足够时在 root 加 `data-dsh-jing-composer-dock-inline`、计算 `--dsh-jing-composer-dock-shift` 把 dock 绝对定位居中到 `tools` 与 `model controls` 之间，并用 root 的 `--dsh-jing-composer-gap-px` 抵消底部间距（compact 0 / 默认 4 / roomy 16）；空间不足（如卡片缩到 300px）自动移除属性回到卡片下方；清理节点移除相关属性与变量。
 - 验证：test/composer.mjs 45/45（新增 dock 同行且垂直居中、左右不越界、窄卡片自动回落并可恢复；原有 43 项全部通过）；截图 composer-chat-roomy.png；无 console 错误。
 - 未验证：真实长标签/更多 dock 统计项下动态判定、真实窄屏、0.4 运行态。
+## 2026-12-25 第五十六轮：M4 过程行单列布局（process-column）
+
+- 需求：用户确认做 M4；按调研评估先做复杂度最低、无宿主服务依赖的 process-column。
+- 实现：新增偏好 `processRows: 'flat'|'column'`（默认 flat）；设置页「阅读与滚动」新增「过程行布局」Segment 平铺/单列，theme 关闭时禁用；开启时仅给 body 加 `data-dsh-jing-process-column`，CSS 在 `[data-oh-my-jing][data-dsh-jing-process-column]` 门控下把 `[data-step-process] > [data-step-process-body]:not([hidden])` 画成 1px 边框 8px 圆角卡片，内容行去 margin-top、padding-inline 12px、相邻行 0.5px 分隔线，disclosure 行 min-height 36px / padding-block 6px，思考折叠行与 `[data-current-subcall]` 高度取 `36px + font-delta`，展开详情 padding-bottom 10px；清理移除属性；不改宿主折叠 DOM。
+- 验证：`test/process-column.mjs` 7/7（运行中多工具过程组：body 属性、卡片边框/圆角、行分隔/内边距、disclosure 36px 节奏、无刷新切回平铺与再切回单列）；`test/settings.mjs` 214/214（默认平铺、单列保存与 body 属性、主题关闭禁用、reload 持久化、重置）；截图 `.dsh/tmp/e2e/shots/process-column.png`；无 console 错误。
+- 未验证：真实长过程组滚动（max-height 上限/滚动条 gutter）、与 light 主题下边框观感、0.4 运行态。
 
 ## 边界
 

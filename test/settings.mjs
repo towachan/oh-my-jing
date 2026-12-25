@@ -52,6 +52,7 @@ const readSettings = () => page.evaluate(() => {
     segments,
     prefs,
     chatAnimAttr: document.body.hasAttribute('data-dsh-jing-chat-anim'),
+    processColumnAttr: document.body.hasAttribute('data-dsh-jing-process-column'),
     themeAttr: document.body.hasAttribute('data-oh-my-jing'),
     banner: root.querySelector('.dsh-jing-settings-banner')?.textContent ?? null,
     palettes: {
@@ -271,6 +272,7 @@ try {
   check('default chatSend on', s?.switches.find((x) => x.label === '消息气泡动画')?.checked === true)
   check('default messageEnter flight', s?.segments.find((x) => x.label === '入场方式')?.active === '从输入框飞上来')
   check('default answerAnchor off', s?.switches.find((x) => x.label === '回答首行定位')?.checked === false)
+  check('default processRows flat', s?.segments.find((x) => x.label === '过程行布局')?.active === '平铺' && s?.processColumnAttr === false, s?.segments)
   check('chat-anim body attr on', s?.chatAnimAttr === true)
   check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
   check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
@@ -323,7 +325,8 @@ try {
   check('font controls disabled when theme off', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
     && s?.fonts?.inputs.every((x) => x.disabled === true) === true
     && s?.segments.find((x) => x.label === '字体风格')?.disabled === true
-    && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true, s?.fonts)
+    && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true
+    && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true, s?.fonts)
   check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 6, s?.title)
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
@@ -391,7 +394,11 @@ try {
   await clickSwitch('消息气泡动画')
   await clickSegment('入场方式', '在原地长出来')
   await clickSwitch('回答首行定位')
+  await clickSegment('过程行布局', '单列')
   s = await readSettings()
+  check('processRows column saved', s?.prefs?.processRows === 'column'
+    && s?.segments.find((x) => x.label === '过程行布局')?.active === '单列'
+    && s?.processColumnAttr === true, s?.prefs)
   check('reasoning collapsed saved', s?.prefs?.reasoningDisplay === 'collapsed', s?.prefs)
   check('chatReveal off saved', s?.prefs?.chatReveal === 'off', s?.prefs)
   check('messageEnter grow saved', s?.prefs?.messageEnter === 'grow', s?.prefs)
@@ -412,14 +419,18 @@ try {
   check('persist chatReveal off', s?.switches.find((x) => x.label === '新文字淡入')?.checked === false)
   check('persist messageEnter grow', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   check('persist answerAnchor on', s?.switches.find((x) => x.label === '回答首行定位')?.checked === true)
+  check('persist processRows column', s?.segments.find((x) => x.label === '过程行布局')?.active === '单列'
+    && s?.prefs?.processRows === 'column' && s?.processColumnAttr === true, s?.prefs)
   check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
   check('persist composer scope conversation', s?.segments.find((x) => x.label === '重绘范围')?.active === '仅对话' && s?.prefs?.composerScope === 'conversation', s?.prefs)
   check('persist composer gap compact', s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑' && s?.prefs?.composerBottomGap === 'compact', s?.prefs)
   await shot('04-after-reload')
   await clickPalette('deepseek')
   await clickSegment('重绘范围', '关闭')
+  await clickSegment('过程行布局', '平铺')
   s = await readSettings()
   check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
+  check('processRows reset flat after reload', s?.prefs?.processRows === 'flat' && s?.processColumnAttr === false, s?.prefs)
   check('composer reset off after reload', s?.prefs?.composerScope === 'off' && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):

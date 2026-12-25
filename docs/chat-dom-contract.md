@@ -71,3 +71,13 @@
 | `[role="tooltip"] kbd[data-dsh-jing-keycap-repeat]` / `[data-dsh-jing-keycap-dedup]` | 宿主 tooltip 中的重复键帽（停止快捷键为双击 Esc） | `installKeycapDedup` 运行时把连续相同 kbd 折叠为第一个显示 `×N` + 其余隐藏；标记在 theme off 时清理 |
 | `--dsw-radius-panel`、`--dsw-shadow-lv2`、`--dsw-shadow-lv1`、`--dsw-specific-input-major` | 卡片/胶囊圆角/阴影/底色覆盖 | 只用已有 token，不新增宿主变量 |
 | `@media (pointer: coarse)` | 触屏字号保护 | 重绘字号规则须补 `max(16px, …)` 避免 iOS 聚焦缩放 |
+
+## M4 过程行单列布局新增依赖（2026-12-25）
+
+| 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-step-process] > [data-step-process-body]:not([hidden])` | 展开过程组的外框（单列卡片） | 只改外观：1px border-l1、8px 圆角、`scrollbar-gutter:auto`；折叠状态（hidden）不处理 |
+| `[data-step-process-content] > [data-chat-flow-kind]` | 过程组成员行 | 单列时 `margin-top:0`、`padding-inline:12px`、相邻行 `border-top:0.5px`；`data-chat-group-part="response"` 上下 8px；末行 reasoning 下 6px |
+| `[data-step-process-content] [data-disclosure-row]` / `[data-variant="think"]:not([data-expanded])` / `[data-current-subcall]` | 行高节奏 | disclosure 行 `min-height:36px; padding-block:6px`；思考折叠行与当前子调用高度 `calc(36px + --dsh-content-font-delta)` |
+| `[data-disclosure-header], [data-disclosure-row]` 后的 `div/section/pre/ul` | 展开详情 | 单列下 `padding-bottom:10px` |
+| 我们的 `body[data-dsh-jing-process-column]` | 单列开关 | 仅 CSS 门控 + 设置项 `processRows`；不修改宿主 DOM 与折叠事件，不改 `[data-dsh-claude-part~="row-leading"]`（本项目未做该标记，行前图标保留宿主原生） |
