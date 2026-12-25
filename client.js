@@ -921,7 +921,8 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
   z-index: 1;
-  padding-bottom: 12px;
+  box-sizing: border-box;
+  padding: 0 12px 4px;
   background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base, #ffffff)));
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {

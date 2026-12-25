@@ -487,3 +487,10 @@
 - 理由: `installRunningPin` 去掉 following 门控；sticky bottom 锚到 seat.top - 1（即面板底边）；pinned 行 `padding-bottom:12px` 且暗色透明 blur 覆盖到边缘；active composer seat 顶部留白 16px；followTail 箭头在存在 pinned 行时上移避免重叠。
 - 来源: 用户 2026-12-25 截图反馈；test/dark-theme.mjs 18/18；回归 follow 7/7、composer 45/45、question-card 20/20
 - 遗留风险: pinned 运行行的额外 padding 会略增运行中滚动内容总高度；真实长时间运行/多种状态行高度需用户观感确认；0.4 未测。
+
+## [2026-12-25T18:18:48+08:00] 运行行内边距微调（左 12px / 底 4px）
+- 状态: accepted
+- 上下文: 用户反馈 pinned 运行行左边 padding 不够、下边太大。
+- 理由: `[data-chat-running][data-dsh-jing-pin]` 改 `box-sizing:border-box; padding:0 12px 4px`（左右 12、底 4，原仅底 12）；行背景仍覆盖到面板底边。
+- 来源: 用户 2026-12-25 截图；test/dark-theme.mjs 18/18
+- 遗留风险: 具体 12/4 数值可再按观感微调。

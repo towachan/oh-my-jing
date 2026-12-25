@@ -415,6 +415,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：①「深度求索中」那一行滚动时会跟着内容一起走/被面板底边裁掉；② 面板下面加一点 padding。
 - 实现：① `installRunningPin` 不再要求 `following-tail`，运行中只要有 `[data-chat-running]` 就 sticky 吸附；吸附位置改锚到折叠面板底边（`seat.top - 1`，与 panel 底边一致），并给 pinned 运行行加 `padding-bottom: 12px`（暗色 blur 背景覆盖到面板底边，行内容距底边 12px）；② 主会话 active `[data-composer-seat]` 顶部留白 12px→16px（面板与输入卡间距约 17px）；③ `installFollowTail` 的回到底部按钮在有 pinned 运行行时上移到运行行上方（+ pinnedHeight + 13），避免与运行行重叠。
 - 验证：`test/dark-theme.mjs` 18/18（新增：长对话运行中滚到顶部后运行行仍带 `data-dsh-jing-pin`、底边对齐面板底边 ±2px、padding-bottom 12px、在输入卡上方 ≥14px）；回归 follow 7/7、composer 45/45、question-card 20/20；截图 dark-atmosphere-chat-running-scroll.png。
+- 调整（用户反馈运行行左边 padding 不够、下边太大）：pinned 运行行改为 `padding: 0 12px 4px`（左/右 12px、底 4px，原只有底 12px）；行背景仍覆盖到面板底边；`test/dark-theme.mjs` 18/18（断言 paddingBottom 4px / paddingLeft 12px）。
 - 未验证：长时间运行 + 多种工具/思考行高度变化下的运行行 padding 视觉、0.4 运行态。
 
 ## 边界
