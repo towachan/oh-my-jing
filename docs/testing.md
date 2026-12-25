@@ -651,6 +651,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：新增 `--dsh-jing-secondary-accent`（固定调色板 secondary、按表面 4.5:1 修正；浅色≈link、深色区别于 accent）；四处替换为 secondary accent：思考正文 2px 左竖线、思考行内 chip（浅色 bg/border）、High effort、底栏 `[data-composer-stat] svg` 与 dock `_trigger` svg。
 - 验证：`test/dock-colors.mjs` 26/26（High 改断言 secondary accent，深色断言 secondary accent ≠ link；新增两个底栏图标颜色断言）；`test/light-code.mjs` 7/7（chip 背景与 2px 左竖线匹配 secondary 派生色）；截图 light-code-thinking.png。
 - 未验证：三套主题深色实际 secondary 亮度观感、手机端底栏图标、0.4 运行态。
+## 2026-12-25 第九十六轮：侧栏活跃会话左竖线切到 secondary
+
+- 反馈：用户贴图要求活跃会话左边也改（与上一轮四处一致）。
+- 实现：侧栏激活会话/导航项 `::before` 2px 左竖条从 `--dsw-alias-link` 改为 `--dsh-jing-secondary-accent`；文件夹图标等其他 link 保持不动。
+- 验证：`test/dock-colors.mjs` 28/28（新增侧栏激活会话左竖条颜色断言，浅/暗均等于 secondary accent，暗色下 ≠ link）；截图 bubble-dark/dock-colors-dark 等。
+- 未验证：折叠态侧栏/抽屉态三角色实际观感、0.4 运行态。
 
 ## 边界
 

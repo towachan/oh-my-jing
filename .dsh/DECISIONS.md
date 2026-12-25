@@ -794,3 +794,10 @@
 - 理由: 新增 `--dsh-jing-secondary-accent`（始终取调色板 secondary 并做表面 4.5 对比度修正）；思考正文左竖线、思考行内 chip、High effort、底栏统计/触发 svg 改用它；其他 link 用途/flat 强调保持不变。
 - 来源: 用户 2026-12-25；test/dock-colors.mjs 26/26、test/light-code.mjs 7/7
 - 遗留风险: 深色 secondary 亮度观感、手机端图标、0.4 未测。
+
+## [2026-12-25T20:59:00+08:00] 侧栏活跃会话左竖线切到 secondary
+- 状态: accepted
+- 上下文: 用户要求活跃会话左侧 2px 竖条也改用 secondary，延续上一轮四处强调色迁移。
+- 理由: `[data-row-key^="session:"][aria-selected="true"]::before` 与 `[aria-current="page"]::before` 改用 `--dsh-jing-secondary-accent`；其余 link 保持。
+- 来源: 用户 2026-12-25；test/dock-colors.mjs 28/28
+- 遗留风险: 折叠/抽屉侧栏观感、0.4 未测。

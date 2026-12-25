@@ -38,7 +38,9 @@ const readDock = (page) => page.evaluate(() => {
       icon: pill.querySelector('svg') ? getComputedStyle(pill.querySelector('svg')).color : null,
     }
   }
+  const activeRow = document.querySelector('[data-slot="sidebar"] [data-row-key^="session:"][aria-selected="true"]')
   return {
+    activeBar: activeRow ? getComputedStyle(activeRow, '::before').backgroundColor : null,
     effort: effort ? { text: effort.textContent.trim(), tier: effort.getAttribute('data-dsh-jing-effort-tier'), color: ec.color } : null,
     ctx: ctx ? { aria: ctx.getAttribute('aria-label'), tier: ctx.getAttribute('data-dsh-jing-context-tier'), color: cc.color, stroke: fc?.stroke ?? null } : null,
     labels,
@@ -127,6 +129,8 @@ try {
     const speed78 = d2.labels.activity ?? null
     check(`${mode}: dock icons use palette secondary accent`, d2.labels.usage?.icon === secondaryAccent
       && d2.labels.activity?.icon === secondaryAccent, { usage: d2.labels.usage?.icon, activity: d2.labels.activity?.icon, secondaryAccent })
+    check(`${mode}: active session left bar uses palette secondary accent`, d2.activeBar === secondaryAccent
+      && (mode !== 'dark' || d2.activeBar !== link), { activeBar: d2.activeBar, secondaryAccent, link })
     check(`${mode}: cache-hit and tok/s labels are marked + gradient-coloured`, cache0 !== null && speed78 !== null
       && cache0.part === 'cache' && cache0.tier === 'low' && cache0.clip === 'text'
       && cache0.bg.includes('linear-gradient') && cache0.bg.includes(red)
