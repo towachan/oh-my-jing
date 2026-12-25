@@ -270,6 +270,7 @@ window.__ModuleLoader__.load({
       messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
       answerAnchor: stored.answerAnchor === true,
       palette: stored.palette === 'gemini' || stored.palette === 'kimi' ? stored.palette : 'deepseek',
+      themeEnabled: stored.themeEnabled !== false,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -296,6 +297,7 @@ window.__ModuleLoader__.load({
       && a.messageEnter === b.messageEnter
       && a.answerAnchor === b.answerAnchor
       && a.palette === b.palette
+      && a.themeEnabled === b.themeEnabled
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -868,48 +870,53 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
   border-color: var(--dsw-alias-border-l2, transparent);
 }
 
-/* Settings page: rendered in Settings and on the Plugins detail page. */
-body[data-oh-my-jing] .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
-body[data-oh-my-jing] .dsh-jing-settings-head { display: flex; flex-direction: column; gap: 4px; }
-body[data-oh-my-jing] .dsh-jing-settings-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
-body[data-oh-my-jing] .dsh-jing-settings-desc { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
-body[data-oh-my-jing] .dsh-jing-settings-banner { padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 14%, transparent); }
-body[data-oh-my-jing] .dsh-jing-settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-body[data-oh-my-jing] .dsh-jing-settings-group-title { margin: 0; font-size: 13px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
-body[data-oh-my-jing] .dsh-jing-settings-card { min-width: 0; padding: 0 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
-body[data-oh-my-jing] .dsh-jing-settings-card-top,
-body[data-oh-my-jing] .dsh-jing-settings-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; min-width: 0; }
-body[data-oh-my-jing] .dsh-jing-settings-card-top { border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
-body[data-oh-my-jing] .dsh-jing-settings-row + .dsh-jing-settings-row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
-body[data-oh-my-jing] .dsh-jing-settings-row-sub .dsh-jing-settings-row-text { padding-left: 14px; }
-body[data-oh-my-jing] .dsh-jing-settings-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-body[data-oh-my-jing] .dsh-jing-settings-row-title { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
-body[data-oh-my-jing] .dsh-jing-settings-row-desc { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
-body[data-oh-my-jing] .dsh-jing-settings-row-control { flex: none; display: flex; align-items: center; }
-body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-text,
-body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
-body[data-oh-my-jing] .dsh-jing-settings-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
-body[data-oh-my-jing] .dsh-jing-settings-palettes { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
-body[data-oh-my-jing] .dsh-jing-settings-palette-desc { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
-body[data-oh-my-jing] .dsh-jing-palette-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-body[data-oh-my-jing] .dsh-jing-palette { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
-body[data-oh-my-jing] .dsh-jing-palette:hover { background: var(--dsw-alias-interactive-bg-hover); }
-body[data-oh-my-jing] .dsh-jing-palette[data-active] { border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
-body[data-oh-my-jing] .dsh-jing-palette:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
-body[data-oh-my-jing] .dsh-jing-palette-swatches { display: flex; gap: 4px; }
-body[data-oh-my-jing] .dsh-jing-palette-swatch { width: 16px; height: 16px; border-radius: 50%; border: 0.5px solid var(--dsw-alias-border-l3); box-sizing: border-box; }
-body[data-oh-my-jing] .dsh-jing-palette-name { font-weight: 500; }
-body[data-oh-my-jing] .dsh-jing-switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; background: var(--dsw-alias-bg-layer-2); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
-body[data-oh-my-jing] .dsh-jing-switch[data-checked] { background: var(--dsw-alias-link, #3464a4); border-color: transparent; }
-body[data-oh-my-jing] .dsh-jing-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-base, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
-body[data-oh-my-jing] .dsh-jing-switch[data-checked] .dsh-jing-switch-thumb { transform: translateX(16px); }
-body[data-oh-my-jing] .dsh-jing-switch:disabled, body[data-oh-my-jing] .dsh-jing-segment-option:disabled { cursor: default; }
-body[data-oh-my-jing] .dsh-jing-switch:disabled { opacity: 0.45; }
-body[data-oh-my-jing] .dsh-jing-switch:focus-visible, body[data-oh-my-jing] .dsh-jing-segment-option:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #0e7490)); outline-offset: 2px; }
-body[data-oh-my-jing] .dsh-jing-segment { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); border: 0.5px solid var(--dsw-alias-border-l2); }
-body[data-oh-my-jing] .dsh-jing-segment-option { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
-body[data-oh-my-jing] .dsh-jing-segment-option[data-active] { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
+`
+    const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
+.dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
+.dsh-jing-settings-head { display: flex; flex-direction: column; gap: 4px; }
+.dsh-jing-settings-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
+.dsh-jing-settings-desc { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-settings-banner { padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 14%, transparent); }
+.dsh-jing-settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dsh-jing-settings-group-title { margin: 0; font-size: 13px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.dsh-jing-settings-card { min-width: 0; padding: 0 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
+.dsh-jing-settings-card-top,
+.dsh-jing-settings-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; min-width: 0; }
+.dsh-jing-settings-card-top { border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-settings-row + .dsh-jing-settings-row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-settings-row-sub .dsh-jing-settings-row-text { padding-left: 14px; }
+.dsh-jing-settings-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-jing-settings-row-title { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.dsh-jing-settings-row-desc { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-settings-row-control { flex: none; display: flex; align-items: center; }
+.dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-text,
+.dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
+.dsh-jing-settings-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
+.dsh-jing-settings-palettes { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.dsh-jing-settings-palette-desc { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-palette-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.dsh-jing-palette { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+.dsh-jing-palette:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-jing-palette[data-active] { border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
+.dsh-jing-palette:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+.dsh-jing-palette-swatches { display: flex; gap: 4px; }
+.dsh-jing-palette-swatch { width: 16px; height: 16px; border-radius: 50%; border: 0.5px solid var(--dsw-alias-border-l3); box-sizing: border-box; }
+.dsh-jing-palette-name { font-weight: 500; }
+.dsh-jing-switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; background: var(--dsw-alias-bg-layer-2); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.dsh-jing-switch[data-checked] { background: var(--dsw-alias-link, #3464a4); border-color: transparent; }
+.dsh-jing-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-base, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.dsh-jing-switch[data-checked] .dsh-jing-switch-thumb { transform: translateX(16px); }
+.dsh-jing-switch:disabled, .dsh-jing-segment-option:disabled { cursor: default; }
+.dsh-jing-switch:disabled { opacity: 0.45; }
+.dsh-jing-switch:focus-visible, .dsh-jing-segment-option:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #0e7490)); outline-offset: 2px; }
+.dsh-jing-segment { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); border: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-segment-option { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
+.dsh-jing-segment-option[data-active] { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.dsh-jing-segment-option:disabled { opacity: 0.55; }
+.dsh-jing-palette:disabled { opacity: 0.45; cursor: default; }
+.dsh-jing-palette:disabled:hover { background: var(--dsw-alias-bg-layer-1); }
+.dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-text,
+.dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
 `
 
     const SETTINGS_NS = 'oh-my-jing'
@@ -940,6 +947,9 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
         foot: '设置保存在此浏览器，改动即时生效。',
         peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效由它接管，下面的动效开关暂不生效。',
+        themeGroup: '主题外观',
+        applyTheme: '应用主题',
+        applyThemeDesc: '关闭后不应用配色、皮肤与聊天增强，恢复 DSH 默认外观。',
         paletteGroup: '配色方案',
         paletteGroupDesc: '主题的整体配色，切换即时生效。',
         paletteDeepseek: '深海蓝',
@@ -972,6 +982,9 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
         peerBanner: 'dsh-chat-ux is enabled: it takes over the chat-area animation, so the motion switches below have no effect.',
+        themeGroup: 'Theme',
+        applyTheme: 'Apply theme',
+        applyThemeDesc: 'When off, no palette, skin or chat enhancements are applied; DSH’s default appearance returns.',
         paletteGroup: 'Colour scheme',
         paletteGroupDesc: 'Overall colour scheme of the theme; switching applies immediately.',
         paletteDeepseek: 'Deep Sapphire',
@@ -982,13 +995,14 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
 
     function makeSettingsSection() {
       const PALETTE_LABEL_KEYS = { deepseek: 'paletteDeepseek', gemini: 'paletteGemini', kimi: 'paletteKimi' }
-      const PaletteOption = ({ palette, active, onPick, t }) => h('button', {
+      const PaletteOption = ({ palette, active, onPick, t, disabled }) => h('button', {
         type: 'button',
         className: 'dsh-jing-palette',
         'data-active': active === true ? '' : undefined,
         'aria-pressed': active === true,
         'data-palette': palette,
-        onClick: () => onPick(palette),
+        disabled: disabled === true,
+        onClick: () => { if (disabled !== true) onPick(palette) },
       },
         h('span', { className: 'dsh-jing-palette-swatches', 'aria-hidden': 'true' },
           PALETTES[palette].swatch.map((color) => h('span', {
@@ -1038,13 +1052,26 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         const [prefs, setPrefs] = React.useState(() => getPrefs())
         const [peer] = React.useState(() => hasChatUxPeer())
         React.useEffect(() => subscribePrefs((next) => setPrefs(next)), [])
-        const motionOff = peer || !prefs.chatAnimations
+        const themeOff = prefs.themeEnabled === false
+        const motionOff = peer || themeOff || !prefs.chatAnimations
         const enterOff = motionOff || !prefs.chatSend
         return h('div', { className: 'dsh-jing-settings' },
           h('div', { className: 'dsh-jing-settings-head' },
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
             h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
           peer ? h('div', { className: 'dsh-jing-settings-banner', role: 'status' }, t('peerBanner')) : null,
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('themeGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('applyTheme'),
+                desc: t('applyThemeDesc'),
+                control: h(Switch, {
+                  checked: prefs.themeEnabled !== false,
+                  label: t('applyTheme'),
+                  onChange: (on) => writePrefs({ themeEnabled: on }),
+                }),
+              }))),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('paletteGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-settings-palettes' },
@@ -1055,19 +1082,20 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
                   palette,
                   active: prefs.palette === palette,
                   t,
+                  disabled: themeOff,
                   onPick: (value) => writePrefs({ palette: value }),
                 }))))),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
-              h('div', { className: 'dsh-jing-settings-card-top' },
+              h('div', { className: 'dsh-jing-settings-card-top', 'data-disabled': peer || themeOff ? '' : undefined },
                 h('div', { className: 'dsh-jing-settings-row-text' },
                   h('div', { className: 'dsh-jing-settings-row-title' }, t('chatAnimations')),
                   h('div', { className: 'dsh-jing-settings-row-desc' }, t('chatAnimationsDesc'))),
                 h(Switch, {
                   checked: prefs.chatAnimations,
                   label: t('chatAnimations'),
-                  disabled: peer,
+                  disabled: peer || themeOff,
                   onChange: (on) => writePrefs({ chatAnimations: on }),
                 })),
               h(Row, {
@@ -1131,11 +1159,11 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
               h(Row, {
                 title: t('answerAnchorTitle'),
                 desc: t('answerAnchorDesc'),
-                disabled: peer,
+                disabled: peer || themeOff,
                 control: h(Switch, {
                   checked: prefs.answerAnchor,
                   label: t('answerAnchorTitle'),
-                  disabled: peer,
+                  disabled: peer || themeOff,
                   onChange: (on) => writePrefs({ answerAnchor: on }),
                 }),
               }))),
@@ -3736,10 +3764,19 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         let paletteDispose = null
         let appliedPalette = null
         const applyPalette = (id) => {
-          if (id === appliedPalette) return
+          if (id === null) {
+            if (paletteDispose !== null) {
+              paletteDispose()
+              paletteDispose = null
+            }
+            appliedPalette = null
+            return
+          }
+          if (id === appliedPalette && paletteDispose !== null) return
           if (paletteDispose !== null) {
             paletteDispose()
             paletteDispose = null
+            appliedPalette = null
           }
           paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))
           appliedPalette = id
@@ -3750,9 +3787,14 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
           style.setAttribute('data-plugin', 'oh-my-jing')
           style.textContent = CHAT_STYLE
           document.head.appendChild(style)
-          document.body.setAttribute('data-oh-my-jing', '')
+          const settingsStyle = document.createElement('style')
+          settingsStyle.id = 'oh-my-jing-settings-style'
+          settingsStyle.setAttribute('data-plugin', 'oh-my-jing')
+          settingsStyle.textContent = SETTINGS_STYLE
+          document.head.appendChild(settingsStyle)
           return () => {
             style.remove()
+            settingsStyle.remove()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
           }
@@ -3763,6 +3805,19 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         // so unrelated user state (touched folds, expanded messages) survives.
         const groups = new Map()
         const applyFeatures = (prefs) => {
+          if (prefs.themeEnabled === false) {
+            // "Use DSH default": drop every skin token, style hook and chat
+            // feature so the host looks/behaves exactly as it does without us.
+            // The settings page stays styled through its own stylesheet.
+            applyPalette(null)
+            for (const group of groups.values()) group.dispose()
+            groups.clear()
+            document.body.removeAttribute('data-oh-my-jing')
+            document.body.removeAttribute('data-dsh-jing-chat-anim')
+            foldBusyUntil = 0
+            return
+          }
+          document.body.setAttribute('data-oh-my-jing', '')
           applyPalette(prefs.palette)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
