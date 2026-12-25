@@ -61,3 +61,13 @@
 - `test/settings.mjs`：三套配色 × 明/暗的 token 实测值（`brand-primary` / `bg-base`）与设置页切换、刷新保持；对每套明暗检查 18 组对比度配对（正文/次文/三等/链接/主按钮/信息按钮/浮层/toast/侧栏/金色警示，以及对话面板 `--dsh-jing-flow-bg` 上的正文/次文/三等/链接/金色警示）全部达标（共 164 项检查通过），见 `docs/testing.md` 第二十六至二十八轮。
 - 视觉截图：`.dsh/tmp/e2e/shots/palette-*-{light,dark}.png`（设置页）与 `chat-*-{light,dark}.png`（会话页）。
 - 未验证：真实用户页面的最终观感、DSH 0.4 运行态。
+
+## 字体与排版（2026-12-25）
+
+- 偏好：`fontScheme`（`host` 跟随 DSH 默认 / `serif` 衬线正文 / `kai` 楷体正文）、`fontProse` / `fontUi` / `fontCode`（保存规范化后的原始列表字符串）。解析：按 `/[,，]/` 支持中英文逗号；每个字体名去引号、折叠空白，仅允许 `\p{L}\p{N} 空格 . _ + -`（≤64 字符），最多 12 个、不区分大小写去重；`-apple-system`、`BlinkMacSystemFont` 等 CSS 系统关键字不加引号；提交时把规范化结果回写输入框与偏好（过滤/重复项立即可见，避免“输入了却没生效”）。
+- 应用：`applyTypography(prefs)` 在 `applyFeatures` 中写 body 内联自定义属性 + `data-dsh-jing-font-*` 标记，CSS 只在标记存在时生效：
+  - 正文：`--dsh-jing-font-prose` / `[data-dsh-jing-font-prose]`。**不改 DOM 类名**，而是在 `[data-conversation-scroll]` 上重绑宿主 8 个 markdown 简写 token（`--dsw-font-markdown-base`、`base-strong`、`h1`–`h4`、`table-head`、`table`），沿用宿主 `*-font-weight` / `*-font-size` / `*-line-height` 分拆子变量，保留字号/行高/字重并自动覆盖正文、思考 compact、标题、表格、引用；行内代码/代码块走代码 token 不受影响。`serif` 基础栈：`Georgia, 'Times New Roman', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', STSong, 'PingFang SC', 'Microsoft YaHei', SimSun, serif`；`kai`：`'LXGW WenKai', 'LXGW WenKai Screen', 'Kaiti SC', KaiTi, STKaiti, 'AR PL UKai CN', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif`；`host` 自定义栈回退 `var(--dsw-font-family)`。
+  - 界面：`[data-dsh-jing-font-ui]` 把 `--dsw-font-family` 重绑为 `--dsh-jing-font-ui`，栈尾严格镜像宿主两段式 `var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)`，宿主用户字体为纯拉丁时仍保留 CJK 兜底。
+  - 代码：`[data-dsh-jing-font-code]` 把 `--ds-font-family-code` 与 `--dsw-font-mono` 重绑为 `--dsh-jing-font-code`，栈尾 `var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)`（不带裸 `monospace`，避免 Windows CJK 回退宋体）。
+- 回退：`clearTypography()` 在 `themeEnabled=false`、插件卸载与 `host`+空自定义时移除三组属性与内联变量，恢复宿主字体设置；关闭主题时字体控件与其他控件一样禁用（与总开关决策一致）。
+- 输入法：字体输入框在 `isComposing` / `keyCode === 229` 时不处理 Enter，提交统一走 `onBlur`（Enter 只触发 blur），避免打断中文输入法选词。

@@ -320,6 +320,23 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：夜曲蓝月相 mask path 改为 `M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z`（凹口加大：±45°、内弧 r4.1），介于细月牙与满月之间；保持空心线稿、1px 描边与统一 icon 色。
 - 验证：check-running-icon 重截图（running-icon-kimi.png）；test/settings.mjs 184/184 通过；无 console 错误。
 - 未验证：浅色/真实页面观感、0.4 运行态。
+## 2026-12-25 第四十七轮：字体功能（设置页）
+
+- 需求（用户离开前指派）：「下一步做一下字体的功能」。
+- 实现：设置页新增「字体」组（字体风格分段：跟随 DSH / 衬线正文 / 楷体正文；正文字体、界面字体、代码字体 3 个输入框；实时预览样张）。偏好 `fontScheme/fontProse/fontUi/fontCode` 保存到 `localStorage['oh-my-jing:prefs']`；`applyTypography()` 用 body 内联 var + `data-dsh-jing-font-*` 标记 + CHAT_STYLE 规则覆写 CSS 字体（`--dsw-font-family`/`--ds-font-family-code`/markdown 正文栈），不改宿主字体设置；`themeEnabled=false`/卸载/重置时 `clearTypography()` 清理。字体名白名单归一化（字母/数字/CJK/空格/._-，≤12 个，防注入）。
+- 调试修正：探针发现宿主普通回答 markdown 不带 `data-markdown-variant`（仅 compact 思考带），改为 `[data-chat-flow] :is([data-markdown-variant], [class*="_markdown"])` 并覆盖标题/表格/引用自身 `font:` shorthand。
+- 验证：`test/settings.mjs` 最终 200/200 通过（默认 host、字体风格切换、prose/ui/code 自定义栈 DOM 变量、解析边界、主题关闭清理/禁用、恢复默认）；`check-font.mjs` 探针：spanner-session 下 mdFont=`"LXGW WenKai", Georgia…`、strong 同、codeFont=`"JetBrains Mono", …`、UI=`'Inter', …`；`themeEnabled=false` 后全部属性清除、md/body 回宿主栈；`test/steer.mjs` 6/6、`test/run.mjs thinking-long` 通过；无 console 错误；截图 settings-01a-fonts-custom.png。
+- 未验证：真实页面字体观感、未安装对应字体时的回退（系统衬线/楷体/无 LXGW 时的显示）、英文界面文案、0.4 运行态。
+## 2026-12-25 第四十八轮：字体功能前置复核修正与真实聊天 DOM 回归
+
+- 洛漓 Pre-flight（`.dsh/review-notes/font-preflight.md`）：部分成立——方向成立，指出 1 Blocker + 4 Major + Nits，均处理：
+  - **B1**：正文不再用 `[data-markdown-variant]`（仅 compact 思考有）或 `[class*="_markdown"]` 类名片段，改为在 `[data-conversation-scroll]` 上重绑宿主 8 个 `--dsw-font-markdown-*` 简写 token（沿用宿主分拆字号/行高/字重子变量），零 DOM 类名依赖。
+  - **M1**：UI/code 自定义栈尾改为宿主两段式 fallback（`var(--dsh-font-family-text, default), default` 等），去掉裸 `monospace`；sextet serif 栈把 SimSun 后移到 CJK sans 之后；补 `--dsw-font-mono` 同绑代码字体。
+  - **M2**：字体名解析支持中英文逗号、`-apple-system`/`BlinkMacSystemFont` 免引号、允许 `+`；提交时把规范化列表回写输入框/偏好（非法项会被过滤并立即可见）。
+  - **M3**：FontInput 的 Enter 检查 `isComposing`/`keyCode 229`，提交统一走 blur，不打断中文输入法。
+  - **M4**：关闭主题时字体控件与其他控件一致禁用（与总开关决策一致），clearTypography 清理。
+  - **测试**：settings e2e 扩充至 200/200（CJK 逗号、系统关键字、非法项过滤、12 项上限、主题关闭禁用/清理/恢复）；新增 `test/fonts.mjs` 17/17（`fonts-markdown` 新场景：真实聊天 DOM 的 h1/段落/strong/表格/行内代码/代码块字体、标题字号字重保留、宿主用户字体 fallback、theme off 回退）；`test/steer.mjs` 6/6、`thinking-long` 回归通过；无 console 错误；截图 fonts-chat.png、settings-01a-fonts-custom.png。
+- 未验证：真实页面字体的主观观感（尤其中文字体未安装时）、英文界面文案、0.4 运行态。
 
 ## 边界
 

@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题配色/设置/运行图标收尾
-> 更新于 2026-12-25 15:15
+> 更新于 2026-12-25 15:30
 
 ## 现状
 
@@ -9,21 +9,23 @@
   - M2 设置页：四组（主题外观 / 配色方案 / 聊天区动效 / 阅读与滚动）；**「应用主题」总开关 `themeEnabled`**（关闭撤全部 token、样式钩子与功能，回 DSH 默认；设置页样式已拆出 `SETTINGS_STYLE` 仍可用；重开重建）；配色三套（深海蓝默认 / 星界紫 / 夜曲蓝）；配置热生效、保存 `localStorage['oh-my-jing:prefs']`（含 palette/themeEnabled/chatAnimations/reasoningDisplay/chatReveal/chatSend/messageEnter/answerAnchor）。
   - 主题细调（2026-12-25 收尾值，详见 docs/palettes.md）：暗色主画布 #07080B/#08060C/#07080C、侧栏 `mix(bg,primary,.30)` #0D111E/#0F0A19/#0E1020、对话面板/右侧预览 `mix(bg,surface,.45)` #0F1115/#0F0C15/#0E1017、主文字 #B6BECC/#C1BBD2/#BBC2D2、次文 #98A1AF/#9F97B6/#9BA3B7、代码块 `mix(dFlow,secondary,.12)` #131B26/#191428/#1B1C2A；浅色种子 background #DDE3EE/#E1DCEC/#E0E2EC、surface #ECF0F7/#EEECF6/#EDEEF7、画布=background、面板/预览 `mix(bg,surface,.40)` #E3E8F2/#E6E2F0/#E5E7F0、侧栏 `mix(bg,secondary,.12)` #C9D4E5/#D2CBE5/#D4D5E6、代码块 `mix(bg,secondary,.10)` #CCD6E7/#D5CEE6/#D6D7E7；浅色过程行文字取 secondary；边框 alpha 浅 .07/.13/.18/.24、暗 .11/.17/.23/.29。
   - 对话列面板改列外兄弟层 `.dsh-jing-flow-panel`（`installFlowPanel`，不再把背景画在列上；修流式思考未封顶时底边随列滑入反复弹出）；右侧文件预览背景映射到 flow；代码块/行动体淡染 + 1px 描边；运行行缝隙遮罩加 `data-dsh-jing-tail` 限定（修插话气泡顶部被盖）；运行图标按主题（深海蓝宿主鲸尾 / 星界紫空心四角星 / 夜曲蓝空心凸月，统一 link 色 + 1 单位线宽，`body[data-dsh-jing-palette]`）；chat-follow 上滚 450ms 暂停滑入。
-  - 测试：`node test/settings.mjs` 184/184；`node test/steer.mjs` 6/6；check-running-icon / check-theme-off 探针通过；docs/testing.md 记录至第四十六轮；DECISIONS 已记录本轮全部取舍；项目记忆已压缩重写。
+  - 字体功能（2026-12-25 第五版新增）：设置页「字体」组（字体风格 host/serif/kai + 正文/界面/代码自定义字体栈输入 + 预览），偏好 `fontScheme/fontProse/fontUi/fontCode`，`applyTypography` 纯客户端覆盖字体变量（正文走宿主 markdown token 重绑、UI/code 宿主两段式 fallback、解析支持中英文逗号/系统关键字、IME 保护），`themeEnabled` 关闭/卸载回退；已按洛漓 Pre-flight 修正（notes：`.dsh/review-notes/font-preflight.md`）；详见 docs/palettes.md「字体与排版」与 docs/testing.md 第四十七至四十八轮。
+  - 测试：`node test/settings.mjs` 200/200；`node test/fonts.mjs` 17/17；`node test/steer.mjs` 6/6；`node test/run.mjs thinking-long` 通过；check-running-icon / check-theme-off / check-font 探针通过；docs/testing.md 记录至第四十八轮；DECISIONS 已记录本轮全部取舍；项目记忆已压缩重写。
 - 未完成 / 进行中：
   - 其它非动画功能：process-column 单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip；chat-wait 等待词轮换（可选）。
+  - 字体进阶（可选）：系统字体枚举选择器（Local Font Access）、自带 webfont（需宿主半边路由，注意许可）、字号/行高调节（与宿主字体设置合并策略）。
   - 0.4 运行态复核未做；`docs/chat-dom-contract.md` 新增选择器（右侧栏/预览、`[data-code-wrap]`、运行图标 `[class*="_runningIcon"]` 等）只按 0.3.0-rc.4 源码登记，0.4 未逐一核对。
   - 未验证：英文界面设置页、插件详情行内设置页渲染（设置弹窗已验证）、真实用户页面的浅色/暗色观感。
 - 卡在：无。
 
 ## 下一步
 
-1. 主题这一块先收尾（用户 2026-12-25 拍板）；后续若要继续调，配色比例/浅色亮度/深蓝侧栏比例/运行图标图案都是可微调项（当前公式与值见 docs/palettes.md 与项目记忆）。
+1. 用户离开期间已完成字体功能第一版（settings 195 项 + check-font 探针）；下一步待用户验收字体观感与选择，进阶字体项（系统字体枚举/webfont/字号行高）可选。
 2. 0.4 运行态复核（升级 DSH 后按 `dsh-upgrade-plugin`）；把 new selectors 在 0.4 上核对后补 `docs/chat-dom-contract.md`。
 3. 其它非动画：process-column、chat-files、question-card、message-actions、row-skip。
 4. 可选项：chat-wait 等待词轮换；英文设置页/插件详情行内设置页验证。
 
-验证入口：`node test/settings.mjs`（184 项）；`node test/steer.mjs`（6 项）；`node test/run.mjs <scenario>`（thinking-long / spanner-session / tool-bash 等）；宽列 `E2E_VIEWPORT_WIDTH=2400 E2E_CONTENT_WIDTH=1900 E2E_VIEWPORT_HEIGHT=700`。
+验证入口：`node test/settings.mjs`（200 项）；`node test/fonts.mjs`（17 项）；`node test/steer.mjs`（6 项）；`node test/run.mjs <scenario>`（thinking-long / spanner-session / tool-bash 等）；宽列 `E2E_VIEWPORT_WIDTH=2400 E2E_CONTENT_WIDTH=1900 E2E_VIEWPORT_HEIGHT=700`。
 
 ## 关键约束
 
@@ -31,7 +33,8 @@
 - 面板：列外兄弟层 `.dsh-jing-flow-panel` 由 `installFlowPanel` 维护（RO 同帧跟高、`rect.top - translateY` 布局定位、父级临时 `position:relative`）；列只留 padding 16/28/20 + margin-bottom 24 + 透明 1px 边框；选择器必须排除 `[data-step-process-content]`。不要把背景/边框搬回列上。
 - 设置页：样式拆分在 `SETTINGS_STYLE`（不依赖 body 属性）；`applyFeatures` 在 `themeEnabled=false` 时走“完全回退 DSH”分支（清 token 层/功能组/body attrs）；新增样式若属主题必须继续挂在 `body[data-oh-my-jing]` 下。
 - 运行行：`::after` 17px 缝隙遮罩只在 `data-dsh-jing-tail` 时画；插话/后续行检测见 `installRunningPin`；chat-follow 上滚 450ms 暂停滑入；运行状态替换需 MutationObserver 微任务内完成（宿主每秒重渲染）。
-- 偏好键：`themeEnabled`、`palette`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`；设置改动按分组签名差量重建（core 9 项 / reasoning / chatSend / chatReveal / answerAnchor / runningStatus / flowPanel 始终 on）。
-- 配色改动必须跑 `node test/settings.mjs`（三套 × 明暗 token 值与 20 组对比度断言）；流程/交互改动跑对应 `test/run.mjs` 场景，插话相关跑 `test/steer.mjs`。
+- 偏好键：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`；设置改动按分组签名差量重建（core 9 项 / reasoning / chatSend / chatReveal / answerAnchor / runningStatus / flowPanel 始终 on）。
+- 配色/字体改动必须跑 `node test/settings.mjs`（200 项）与 `node test/fonts.mjs`（17 项，真实聊天 DOM 字体）；流程/交互改动跑对应 `test/run.mjs` 场景，插话相关跑 `test/steer.mjs`。
+- 字体实现要点：正文用 `[data-conversation-scroll]` 重绑 8 个 `--dsw-font-markdown-*` 简写 token（用宿主 *-font-weight/size/line-height 子变量），不要用 `[data-markdown-variant]` 或 markdown 类名；UI/code 自定义栈尾保持宿主两段式 fallback；字体输入解析用 `/[,，]/`、白名单、规范化回写；关闭主题时字体控件禁用。
 - 0.4 兼容：只用 0.3.0-rc.4 与 0.4.0-alpha.1 共有 API/DOM，未实测前不宣称 0.4 通过。
 - A 类操作（改代码、跑检查、本地 commit）做完报告；commit 后同一轮 push；公开仓库文档/提交注意脱敏（勿写本地绝对路径/用户名）；决策落 `.dsh/DECISIONS.md`。

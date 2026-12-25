@@ -64,6 +64,21 @@ const readSettings = () => page.evaluate(() => {
       bg: cs.getPropertyValue('--dsw-alias-bg-base').trim(),
       sidebar: cs.getPropertyValue('--dsw-specific-sidebar-fill').trim(),
     },
+    fonts: {
+      inputs: [...root.querySelectorAll('.dsh-jing-font-input')].map((el) => ({
+        role: el.getAttribute('data-font-role'),
+        value: el.value,
+        disabled: el.disabled,
+      })),
+      proseAttr: document.body.hasAttribute('data-dsh-jing-font-prose'),
+      uiAttr: document.body.hasAttribute('data-dsh-jing-font-ui'),
+      codeAttr: document.body.hasAttribute('data-dsh-jing-font-code'),
+      proseVar: cs.getPropertyValue('--dsh-jing-font-prose').trim(),
+      uiVar: cs.getPropertyValue('--dsh-jing-font-ui').trim(),
+      codeVar: cs.getPropertyValue('--dsh-jing-font-code').trim(),
+      uiFamily: cs.getPropertyValue('--dsw-font-family').trim(),
+      codeFamily: cs.getPropertyValue('--ds-font-family-code').trim(),
+    },
   }
 })
 
@@ -130,6 +145,12 @@ const clickSwitch = async (label) => {
 const clickSegment = async (label, option) => {
   await page.locator(`.dsh-jing-settings .dsh-jing-segment[aria-label="${label}"] button`, { hasText: option }).first().click()
   await page.waitForTimeout(120)
+}
+const fillFont = async (role, value) => {
+  const input = page.locator(`.dsh-jing-settings .dsh-jing-font-input[data-font-role="${role}"]`)
+  await input.fill(value)
+  await input.press('Enter')
+  await page.waitForTimeout(180)
 }
 const openSettings = async () => {
   if (await page.locator('.dsh-jing-settings').count() > 0) return
@@ -227,7 +248,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('four groups', s?.groups === 4, s?.groups)
+  check('five groups', s?.groups === 5, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -251,6 +272,45 @@ try {
   check('default messageEnter flight', s?.segments.find((x) => x.label === '入场方式')?.active === '从输入框飞上来')
   check('default answerAnchor off', s?.switches.find((x) => x.label === '回答首行定位')?.checked === false)
   check('chat-anim body attr on', s?.chatAnimAttr === true)
+  check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
+  check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
+
+  // Font feature: scheme + per-role custom stacks (prose/UI/code) reach the body.
+  await clickSegment('字体风格', '衬线正文')
+  s = await readSettings()
+  check('font scheme serif saved', s?.prefs?.fontScheme === 'serif' && s?.segments.find((x) => x.label === '字体风格')?.active === '衬线正文', s?.prefs)
+  check('serif prose var set', s?.fonts?.proseAttr === true && s?.fonts?.proseVar.includes('Georgia') === true, s?.fonts)
+  await fillFont('prose', 'LXGW WenKai')
+  s = await readSettings()
+  check('prose custom saved', s?.prefs?.fontProse === 'LXGW WenKai', s?.prefs)
+  check('prose stack prefers custom', s?.fonts?.proseVar.startsWith("'LXGW WenKai', ") === true, s?.fonts)
+  await fillFont('prose', '霞鹜文楷，思源宋体')
+  s = await readSettings()
+  check('CJK comma splits prose stack', s?.prefs?.fontProse === '霞鹜文楷, 思源宋体'
+    && s?.fonts?.proseVar.startsWith("'霞鹜文楷', '思源宋体', Georgia") === true, { prefs: s?.prefs?.fontProse, proseVar: s?.fonts?.proseVar })
+  await fillFont('prose', '-apple-system, BlinkMacSystemFont')
+  s = await readSettings()
+  check('system font keywords unquoted', s?.prefs?.fontProse === '-apple-system, BlinkMacSystemFont'
+    && s?.fonts?.proseVar.startsWith('-apple-system, BlinkMacSystemFont, Georgia') === true, { prefs: s?.prefs?.fontProse, proseVar: s?.fonts?.proseVar })
+  await fillFont('prose', 'A; color: red')
+  s = await readSettings()
+  check('invalid font entry filtered', s?.prefs?.fontProse === ''
+    && s?.fonts?.inputs.find((x) => x.role === 'prose')?.value === ''
+    && s?.fonts?.proseVar.includes('Georgia') === true, { prefs: s?.prefs?.fontProse, fonts: s?.fonts })
+  await fillFont('prose', 'LXGW WenKai')
+  await fillFont('ui', 'Inter')
+  s = await readSettings()
+  check('ui font applied', s?.fonts?.uiAttr === true && s?.fonts?.uiVar.startsWith("'Inter', ") === true && s?.fonts?.uiFamily.startsWith("'Inter', ") === true, s?.fonts)
+  await fillFont('code', 'JetBrains Mono')
+  s = await readSettings()
+  check('code font applied', s?.fonts?.codeAttr === true && s?.fonts?.codeVar.startsWith("'JetBrains Mono', ") === true && s?.fonts?.codeFamily.startsWith("'JetBrains Mono', ") === true, s?.fonts)
+  await fillFont('ui', Array.from({ length: 14 }, (_, i) => `StackFont${i + 1}`).join(', '))
+  s = await readSettings()
+  check('font stack capped at 12', s?.prefs?.fontUi.split(', ').length === 12, s?.prefs?.fontUi)
+  await fillFont('ui', 'Inter')
+  s = await readSettings()
+  check('ui custom restored', s?.prefs?.fontUi === 'Inter' && s?.fonts?.uiVar.startsWith("'Inter', ") === true, s?.fonts)
+  await shot('01a-fonts-custom')
 
   // Theme master switch off: no tokens, no skin hook, dependent controls disabled.
   await clickSwitch('应用主题')
@@ -260,12 +320,26 @@ try {
   check('theme tokens cleared', s?.tokens?.brand !== '#3464A4' && s?.tokens?.bg !== '#DDE3EE', s?.tokens)
   check('palette cards disabled', await page.locator('.dsh-jing-palette[disabled]').count() === 3)
   check('motion disabled when theme off', s?.switches.find((x) => x.label === '启用聊天区动效')?.disabled === true)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 4, s?.title)
+  check('font controls disabled when theme off', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
+    && s?.fonts?.inputs.every((x) => x.disabled === true) === true
+    && s?.segments.find((x) => x.label === '字体风格')?.disabled === true, s?.fonts)
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 5, s?.title)
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
   check('theme on restored', s?.prefs?.themeEnabled === true && s?.themeAttr === true
     && s?.tokens?.brand === '#3464A4' && s?.switches.find((x) => x.label === '启用聊天区动效')?.disabled === false, { themeAttr: s?.themeAttr, tokens: s?.tokens })
+  check('fonts restored after theme on', s?.fonts?.proseAttr === true && s?.fonts?.uiAttr === true && s?.fonts?.codeAttr === true
+    && s?.fonts?.proseVar.startsWith("'LXGW WenKai', ") === true, s?.fonts)
+
+  // Reset fonts to defaults before the animation checks.
+  await clickSegment('字体风格', '跟随 DSH')
+  await fillFont('prose', '')
+  await fillFont('ui', '')
+  await fillFont('code', '')
+  s = await readSettings()
+  check('fonts reset to defaults', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
+    && s?.prefs?.fontScheme === 'host' && s?.prefs?.fontProse === '' && s?.prefs?.fontUi === '' && s?.prefs?.fontCode === '', s?.fonts)
 
   // Master switch off: dependent controls disable, answerAnchor stays independent.
   await clickSwitch('启用聊天区动效')

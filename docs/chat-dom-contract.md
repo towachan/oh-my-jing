@@ -46,3 +46,13 @@
 | `[data-pending-steering]`、`[data-message-bubble]`、`[data-chat-flow-key]`、`[data-submission-echo]` | 运行行缝隙遮罩 `data-dsh-jing-tail` 的“下方是否还有内容”判断 |
 | `body[data-ds-dark-theme]` | 宿主暗色主题标记（浅色专属覆盖用 `:not([data-ds-dark-theme])`） |
 | `[data-sidebar-right-panel]` / `[data-document-preview]` 上的 CSS 变量重绑 | 右侧预览背景：`--dsw-alias-bg-base`/`--dsw-alias-bg-layer-1` 指向 `--dsh-jing-flow-bg` |
+
+## 字体功能新增依赖（2026-12-25，已按洛漓 Pre-flight 复核改为纯 token 重绑）
+
+| 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| 宿主 markdown 简写 token：`--dsw-font-markdown-base` / `-base-strong` / `-h1`..`-h4` / `-table-head` / `-table` | 正文字体覆盖 | 全部只在 `body` 声明且被 `MarkdownText.module.css` 消费；同 sheet 提供 `*-font-weight` / `*-font-size` / `*-line-height` 子变量。我们在 `[data-conversation-scroll]` 上用这些子变量重写 8 个简写 token（不改 `--dsw-font-markdown-small`，它被文档预览提示条用） |
+| body 字体变量 `--dsw-font-family` / `--ds-font-family-code` / `--dsw-font-mono` | 界面/代码自定义字体栈的覆盖入口 | 宿主在 `base.css` 的 `body` 声明；自定义栈末尾采用宿主两段式 fallback（`var(--dsh-font-family-text, default), default`），不带裸 `monospace` |
+| `--dsh-font-family-text` / `--dsh-font-family-code` | 宿主原生字体设置写入的 users 列表 | 我们的 UI/code 自定义栈把它接在自定义字体之后，不覆盖宿主的用户字体设置（关闭主题/清空自定义即还原） |
+| `data-markdown-variant` | 仅 compact（思考）markdown 有，普通回答**没有** | 不要再拿它当正文选择器；正文覆盖改走 token 后无需匹配 markdown 类名/属性 |
+| 宿主字体设置行（Settings→General，`settings.general.item` font-size） | 不重复实现宿主字号/字体选择 | 字体功能只写本地 prefs 与 body 内联属性，不调用 `ctx.theme.setFontFamily/setFontSize` |

@@ -313,3 +313,19 @@
 - 理由: path 改为 `M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z`；仍空心线稿、1 单位线宽。
 - 来源: 用户 2026-12-25 反馈；check-running-icon 截图；test/settings.mjs 184/184
 - 遗留风险: 月相为主观观感；浅色与 0.4 运行态未验证。
+
+## [2026-12-25T15:22:41+08:00] 字体功能：本地偏好 + 纯客户端 CSS 字体栈覆盖
+- 状态: accepted
+- 上下文: 用户指派下一步做字体功能；DSH 宿主已有 Settings→General 的字号/字体选择（写入宿主 settings），参考主题有 Prose/UI/Code 三卡与 webfont 支持（依赖私有素材与宿主半边路由）。
+- 备选: [复用宿主 `ctx.theme.setFontFamily`（会改宿主全局字体设置、关闭主题后仍生效，且与宿主的字体行重复）, 完整照搬参考的三卡+系统字体枚举+webfont（工作量和许可/路由成本高，当前插件无宿主半边）, 本项目自有的「字体风格 + 正文/界面/代码自定义栈」纯客户端覆盖（可随主题关闭整体回退）]
+- 理由: 偏好新增 `fontScheme`（host/serif/kai）与 `fontProse/fontUi/fontCode`；`applyTypography` 写 body 内联自定属性与 `data-dsh-jing-font-*` 标记，CSS 只在标记存在时覆盖 `--dsw-font-family` / `--ds-font-family-code` / `[data-chat-flow] :is([data-markdown-variant], [class*="_markdown"])` 及其标题/表格/引用；字体名白名单归一化（Unicode 字母数字/CJK/空格/._-，≤12 个，防 CSS 注入）；theme off/卸载/重置时 clearTypography()。不调用宿主 setFontFamily/setFontSize，不改宿主设置。
+- 来源: 用户 2026-12-25 指派；test/settings.mjs 195/195；check-font.mjs 探针；test/steer.mjs 6/6；thinking-long 回归通过
+- 遗留风险: 普通回答 markdown 依赖 `[class*="_markdown"]` 类名片段（宿主改 CSS Modules 命名时需复核）；自定义界面/代码字体可能盖住宿主自己的字体设置；未安装对应字体时回退到系统衬线/楷体；webfont/系统字体选择器/字号行高未做。
+
+## [2026-12-25T15:27:35+08:00] 字体功能按洛漓 Pre-flight 复核修正：正文 token 重绑与边界处理
+- 状态: accepted
+- 上下文: 前置复核指出原草稿正文选择器漏掉助手回答正文（Blocker）、UI/code fallback 缺宿主 CJK 兜底、字体名解析缺系统关键字/中文逗号与规范化回显、IME Enter 打断、关闭主题字体输入口径等。
+- 备选: [继续用 `[class*="_markdown"]` 类名片段（宿主类名变动风险，复核推荐 token 重绑）, 单段 fallback（用户宿主字体为纯拉丁时丢 CJK 兜底）, 保持原样（存在 B1/M1-M4）]
+- 理由: 正文改为在 `[data-conversation-scroll]` 上重绑宿主 8 个 `--dsw-font-markdown-*` 简写 token（沿用分拆 weight/size/line-height 子变量，零类名依赖，自动覆盖标题/表格/引用/compact 思考）；UI/code fallback 镜像宿主两段式并去裸 `monospace`；解析支持 `/[,，]/`、`-apple-system`/`BlinkMacSystemFont`、`+`，提交回写规范化列表；FontInput 检查 `isComposing`/229 并统一 blur 提交；关闭主题字体控件禁用 + clearTypography；补 `--dsw-font-mono` 同绑。
+- 来源: `.dsh/review-notes/font-preflight.md`；test/settings.mjs 200/200；test/fonts.mjs 17/17（新增）；test/steer.mjs 6/6；thinking-long 通过
+- 遗留风险: 字体观感与未安装中文字体时的回退待用户验收；英文界面/0.4 运行态未验证。

@@ -110,6 +110,95 @@ window.__ModuleLoader__.load({
       return target
     }
 
+    // Font feature helpers: normalize user-entered family names so they can be
+    // safely serialized into CSS font-family lists (no quotes, commas, or
+    // declaration punctuation), and compose role stacks for the theme.
+    const FONT_STACK_MAX = 12
+    const FONT_GENERIC_FAMILIES = new Set([
+      'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif',
+      'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong',
+      '-apple-system', 'blinkmacsystemfont',
+    ])
+    const FONT_NAME_RE = /^[\p{L}\p{N} ._+\-]+$/u
+    const normalizeFontFamilyName = (raw) => {
+      if (typeof raw !== 'string') return ''
+      const collapsed = raw.replace(/["']/g, '').replace(/\s+/g, ' ').trim()
+      if (collapsed.length === 0 || collapsed.length > 64) return ''
+      if (!FONT_NAME_RE.test(collapsed)) return ''
+      return collapsed
+    }
+    const parseFontStackText = (text) => {
+      if (typeof text !== 'string') return []
+      const out = []
+      const seen = new Set()
+      for (const part of text.split(/[,，]/)) {
+        const name = normalizeFontFamilyName(part)
+        if (name === '') continue
+        const key = name.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        out.push(name)
+        if (out.length >= FONT_STACK_MAX) break
+      }
+      return out
+    }
+    const formatFontFamily = (name) => FONT_GENERIC_FAMILIES.has(name.toLowerCase()) ? name : `'${name.replace(/'/g, "")}'`
+    const formatFontStack = (list) => list.map(formatFontFamily).join(', ')
+    const FONT_PROSE_BASE = {
+      host: 'var(--dsw-font-family)',
+      serif: "Georgia, 'Times New Roman', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', STSong, 'PingFang SC', 'Microsoft YaHei', SimSun, serif",
+      kai: "'LXGW WenKai', 'LXGW WenKai Screen', 'Kaiti SC', KaiTi, STKaiti, 'AR PL UKai CN', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif",
+    }
+    // Mirror the host body declarations exactly: the user list leads, then the
+    // built-in stack repeats so CJK fallbacks survive a Latin-only user list.
+    const FONT_UI_FALLBACK = 'var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)'
+    const FONT_CODE_FALLBACK = 'var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)'
+    const clearTypography = () => {
+      if (typeof document === 'undefined' || document.body === null) return
+      const body = document.body
+      body.removeAttribute('data-dsh-jing-font-prose')
+      body.removeAttribute('data-dsh-jing-font-ui')
+      body.removeAttribute('data-dsh-jing-font-code')
+      body.style.removeProperty('--dsh-jing-font-prose')
+      body.style.removeProperty('--dsh-jing-font-ui')
+      body.style.removeProperty('--dsh-jing-font-code')
+    }
+    const applyTypography = (prefs) => {
+      if (typeof document === 'undefined' || document.body === null) return
+      if (prefs.themeEnabled === false) {
+        clearTypography()
+        return
+      }
+      const body = document.body
+      const proseCustom = parseFontStackText(prefs.fontProse)
+      const uiCustom = parseFontStackText(prefs.fontUi)
+      const codeCustom = parseFontStackText(prefs.fontCode)
+      const scheme = prefs.fontScheme === 'serif' || prefs.fontScheme === 'kai' ? prefs.fontScheme : 'host'
+      const proseBase = FONT_PROSE_BASE[scheme]
+      if (proseCustom.length > 0 || scheme !== 'host') {
+        const stack = `${proseCustom.length > 0 ? `${formatFontStack(proseCustom)}, ` : ''}${proseBase}`
+        body.setAttribute('data-dsh-jing-font-prose', '')
+        body.style.setProperty('--dsh-jing-font-prose', stack)
+      } else {
+        body.removeAttribute('data-dsh-jing-font-prose')
+        body.style.removeProperty('--dsh-jing-font-prose')
+      }
+      if (uiCustom.length > 0) {
+        body.setAttribute('data-dsh-jing-font-ui', '')
+        body.style.setProperty('--dsh-jing-font-ui', `${formatFontStack(uiCustom)}, ${FONT_UI_FALLBACK}`)
+      } else {
+        body.removeAttribute('data-dsh-jing-font-ui')
+        body.style.removeProperty('--dsh-jing-font-ui')
+      }
+      if (codeCustom.length > 0) {
+        body.setAttribute('data-dsh-jing-font-code', '')
+        body.style.setProperty('--dsh-jing-font-code', `${formatFontStack(codeCustom)}, ${FONT_CODE_FALLBACK}`)
+      } else {
+        body.removeAttribute('data-dsh-jing-font-code')
+        body.style.removeProperty('--dsh-jing-font-code')
+      }
+    }
+
     function buildThemeTokens(id) {
       const p = PALETTES[id] ?? PALETTES.deepseek
       const L = p.light
@@ -271,6 +360,10 @@ window.__ModuleLoader__.load({
       answerAnchor: stored.answerAnchor === true,
       palette: stored.palette === 'gemini' || stored.palette === 'kimi' ? stored.palette : 'deepseek',
       themeEnabled: stored.themeEnabled !== false,
+      fontScheme: stored.fontScheme === 'serif' || stored.fontScheme === 'kai' ? stored.fontScheme : 'host',
+      fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.slice(0, 400) : '',
+      fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.slice(0, 400) : '',
+      fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.slice(0, 400) : '',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -298,6 +391,10 @@ window.__ModuleLoader__.load({
       && a.answerAnchor === b.answerAnchor
       && a.palette === b.palette
       && a.themeEnabled === b.themeEnabled
+      && a.fontScheme === b.fontScheme
+      && a.fontProse === b.fontProse
+      && a.fontUi === b.fontUi
+      && a.fontCode === b.fontCode
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -915,6 +1012,27 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
   border-color: var(--dsw-alias-border-l2, transparent);
 }
 
+/* Font feature: optional per-role font stacks. UI and code overrides rebind the
+   host body variables (with the host's two-part CJK fallback); prose rebinds the
+   host's markdown shorthand tokens inside the conversation scroller, keeping
+   their weight/size/line-height sub-variables intact and leaving code tokens on
+   the code stack. No DOM class-name selectors are used. */
+body[data-oh-my-jing][data-dsh-jing-font-ui] { --dsw-font-family: var(--dsh-jing-font-ui); }
+body[data-oh-my-jing][data-dsh-jing-font-code] {
+  --ds-font-family-code: var(--dsh-jing-font-code);
+  --dsw-font-mono: var(--dsh-jing-font-code);
+}
+body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
+  --dsw-font-markdown-base: var(--dsw-font-markdown-base-font-weight) var(--dsw-font-markdown-base-font-size) / var(--dsw-font-markdown-base-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-base-strong: var(--dsw-font-markdown-base-strong-font-weight) var(--dsw-font-markdown-base-strong-font-size) / var(--dsw-font-markdown-base-strong-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-h1: var(--dsw-font-markdown-h1-font-weight) var(--dsw-font-markdown-h1-font-size) / var(--dsw-font-markdown-h1-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-h2: var(--dsw-font-markdown-h2-font-weight) var(--dsw-font-markdown-h2-font-size) / var(--dsw-font-markdown-h2-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-h3: var(--dsw-font-markdown-h3-font-weight) var(--dsw-font-markdown-h3-font-size) / var(--dsw-font-markdown-h3-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-h4: var(--dsw-font-markdown-h4-font-weight) var(--dsw-font-markdown-h4-font-size) / var(--dsw-font-markdown-h4-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-table-head: var(--dsw-font-markdown-table-head-font-weight) var(--dsw-font-markdown-table-head-font-size) / var(--dsw-font-markdown-table-head-line-height) var(--dsh-jing-font-prose);
+  --dsw-font-markdown-table: var(--dsw-font-markdown-table-font-weight) var(--dsw-font-markdown-table-font-size) / var(--dsw-font-markdown-table-line-height) var(--dsh-jing-font-prose);
+}
+
 `
     const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
 .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
@@ -962,6 +1080,13 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
 .dsh-jing-palette:disabled:hover { background: var(--dsw-alias-bg-layer-1); }
 .dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-text,
 .dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
+.dsh-jing-font-input { width: 220px; max-width: 46vw; height: 30px; padding: 4px 10px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
+.dsh-jing-font-input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dsh-jing-font-input:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)); outline-offset: 1px; border-color: var(--dsw-alias-border-selected); }
+.dsh-jing-font-input:disabled { opacity: 0.45; }
+.dsh-jing-font-preview { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-font-preview-prose { font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-primary); }
+.dsh-jing-font-preview-code { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 `
 
     const SETTINGS_NS = 'oh-my-jing'
@@ -997,6 +1122,22 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
         applyThemeDesc: '关闭后不应用配色、皮肤与聊天增强，恢复 DSH 默认外观。',
         paletteGroup: '配色方案',
         paletteGroupDesc: '主题的整体配色，切换即时生效。',
+        fontGroup: '字体',
+        fontGroupDesc: '正文、界面与代码的字体选择；自定义字体名用逗号分隔，优先于字体方案。',
+        fontSchemeTitle: '字体风格',
+        fontSchemeDesc: '正文与标题的字体方案；界面和代码保持各自字体栈，可用下方自定义覆盖。',
+        fontSchemeHost: '跟随 DSH',
+        fontSchemeSerif: '衬线正文',
+        fontSchemeKai: '楷体正文',
+        fontProseTitle: '正文字体',
+        fontProseDesc: '回答与思考正文优先使用的字体，留空跟随字体风格。',
+        fontUiTitle: '界面字体',
+        fontUiDesc: '菜单、侧栏、输入框等界面文字优先使用的字体，留空跟随 DSH。',
+        fontCodeTitle: '代码字体',
+        fontCodeDesc: '代码块与行内代码优先使用的字体，留空跟随 DSH。',
+        fontInputPlaceholder: '如：LXGW WenKai, Georgia',
+        fontPreviewProse: '深海寻鲸 · The quick brown fox 0123',
+        fontPreviewCode: 'const jing = 42; // 代码字体预览',
         paletteDeepseek: '深海蓝',
         paletteGemini: '星界紫',
         paletteKimi: '夜曲蓝',
@@ -1032,6 +1173,22 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
         applyThemeDesc: 'When off, no palette, skin or chat enhancements are applied; DSH’s default appearance returns.',
         paletteGroup: 'Colour scheme',
         paletteGroupDesc: 'Overall colour scheme of the theme; switching applies immediately.',
+        fontGroup: 'Fonts',
+        fontGroupDesc: 'Fonts for prose, interface and code; comma-separated family names take priority over the font scheme.',
+        fontSchemeTitle: 'Font scheme',
+        fontSchemeDesc: 'Font scheme for prose and headings; interface and code keep their own stacks unless overridden below.',
+        fontSchemeHost: 'Follow DSH',
+        fontSchemeSerif: 'Serif prose',
+        fontSchemeKai: 'Kaiti prose',
+        fontProseTitle: 'Prose font',
+        fontProseDesc: 'Families preferred for answers and reasoning prose; empty follows the font scheme.',
+        fontUiTitle: 'Interface font',
+        fontUiDesc: 'Families preferred for menus, sidebar and inputs; empty follows DSH.',
+        fontCodeTitle: 'Code font',
+        fontCodeDesc: 'Families preferred for code blocks and inline code; empty follows DSH.',
+        fontInputPlaceholder: 'e.g. LXGW WenKai, Georgia',
+        fontPreviewProse: 'Deep Sapphire · The quick brown fox 0123',
+        fontPreviewCode: 'const jing = 42; // code font preview',
         paletteDeepseek: 'Deep Sapphire',
         paletteGemini: 'Celestial Violet',
         paletteKimi: 'Nocturne Blue',
@@ -1065,6 +1222,38 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
           h('div', { className: 'dsh-jing-settings-row-title' }, title),
           desc ? h('div', { className: 'dsh-jing-settings-row-desc' }, desc) : null),
         h('div', { className: 'dsh-jing-settings-row-control' }, control))
+
+      const FontInput = ({ role, value, label, placeholder, disabled, onCommit }) => {
+        const [draft, setDraft] = React.useState(value)
+        React.useEffect(() => { setDraft(value) }, [value])
+        const commit = () => {
+          // Write the normalized list back so filtered/duplicate entries are
+          // visible in the field instead of silently disappearing.
+          const canonical = parseFontStackText(draft).join(', ')
+          if (canonical !== draft) setDraft(canonical)
+          if (canonical !== value) onCommit(canonical)
+        }
+        return h('input', {
+          type: 'text',
+          className: 'dsh-jing-font-input',
+          'data-font-role': role,
+          'aria-label': label,
+          value: draft,
+          placeholder,
+          disabled: disabled === true,
+          spellCheck: false,
+          autoComplete: 'off',
+          onChange: (event) => setDraft(event.target.value),
+          onBlur: commit,
+          onKeyDown: (event) => {
+            if (event.nativeEvent && (event.nativeEvent.isComposing || event.keyCode === 229)) return
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              event.currentTarget.blur()
+            }
+          },
+        })
+      }
 
       const Switch = ({ checked, onChange, label, disabled }) => h('button', {
         type: 'button',
@@ -1130,6 +1319,67 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
                   disabled: themeOff,
                   onPick: (value) => writePrefs({ palette: value }),
                 }))))),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('fontGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('fontSchemeTitle'),
+                desc: t('fontSchemeDesc'),
+                disabled: themeOff,
+                control: h(Segment, {
+                  value: prefs.fontScheme,
+                  label: t('fontSchemeTitle'),
+                  disabled: themeOff,
+                  options: [
+                    { value: 'host', label: t('fontSchemeHost') },
+                    { value: 'serif', label: t('fontSchemeSerif') },
+                    { value: 'kai', label: t('fontSchemeKai') },
+                  ],
+                  onChange: (value) => writePrefs({ fontScheme: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('fontProseTitle'),
+                desc: t('fontProseDesc'),
+                disabled: themeOff,
+                control: h(FontInput, {
+                  role: 'prose',
+                  value: prefs.fontProse,
+                  label: t('fontProseTitle'),
+                  placeholder: t('fontInputPlaceholder'),
+                  disabled: themeOff,
+                  onCommit: (value) => writePrefs({ fontProse: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('fontUiTitle'),
+                desc: t('fontUiDesc'),
+                disabled: themeOff,
+                control: h(FontInput, {
+                  role: 'ui',
+                  value: prefs.fontUi,
+                  label: t('fontUiTitle'),
+                  placeholder: t('fontInputPlaceholder'),
+                  disabled: themeOff,
+                  onCommit: (value) => writePrefs({ fontUi: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('fontCodeTitle'),
+                desc: t('fontCodeDesc'),
+                disabled: themeOff,
+                control: h(FontInput, {
+                  role: 'code',
+                  value: prefs.fontCode,
+                  label: t('fontCodeTitle'),
+                  placeholder: t('fontInputPlaceholder'),
+                  disabled: themeOff,
+                  onCommit: (value) => writePrefs({ fontCode: value }),
+                }),
+              }),
+              h('div', { className: 'dsh-jing-font-preview', 'aria-hidden': 'true' },
+                h('div', { className: 'dsh-jing-font-preview-prose', style: { fontFamily: 'var(--dsh-jing-font-prose, var(--dsw-font-family))' } }, t('fontPreviewProse')),
+                h('div', { className: 'dsh-jing-font-preview-code', style: { fontFamily: 'var(--ds-font-family-code)' } }, t('fontPreviewCode'))))),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
@@ -3840,6 +4090,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
           return () => {
             style.remove()
             settingsStyle.remove()
+            clearTypography()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
@@ -3858,6 +4109,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
             applyPalette(null)
             for (const group of groups.values()) group.dispose()
             groups.clear()
+            clearTypography()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
@@ -3866,6 +4118,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
           }
           document.body.setAttribute('data-oh-my-jing', '')
           document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
+          applyTypography(prefs)
           applyPalette(prefs.palette)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
