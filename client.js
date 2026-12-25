@@ -1038,6 +1038,47 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
   --ds-font-family-code: var(--dsh-jing-font-code);
   --dsw-font-mono: var(--dsh-jing-font-code);
 }
+/* Composer controls: compact rounded-square add and send/stop buttons. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_triggerEffort"] {
+  color: var(--dsw-alias-link, var(--dsw-alias-label-secondary));
+  font-weight: 500;
+}
+/* Statistics under the conversation composer: readable values, accent icons
+   and context percentage. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] [class*="_pill"] {
+  color: var(--dsw-alias-label-secondary);
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] svg {
+  color: var(--dsw-alias-link, currentColor);
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] [class*="_sep"] {
+  color: var(--dsw-alias-label-tertiary);
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [class*="_trigger"] {
+  color: var(--dsw-alias-link, var(--dsw-alias-label-secondary));
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [class*="_trigger"] svg {
+  color: var(--dsw-alias-link, currentColor);
+}
+/* Repeated shortcut keycaps (e.g. double Esc to stop) collapse into one
+   "Esc ×2" cap so the tooltip does not read as two duplicate Esc keys. */
+body[data-oh-my-jing] [role="tooltip"] kbd[data-dsh-jing-keycap-dedup] {
+  display: none;
+}
+body[data-oh-my-jing] [role="tooltip"] kbd[data-dsh-jing-keycap-repeat] {
+  min-width: 0;
+  padding: 0 4px;
+}
+body[data-oh-my-jing] [role="tooltip"] kbd[data-dsh-jing-keycap-repeat]::after {
+  content: ' ×' attr(data-dsh-jing-keycap-repeat);
+}
+
 /* Composer restyle v1: applies only to cards marked by installComposerMarks. */
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
   --dsw-radius-panel: 18px;
@@ -1094,7 +1135,7 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   max-width: 100%;
   min-height: 40px;
   height: auto;
-  padding: 8px 52px 8px 14px;
+  padding: 8px 48px 8px 14px;
   box-sizing: border-box;
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   border-radius: 14px;
@@ -1135,17 +1176,17 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
   position: absolute;
   right: 10px;
-  bottom: calc(var(--dsh-jing-composer-row-h, 32px) + 11px);
+  bottom: calc(var(--dsh-jing-composer-row-h, 28px) + 13px);
   margin: 0;
   z-index: 3;
 }
 /* Running + steering sends two primary buttons briefly; keep Stop clickable to
    the left of the second button and reserve room for both inside the pill. */
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]:has(~ button[class*="_primary"]) {
-  right: 48px;
+  right: 44px;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has(button[class*="_primary"] ~ button[class*="_primary"]) > [data-input-scroll] {
-  padding-right: 90px;
+  padding-right: 82px;
 }
 /* The activity slot is always mounted (an empty inner slot); hide it while it
    holds nothing so it does not add the toolbar gap to the model controls. */
@@ -3135,6 +3176,61 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       }
     }
 
+    /**
+     * Collapse repeated adjacent shortcut keycaps in tooltips — the host's stop
+     * shortcut is a double Escape (`Esc Esc`), which otherwise reads like a
+     * duplicated keycap. Marks the run's first key with a repeat count and hides
+     * the following duplicates; CSS renders "Esc ×2".
+     */
+    function installKeycapDedup() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const DEDUP = 'data-dsh-jing-keycap-dedup'
+      const REPEAT = 'data-dsh-jing-keycap-repeat'
+      const sync = () => {
+        for (const tooltip of document.querySelectorAll('[role="tooltip"]')) {
+          const keys = [...tooltip.querySelectorAll('kbd')]
+          for (const key of keys) {
+            key.removeAttribute(DEDUP)
+            key.removeAttribute(REPEAT)
+          }
+          let i = 0
+          while (i < keys.length) {
+            const text = (keys[i].textContent ?? '').trim()
+            let j = i + 1
+            while (j < keys.length && text !== '' && (keys[j].textContent ?? '').trim() === text) j += 1
+            if (j - i > 1) {
+              keys[i].setAttribute(REPEAT, String(j - i))
+              for (let k = i + 1; k < j; k += 1) keys[k].setAttribute(DEDUP, '')
+            }
+            i = j
+          }
+        }
+      }
+      const observer = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          for (const node of [...record.addedNodes, ...record.removedNodes]) {
+            if (!(node instanceof Element)) continue
+            if (node.matches('[role="tooltip"]') || node.querySelector('[role="tooltip"], kbd') !== null) {
+              relevant = true
+              break
+            }
+          }
+          if (relevant) break
+        }
+        if (relevant) sync()
+      })
+      observer.observe(document.body, { subtree: true, childList: true })
+      sync()
+      return () => {
+        observer.disconnect()
+        for (const key of document.querySelectorAll(`[${DEDUP}], [${REPEAT}]`)) {
+          key.removeAttribute(DEDUP)
+          key.removeAttribute(REPEAT)
+        }
+      }
+    }
+
     function installRunningPin() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const PIN = 'data-dsh-jing-pin'
@@ -4511,6 +4607,9 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             ]],
             ['composerRestyle', prefs.composerScope === 'off' ? 'off' : prefs.composerScope, () => [
               () => installComposerMarks(prefs),
+            ]],
+            ['keycapDedup', 'on', () => [
+              installKeycapDedup,
             ]],
           ]
           for (const [name, signature, installers] of wanted) {

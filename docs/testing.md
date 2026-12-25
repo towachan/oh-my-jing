@@ -367,6 +367,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 洛漓续审（`.dsh/review-notes/composer-preflight.md`）：原 `grid + display:contents` 方案 3 Blocker（row 测量/容器查询失效、附件掉行、双主按钮重合）不成立；改为当前 flex + absolute 版本后仍报 1 Blocker + 4 Major（双按钮重合、按钮纵向偏移/fallback、focus 环挂错 + 行高写死 + 附件贴边、watchedRows 泄漏与 root 标记漏清、空 activity 幽灵缩进 + 触发态键盘焦点），均已修正。
 - 验证：test/composer.mjs 39/39（inline 透明卡/胶囊/发送内嵌居中/工具条下方/模型宽度与右对齐/热切换 gap·scope/跟随按钮随 seat/行高观察器/双按钮不重叠与命中/附件 rail 间距/工具栏聚焦不亮胶囊环/大字号行高/多行高度上限/embedded 不标记/触发态虚线/theme off 清理）；test/settings.mjs 210/210、test/fonts.mjs 17/17 通过；无 console 错误；截图 composer-chat-roomy.png。
 - 未验证：真实图片附件观感、真实 running+sending 双按钮窗口、480px 真实窄屏、真实 IME、0.4 运行态。
+## 2026-12-25 第五十四轮：输入框按钮缩小圆角方形、停止提示 Esc×2、下方统计与推理等级配色
+
+- 反馈：① 发送/停止/附件按钮偏大，要小一点并改圆角正方形；② 停止按钮悬停提示出现两个 `Esc`；③ 输入框下方（推理等级颜色、几轮几步、缓存命中、上下文百分比）是否也有样式。
+- 改动：`_add` 与 `_primary` 统一 28×28、8px 圆角（原 32px 圆/胶囊）；对话页内联胶囊右留白 48px、发送 `bottom = rowH + 13px`、`right:10px`，双主按钮并存时第一个 `right:44px` + 胶囊右留白 82px；模型触发器 `_triggerEffort` 用 `--dsw-alias-link` + 500 字重；对话 dock 统计 `[data-composer-stat] [class*="_pill"]` 次文色、图标与 ContextMeter `_trigger`（百分比）用 link 色、分隔符 tertiary；新增 `installKeycapDedup`（group `keycapDedup`）：把 tooltip 内连续重复的 kbd 折叠为第一个带 `data-dsh-jing-keycap-repeat="2"` + 后续 `data-dsh-jing-keycap-dedup` 隐藏，CSS 渲染 `Esc ×2`（宿主停止是双击 Esc 序列，不是重复渲染错误）。
+- 验证：test/composer.mjs 43/43（按钮 28px/8px 圆角、发送居中、工具条/模型右对齐、推理等级与 dock 配色、停止提示 Esc×2 且第二枚隐藏、行高观察器、双按钮不重叠、附件间距、焦点环、多行、嵌入不标记、触发态、theme off 清理）；test/settings.mjs 210/210 回归通过；无 console 错误；截图 composer-chat-roomy.png。
+- 未验证：真实 hover 下 tooltip 视觉、真实 running+sending 窗口、真实图片附件、真实窄屏、IME、0.4 运行态。
 
 ## 边界
 

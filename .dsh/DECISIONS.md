@@ -369,3 +369,11 @@
 - 理由: 仅对 conversation 标记卡：卡片透明 flex 列，`[data-input-scroll]` 独立胶囊，发送/停止按钮绝对定位胶囊右下（`bottom: rowHeight + 11px`，ResizeObserver border-box 跟踪 row 高度），工具栏留在胶囊下方（保留宿主 row 测量与 container 查询，模型文字不被折叠），双主按钮并存时左移避让、空 activity 槽隐藏、附件 rail 间距复位、无工作区触发态虚线移到胶囊、focus 环挂胶囊；hero 保持卡片样式。
 - 来源: 用户 2026-12-25 选择方案 1；`.dsh/review-notes/composer-preflight.md` 续审；test/composer.mjs 39/39；test/settings.mjs 210/210
 - 遗留风险: 真实图片附件、真实 running+sending 双按钮窗口、480px 真实窄屏与真实 IME 未实测；依赖 `[class*="_row"/"_trailing"/"_primary"/"_activity"/"_rail"]` 类名片段（宿主改 CSS Modules 命名时需复核）；0.4 运行态未测。
+
+## [2026-12-25T16:30:16+08:00] 输入框重绘细节：28px 圆角方形按钮、Esc×2 提示与下方统计/推理等级配色
+- 状态: accepted
+- 上下文: 用户反馈按钮偏大要圆角方形、停止提示两个 Esc、输入框下方推理等级/统计/百分比也想要样式。
+- 备选: [保持宿主 32px 圆按钮/忽略提示/只保留胶囊样式（用户明确要改）, 隐藏第二个 Esc 只显示一个 Esc（遮蔽宿主双击 Esc 停止的真实语义）, 折叠为 Esc ×2 + 按钮 28px/8px 圆角 + 结论区配色]
+- 理由: `_add`/`_primary` 统一 28×28、8px 圆角，内联胶囊右留白 48、发送 `bottom=rowH+13`、双主按钮右移 44 + 留白 82；`_triggerEffort` 与 dock 图标/ContextMeter 百分比用 `--dsw-alias-link`、统计文本用 label-secondary、分隔符 tertiary；`installKeycapDedup` 把 tooltip 连续相同 kbd 折叠为 `Esc ×2`（宿主停止是双击 Esc 序列）。
+- 来源: 用户 2026-12-25 反馈；test/composer.mjs 43/43；test/settings.mjs 210/210
+- 遗留风险: 真实 hover tooltip 视觉、真实 running+sending 双按钮窗口、真实图片附件/窄屏/IME 未实测；依赖 `_add/_primary/_triggerEffort/_pill/_trigger/_sep` 类名片段；0.4 运行态未验。
