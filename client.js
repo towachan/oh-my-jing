@@ -1153,9 +1153,29 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   height: 28px;
   border-radius: 8px;
 }
-body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_triggerEffort"] {
-  color: var(--dsw-alias-link, var(--dsw-alias-label-secondary));
+body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"] {
+  color: var(--dsh-jing-effort-color, var(--dsw-alias-link, var(--dsw-alias-label-secondary)));
   font-weight: 500;
+}
+body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="low"] {
+  --dsh-jing-effort-color: var(--dsw-alias-label-secondary);
+}
+body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="medium"] {
+  --dsh-jing-effort-color: color-mix(in srgb, var(--dsw-alias-link) 60%, var(--dsw-alias-label-tertiary) 40%);
+}
+body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="high"] {
+  --dsh-jing-effort-color: var(--dsw-alias-link);
+}
+body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="max"] {
+  --dsh-jing-effort-color: var(--dsw-alias-state-warn-label);
+}
+/* Context occupancy percentage + ring ramp: calm green (≤40%), amber (62%),
+   hot red (≥80%), interpolated in Oklch; JS sets the two custom properties. */
+body[data-oh-my-jing] [data-composer-dock] [class*="_trigger"][data-dsh-jing-context-tier] {
+  color: var(--dsh-jing-context-ink, var(--dsw-alias-link, var(--dsw-alias-label-secondary))) !important;
+}
+body[data-oh-my-jing] [data-composer-dock] [class*="_trigger"][data-dsh-jing-context-tier] svg circle[class*="_fill"] {
+  stroke: var(--dsh-jing-context-graphic, var(--dsw-alias-link)) !important;
 }
 /* Statistics under the conversation composer: readable values, accent icons
    and context percentage. */
@@ -4678,6 +4698,121 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
      * field, and add an Enter hint to the submit button. The host keeps owning
      * the card's state and events; cleanup moves the section back.
      */
+    const EFFORT_TIER_ATTR = 'data-dsh-jing-effort-tier'
+    const CONTEXT_TIER_ATTR = 'data-dsh-jing-context-tier'
+    const CONTEXT_STOPS = {
+      light: [{ at: 40, color: '#46784e' }, { at: 62, color: '#af784e' }, { at: 80, color: '#af514d' }],
+      dark: [{ at: 40, color: '#6faf73' }, { at: 62, color: '#cb936c' }, { at: 80, color: '#d5746a' }],
+    }
+    const effortTierOf = (label) => {
+      const text = String(label || '').trim().toLowerCase()
+      if (text === '') return null
+      if (/(max|maximum|highest|ultra|最高|极高|最大)/.test(text)) return 'max'
+      if (/(high|高|强)/.test(text)) return 'high'
+      if (/(medium|mid|中|均衡)/.test(text)) return 'medium'
+      if (/(low|minimal|min|低|最低|轻)/.test(text)) return 'low'
+      return null
+    }
+    const contextRampPaint = (percent, dark) => {
+      const stops = dark ? CONTEXT_STOPS.dark : CONTEXT_STOPS.light
+      if (percent <= stops[0].at) return { color: stops[0].color, tier: 'calm' }
+      if (percent >= stops[stops.length - 1].at) return { color: stops[stops.length - 1].color, tier: 'danger' }
+      let i = 0
+      while (i < stops.length - 2 && percent >= stops[i + 1].at) i += 1
+      const a = stops[i]
+      const b = stops[i + 1]
+      const t = (percent - a.at) / (b.at - a.at)
+      const bp = Math.round(Math.max(0, Math.min(1, t)) * 100)
+      return {
+        color: `color-mix(in oklch, ${a.color} ${100 - bp}%, ${b.color})`,
+        tier: i === 0 ? 'mid' : 'hot',
+      }
+    }
+    function installDockColors() {
+      let frame = 0
+      const schedule = () => {
+        if (frame !== 0) return
+        frame = window.requestAnimationFrame(() => {
+          frame = 0
+          scan()
+        })
+      }
+      const applyEffort = (el) => {
+        const tier = effortTierOf(el.textContent)
+        if (tier === null) {
+          if (el.hasAttribute(EFFORT_TIER_ATTR)) el.removeAttribute(EFFORT_TIER_ATTR)
+        } else if (el.getAttribute(EFFORT_TIER_ATTR) !== tier) {
+          el.setAttribute(EFFORT_TIER_ATTR, tier)
+        }
+      }
+      const applyContext = (el, dark) => {
+        const label = `${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`
+        const match = /(\d+(?:[.,]\d+)?)\s*%/.exec(label)
+        if (match === null) {
+          if (el.hasAttribute(CONTEXT_TIER_ATTR)) el.removeAttribute(CONTEXT_TIER_ATTR)
+          el.style.removeProperty('--dsh-jing-context-ink')
+          el.style.removeProperty('--dsh-jing-context-graphic')
+          return
+        }
+        const percent = Math.max(0, Math.min(100, Number(match[1].replace(',', '.'))))
+        if (!Number.isFinite(percent)) return
+        const paint = contextRampPaint(percent, dark)
+        if (el.getAttribute(CONTEXT_TIER_ATTR) !== paint.tier) el.setAttribute(CONTEXT_TIER_ATTR, paint.tier)
+        if (el.style.getPropertyValue('--dsh-jing-context-ink') !== paint.color) {
+          el.style.setProperty('--dsh-jing-context-ink', paint.color)
+          el.style.setProperty('--dsh-jing-context-graphic', paint.color)
+        }
+      }
+      const scan = () => {
+        if (!document.body.hasAttribute('data-oh-my-jing')) return
+        const dark = document.body.hasAttribute('data-ds-dark-theme')
+        for (const root of document.querySelectorAll('[data-composer-card]')) {
+          for (const el of root.querySelectorAll('[class*="_triggerEffort"]')) applyEffort(el)
+        }
+        for (const dock of document.querySelectorAll('[data-composer-dock]')) {
+          for (const el of dock.querySelectorAll('[class*="_trigger"][aria-label*="%"]')) applyContext(el, dark)
+        }
+      }
+      const related = (node) => {
+        if (node === document.body) return true
+        const el = node.nodeType === 1 ? node : node.parentElement
+        if (el === null) return false
+        if (el.closest('[data-composer-card], [data-composer-dock]') !== null) return true
+        return el.matches('[data-composer-card], [data-composer-dock]') || el.querySelector('[data-composer-card], [data-composer-dock]') !== null
+      }
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === 'childList') {
+            for (const node of record.addedNodes) if (related(node)) { schedule(); return }
+            for (const node of record.removedNodes) if (related(node)) { schedule(); return }
+          } else if (related(record.target)) {
+            schedule()
+            return
+          }
+        }
+      })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['aria-label', 'data-ds-dark-theme'],
+      })
+      scan()
+      return () => {
+        observer.disconnect()
+        if (frame !== 0) {
+          window.cancelAnimationFrame(frame)
+          frame = 0
+        }
+        for (const el of document.querySelectorAll(`[${EFFORT_TIER_ATTR}]`)) el.removeAttribute(EFFORT_TIER_ATTR)
+        for (const el of document.querySelectorAll(`[${CONTEXT_TIER_ATTR}]`)) {
+          el.removeAttribute(CONTEXT_TIER_ATTR)
+          el.style.removeProperty('--dsh-jing-context-ink')
+          el.style.removeProperty('--dsh-jing-context-graphic')
+        }
+      }
+    }
     function installQuestionCard() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const QUESTION = '[data-question-key]'
@@ -6567,6 +6702,9 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
             ]],
             ['keycapDedup', 'on', () => [
               installKeycapDedup,
+            ]],
+            ['dockColors', 'on', () => [
+              installDockColors,
             ]],
           ]
           for (const [name, signature, installers] of wanted) {

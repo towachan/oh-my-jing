@@ -759,3 +759,10 @@
 - 理由: 暗色 `--dsh-jing-bubble-text` 改用各主题 `primaryText`：#b6becc / #c1bbd2 / #bbc2d2，与回答正文亮度一致；不再接近纯白。
 - 来源: 用户 2026-12-25；test/bubble.mjs 18/18
 - 遗留风险: 三套主题实际观感、0.4 未测。
+
+## [2026-12-25T20:44:06+08:00] 输入卡底栏推理等级/上下文百分比动态配色
+- 状态: accepted
+- 上下文: 用户参考 claude-style，要求输入卡下边缘的推理等级与上下文百分比随状态变色。
+- 理由: 新增 `installDockColors`：effort 按 Low/Medium/High/Max 分别 secondary/link mix/link/warm gold；context 百分比按 40/62/80 绿→琥珀→红（claude 默认色标，浅/暗各一套，段内 Oklch 混合），文字与环同色，MutationObserver 响应 DOM/aria-label/明暗变化，主题关闭清理。
+- 来源: 用户 2026-12-25；test/dock-colors.mjs 16/16、mobile 16/16
+- 遗留风险: 真实模型切换与三套配色观感、0.4 未测。

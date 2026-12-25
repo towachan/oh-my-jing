@@ -621,6 +621,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：暗色气泡文字从 `#d3deef/#e0d9f2/#d9dff1` 进一步调为各主题暗色 `primaryText`：deepseek `#b6becc`、gemini `#c1bbd2`、kimi `#bbc2d2`，与回答正文主文字亮度一致；浅色不动。
 - 验证：`test/bubble.mjs` 18/18（更新暗色 text rgb 期望）；截图 bubble-dark.png。
 - 未验证：三套主题实际观感；0.4 未测。
+## 2026-12-25 第九十一轮：输入卡底栏推理等级/上下文百分比动态配色
+
+- 需求：用户希望像 claude-style 一样，输入卡底栏的推理等级与上下文百分比随状态变色。
+- 实现：新增 `installDockColors()`（始终启用的 feature）：给 `_triggerEffort` 按 Low/Medium/High/Max 打 tier 属性（CSS 分别用 secondary / link mix / link / warm gold）；给底栏 `[class*="_trigger"][aria-label*="%"]` 解析百分比并写 `--dsh-jing-context-ink`/`--dsh-jing-context-graphic`，按 40/62/80 阈值在绿→琥珀→红之间用 `color-mix(in oklch)` 过渡，文字与环 `_fill` 同色；明暗切换重算，主题关闭清理。
+- 验证：新增 `test/dock-colors.mjs` 16/16（浅/暗：High=link、Low=secondary、Max=warn gold；上下文 0% calm 绿、50% mid、72% hot、92% danger 红，文字与环 stroke 同步）；`mobile` 16/16 通过；截图 dock-colors-light.png / dock-colors-dark.png。
+- 未验证：真实模型切换 Low/High/Max 的端到端状态（测试通过改 label 模拟）、三套配色实际观感、0.4 运行态。
 
 ## 边界
 

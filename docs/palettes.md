@@ -30,6 +30,12 @@
 
 - 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（用户反馈偏蓝后压暗到仅与主画布略微分隔）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.06)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。
 
+**输入卡底栏动态配色（2026-12-25 晚，类似 claude-style）**
+
+- **推理等级**：`installDockColors()` 观察 `[data-composer-card] [class*="_triggerEffort"]` 文本（Low/Medium/High/Max，中英文关键词均可），打 `data-dsh-jing-effort-tier`；颜色取主题 token：Low = `label-secondary`、Medium = link 60% + tertiary 40%、High = `link`、Max = `state-warn-label`（暖金，各主题自动换色）。字体仍 500，不改布局。
+- **上下文百分比/环**：观察 `[data-composer-dock] [class*="_trigger"][aria-label*="%"]` 的百分比，写 `--dsh-jing-context-ink` / `--dsh-jing-context-graphic` 与 `data-dsh-jing-context-tier`；按 claude-style 默认坡度：≤40% calm 绿（浅 `#46784e` / 暗 `#6faf73`）→ 62% amber（`#af784e` / `#cb936c`）→ ≥80% hot 红（`#af514d` / `#d5746a`），段内用 `color-mix(in oklch)` 平滑过渡；文字与 SVG 环 `_fill` 同色，track 保持原边框色。切换明暗主题时自动重算。
+- 主题关闭时清理全部 `data-dsh-jing-effort-tier` / `data-dsh-jing-context-tier` 与内联变量。
+
 **用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
 
 - 变量按调色板与明暗分别定义在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-dsh-jing-palette="gemini"|"kimi"]` 选择器上（`--dsh-jing-bubble-bg/border/text/code-bg/accent`）：
