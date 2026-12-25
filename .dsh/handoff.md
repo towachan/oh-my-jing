@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题氛围 / 浅色玻璃 / 混合代码块收尾
-> 更新于 2026-12-25 22:07
+> 更新于 2026-12-25 22:10
 
 ## 现状
 
@@ -15,6 +15,7 @@
     - 21:52 根 `icon.svg` 换成用户提供的 471KB 鲸尾水花图；设置导航注册 `settings.section.icon`（id `oh-my-jing`）用 currentColor 线条鲸尾+水波+水滴图标；test/settings 222/222。
     - 22:00 插件页报 `icon exceeds 256 KiB`（DSH 包元信息图标上限 256KiB，支持 svg/png/jpeg/webp）：将原 SVG 以 512×512 透明底栅格化为 `icon.webp`（约 49KB），`package.json` exports 改指向 `icon.webp`；实测测试宿主插件页无「包元信息错误」，并出现 `data:image/webp` 图标；设置导航图标不变。
     - 22:03 用户端报 `ENOENT .../icon.svg`：运行中的 DSH 进程（12:19 启动）缓存了旧 `./icon → icon.svg` 解析，删文件后失效。恢复 `icon.svg` 兼容包装（内嵌同款 WebP，<256KiB），`icon.webp` 仍为导出主文件；旧进程无需重启即可恢复插件页图标；M6 `/oh-my-jing/mascots` 路由 404 仍需重启宿主进程加载新 index.js。
+    - 22:10 用户反馈设置页导航图标有点小：将设置导航线条图标的尾鳍按 1.75×/1.45 放大、水波加宽加粗（stroke 1.8）、水滴重排，使 16px 槽内内容从 ~11.5×9.5 提到 ~14×12；test/settings 222/222。
     - 22:07 用户截图反馈图标显示不全：首次栅格化用 512 视口打开 width=1024 SVG 只截了左上 512 区域（alpha bbox x106..511/y108..511）。改用完整 1024×1024 透明渲染下采样到 512 → `icon.webp` 137,766 字节（完整鲸尾水花）、`icon.svg` 183,896 字节；实测插件 36px 方块内显示完整，插件页 probe 仍无 metaError。
   - README/功能文档（2026-12-25 晚）：README 精简为功能索引表；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包仍指向 `docs/mascot-packs.md`；旧 README 内嵌的长条功能说明迁移到各功能文档。
   - M6 首版（2026-12-25 晚，最小闭环）：`index.js` 加 `/oh-my-jing/mascots` host 路由与 `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储（GET/POST/DELETE，owner 鉴权+白名单校验）；客户端支持目录/ZIP（自写 ZIP 解析、GB18030 文件名）、aboutme-pets(`actions.json`) 与标准 pack 双格式、超大图集导入期转 160×200×10 列 WebP、设置页第 7 组「桌面角色」、桌面输入卡上方右侧 canvas 播放器（idle/thinking/点击/拖拽、reduced-motion、手机隐藏）；工坊/选段/跟随模型暂缓；发现角色/Gemini 预览与自动下载明确不做；许可写在 NOTICE.md「aboutme-pets / crosspet」章节 + docs/mascot-packs.md；test/mascot 11/11、settings 222/222、mobile 16/16；详见 docs/mascot-packs.md。
