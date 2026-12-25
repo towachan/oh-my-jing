@@ -1833,6 +1833,25 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
   mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
 }
+/* Conversation top header glass: a faint palette wash sits behind the header
+   strip and the header itself is tinted frosted glass with a top highlight and
+   tinted bottom hairline. */
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase]:has(> [data-slot="conversation.header"]) {
+  background-image:
+    radial-gradient(60% 92px at 50% 0%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 100%),
+    radial-gradient(45% 80px at 20% 0%, var(--dsh-jing-dark-glow-1) 0%, transparent 100%);
+  background-repeat: no-repeat;
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 56%, transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(60% 100% at 25% 0%, color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%, transparent 75%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
+}
 /* Left sidebar dark glass: the outer column carries a faint palette aurora and
    dot field, and the sidebar root sits over it as frosted glass with a top
    highlight and a subtle right-edge stroke. */

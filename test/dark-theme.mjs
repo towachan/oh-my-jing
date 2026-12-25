@@ -114,6 +114,16 @@ try {
     && (sidebar.colBgImg ?? '').includes('radial-gradient')
     && alphaOf(sidebar.rootBg) !== null && alphaOf(sidebar.rootBg) > 0.4 && alphaOf(sidebar.rootBg) < 1
     && (sidebar.rootBackdrop ?? '').includes('blur(18px)') && (sidebar.rootShadow ?? '').includes('inset'), sidebar)
+  const header = await page.evaluate(() => {
+    const h = document.querySelector('[data-phase] [data-slot="conversation.header"] header[data-window-drag]')
+    if (!h) return null
+    const c = getComputedStyle(h)
+    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor }
+  })
+  check('conversation top header uses dark glass', header !== null
+    && alphaOf(header.bg) !== null && alphaOf(header.bg) > 0.4 && alphaOf(header.bg) < 1
+    && (header.backdrop ?? '').includes('blur(20px)') && (header.shadow ?? '').includes('inset')
+    && header.border === '1px' && (header.bgImg ?? '').includes('linear-gradient'), header)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
 
   await setPrefs(page, { composerScope: 'all' })
