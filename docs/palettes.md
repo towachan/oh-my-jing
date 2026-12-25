@@ -128,7 +128,7 @@
 
 主画布保持近纯黑底色（deepseek `#07080B` / gemini `#08060C` / kimi `#07080C`），新增只在暗色生效的层次：
 
-- **顶部双层主题微光**：`[data-conversation-content]` 与 `.dsh-jing-flow-panel` 叠 `radial-gradient`（主光 `rgba(secondary, .22)`，辅光 `rgba(accent, .14)`）；三套主题由 `body[data-dsh-jing-palette]` 的 `--dsh-jing-dark-glow-1/2` 切换。
+- **顶部双层主题微光**：`[data-conversation-content]` 与 `.dsh-jing-flow-panel` 叠 `radial-gradient`（主光 `rgba(secondary, .22)`，辅光 `rgba(accent, .14)`）；三套主题由 `theme.config.js` 的 `styles.dark` 生成当前主题的 `--dsh-jing-dark-glow-1/2` 变量切换。
 - **卡片 1px 顶光描边**：flow 面板、提问卡、输入卡使用 `box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight)`（暗色约 `rgba(primaryText,.12)`）。
 - **空白新会话 / 主会话黑色背景**：主内容区 `::before` 叠渐隐点阵（`radial-gradient` 1px / 20px，椭圆径向遮罩）；首页/空状态遮罩偏上（50% 34%），主会话（非 hero）遮罩居中在面板下方可见的纯黑区域（`ellipse 80% 42% at 50% 68%`），点阵从中间向四周渐隐；暗色点色 alpha `.15`、点半径 1.2px（原 `.08`/1px 几乎不可见；且之前锚在 96% 底部会被输入框遮住）。`[data-content-phase="hero"]` 另叠与角色线稿（mask 取主题 link 色，opacity `.28`，位置在空白新会话标题/输入框后方中央；深海蓝=水波纹、星界紫=星轨、夜曲蓝=弦月五线谱；线稿为自绘 SVG，未使用参考素材）。
 - **暗色毛玻璃输入 & 弹窗**：输入卡与对话页胶囊底改 `rgba(darkSurface, .72)` + `backdrop-filter: blur(20px) saturate(150%)`，focus-within 加 `0 0 0 1px link 35%` + `0 0 22px link 18%` 强调光；主对话面板（`.dsh-jing-flow-panel`）暗色底改用比画布亮一档的 `color-mix(bg-layer-2 58%, transparent)` + `blur(24px) saturate(160%)`，叠顶部高光 sheen、主题色微调边框、外阴影与顶光描边，背后画布叠三层主题极光（link 16% / glow1 22% / glow2 14%）和主内容区点阵，毛玻璃透出模糊后的极光与点阵（仅 72% 透明叠近黑平面时看不出玻璃感，因此调低透明度并增强 backdrop 对比）；菜单/弹窗暗色底 `rgba(darkSurface, .78)`（宿主自带 40px blur），菜单 material 加顶光。

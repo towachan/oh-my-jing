@@ -1,10 +1,12 @@
 // Theme config centralization: build sync, frozen derived tokens and generated CSS.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
 import themeConfig from '../theme.config.js'
 import { validate } from '../scripts/build-client.mjs'
 
@@ -44,6 +46,7 @@ test('generated palette stylesheet is theme-scoped, light/dark aware and has no 
   for (const theme of themeConfig.themes) {
     const css = runtime.buildPaletteStyleCss(theme)
     assert.ok(css.includes('body[data-oh-my-jing]'))
+    assert.ok(css.includes('body[data-oh-my-jing]:not([data-ds-dark-theme]) {'))
     assert.ok(css.includes('body[data-oh-my-jing][data-ds-dark-theme]'))
     assert.ok(css.includes('body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap]'))
     assert.equal(css.includes('data-dsh-jing-palette='), false)
@@ -91,4 +94,68 @@ test('theme config validation rejects unsafe or malformed values', () => {
   const badAnimation = structuredClone(themeConfig)
   badAnimation.themes[1].styles.runningIcon.animation = 'evil; animation: none'
   assert.throws(() => validate(badAnimation), /animation/)
+})
+
+test('unknown palette/fontScheme fall back without writing localStorage', () => {
+  const prefsEnd = clientSource.indexOf('    let currentPrefs = null', start)
+  assert.ok(prefsEnd > start)
+  const store = new Map([['oh-my-jing:prefs', JSON.stringify({ palette: 'external-custom-theme', fontScheme: 'external-font', themeEnabled: false })]])
+  let writes = 0
+  const fakeWindow = {
+    localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => { writes += 1; store.set(key, value) },
+    },
+  }
+  const prefsRuntime = new Function('window', `${clientSource.slice(start, prefsEnd)}; return { normalizePrefs, readStoredPrefs }`)(fakeWindow)
+  const prefs = prefsRuntime.readStoredPrefs()
+  assert.equal(prefs.palette, themeConfig.defaultTheme)
+  assert.equal(prefs.fontScheme, themeConfig.fonts.defaultScheme)
+  assert.equal(prefs.themeEnabled, false)
+  assert.equal(writes, 0)
+  assert.equal(JSON.parse(store.get('oh-my-jing:prefs')).palette, 'external-custom-theme')
+})
+
+test('validation rejects short/long hex, missing names, encoded SVG scripts and mask escape', () => {
+  const badHex = structuredClone(themeConfig)
+  badHex.themes[0].primary = '#1234'
+  assert.throws(() => validate(badHex), /hex colour/)
+  const badName = structuredClone(themeConfig)
+  delete badName.themes[0].name
+  assert.throws(() => validate(badName), /name/)
+  const badEncoded = structuredClone(themeConfig)
+  badEncoded.themes[0].styles.light['--x'] = 'url("data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E")'
+  assert.throws(() => validate(badEncoded), /SVG fragment/)
+  const badEscape = structuredClone(themeConfig)
+  badEscape.themes[0].styles.light['--x'] = 'u\\72l(http://example.com/a.png)'
+  assert.throws(() => validate(badEscape), /CSS escapes/)
+  const badMask = structuredClone(themeConfig)
+  badMask.themes[1].styles.runningIcon.mask = 'data:image/svg+xml,a") var(--x'
+  assert.throws(() => validate(badMask), /forbidden CSS|SVG data URL/)
+})
+
+test('build-client script checks drift, preserves $& and escapes line separators', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'oh-my-jing-theme-build-'))
+  try {
+    mkdirSync(join(temp, 'scripts'))
+    copyFileSync(join(root, 'scripts/build-client.mjs'), join(temp, 'scripts/build-client.mjs'))
+    const config = structuredClone(themeConfig)
+    config.meta = { probe: "$& $` $' $$ \u2028 \u2029" }
+    writeFileSync(join(temp, 'theme.config.js'), `export default ${JSON.stringify(config)}\n`)
+    const fixture = 'const before = 1\n    // @theme-config:start\n    const THEME_CONFIG = null;\n    // @theme-config:end\nconst after = 1\n'
+    writeFileSync(join(temp, 'client.js'), fixture)
+    const run = (...args) => spawnSync(process.execPath, [join(temp, 'scripts/build-client.mjs'), ...args], { cwd: temp, encoding: 'utf8' })
+    assert.notEqual(run('--check').status, 0)
+    const built = run()
+    assert.equal(built.status, 0, built.stderr)
+    const output = readFileSync(join(temp, 'client.js'), 'utf8')
+    assert.ok(output.includes('$&'))
+    assert.equal(output.includes('\u2028'), false)
+    assert.ok(output.includes('\\u2028'))
+    assert.equal(run('--check').status, 0)
+    writeFileSync(join(temp, 'client.js'), `${fixture}    // @theme-config:start\n`)
+    assert.notEqual(run('--check').status, 0)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 })

@@ -1047,7 +1047,7 @@
 - 来源: 用户 2026-12-26 回复「2」；`test/session-activity-groups.mjs` 7/7、`test/settings.mjs` 245/245；其余回归保持。
 - 遗留风险: 现有生产方如只传文本，新规则可恢复图标；若文本工具名变化需同步改规则；历史已持久化条目无 item.icon 同样走规则；手机窄屏规则编辑器未实机。
 
-## [2026-12-26T05:20:00+08:00] 主题配色/字体/样式集中到独立 theme.config.js（A 阶段），外部主题留到 B
+## [2026-12-26T03:06:00+08:00] 主题配色/字体/样式集中到独立 theme.config.js（A 阶段），外部主题留到 B
 - 状态: accepted
 - 上下文: 用户要求把主题的配色、字体和各类样式集中配置（含浅色/深色），后续加主题方便；拍板先 A 后 B，A 不做自定义 CSS/运行时主题编辑，B 再做外部 JSON 与 UI 导入。
 - 方案: A 用根目录 `theme.config.js`（ESM）作唯一主题源：三套主题的名称/swatch/种子/明暗基础色、`fonts.schemes/fallbacks/defaultScheme`、`styles.{light,dark,lightCode,bubble,runningIcon}`（主题相关 CSS 变量 + SVG 素材）；零依赖 `scripts/build-client.mjs` 用 `// @theme-config:start/end` 锚点内联进 `client.js`，`--check` 防漂移；运行时保留 `buildThemeTokens()`（77 token/主题）并新增 `buildPaletteStyleCss()` 生成当前激活主题的 `<style id="oh-my-jing-palette-style">`（无 palette-id CSS，明暗由 `data-ds-dark-theme` 响应，浅色 Dark Hybrid 仅 `[data-code-wrap]` 局部，运行图标 host/mask 二态）；设置页主题/字体列表与名称从配置+动态 locale 字典读取；删除 6 个零消费变量与 23 处按主题 CSS。
@@ -1055,3 +1055,11 @@
 - 理由: 配置源与运行时渲染分离，B 可复用同一 schema/校验/渲染函数；现有三套主题 token 数值与视觉零变化（冻结哈希+E2E 回归）；加主题主要改一个文件并跑构建。
 - 来源: 用户 2026-12-26“先 A 后 B”“A 可以先不自定义 B 再支持自定义”；洛漓 Pre-flight `theme-central-preflight.md`（2 Blocker/6 Major/5 Nit）；测试：theme-config-unit 5/5、settings 245/245、fonts 17/17、light-code 10/10、running-color 26/26，其余见 docs/testing 第一百二十八轮。
 - 遗留风险: 修改主题配置必须重新运行构建（`--check`/单测会拦）；B 的外部 JSON 异步加载/首屏闪主题/安全校验待设计；DSH 0.4 运行态未实测。
+
+## [2026-12-26T03:15:00+08:00] 主题配置化 A 阶段 Post-flight 修正
+- 状态: accepted
+- 上下文: 洛漓 Post-flight 复核 `84101ee` 报 0 Blocker/3 Major/5 Nit：validate 漏口（hex 位数/name/SVG 编码与 mask 逃逸）、styles.light 选择器作用域错位、测试缺口（kimi/reduced-motion/prefs 不写回/构建脚本），及少量健壮性/文档残留。
+- 方案: hex 收紧为 3/6 位并校验 name；禁 CSS 换行/反斜杠/注释/@import/image 函数；data SVG 解码后禁 script/foreignObject/javascript/on*/href；mask 禁双引号/反斜杠/换行；浅色变量选择器改为 `:not([data-ds-dark-theme])`；running-color 补 kimi/float 与 reduced-motion（28/28）；theme-config-unit 补 prefs 回退不写回、校验负例、隔离构建脚本失步/重复锚点/$&/U+2028（8/8）；删未用 PALETTES、swatch key 唯一、applyPalette 挂载前不早退、构建脚本整行锚点/LF/可执行；文档脱敏与计数同步。
+- 理由: 关闭真实缺陷与伪覆盖；保证 B 阶段复用同一校验/渲染时无注入/崩溃口子。
+- 来源: 洛漓 Post-flight `theme-central-postflight.md`；测试：theme-config-unit 8/8、running-color 28/28、单测合计 25/25，前轮 e2e 保持。
+- 遗留风险: DSH 0.4 运行态未实测；B 阶段外部主题异步加载/首屏/自定义 CSS 安全待设计；真实新增第四主题仅结构/负例验证。
