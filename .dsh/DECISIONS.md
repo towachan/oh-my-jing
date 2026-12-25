@@ -865,3 +865,11 @@
 - 理由: 保留主导出 `icon.webp`（49,370 字节）供新进程；同时新增 `icon.svg`（66,036 字节 `<image href="data:image/webp;base64,...">` 包装）作为旧缓存解析的兼容兜底，低于 256 KiB 上限；`package.json.files` 同时包含两者。浏览器实测两个文件及 data URL SVG `<img>` 均可渲染。
 - 来源: 用户 2026-12-25 22:02 报错；本地 `ls -la ~/.dsh/profiles/web/node_modules/oh-my-jing` 为指向工作区的 symlink，旧进程内存中的 export 解析未更新；`node .dsh/tmp/check-icons.mjs` 结果 `dataUrlImageOk:true, svgBytes:66036, webpBytes:49370`。
 - 遗留风险: 旧进程仍使用 data URI SVG 包装而非原生 WebP；重启后可走原生 WebP。此兜底文件保留不影响体积上限。
+
+## [2026-12-25T21:55:47+08:00] 图标裁切修复：512 视口截断改为 1024 完整渲染下采样
+- 状态: accepted（修正 8187794/2a10715 的栅格化错误）
+- 上下文: 用户截图反馈插件列表图标只显示右下小部分/显示不全。
+- 依据: 首次用 512×512 viewport 打开 `width="1024" height="1024"` 的 SVG，只截取 1024 画布的左上 512×512；`icon-bbox.mjs` 测到 alpha bbox 为 x106..511/y108..511（贴右下边）。原 SVG 路径坐标实际范围 x73..1206/y114..1133（viewBox 1254×1254 未裁切）。
+- 理由: 用 `.dsh/tmp/icon-1024.png`（完整 1024×1024 透明渲染）Lanczos 下采样到 512 重建 `icon.webp`（137,766 字节）；同步重建 `icon.svg` 包装（183,896 字节，<256KiB）。实测 36px 插件方块内完整居中，测试宿主插件页无 metaError。
+- 来源: 用户 2026-12-25 22:05 截图；`.dsh/tmp/icon-full-tile-preview.png`、`icon-bbox.mjs`、`probe-plugin-page.mjs`。
+- 遗留风险: WebP 138KB / SVG 184KB 比之前大但均低于 256KiB；若以后要更小可压缩质量或裁掉透明边距。

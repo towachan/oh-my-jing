@@ -1,6 +1,6 @@
 # 设置与偏好
 
-> 设置页通过 `ctx.slots` 注册 `settings.section`（id `oh-my-jing`，order 35，locale `oh-my-jing`）；设置导航图标通过 `settings.section.icon`（同一 id）注册为鲸尾水花线条图标；页面样式在 `SETTINGS_STYLE` / `MASCOT_SETTINGS_STYLE`。插件包图标为仓库根 `icon.webp`（512×512 透明底，约 49KB；`exports["./icon"]`，宿主插件列表/详情页读取；DSH 包元信息限制图标 ≤256 KiB）；同时保留一个 66KB 的 `icon.svg`（内嵌同款 WebP 的兼容包装），供尚未重启、仍缓存旧 `./icon → icon.svg` 解析结果的宿主进程使用。
+> 设置页通过 `ctx.slots` 注册 `settings.section`（id `oh-my-jing`，order 35，locale `oh-my-jing`）；设置导航图标通过 `settings.section.icon`（同一 id）注册为鲸尾水花线条图标；页面样式在 `SETTINGS_STYLE` / `MASCOT_SETTINGS_STYLE`。插件包图标为仓库根 `icon.webp`（512×512 透明底，约 138KB；`exports["./icon"]`，宿主插件列表/详情页读取；DSH 包元信息限制图标 ≤256 KiB）；同时保留一个约 184KB 的 `icon.svg`（内嵌同款 WebP 的兼容包装），供尚未重启、仍缓存旧 `./icon → icon.svg` 解析结果的宿主进程使用。
 
 ## 分组
 

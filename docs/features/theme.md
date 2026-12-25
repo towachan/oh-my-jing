@@ -42,4 +42,4 @@
 - 更多细节/数值见 [docs/palettes.md](../palettes.md)。
 
 ## 插件图标
-- 根目录 `icon.webp`（512×512 透明 WebP，约 49KB，用户提供的鲸尾水花图）经 `exports["./icon"]` 提供；设置导航使用同主题 currentColor 线条图标。DSH 包元信息限制图标 ≤256 KiB，因此不再使用 471KB 的原始 SVG；另保留 66KB 的 `icon.svg`（内嵌同款 WebP）兼容旧宿主进程已缓存的 `./icon → icon.svg` 解析。
+- 根目录 `icon.webp`（512×512 透明 WebP，约 138KB，用户提供的鲸尾水花图）经 `exports["./icon"]` 提供；设置导航使用同主题 currentColor 线条图标。DSH 包元信息限制图标 ≤256 KiB，因此不再使用 471KB 的原始 SVG；另保留约 184KB 的 `icon.svg`（内嵌同款 WebP）兼容旧宿主进程已缓存的 `./icon → icon.svg` 解析。
