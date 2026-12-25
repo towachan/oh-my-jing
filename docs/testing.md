@@ -296,6 +296,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：偏好新增 `themeEnabled`（默认 true）；设置页第一组「主题外观」加「应用主题」开关。关闭时调用 `overrideTokens` 的 disposer 清掉全部 token 层、清理全部功能分组与 `data-oh-my-jing` / `data-dsh-jing-chat-anim`，使用 DSH 原生外观；重新打开时重建 token 与功能。设置页样式从 `CHAT_STYLE` 拆出为独立 `SETTINGS_STYLE`（作用域 `.dsh-jing-settings` 等，不再依赖 `body[data-oh-my-jing]`），关闭主题时设置页仍正常显示与操作；其余控件在关闭主题时禁用（palette/动效/阅读定位）。
 - 验证：test/settings.mjs 184/184 通过（新增主题关闭：prefs、body attr、token 清空、配色卡与动效控件禁用、设置页仍渲染、重新开启恢复）；探针 check-theme-off.mjs：关闭后 flow 面板 0、token 清空、body bg 回到宿主 #151517、settings 可见；刷新保持关闭；重新开启后面板与 token 恢复；无 console 错误。
 - 未验证：真实页面观感、0.4 运行态。
+## 2026-12-25 第四十三轮：「深度求索中」运行图标按主题替换
+
+- 需求：「"深度求索中" 那个小鲸尾 可以替换吗？我想不同主题用不同的」。
+- 实现：`applyFeatures` 在 body 写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾；星界紫用四角星、夜曲蓝用月牙 SVG mask（`::before`，`background-color: var(--dsw-alias-link)`），隐藏原鲸尾子节点，分别加 twinkle / float 动画，`prefers-reduced-motion` 下停止。主题关闭时移除 attr，恢复宿主鲸尾。
+- 验证：脚本 check-running-icon.mjs 三套配色逐一实测 body palette attr、`_runningIcon` 24×24、子元素 display none、`::before` mask 为 SVG、星界紫 bg rgb(200,70,212)、夜曲蓝 bg rgb(93,156,236)、动画名正确；截图 running-icon-{deepseek,gemini,kimi}.png；test/settings.mjs 184/184 通过；无 console 错误。
+- 未验证：浅色下图标观感、真实页面观感、0.4 运行态。
 
 ## 边界
 

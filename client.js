@@ -751,6 +751,49 @@ body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
   position: relative;
   top: 2px;
 }
+/* Per-palette running icon: Deep Sapphire keeps the host whale tail, Celestial
+   Violet draws a four-point sparkle and Nocturne Blue a crescent moon. The
+   alternate icons are monochrome masks tinted with the palette link colour. */
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] > *,
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] > * {
+  display: none !important;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before,
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-color: var(--dsw-alias-link, currentColor);
+  -webkit-mask: center / contain no-repeat var(--dsh-jing-running-mask);
+  mask: center / contain no-repeat var(--dsh-jing-running-mask);
+}
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] {
+  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M8 1.1 9.8 6.2 14.9 8 9.8 9.8 8 14.9 6.2 9.8 1.1 8 6.2 6.2Z'/%3E%3C/svg%3E");
+}
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before {
+  animation: dsh-jing-icon-twinkle 2.2s ease-in-out infinite;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] {
+  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M10.4 1.7a6.5 6.5 0 1 0 3.9 11.1 5.2 5.2 0 0 1-3.9-11.1Z'/%3E%3C/svg%3E");
+}
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+  animation: dsh-jing-icon-float 2.6s ease-in-out infinite;
+}
+@keyframes dsh-jing-icon-twinkle {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.78; }
+  50% { transform: scale(1.06) rotate(10deg); opacity: 1; }
+}
+@keyframes dsh-jing-icon-float {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-1.5px) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before,
+  body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+    animation: none;
+  }
+}
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin] {
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
@@ -3797,6 +3840,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
             settingsStyle.remove()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
+            document.body.removeAttribute('data-dsh-jing-palette')
           }
         })
 
@@ -3814,10 +3858,12 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant=
             groups.clear()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
+            document.body.removeAttribute('data-dsh-jing-palette')
             foldBusyUntil = 0
             return
           }
           document.body.setAttribute('data-oh-my-jing', '')
+          document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
           applyPalette(prefs.palette)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')

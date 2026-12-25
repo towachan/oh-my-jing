@@ -281,3 +281,11 @@
 - 理由: 偏好新增 `themeEnabled`（默认 true）；关闭时 `applyPalette(null)` 调用 overrideTokens disposer，清理所有 groups，移除 `data-oh-my-jing`/`data-dsh-jing-chat-anim`；设置页样式拆成 `SETTINGS_STYLE` 独立注入（不再挂在 body 属性下），因此关闭主题时设置页仍可在 DSH 默认外观下操作。其余控件在关闭时禁用；重新开启重建 token 与功能。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 184/184；check-theme-off.mjs 探针
 - 遗留风险: 关闭时部分通过宿主 DOM 属性/内联样式的临时修改依赖各功能 disposer 清理，需继续覆盖；0.4 运行态未验证。
+
+## [2026-12-25T15:06:52+08:00] 「深度求索中」小鲸尾按配色主题替换
+- 状态: accepted
+- 上下文: 用户问小鲸尾能否替换，想让不同主题用不同图标。
+- 备选: [三套都用同一新图标（不满足不同主题不同）, 引入图片素材/字体图标包（增加依赖与版权风险）, 用 CSS SVG mask + body[data-dsh-jing-palette] 按主题切换，深海蓝保留宿主鲸尾]
+- 理由: 深海蓝保留原鲸尾；星界紫画四角星（紫）、夜曲蓝画月牙（蓝），均为内联 SVG mask 单色图标（取 `--dsw-alias-link`），带轻量 twinkle/float 动画并尊重 reduced-motion；原鲸尾节点隐藏；主题关闭或切回深海蓝时恢复宿主图标。
+- 来源: 用户 2026-12-25 需求；check-running-icon 实测三套；test/settings.mjs 184/184；截图 running-icon-*.png
+- 遗留风险: 图标形状/动画为主观观感，用户可再指定换成其他图案；浅色观感与 0.4 运行态未验证。
