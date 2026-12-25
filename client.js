@@ -2560,6 +2560,17 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
   pointer-events: none;
   background-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
 }
+/* Active conversation view tab (对话 / 轨迹): palette secondary accent for
+   both label and 2px underline instead of the host business/link blue. */
+body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] [class*="_tabActive"] {
+  color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
+}
+body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] [class*="_tabActive"]::after {
+  background: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
+}
+body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] [class*="_viewsMoreActive"] {
+  color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
+}
 /* Mobile basics: tighten panel/content side padding, keep composer footer off
    the bottom edge with breathing room, condense the stats dock on narrow
    screens, align the running status row with the input card, and give the
