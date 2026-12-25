@@ -355,9 +355,9 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#3464A4', '#F4F7FC', '#E1E8F3'], dark: ['#3464A4', '#07080B', '#152439'] },
-    gemini: { light: ['#644BB4', '#F6F3FC', '#E7E2F5'], dark: ['#644BB4', '#08060C', '#241B3E'] },
-    kimi: { light: ['#746CAF', '#F6F7FC', '#EAEAF5'], dark: ['#746CAF', '#07080C', '#2A2840'] },
+    deepseek: { light: ['#3464A4', '#F4F7FC', '#E1E8F3'], dark: ['#3464A4', '#07080B', '#0F1927'] },
+    gemini: { light: ['#644BB4', '#F6F3FC', '#E7E2F5'], dark: ['#644BB4', '#08060C', '#19122A'] },
+    kimi: { light: ['#746CAF', '#F6F7FC', '#EAEAF5'], dark: ['#746CAF', '#07080C', '#1C1B2B'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)

@@ -222,6 +222,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 黑底根因与修复：① 我们自写的运行行 pin 背景 `var(--dsw-alias-bg-base)` → 改 `var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base))`；② 宿主 `ReasoningRow.module.css:21` 在思考展开时给 `[data-disclosure-header]` 设 `background: var(--dsw-alias-bg-base)`（sticky 表头）→ 新增覆盖规则指向 `--dsh-jing-flow-bg`。
 - 实测：DOM（深色 thinking-long 运行中）`flowPanel = header = runningRow = rgb(21,36,57)`，过程组 `[data-step-process-content]` 背景透明、border 0；test/settings.mjs 164/164 通过（新增 flow 面板 5 组对比度 × 3 套 × 明暗）；thinking-long 回归通过（flags 全 true、cappedFrames 143、stepChanges 3）；截图 chat-deepseek-dark / think-dark-bg-check.png / thinking-long-01。
 - 未验证：真实用户页面观感；DSH 0.4 运行态。
+## 2026-12-25 第二十九轮：压暗主题蓝面板、柔和白字、上滚时暂停滑入
+
+- 反馈：主题蓝太亮、白色文字有点亮、对话向上滚动时 `data-chat-flow` 底部一直抖。
+- 颜色：暗色 flow 面板混合比例 0.30 → 0.18（deepseek `#0F1927` / gemini `#19122A` / kimi `#1C1B2B`）；暗色主文字与浮层文字改为柔和白（`#D9DEE7` / `#E0DCEB` / `#DDE0EB`）；亮色不变。test/settings.mjs 164/164 通过（含 flow 面板对比度）。
+- 抖动：复现（流式生成时向上滚轮）发现 chat-follow 的列滑入在被宿主 scroll-pin 拉回时反复 startSlide/stopGlide，列 transform 连续 34 帧变化，底部上下弹跳；修复为监听向上滚动（scrollTop 下降 >0.5px）后暂停列滑入 `readerHoldUntil = now + 450ms` 并立即停滑。复测同一脚本：向上滚轮期间 transform 帧从 34 → 1，底部只随宿主滚动平滑移动（宿主在 25px 跟随阈值内仍会拉回 scrollTop，属宿主行为）。thinking-long 回归通过；截图 think-dark-bg-check.png。
+- 未验证：用户真实会话里（尤其非流式静态长对话）的抖动是否仍有；若仍有需用户给出复现步骤（流式中/结束后、面板整块还是底边）。
 
 ## 边界
 

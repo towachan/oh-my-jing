@@ -161,3 +161,11 @@
 - 理由: `--dsh-jing-flow-bg` 改为主题淡染（暗色 mix(base, secondary, 0.30)，亮色 0.10）；次要文字/链接/金色警示在 flow 面板上再做 ensureContrast；面板左右 padding 28px；运行行 pin 背景与思考展开表头背景都改用 `--dsh-jing-flow-bg`（宿主 `ReasoningRow.module.css:21` 用 `bg-base`，由我们的更高优先级规则覆盖）；对照度测试新增 flow 面板 5 组配对（共 164 项）。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；DOM 实测 flow/header/runningRow 同为 rgb(21,36,57)；thinking-long 回归通过
 - 遗留风险: 亮色模式对话面板也带主题淡染（此前接近纯白），若想亮色保持白底需单独调 light flow 系数；宿主若改 ReasoningRow 结构需复核选择器；真实观感与 0.4 运行态未验证。
+
+## [2026-12-25T14:10:44+08:00] 压暗主题蓝面板与白字，向上滚动时暂停 chat-follow 列滑入
+- 状态: accepted
+- 上下文: 用户反馈对话面板蓝色太亮、暗色白字偏亮，以及向上滚动时 `data-chat-flow` 底部一直抖。
+- 备选: [只改背景不改文字（用户同时嫌白字亮）, 仅靠宿主跟随机制（列滑入与宿主 pin 反复打架导致抖动，需抑制）, 去掉 chat-follow 滑入（会影响流式平滑，不采纳）]
+- 理由: 暗色 flow 面板改 `mix(background, secondary, 0.18)`（`#0F1927` / `#19122A` / `#1C1B2B`）；暗色主文字/浮层文字改柔和白（`#D9DEE7` / `#E0DCEB` / `#DDE0EB`）；`installChatFollow` 的 `onScroll` 检测到向上滚动（scrollTop 下降 >0.5px）即 `readerHoldUntil = now + 450ms` 并 `stopGlide()`，`startSlide` 在 hold 内直接返回。复现脚本（流式 + 小步上滚）显示列 transform 帧 34 → 1，底部弹跳消失（宿主 25px 跟随阈值内的 pull-to-floor 仍存在）。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；check-scroll-jitter6 复测；thinking-long 回归通过
+- 遗留风险: 450ms 暂停期间流式内容增长不做列滑入（只影响用户刚上滚后的短暂窗口）；若真实抖动来自非流式场景需另查。
