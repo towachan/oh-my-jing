@@ -425,3 +425,11 @@
 - 理由: `.dsh-jing-flow-panel` 暗色底改 `color-mix(in srgb, var(--dsh-jing-flow-bg) 72%, transparent)` + `backdrop-filter: blur(20px) saturate(150%)`，保留顶部微光与顶光描边；浅色/主题关闭不变。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 14/14
 - 遗留风险: backdrop-filter 性能与真实观感待用户验收；右侧会话面板未改。
+
+## [2026-12-25T17:50:39+08:00] 主对话面板毛玻璃可见度增强
+- 状态: accepted
+- 上下文: 用户反馈「好像看不太出来？是因为面板和背景对比不够？」；确认主对话面板 72% 透明叠在近黑背景上、backdrop 只有极淡顶部光，缺少可模糊内容。
+- 备选: [继续提高面板不透明度（更看不见玻璃）, 仅降低面板透明度不加背景（仍缺可模糊细节）, 增强画布 aurora/点阵 + 面板透明度 54% + blur24 + 边框/阴影/sheen（已采用）]
+- 理由: 主内容区画布叠三层主题极光并把点阵扩展到整个主内容区；主对话面板 `color-mix(flow-bg 54%, transparent)` + `blur(24px) saturate(160%)` + 顶部 sheen + 主题微调边框 + 阴影 + 顶光；这样 blur 有内容可模糊，面板与背景对比明显。浅色保持不变。
+- 来源: 用户 2026-12-25 反馈；test/dark-theme.mjs 14/14
+- 遗留风险: 极光强度与点阵在真实宽屏的观感需用户确认，可继续调参；backdrop-filter 性能未在低端设备验证。

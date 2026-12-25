@@ -1693,26 +1693,28 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
   --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"] {
+  isolation: isolate;
   background-image:
-    radial-gradient(60% 45% at 50% -10%, var(--dsh-jing-dark-glow-1) 0%, transparent 70%),
-    radial-gradient(35% 30% at 85% 0%, var(--dsh-jing-dark-glow-2) 0%, transparent 65%);
+    radial-gradient(42% 36% at 34% 16%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(46% 38% at 68% 10%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
+    radial-gradient(32% 28% at 88% 2%, var(--dsh-jing-dark-glow-2) 0%, transparent 65%);
 }
+/* The frosted conversation panel: lower opacity + stronger blur so the palette
+   aurora and faint dot grid behind it actually read as glass. */
 body[data-oh-my-jing][data-ds-dark-theme] .dsh-jing-flow-panel {
-  background-color: color-mix(in srgb, var(--dsh-jing-flow-bg, #0f1115) 72%, transparent);
+  background-color: color-mix(in srgb, var(--dsh-jing-flow-bg, #0f1115) 54%, transparent);
   background-image:
-    radial-gradient(55% 32% at 50% 0%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
-    radial-gradient(30% 24% at 88% 0%, var(--dsh-jing-dark-glow-2) 0%, transparent 68%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 28%),
+    radial-gradient(55% 32% at 50% 0%, color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%, transparent 72%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), inset 0 0 0 1px rgba(255, 255, 255, 0.025), 0 14px 40px rgba(0, 0, 0, 0.28);
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.15), inset 0 1px 0 0 var(--dsh-jing-top-highlight);
 }
-body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="hero"] {
-  isolation: isolate;
-}
-body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="hero"]::before {
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"]::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1720,8 +1722,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   z-index: -1;
   background-image: radial-gradient(var(--dsh-jing-dark-dot) 1px, transparent 1px);
   background-size: 20px 20px;
-  -webkit-mask-image: radial-gradient(ellipse 72% 52% at 50% 42%, #000 10%, transparent 75%);
-  mask-image: radial-gradient(ellipse 72% 52% at 50% 42%, #000 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
+  mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="hero"]::after {
   content: "";
