@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-25 晚收尾）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新 + 应用主题总开关，默认深海蓝）。2026-12-25 主题细调已完成并收尾：暗色氛围（左侧微光/点阵/线绘/毛玻璃侧栏/标题栏/输入/主题色代码块）、运行状态行移到输入卡左上方；浅色淡彩画布+微点阵+主题色+右下角面板外线绘、白瓷玻璃面板/标题栏/侧栏/输入卡、混合深色代码块与思考区高对比代码；测试 `settings` 222、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`running-color` 18、`mobile` 16、`mascot` 11、`fonts` 17、`follow` 7、`steer` 6 通过。详见 README、docs/palettes.md、docs/testing.md（至第一百零一轮）与 `.dsh/DECISIONS.md`。
+> 状态（2026-12-25 夜收尾）：项目 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`，公开 MIT main 已推 origin），linked 在 `web` profile；主题三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端/输入框 v1.1/字体/提问卡/过程单列均已完成。2026-12-25 晚追加：M6 角色包本地目录/ZIP 导入 + 桌面播放首版（不内置素材；工坊/跟随模型暂缓，发现角色/Gemini 自动下载明确不做）；图标换鲸尾水花（`icon.webp` 137KB 主导出 + `icon.svg` 184KB 兼容包装，设置导航自定义线条图标）；输入框光标滑动 + 方块形状 + 颜色（跟随原生/发送按钮色/暖金色/次文字）；镜像运行行活动词自下而上滚动修复；README 改为功能索引，细节拆 `docs/features/`。测试基线：`settings` 226、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`running-color` 18、`running-roll` 5、`mobile` 16、`mascot` 11、`caret` 23、`fonts` 17、`follow` 7、`steer` 6；docs/testing.md 至第一百零六轮。**待办：运行中的 DSH 宿主进程启动早于 host 路由，`/oh-my-jing/mascots` 仍 404，需重启宿主加载新 `index.js`。**
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -85,7 +85,7 @@
 
 1. **chat-send 消息气泡入场**（已完成 2026-12-25，`installChatSend`）：flight（默认）/ grow 两种入场，偏好 `chatSend` / `messageEnter`；实测见 docs/testing.md 第二十轮。
 2. **chat-anchor 回答首行定位**（已完成 2026-12-25，`installAnswerAnchor`，pref `answerAnchor` 默认 false；实测见 docs/testing.md 第二十二轮）。
-3. **chat-wait 剩余件**（已完成 2026-12-25，第二十三轮）：精确 detail（工具/文件/命令摘要）+ 超时「暂未响应」徽标；等待词轮换未做（可选）。
+3. **chat-wait 剩余件**（已完成 2026-12-25，第二十三轮）：精确 detail（工具/文件/命令摘要）+ 超时「暂未响应」徽标；等待词轮换未做（可选）；**镜像运行行活动词自下而上滚动已修复（2026-12-25，`test/running-roll.mjs` 5 项）**。
    - ~~小尾巴（状态切换只动活动词、不动用时后缀）~~ 已完成 2026-12-25。
 4. **过程摘要数字滚动 + 计数口径**（已完成 2026-12-25，第二十四轮）：数字 160ms 上下滚动；计数口径经复核与参考一致（只数内容直接子行，旧差异是参考隐藏时的残留测量文本）。
 5. **M2 设置界面 + 配色（均已完成 2026-12-25）**：设置页 `settings.section`（「Oh My Jing」）提供配色方案（深海蓝默认 / 星界紫 / 夜曲蓝）与全部动效偏好，改动即时生效、按浏览器保存；配色三套替代原四候选，映射与对比度修正见 `docs/palettes.md`。
@@ -93,8 +93,11 @@
 7. **收尾待办**：0.4 运行态复核（升级 DSH 后按 dsh-upgrade-plugin）；`docs/chat-dom-contract.md` 已登记本轮新增选择器（右侧栏/预览、代码块、运行图标类名片段等），0.4 侧尚未逐一核对；e2e 场景随新功能继续扩充。
 8. **主题后续（2026-12-25 晚已收尾）**：暗色/浅色主题氛围、玻璃、线绘、运行行与代码块均已按用户反馈收尾；后续仅保留主观微调（浅色/暗色玻璃透明度、线绘位置、代码/思考正文配色比例），当前值记在 docs/palettes.md 与项目记忆，用户再提时按比例微调。
 9. **字体功能（2026-12-25 已完成第一版，已过洛漓 Pre-flight 修正）**：字体风格 + 自定义正文/界面/代码字体栈 + 预览，`test/settings.mjs` 200 项 + `test/fonts.mjs` 17 项；后续可选：系统字体枚举选择器（Local Font Access）、webfont 自带字体（需宿主半边路由，注意许可）、字号/行高调节（与宿主字体设置合并策略）。
-10. **输入框重绘（composer，2026-12-25 v1.1 已完成）**：见 M4——v1 卡片重绘 + v1.1 对话页内联布局（胶囊 + 发送内嵌 + 工具栏外移）；已过两轮洛漓 Pre-flight 修正；后续补 stop 提示 Esc ×2、推理等级/统计配色、统计栏与模型选择器同行；`test/composer.mjs` 45 项 + `settings.mjs` 218 项。`composer-markdown` 草稿 Markdown/公式原位渲染单列为后续待评估项。
+10. **输入框重绘（composer，2026-12-25 v1.1 已完成）**：见 M4——v1 卡片重绘 + v1.1 对话页内联布局（胶囊 + 发送内嵌 + 工具栏外移）；已过两轮洛漓 Pre-flight 修正；后续补 stop 提示 Esc ×2、推理等级/统计配色、统计栏与模型选择器同行；`test/composer.mjs` 45 项 + `settings.mjs` 226 项。`composer-markdown` 草稿 Markdown/公式原位渲染单列为后续待评估项。
 11. **手机端适配（主体已完成 2026-12-25，`test/mobile.mjs` 16 项）**：第一批（≤560px）列/面板对齐输入卡、底栏安全区与 dock 间距、隐藏 activity 统计、状态行对齐、320 操作栏不重叠；第二批：活跃会话线绘隐藏（hero/侧栏保留）、触控 28→32px、横屏 ≤480 高紧凑（header 76→68 / seat 122→96 / dock 隐藏，面板可见 133→160px）、390 设置页无溢出；第三批：手机端思考/运行/上下文过程条目紧凑（turn 标题 33→28、activity 标题 32→24+上距 16→8、行高 24→20、step 28→22，思考正文 padding/段落间距收紧、折叠思考根高度 24→20 与命令行对齐；运行态手机面板延伸到 running 行上方 gap 9px）。剩余：插件详情行内设置页手机适配、320 设置页、横屏多行输入、process-column 在手机下是否再压、0.4 运行态。
+
+12. **M6 角色包（2026-12-25 首版，`test/mascot.mjs` 11 项）**：`index.js` host 路由 `/oh-my-jing/mascots` + `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储；本地目录/ZIP（自写 ZIP/GB18030）、aboutme-pets `actions.json` 与标准 pack 双格式、大图集导入期转 160×200×10 列 WebP、设置第 7 组桌面角色、桌面端 canvas 播放（idle/thinking/点击/拖拽）。**待用户重启 DSH 宿主进程后验证真实导入**；发现角色/Gemini 自动下载不做；工坊/选段/跟随模型暂缓；许可见 NOTICE.md（aboutme 无根 LICENSE，pets/dsh 禁商用+公开二创署名，其余 crosspet CC BY-NC-SA 4.0；不内置素材）。
+13. **输入框光标动画（2026-12-25，`test/caret.mjs` 23 项）**：参考 dsh-claude-style caret（MIT，源自 dsh-chat-ux）重写；设置「输入框」组：光标动画（跟随滑动默认/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字；原生=宿主链接色故不单列链接色，旧 `link` 归一 native）；覆盖 `[data-composer-input]`、座位/问题卡 textarea；选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer 回退原生；带洛漓 Pre-flight 修正记录。
 
 ## 六点一、M4 其余功能评估（2026-12-25，已记录，暂缓）
 
