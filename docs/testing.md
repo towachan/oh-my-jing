@@ -434,6 +434,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求：用户「把左侧边栏也加上毛玻璃效果」。
 - 实现：暗色下外层侧栏列（`div:has(> [data-slot="sidebar"])`）铺主题极光（link 16% + glow1 + glow2）与点阵；侧栏根 `[data-slot="sidebar"] > div` 半透明底座 `color-mix(sidebar-fill 56%, transparent)` + `backdrop-filter: blur(18px) saturate(140%)` + 顶部 sheen + inset 顶光 + 右侧描边；浅色/主题关闭不变。
 - 验证：`test/dark-theme.mjs` 22/22（新增断言：侧栏列背景含 radial-gradient、根背景 alpha 0.4–1、backdrop blur(18px)、inset 阴影）；截图 dark-atmosphere-hero.png。
+- 调整（用户建议三处微光都在上部，把侧栏移到下方）：侧栏外层列极光锚点从顶部改到底部（`link 16% at 30% 100%`、`glow1 at 18% 100%`、`glow2 at 86% 94%`），点阵不变；`test/dark-theme.mjs` 24/24（侧栏背景断言新增加 `100%` 检查）。
 - 未验证：侧栏折叠/抽屉态下的毛玻璃观感、低端设备 blur 性能、0.4 运行态。
 ## 2026-12-25 第六十三轮：面板底部渐隐遮罩（滚动内容不贴底裁切）
 

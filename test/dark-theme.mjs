@@ -111,7 +111,7 @@ try {
     }
   })
   check('left sidebar uses dark glass over an aurora/dot backdrop', sidebar !== null && sidebar.width > 100
-    && (sidebar.colBgImg ?? '').includes('radial-gradient')
+    && (sidebar.colBgImg ?? '').includes('radial-gradient') && (sidebar.colBgImg ?? '').includes('100%')
     && alphaOf(sidebar.rootBg) !== null && alphaOf(sidebar.rootBg) > 0.4 && alphaOf(sidebar.rootBg) < 1
     && (sidebar.rootBackdrop ?? '').includes('blur(18px)') && (sidebar.rootShadow ?? '').includes('inset'), sidebar)
   const header = await page.evaluate(() => {
