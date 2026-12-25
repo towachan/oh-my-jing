@@ -1730,6 +1730,12 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
   mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
 }
+/* Active conversation: anchor the fading dot grid at the bottom of the pure
+   black main canvas (outside/below the glass conversation panel). */
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::before {
+  -webkit-mask-image: radial-gradient(ellipse 82% 46% at 50% 96%, #000 6%, transparent 76%);
+  mask-image: radial-gradient(ellipse 82% 46% at 50% 96%, #000 6%, transparent 76%);
+}
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="hero"]::after {
   content: "";
   position: absolute;

@@ -78,7 +78,7 @@
 
 - **顶部双层主题微光**：`[data-conversation-content]` 与 `.dsh-jing-flow-panel` 叠 `radial-gradient`（主光 `rgba(secondary, .22)`，辅光 `rgba(accent, .14)`）；三套主题由 `body[data-dsh-jing-palette]` 的 `--dsh-jing-dark-glow-1/2` 切换。
 - **卡片 1px 顶光描边**：flow 面板、提问卡、输入卡使用 `box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight)`（暗色约 `rgba(primaryText,.12)`）。
-- **空白新会话**：`[data-content-phase="hero"]` 叠渐隐点阵（`radial-gradient` 1px / 20px，椭圆径向遮罩）与角色线稿（mask 取主题 link 色，opacity `.28`，位置在空白新会话标题/输入框后方中央；深海蓝=水波纹、星界紫=星轨、夜曲蓝=弦月五线谱；线稿为自绘 SVG，未使用参考素材）。
+- **空白新会话 / 主会话黑色背景**：主内容区 `::before` 叠渐隐点阵（`radial-gradient` 1px / 20px，椭圆径向遮罩）；首页/空状态遮罩偏上（50% 34%），主会话（非 hero）遮罩锚在纯黑背景下方（`ellipse 82% 46% at 50% 96%`），点阵从底部渐隐，位于玻璃会话面板之外的黑色背景上。`[data-content-phase="hero"]` 另叠与角色线稿（mask 取主题 link 色，opacity `.28`，位置在空白新会话标题/输入框后方中央；深海蓝=水波纹、星界紫=星轨、夜曲蓝=弦月五线谱；线稿为自绘 SVG，未使用参考素材）。
 - **暗色毛玻璃输入 & 弹窗**：输入卡与对话页胶囊底改 `rgba(darkSurface, .72)` + `backdrop-filter: blur(20px) saturate(150%)`，focus-within 加 `0 0 0 1px link 35%` + `0 0 22px link 18%` 强调光；主对话面板（`.dsh-jing-flow-panel`）暗色底改用比画布亮一档的 `color-mix(bg-layer-2 58%, transparent)` + `blur(24px) saturate(160%)`，叠顶部高光 sheen、主题色微调边框、外阴影与顶光描边，背后画布叠三层主题极光（link 16% / glow1 22% / glow2 14%）和主内容区点阵，毛玻璃透出模糊后的极光与点阵（仅 72% 透明叠近黑平面时看不出玻璃感，因此调低透明度并增强 backdrop 对比）；菜单/弹窗暗色底 `rgba(darkSurface, .78)`（宿主自带 40px blur），菜单 material 加顶光。
 - **粘性行与玻璃面板一致**：暗色下 `installRunningPin` 的运行行（`[data-dsh-jing-pin]`）与展开思考的粘性表头改为透明背景 + `backdrop-filter: blur(18px) saturate(150%)`，直接透出/模糊其后的面板玻璃，不再用旧的实色 `--dsh-jing-flow-bg`；不支持 backdrop-filter 的浏览器回退到 `--dsh-jing-panel-surface`（玻璃面板实色近似，`color-mix(bg-layer-2 58%, bg-base)`）。
 - **浅色不变**：全部规则以 `[data-ds-dark-theme]` 门控；主题总开关关闭时全部回退。验证见 `test/dark-theme.mjs`（14 项）与截图 `.dsh/tmp/e2e/shots/dark-atmosphere-{hero,chat,light-hero}.png`。
