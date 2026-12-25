@@ -393,6 +393,7 @@ window.__ModuleLoader__.load({
       mascotPack: typeof stored.mascotPack === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(stored.mascotPack) ? stored.mascotPack : '',
       mascotHeight: stored.mascotHeight === 'small' || stored.mascotHeight === 'large' ? stored.mascotHeight : 'medium',
       mascotSound: stored.mascotSound === true,
+      caretMotion: stored.caretMotion === 'off' ? 'off' : 'typing',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -433,6 +434,7 @@ window.__ModuleLoader__.load({
       && a.mascotPack === b.mascotPack
       && a.mascotHeight === b.mascotHeight
       && a.mascotSound === b.mascotSound
+      && a.caretMotion === b.caretMotion
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2730,6 +2732,49 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
 }
 
 `
+    const CARET_STYLE = `
+body[data-oh-my-jing] [data-composer-input][data-dsh-jing-caret],
+body[data-oh-my-jing] textarea[data-dsh-jing-caret] {
+  caret-color: transparent;
+}
+body[data-oh-my-jing] [data-dsh-jing-caret-host] {
+  position: relative;
+}
+body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  grid-area: auto;
+  box-sizing: content-box;
+  width: 2px;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  visibility: hidden;
+  pointer-events: none;
+  background: var(--dsh-jing-caret-color, var(--dsw-alias-state-business-primary, currentColor));
+  transition: transform 80ms cubic-bezier(0.2, 0, 0, 1);
+}
+body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][data-dsh-jing-caret-visible] {
+  visibility: visible;
+  will-change: transform;
+  animation: dsh-jing-caret-blink 1000ms step-end infinite;
+}
+@keyframes dsh-jing-caret-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer] {
+    transition: none;
+    animation: none;
+  }
+}
+`
     const MASCOT_STYLE = `
 body[data-oh-my-jing] .dsh-jing-mascot {
   position: fixed;
@@ -2905,6 +2950,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         runningColorLink: '链接色',
         runningColorWarm: '暖金色',
         runningColorSecondary: '次文字',
+        caretMotionTitle: '光标动画',
+        caretMotionDesc: '输入或移动光标时平滑跟随；选「直接跳到」使用浏览器原生光标。',
+        caretMotionSlide: '跟随滑动',
+        caretMotionJump: '直接跳到',
         mascotGroup: '桌面角色',
         mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
         mascotEnabledTitle: '启用桌面角色',
@@ -2940,7 +2989,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         answerAnchorTitle: '回答首行定位',
         answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
         foot: '设置保存在此浏览器，改动即时生效。',
-        peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效由它接管，下面的动效开关暂不生效。',
+        peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效与输入框光标动画由它接管，下面的相关开关暂不生效。',
         themeGroup: '主题外观',
         applyTheme: '应用主题',
         applyThemeDesc: '关闭后不应用配色、皮肤与聊天增强，恢复 DSH 默认外观。',
@@ -3011,6 +3060,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         runningColorLink: 'Link',
         runningColorWarm: 'Warm gold',
         runningColorSecondary: 'Secondary',
+        caretMotionTitle: 'Caret motion',
+        caretMotionDesc: 'Glide smoothly while typing or moving the caret; “Jumps ahead” keeps the native browser caret.',
+        caretMotionSlide: 'Glides along',
+        caretMotionJump: 'Jumps ahead',
         mascotGroup: 'Desktop mascot',
         mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
         mascotEnabledTitle: 'Enable desktop mascot',
@@ -3046,7 +3099,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         answerAnchorTitle: "Anchor at the answer's first line",
         answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
-        peerBanner: 'dsh-chat-ux is enabled: it takes over the chat-area animation, so the motion switches below have no effect.',
+        peerBanner: 'dsh-chat-ux is enabled: it takes over chat-area motion and the composer caret, so those switches below have no effect.',
         themeGroup: 'Theme',
         applyTheme: 'Apply theme',
         applyThemeDesc: 'When off, no palette, skin or chat enhancements are applied; DSH’s default appearance returns.',
@@ -4050,6 +4103,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                     { value: 'secondary', label: t('runningColorSecondary') },
                   ],
                   onChange: (value) => writePrefs({ runningColor: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('caretMotionTitle'),
+                desc: t('caretMotionDesc'),
+                disabled: themeOff || peer,
+                control: h(Segment, {
+                  value: prefs.caretMotion,
+                  label: t('caretMotionTitle'),
+                  disabled: themeOff || peer,
+                  options: [
+                    { value: 'typing', label: t('caretMotionSlide') },
+                    { value: 'off', label: t('caretMotionJump') },
+                  ],
+                  onChange: (value) => writePrefs({ caretMotion: value }),
                 }),
               }))),
           h('section', { className: 'dsh-jing-settings-group' },
@@ -6197,6 +6265,483 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       return disposeAll
     }
 
+    const CARET_PROBE_PROPERTIES = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height']
+    const CARET_MIRRORED_PROPERTIES = [
+      'direction', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style',
+      'font-variant', 'font-weight', 'font-feature-settings', 'font-variation-settings', 'font-kerning',
+      'letter-spacing', 'word-spacing', 'line-height', 'text-align', 'text-indent', 'text-transform',
+      'tab-size', 'white-space', 'word-break', 'overflow-wrap', 'hyphens',
+      'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+    ]
+    const caretChildIndex = (parent, child) => {
+      let index = 0
+      for (let node = parent.firstChild; node !== null; node = node.nextSibling) {
+        if (node === child) return index
+        index += 1
+      }
+      return -1
+    }
+    const caretNearestBreak = (range) => {
+      const container = range.startContainer
+      const offset = range.startOffset
+      if (container instanceof HTMLBRElement) return { lineBreak: container, before: offset === 0 }
+      if (container instanceof Text) {
+        const parent = container.parentNode
+        if (parent === null) return null
+        const index = caretChildIndex(parent, container)
+        if (index < 0) return null
+        if (offset === container.data.length) {
+          const next = parent.childNodes[index + 1]
+          if (next instanceof HTMLBRElement) return { lineBreak: next, before: true }
+        }
+        if (offset === 0) {
+          const previous = parent.childNodes[index - 1]
+          if (previous instanceof HTMLBRElement) return { lineBreak: previous, before: false }
+        }
+        return null
+      }
+      const next = container.childNodes[offset]
+      if (next instanceof HTMLBRElement) return { lineBreak: next, before: true }
+      const previous = container.childNodes[offset - 1]
+      if (previous instanceof HTMLBRElement) return { lineBreak: previous, before: false }
+      return null
+    }
+    const caretFamilyNames = (list) => list.split(',').map(name => name.trim().replace(/^["']|["']$/g, '').toLowerCase())
+    let caretFaceGeneration = 0
+    let caretNotedSurfaces = new WeakSet()
+    const caretMeasuredFamilies = new Set()
+    const caretEmptyLineSpots = new Map()
+    const caretPlainSpots = new WeakMap()
+    const noteCaretFamily = (surface) => {
+      if (caretNotedSurfaces.has(surface)) return
+      caretNotedSurfaces.add(surface)
+      caretMeasuredFamilies.add(getComputedStyle(surface).fontFamily)
+    }
+    const resetCaretFamilies = () => { caretNotedSurfaces = new WeakSet() }
+    const noteCaretFacesLoaded = (faces) => {
+      const loaded = new Set()
+      for (const face of faces) loaded.add(caretFamilyNames(face.family)[0])
+      let named = false
+      for (const list of caretMeasuredFamilies) {
+        if (caretFamilyNames(list).some(name => loaded.has(name))) { named = true; break }
+      }
+      if (!named) return false
+      caretFaceGeneration += 1
+      caretEmptyLineSpots.clear()
+      caretNotedSurfaces = new WeakSet()
+      return true
+    }
+    const takeCaretEmptySpot = (copied, probeRoot) => {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none'
+      for (let i = 0; i < CARET_PROBE_PROPERTIES.length; i += 1) probe.style.setProperty(CARET_PROBE_PROPERTIES[i], copied[i])
+      probe.style.whiteSpace = 'pre-wrap'
+      probe.appendChild(document.createElement('br'))
+      probeRoot.appendChild(probe)
+      const probeRect = probe.getBoundingClientRect()
+      const breakElement = probe.firstElementChild
+      const breakRect = breakElement === null ? null : breakElement.getBoundingClientRect()
+      probe.remove()
+      if (breakRect === null) return null
+      return { dx: breakRect.left - probeRect.left, dy: breakRect.top - probeRect.top, height: breakRect.height }
+    }
+    const caretEmptyLineBox = (input, probeRoot) => {
+      if (probeRoot === null) return null
+      const style = getComputedStyle(input)
+      const copied = CARET_PROBE_PROPERTIES.map(name => style.getPropertyValue(name))
+      const key = copied.join('\u0000')
+      let spot = caretEmptyLineSpots.get(key)
+      if (spot === undefined) {
+        spot = takeCaretEmptySpot(copied, probeRoot)
+        caretEmptyLineSpots.set(key, spot)
+      }
+      if (spot === null) return null
+      const inputRect = input.getBoundingClientRect()
+      return { left: inputRect.left + spot.dx, top: inputRect.top + spot.dy, height: spot.height }
+    }
+    const caretMeasureRich = (input, range, probeRoot) => {
+      const rect = range.getBoundingClientRect()
+      if (rect.height > 0) return { box: { left: rect.left, top: rect.top, height: rect.height }, field: null }
+      const anchor = caretNearestBreak(range)
+      if (anchor === null) {
+        if (input.firstChild !== null) return null
+        const box = caretEmptyLineBox(input, probeRoot)
+        return box === null ? null : { box, field: null }
+      }
+      const breakRect = anchor.lineBreak.getBoundingClientRect()
+      if (anchor.before) return { box: { left: breakRect.left, top: breakRect.top, height: breakRect.height }, field: null }
+      // Lexical's managed <br> at the end of a paragraph is not a real new line;
+      // its own rect is the right line box, while adding line-height would push
+      // the drawn caret a whole line down.
+      if (anchor.lineBreak.hasAttribute('data-lexical-managed-linebreak')) {
+        return { box: { left: breakRect.left, top: breakRect.top, height: breakRect.height }, field: null }
+      }
+      const block = anchor.lineBreak.parentElement
+      if (block === null) return null
+      const lineHeight = Number.parseFloat(getComputedStyle(block).lineHeight)
+      return {
+        box: {
+          left: block.getBoundingClientRect().left,
+          top: breakRect.top + (Number.isFinite(lineHeight) ? lineHeight : breakRect.height),
+          height: breakRect.height,
+        },
+        field: null,
+      }
+    }
+    const takeCaretPlainSpot = (input, caretAt, endKeyed, width, copied, probeRoot) => {
+      const mirror = document.createElement('div')
+      mirror.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;margin:0;border:0;box-sizing:content-box;height:auto;overflow:hidden'
+      for (let i = 0; i < CARET_MIRRORED_PROPERTIES.length; i += 1) mirror.style.setProperty(CARET_MIRRORED_PROPERTIES[i], copied[i])
+      mirror.style.width = `${width}px`
+      const marker = document.createElement('span')
+      mirror.textContent = input.value.slice(0, caretAt)
+      marker.textContent = input.value.slice(caretAt) || '\u200b'
+      mirror.appendChild(marker)
+      probeRoot.appendChild(mirror)
+      const mirrorRect = mirror.getBoundingClientRect()
+      let spot = marker.getClientRects()[0]
+      let edge = spot === undefined ? undefined : spot.left
+      const before = mirror.firstChild
+      if (endKeyed && spot !== undefined && before instanceof Text && caretAt > 0 && input.value[caretAt - 1] !== '\n') {
+        const previous = document.createRange()
+        previous.setStart(before, caretAt - 1)
+        previous.setEnd(before, caretAt)
+        const rects = previous.getClientRects()
+        const last = rects[rects.length - 1]
+        if (last !== undefined && last.top < spot.top - 1) { spot = last; edge = last.right }
+      }
+      mirror.remove()
+      if (spot === undefined || edge === undefined) return null
+      let dy = spot.top - mirrorRect.top
+      if (input instanceof HTMLInputElement) {
+        const contentHeight = input.clientHeight - (Number.parseFloat(getComputedStyle(input).paddingTop) || 0) - (Number.parseFloat(getComputedStyle(input).paddingBottom) || 0)
+        dy += Math.max(0, (contentHeight - spot.height) / 2)
+      }
+      let height = spot.height
+      if (!(height > 0)) {
+        const style = getComputedStyle(input)
+        const line = Number.parseFloat(style.lineHeight)
+        height = Number.isFinite(line) ? line : Number.parseFloat(style.fontSize) * 1.4
+      }
+      return { dx: edge - mirrorRect.left, dy, height }
+    }
+    const caretMeasurePlain = (input, endKeyed, probeRoot) => {
+      if (probeRoot === null) return null
+      const field = DOMRect.fromRect(input.getBoundingClientRect())
+      const style = getComputedStyle(input)
+      const paddingX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+      const width = Math.max(0, input.clientWidth - (Number.isFinite(paddingX) ? paddingX : 0))
+      const caretAt = input.selectionEnd
+      if (caretAt === null) return null
+      const copied = CARET_MIRRORED_PROPERTIES.map(name => style.getPropertyValue(name))
+      const key = `${caretFaceGeneration}\u0000${endKeyed ? 'end' : 'plain'}\u0000${caretAt}\u0000${width}\u0000${input.value}\u0000${copied.join('\u0000')}`
+      const remembered = caretPlainSpots.get(input)
+      let spot = remembered !== undefined && remembered.key === key ? remembered.spot : null
+      if (remembered === undefined || remembered.key !== key) {
+        spot = takeCaretPlainSpot(input, caretAt, endKeyed, width, copied, probeRoot)
+        caretPlainSpots.set(input, { key, spot })
+      }
+      if (spot === null) return null
+      return {
+        box: {
+          left: field.left + input.clientLeft + spot.dx - input.scrollLeft,
+          top: field.top + input.clientTop + spot.dy - input.scrollTop,
+          height: spot.height,
+        },
+        field,
+      }
+    }
+    const caretClipToField = (input, field, box) => {
+      const clipTop = field.top + input.clientTop
+      const clipBottom = clipTop + input.clientHeight
+      const top = Math.max(box.top, clipTop)
+      const bottom = Math.min(box.top + box.height, clipBottom)
+      if (bottom - top < 1) return null
+      return { left: box.left, top, height: bottom - top }
+    }
+
+    function installCaretMotion(prefs) {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs.themeEnabled === false || prefs.caretMotion === 'off') return () => {}
+      const CARET_ATTR = 'data-dsh-jing-caret'
+      const HOST_ATTR = 'data-dsh-jing-caret-host'
+      const LAYER_ATTR = 'data-dsh-jing-caret-layer'
+      const VISIBLE_ATTR = 'data-dsh-jing-caret-visible'
+      const COLOR_PROP = '--dsh-jing-caret-color'
+      const BLINK_NAME = 'dsh-jing-caret-blink'
+      const FOCUS_SETTLE_MS = 120
+      const motionQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+      let reducedMotion = motionQuery ? motionQuery.matches : false
+      let disposed = false
+      let queued = false
+      let raf = 0
+      let focusTimer = 0
+      let transitionRaf = 0
+      let compositionRaf = 0
+      let endKeyed = false
+      const layers = new Map()
+      const watched = new Map()
+      const probeHome = document.createElement('div')
+      probeHome.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;contain:layout style;pointer-events:none;visibility:hidden'
+      probeHome.setAttribute('aria-hidden', 'true')
+      const probeRoot = probeHome.attachShadow({ mode: 'open' })
+      document.body.appendChild(probeHome)
+
+      const deepestActiveElement = () => {
+        let active = document.activeElement
+        while (active !== null && active.shadowRoot !== null && active.shadowRoot.activeElement !== null) active = active.shadowRoot.activeElement
+        return active
+      }
+      const caretSurfaceOf = (element) => {
+        if (!(element instanceof HTMLElement)) return null
+        if (element.matches('[data-composer-input]')) return 'rich'
+        if (element instanceof HTMLTextAreaElement &&
+            (element.closest('[data-composer-seat]') !== null ||
+             element.closest('[data-dsh-jing-question-surface]') !== null ||
+             element.closest('[data-question-key]') !== null)) {
+          if (element.disabled || element.readOnly) return null
+          return 'plain'
+        }
+        return null
+      }
+      const queue = () => {
+        if (disposed || queued) return
+        queued = true
+        raf = requestAnimationFrame(() => {
+          raf = 0
+          queued = false
+          if (!disposed) syncCaret()
+        })
+      }
+      const markTyped = () => { endKeyed = false }
+      const noteKey = (event) => {
+        if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Meta' || event.key === 'Alt') return
+        endKeyed = event.key === 'End' && !event.shiftKey
+      }
+      const clearEndKey = () => { endKeyed = false }
+      const followPlainScroll = (event) => {
+        const target = event.composedPath()[0] ?? event.target
+        if (!(target instanceof HTMLTextAreaElement) && !(target instanceof HTMLInputElement)) return
+        if (layers.has(target)) queue()
+      }
+      const stopWatching = (input) => {
+        const stop = watched.get(input)
+        if (stop === undefined) return
+        stop()
+        watched.delete(input)
+      }
+      const watchRich = (input) => {
+        for (const [surface] of watched) {
+          if (!surface.isConnected) stopWatching(surface)
+        }
+        if (watched.has(input)) return
+        const observer = new MutationObserver(queue)
+        observer.observe(input, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['contenteditable', 'data-composer-input', 'data-composer-chip-selected'] })
+        const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(queue) : null
+        resize?.observe(input)
+        watched.set(input, () => { observer.disconnect(); resize?.disconnect() })
+      }
+      const syncAfterFocusChange = () => {
+        queue()
+        if (focusTimer !== 0) window.clearTimeout(focusTimer)
+        focusTimer = window.setTimeout(() => {
+          focusTimer = 0
+          if (disposed) return
+          const active = deepestActiveElement()
+          if (active instanceof HTMLElement && caretSurfaceOf(active) !== null && !active.hasAttribute(CARET_ATTR)) queue()
+        }, FOCUS_SETTLE_MS)
+      }
+      const hideLayer = (layer) => {
+        if (!layer.visible) return
+        layer.caret.removeAttribute(VISIBLE_ATTR)
+        layer.visible = false
+      }
+      const releaseLayer = (input, layer) => {
+        layer.caret.remove()
+        input.removeAttribute(CARET_ATTR)
+        if (layer.markedHost) layer.host.removeAttribute(HOST_ATTR)
+      }
+      const layerFor = (input) => {
+        const host = input.parentElement
+        if (host === null) return null
+        const known = layers.get(input)
+        if (known !== undefined && known.host === host) {
+          if (!known.caret.isConnected) {
+            host.appendChild(known.caret)
+            known.visible = false
+          }
+          return known
+        }
+        if (known !== undefined) { releaseLayer(input, known); layers.delete(input) }
+        const hostStyle = getComputedStyle(host)
+        if (hostStyle.display === 'contents') return null
+        const markedHost = hostStyle.position === 'static'
+        if (markedHost) host.setAttribute(HOST_ATTR, '')
+        const caret = document.createElement('div')
+        caret.setAttribute(LAYER_ATTR, '')
+        caret.setAttribute('aria-hidden', 'true')
+        host.appendChild(caret)
+        const layer = { caret, visible: false, host, markedHost, lastTransform: '', lastHeight: '' }
+        layers.set(input, layer)
+        return layer
+      }
+      const nativeCaretColour = (input) => {
+        const style = getComputedStyle(input)
+        return style.caretColor === 'auto' || style.caretColor === 'rgba(0, 0, 0, 0)' || style.caretColor === 'transparent'
+          ? style.color
+          : style.caretColor
+      }
+      const syncCaret = () => {
+        if (disposed) return
+        if (reducedMotion) {
+          for (const [input, layer] of layers) { releaseLayer(input, layer); input.removeAttribute(CARET_ATTR) }
+          layers.clear()
+          for (const surface of [...watched.keys()]) stopWatching(surface)
+          return
+        }
+        const selection = document.getSelection()
+        const active = deepestActiveElement()
+        const kind = caretSurfaceOf(active)
+        if (kind === 'rich' && active instanceof HTMLElement) watchRich(active)
+        let target = null
+        let range = null
+        if (kind === 'rich' && active instanceof HTMLElement && active.isContentEditable &&
+            !active.hasAttribute('data-composer-chip-selected') &&
+            selection !== null && selection.isCollapsed && selection.rangeCount > 0) {
+          const candidate = selection.getRangeAt(0)
+          if (active.contains(candidate.startContainer)) { target = active; range = candidate }
+        }
+        if (kind === 'plain' && active instanceof HTMLTextAreaElement && active.selectionStart === active.selectionEnd) {
+          target = active
+        }
+        for (const [input, layer] of layers) {
+          if (!input.isConnected) {
+            releaseLayer(input, layer)
+            layers.delete(input)
+            stopWatching(input)
+            continue
+          }
+          if (input === target) continue
+          hideLayer(layer)
+          input.removeAttribute(CARET_ATTR)
+        }
+        if (target === null) return
+        const layer = layerFor(target)
+        if (layer === null) { target.removeAttribute(CARET_ATTR); return }
+        const reading = target instanceof HTMLTextAreaElement
+          ? caretMeasurePlain(target, endKeyed, probeRoot)
+          : range === null ? null : caretMeasureRich(target, range, probeRoot)
+        noteCaretFamily(target)
+        if (reading === null) { target.removeAttribute(CARET_ATTR); hideLayer(layer); return }
+        const box = reading.field === null ? reading.box : caretClipToField(target, reading.field, reading.box)
+        if (box === null || !(box.height > 0)) { target.removeAttribute(CARET_ATTR); hideLayer(layer); return }
+        const hostRect = layer.host.getBoundingClientRect()
+        const left = Math.round(box.left - hostRect.left - layer.host.clientLeft + layer.host.scrollLeft)
+        const top = Math.round(box.top - hostRect.top - layer.host.clientTop + layer.host.scrollTop)
+        const transform = `translate(${left}px, ${top}px)`
+        const height = `${box.height}px`
+        const fresh = !layer.visible
+        if (!target.hasAttribute(CARET_ATTR)) {
+          const colour = nativeCaretColour(target)
+          if (colour !== '') layer.caret.style.setProperty(COLOR_PROP, colour)
+        }
+        const moved = layer.lastTransform !== transform || layer.lastHeight !== height
+        if (!fresh && moved) {
+          // Restart the blink from the read phase before the write lands, so
+          // the caret never blinks dark while the reader is still typing.
+          for (const animation of layer.caret.getAnimations()) {
+            if (animation instanceof CSSAnimation && animation.animationName === BLINK_NAME) {
+              try { animation.currentTime = 0 } catch {}
+            }
+          }
+        }
+        if (fresh) layer.caret.style.transitionProperty = 'none'
+        if (layer.lastTransform !== transform) { layer.lastTransform = transform; layer.caret.style.transform = transform }
+        if (layer.lastHeight !== height) { layer.lastHeight = height; layer.caret.style.height = height }
+        if (fresh) {
+          if (transitionRaf !== 0) cancelAnimationFrame(transitionRaf)
+          transitionRaf = requestAnimationFrame(() => {
+            transitionRaf = 0
+            if (!disposed) layer.caret.style.transitionProperty = ''
+          })
+          layer.visible = true
+          layer.caret.setAttribute(VISIBLE_ATTR, '')
+          target.setAttribute(CARET_ATTR, '')
+        } else {
+          target.setAttribute(CARET_ATTR, '')
+        }
+      }
+      const onFieldInput = (event) => {
+        const target = event.composedPath()[0] ?? event.target
+        if (target instanceof Element && caretSurfaceOf(target) !== null) queue()
+      }
+      const onCompositionStart = () => queue()
+      const onCompositionEnd = () => {
+        if (compositionRaf !== 0) cancelAnimationFrame(compositionRaf)
+        compositionRaf = requestAnimationFrame(() => { compositionRaf = 0; queue() })
+      }
+      const onScroll = (event) => followPlainScroll(event)
+      const onFacesLoaded = (event) => { if (noteCaretFacesLoaded(event.fontfaces)) queue() }
+      const onMotionChange = () => {
+        reducedMotion = motionQuery ? motionQuery.matches : false
+        queue()
+      }
+      const bodyObserver = new MutationObserver(() => {
+        for (const [input, layer] of layers) {
+          input.removeAttribute(CARET_ATTR)
+          layer.caret.style.removeProperty(COLOR_PROP)
+        }
+        resetCaretFamilies()
+        queue()
+      })
+      bodyObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-ds-dark-theme', 'data-dsh-jing-font-ui', 'data-dsh-jing-font-prose', 'data-dsh-jing-composer-scope', 'data-dsh-jing-composer-gap'],
+      })
+      document.addEventListener('selectionchange', queue)
+      document.addEventListener('focusin', syncAfterFocusChange)
+      document.addEventListener('focusout', syncAfterFocusChange)
+      document.addEventListener('beforeinput', markTyped)
+      document.addEventListener('input', onFieldInput, true)
+      document.addEventListener('compositionstart', onCompositionStart, true)
+      document.addEventListener('compositionend', onCompositionEnd, true)
+      document.addEventListener('keydown', noteKey, true)
+      document.addEventListener('pointerdown', clearEndKey, true)
+      document.addEventListener('scroll', onScroll, true)
+      window.addEventListener('resize', queue)
+      motionQuery?.addEventListener?.('change', onMotionChange)
+      if (document.fonts && typeof document.fonts.addEventListener === 'function') document.fonts.addEventListener('loadingdone', onFacesLoaded)
+      queue()
+      return () => {
+        if (disposed) return
+        disposed = true
+        if (raf !== 0) cancelAnimationFrame(raf)
+        if (transitionRaf !== 0) cancelAnimationFrame(transitionRaf)
+        if (compositionRaf !== 0) cancelAnimationFrame(compositionRaf)
+        if (focusTimer !== 0) window.clearTimeout(focusTimer)
+        document.removeEventListener('selectionchange', queue)
+        document.removeEventListener('focusin', syncAfterFocusChange)
+        document.removeEventListener('focusout', syncAfterFocusChange)
+        document.removeEventListener('beforeinput', markTyped)
+        document.removeEventListener('input', onFieldInput, true)
+        document.removeEventListener('compositionstart', onCompositionStart, true)
+        document.removeEventListener('compositionend', onCompositionEnd, true)
+        document.removeEventListener('keydown', noteKey, true)
+        document.removeEventListener('pointerdown', clearEndKey, true)
+        document.removeEventListener('scroll', onScroll, true)
+        window.removeEventListener('resize', queue)
+        motionQuery?.removeEventListener?.('change', onMotionChange)
+        if (document.fonts && typeof document.fonts.removeEventListener === 'function') document.fonts.removeEventListener('loadingdone', onFacesLoaded)
+        bodyObserver.disconnect()
+        for (const [input, layer] of layers) releaseLayer(input, layer)
+        layers.clear()
+        for (const surface of [...watched.keys()]) stopWatching(surface)
+        watched.clear()
+        probeHome.remove()
+        resetCaretFamilies()
+      }
+    }
+
     const EFFORT_TIER_ATTR = 'data-dsh-jing-effort-tier'
     const CONTEXT_TIER_ATTR = 'data-dsh-jing-context-tier'
     const CONTEXT_STOPS = {
@@ -8189,7 +8734,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           const style = document.createElement('style')
           style.id = 'oh-my-jing-style'
           style.setAttribute('data-plugin', 'oh-my-jing')
-          style.textContent = CHAT_STYLE + MASCOT_STYLE
+          style.textContent = CHAT_STYLE + MASCOT_STYLE + CARET_STYLE
           document.head.appendChild(style)
           const settingsStyle = document.createElement('style')
           settingsStyle.id = 'oh-my-jing-settings-style'
@@ -8302,6 +8847,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             ]],
             ['keycapDedup', 'on', () => [
               installKeycapDedup,
+            ]],
+            ['caret', !peer && prefs.caretMotion !== 'off'
+              ? `${prefs.palette}:${prefs.fontScheme}:${prefs.fontUi}:${prefs.fontProse}:${prefs.composerScope}`
+              : 'off', () => [
+              () => installCaretMotion(prefs),
             ]],
             ['dockColors', 'on', () => [
               installDockColors,

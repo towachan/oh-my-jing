@@ -873,3 +873,11 @@
 - 理由: 用 `.dsh/tmp/icon-1024.png`（完整 1024×1024 透明渲染）Lanczos 下采样到 512 重建 `icon.webp`（137,766 字节）；同步重建 `icon.svg` 包装（183,896 字节，<256KiB）。实测 36px 插件方块内完整居中，测试宿主插件页无 metaError。
 - 来源: 用户 2026-12-25 22:05 截图；`.dsh/tmp/icon-full-tile-preview.png`、`icon-bbox.mjs`、`probe-plugin-page.mjs`。
 - 遗留风险: WebP 138KB / SVG 184KB 比之前大但均低于 256KiB；若以后要更小可压缩质量或裁掉透明边距。
+
+## [2026-12-25T22:22:19+08:00] 实现输入框光标滑动动画（参考 caret，MIT 改写）
+- 状态: accepted
+- 上下文: 用户确认做第 1 项 = dsh-claude-style 的输入框光标动画；目标覆盖主输入框与座位/问题卡 textarea，设置新增「光标动画」两档。
+- 备选与取舍: (a) 不做/仅参考光标样式 —— 无滑动效果，不符合用户要求；(b) 自绘 2px 光标层 + 滑动（参考方案）—— 采纳；测量失败/选区/off/reduced/theme off/chat-ux peer 均回退原生光标；(c) 直接改原生 caret 样式 —— 原生 caret 无动画属性，无法实现。默认 `caretMotion: 'typing'`（跟随滑动），`off` 为原生光标；设置放「输入框」组。
+- 复核与修正: 洛漓 Pre-flight 指出 1 Blocker/6 Major/4 Nit，已全部处理（dsh-chat-ux 让位门控、chip-selected 守卫、问题卡 `.field > *` layer 重置、reduced-motion 还原原生、配色/字体缓存刷新、首帧 transition/闪烁重置/composition 两帧/focus 120ms/endKeyed、managed BR br-after、prefsEqual、NOTICE 归属与 DOM 契约）。
+- 来源: `.dsh/review-notes/caret-preflight.md`；test/caret 16/16、settings 226/226、question-card 20/20、composer 45/45、mobile 16/16。
+- 遗留风险: 真实 IME 长组合、DSH 0.4、Firefox/Safari、QueueDock 编辑器未单独 e2e；自绘光标在宿主未来改变 DOM/父容器样式时可能回退原生（设计上安全）。

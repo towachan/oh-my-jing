@@ -9,7 +9,7 @@
 1. 主题外观：应用主题（总开关）
 2. 配色方案：深海蓝（默认）/星界紫/夜曲蓝
 3. 字体：字体风格与正文/界面/代码自定义字体栈（见 [fonts.md](fonts.md)）
-4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）
+4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到；`dsh-chat-ux` 同场或主题关闭时禁用）
 5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
 6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
 7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/mascot-packs.md](../mascot-packs.md)
@@ -18,7 +18,7 @@
 
 - 主题/外观：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`
 - 动效/阅读：`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`processRows`、`questionCard`
-- 输入框/运行行：`composerScope`、`composerBottomGap`、`runningColor`
+- 输入框/运行行：`composerScope`、`composerBottomGap`、`runningColor`、`caretMotion`（`typing` 默认 / `off`）
 - 桌面角色：`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`
 
 旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。偏好按浏览器保存；角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。

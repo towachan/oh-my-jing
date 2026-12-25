@@ -18,6 +18,17 @@
 - 上下文百分比/环：40/62/80 阈值绿→琥珀→红，Oklch 混合；缓存命中（90/92/94/96/98/99）与 tok/s（20/40/70/100/130）各自坡度渐变，只染第二段。
 - 数据由 MutationObserver 观察文本/aria-label/明暗/配色变化；关闭主题时清标记与内联变量。
 
+## 光标动画（caret）
+
+> 参考 dsh-claude-style 的 `caret` 功能（MIT，源自 dsh-chat-ux）重写；不使用 CSS `zoom`，所以不做 page-zoom 换算。
+
+- 设置「输入框 → 光标动画」：**跟随滑动**（默认，`caretMotion: 'typing'`）/ **直接跳到**（`'off'`，使用原生浏览器光标）。
+- 目标表面：`[data-composer-input]`（Lexical contenteditable，collapsed Range 测量，空行/BR 探针兜底）；`[data-composer-seat] textarea`、问题卡 `[data-dsh-jing-question-surface] textarea`（隐藏 mirror 测量，裁剪到 textarea 可见区）；disabled/readOnly 不接管。
+- 自绘层：2px 竖条插在 `input.parentElement`；父容器 static 时打 `data-dsh-jing-caret-host` 变 relative，`display:contents` 跳过；取原生 caret-color 后写 `--dsh-jing-caret-color`，定位成功才给 input 打 `data-dsh-jing-caret`（CSS `caret-color: transparent`）；`transition: transform 80ms`，1000ms step-end 闪烁，移动时重置闪烁当前时间，避免连续输入时闪灭。
+- 时序与边界：首帧禁用 transition 下一帧恢复；`focusin/focusout` 后 120ms 复查；rich 表面在 `contenteditable=false` 时也挂 MutationObserver + ResizeObserver，等宿主切换完成后接管；`compositionend` 后等两帧再测量（中文输入法 commit 不一定补发 selectionchange）；`beforeinput`/`keydown End`/`pointerdown` 维护 textarea 软换行 `endKeyed`；`data-composer-chip-selected`（命令芯片二段删除）时不画；Lexical `data-lexical-managed-linebreak` 的 br-after 直接用 BR 自身矩形，不额外加一行。
+- 回退：非折叠选区、测量失败/高度为 0、`caretMotion=off`、`prefers-reduced-motion: reduce`（JS 监听并等价关闭，还原原生光标）、`themeEnabled=false`、与 `dsh-chat-ux` 同场均不绘制并清理全部标记。配色/明暗/字体/输入框重绘范围变化时重装或重新采色（body 属性观察）并清空测量缓存。
+- 测试：`test/caret.mjs` 16 项（输入/Home/Arrow/选区隐藏/reduced-motion/off/刷新持久化/主题关闭清理/问题卡 textarea 2px 重置与跟随）。
+
 ## 运行状态行
 
 - 镜像宿主 `[data-chat-running]` 到输入卡上方左侧 `[data-dsh-jing-composer-status]`；字号 14px、行高 22px、文字流光、图标与文字同色（可选发送按钮色/链接色/暖金/次文字）。

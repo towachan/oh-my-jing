@@ -702,6 +702,21 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 验证：测试宿主打开插件页实测 `metaError=false`，存在 `data:image/webp;base64,UklGR...` 的插件图标；`test/settings.mjs` 222/222（图标改动前、同 client）；设置导航图标断言保留。
 - 追加（22:03）：用户所在运行中的 DSH 进程启动于 12:19，已缓存旧 `./icon → icon.svg` 解析，删除 SVG 后报 `ENOENT .../icon.svg`（并非 WebP 不被读取）。恢复 `icon.svg` 作为 66,036 字节兼容包装（`<image href="data:image/webp;base64,...">`），`icon.webp` 仍为主导出；实测两文件均可渲染，data URL SVG `<img>` naturalWidth>0；旧进程刷新插件页应直接恢复，新进程继续用 WebP。
 - 又修正（22:07）：用户截图显示图标只占右下小部分/被裁切。根因是首次栅格化时用 512×512 视口打开 width=1024 的 SVG，只截到 1024 画布的左上 512 区域；改为用已完整渲染的 1024×1024 透明 PNG 下采样到 512 生成 `icon.webp`（137,766 字节，完整鲸尾水花），`icon.svg` 包装相应为 183,896 字节（仍 <256 KiB）；实测插件列表 36px 小方块内完整居中显示，测试宿主插件页仍无 metaError 且加载 `data:image/webp`。
+## 2026-12-25 第一百零三轮：输入框光标滑动动画（caret）
+
+- 需求：用户确认做「1」= 参考 dsh-claude-style 的光标动画（跟随滑动），设置页新增「光标动画」两档。
+- Pre-flight 复核（洛漓，笔记 `.dsh/review-notes/caret-preflight.md`）：部分成立；落实 1 Blocker + 6 Major + 4 Nit：
+  - B1：caret 功能组与设置行按 `!hasChatUxPeer()` 门控（与 dsh-chat-ux 同场让位），banner 文案更新；
+  - M1：rich target 排除 `[data-composer-chip-selected]`，观察属性；
+  - M2：layer CSS 完整重置（`grid-area:auto; box-sizing:content-box; width:2px; min/max-width/height; margin/padding/border:0`），父容器 static 打 `data-dsh-jing-caret-host` 变 relative；问题卡 textarea 必测；
+  - M3：reduced-motion 等价 off：JS 监听 `prefers-reduced-motion` 并清理 layer/mark，真正还原原生光标；
+  - M4：caret group 签名包含 palette/font*/composerScope，body 属性观察器在明暗/字体/输入框范围变化时清色、清缓存、重采；
+  - M5：保留首帧禁 transition + 下一帧恢复、位移时先重置 blink currentTime 再写样式、compositionend 两帧 settle、focusin/out 120ms 复查 + rich 在不可编辑时也监听、textaera endKeyed 软换行归属；
+  - M6：Lexical `data-lexical-managed-linebreak` 的 br-after 直接采用 BR rect（不额外加行高）；`prefsEqual` 补 `caretMotion`；
+  - N1/N3/N4：探针 padding 展开、fonts 守卫、NOTICE 双归属、DOM 契约登记、无 CSS zoom 不做 page-zoom 换算。
+- 实现：`client.js` 新增 caret 测量（`caretMeasureRich/Plain` 等，移植改写自参考 MIT 实现）+ `installCaretMotion` + `CARET_STYLE`；prefs `caretMotion`（默认 `typing`）；applyFeatures 组门控 `!peer && caretMotion !== 'off'`；设置「输入框」组新增「光标动画」Segment（跟随滑动/直接跳到），`themeEnabled=false` 或 `dsh-chat-ux` 在同时禁用。
+- 验证：`test/caret.mjs` 16/16（默认跟随滑动、自绘层 2px/transition 0.08s/blink、输入/Home/Arrow 后 transform 移动、非折叠选区/ reduced-motion/主题关闭还原原生、off 保存与刷新持久化、问题卡 textarea 2px/grid/padding 重置并跟随输入）；`test/settings.mjs` 226/226；`test/question-card.mjs` 20/20；`test/composer.mjs` 45/45；`test/mobile.mjs` 16/16。截图 `caret-composer.png`、`caret-question.png`。
+- 未验证/缺口：真实 IME 长时间组合输入、DSH 0.4.0-alpha.1、Firefox/Safari；QueueDock 内联编辑器 textarea 未单独 e2e（选择器已覆盖 `[data-composer-seat] textarea`）。
 
 ## 边界
 

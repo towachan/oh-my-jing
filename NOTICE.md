@@ -10,10 +10,12 @@ projects as references; no non-MIT assets from them are bundled here.
 - License: MIT License, Copyright (c) 2026 Nwflower
 - Use here: architecture, feature planning and behaviour reference for the
   chat-area animations (chat-fold, chat-follow, chat-reveal, chat-send,
-  chat-wait, chat-anchor), and the local mascot-pack model (pack manifest/
-  actions/mappings validation, scene names, sprite geometry/frame state
-  machine, import limits). Behaviour and code were re-implemented in this
-  repository; the MIT copyright and permission notice are retained here.
+  chat-wait, chat-anchor), the composer caret motion (drawn caret layer,
+  collapsed-range/textarea mirror measurement, fallback rules and timing),
+  and the local mascot-pack model (pack manifest/actions/mappings validation,
+  scene names, sprite geometry/frame state machine, import limits). Behaviour
+  and code were re-implemented in this repository; the MIT copyright and
+  permission notice are retained here.
 - Excluded from this project: the reference's Sodium rendering engine
   (PolyForm Shield), Anthropic fonts, Clawd/Deepy/whale-girl artwork, Gemini
   preview images and index (CC BY-NC-SA 4.0), and brand/vendor graphics.
@@ -51,7 +53,9 @@ projects as references; no non-MIT assets from them are bundled here.
 - License: MIT License, Copyright (c) 2026 Alm
 - Use here: chat-fold, chat-reveal, chat-send and chat-follow behaviours
   originate from dsh-chat-ux (noted by dsh-claude-style as their upstream);
-  this project re-implemented them and keeps this acknowledgement.
+  the composer caret motion also originates from dsh-chat-ux (via
+  dsh-claude-style's caret feature); this project re-implemented them and
+  keeps this acknowledgement.
 
 ## Transitions.dev
 

@@ -278,6 +278,7 @@ try {
   check('default questionCard on', s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true)
   check('default runningColor brand', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '发送按钮色'
     && s?.runningColorAttr === 'brand', { segments: s?.segments, attr: s?.runningColorAttr })
+  check('default caretMotion typing', s?.segments.find((x) => x.label === '光标动画')?.active === '跟随滑动', s?.segments)
   check('chat-anim body attr on', s?.chatAnimAttr === true)
   check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
   check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
@@ -332,6 +333,7 @@ try {
     && s?.segments.find((x) => x.label === '字体风格')?.disabled === true
     && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
+    && s?.segments.find((x) => x.label === '光标动画')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
   check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 7 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
   await shot('01b-theme-off')
@@ -417,6 +419,10 @@ try {
     && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '暖金色'
     && s?.runningColorAttr === 'warm', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('messageEnter grow active', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
+  await clickSegment('光标动画', '直接跳到')
+  s = await readSettings()
+  check('caretMotion off saved', s?.prefs?.caretMotion === 'off'
+    && s?.segments.find((x) => x.label === '光标动画')?.active === '直接跳到', s?.prefs)
   await shot('03-custom')
 
   // Palette joins the persisted preferences.
@@ -437,6 +443,8 @@ try {
   check('persist questionCard off', s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === false && s?.prefs?.questionCard === false, s?.prefs)
   check('persist runningColor warm', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '暖金色'
     && s?.prefs?.runningColor === 'warm' && s?.runningColorAttr === 'warm', { prefs: s?.prefs, attr: s?.runningColorAttr })
+  check('persist caretMotion off', s?.segments.find((x) => x.label === '光标动画')?.active === '直接跳到'
+    && s?.prefs?.caretMotion === 'off', s?.prefs)
   check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
   check('persist composer scope conversation', s?.segments.find((x) => x.label === '重绘范围')?.active === '仅对话' && s?.prefs?.composerScope === 'conversation', s?.prefs)
   check('persist composer gap compact', s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑' && s?.prefs?.composerBottomGap === 'compact', s?.prefs)
@@ -445,6 +453,7 @@ try {
   await clickSegment('重绘范围', '关闭')
   await clickSegment('过程行布局', '平铺')
   await clickSegment('运行状态颜色', '发送按钮色')
+  await clickSegment('光标动画', '跟随滑动')
   await clickSwitch('重绘提问卡片')
   s = await readSettings()
   check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
@@ -453,6 +462,8 @@ try {
   check('runningColor reset brand after reload', s?.prefs?.runningColor === 'brand'
     && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '发送按钮色'
     && s?.runningColorAttr === 'brand', { prefs: s?.prefs, attr: s?.runningColorAttr })
+  check('caretMotion reset typing after reload', s?.prefs?.caretMotion === 'typing'
+    && s?.segments.find((x) => x.label === '光标动画')?.active === '跟随滑动', s?.prefs)
   check('composer reset off after reload', s?.prefs?.composerScope === 'off' && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
