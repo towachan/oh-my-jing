@@ -41,9 +41,9 @@
 
 **运行状态颜色设置（2026-12-25 晚）**
 
-- 偏好 `runningColor`: `theme`（默认，跟随主题）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效。
+- 偏好 `runningColor`: `brand`（默认，发送按钮色）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效；旧值/缺省 `theme` 自动归一到 `brand`。
 - `body[data-dsh-jing-running-color]` 与 CSS 变量 `--dsh-jing-running-color` 统一驱动运行行：状态文字 `[data-dsh-jing-composer-status]`、宿主/镜像 `[class*="_runningIcon"]`（深海蓝鲸尾 currentColor）以及 gemini/kimi 的星轨/弦月 `::before` 蒙版背景色，图标与文字始终同色。
-- `theme`/`link` 取 `--dsw-alias-link`（各主题调色板 accent），`warm` 取 `--dsw-alias-state-warn-label`（对比度校正后的主题暖金），`secondary` 取 `--dsw-alias-label-secondary`；关闭主题时移除 body 属性。
+- `brand` 取 `--dsw-alias-button-primary-fill`（与发送按钮填充同色，各主题/明暗不同），`link` 取 `--dsw-alias-link`（与发送按钮色在明暗下均有区分），`warm` 取 `--dsw-alias-state-warn-label`（对比度校正后的主题暖金），`secondary` 取 `--dsw-alias-label-secondary`；关闭主题时移除 body 属性。
 
 **用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
 

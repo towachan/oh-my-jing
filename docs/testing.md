@@ -639,6 +639,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：新偏好 `runningColor`（theme/link/warm/secondary，默认 theme）；`normalizePrefs` + `prefsEqual` 接入；`applyFeatures` 写 `body[data-dsh-jing-running-color]`；CSS 变量 `--dsh-jing-running-color` 统一驱动状态文字、`_runningIcon` 颜色与 gemini/kimi 蒙版 `::before` 背景；设置页「输入框」分组加四段选择「运行状态颜色」（跟随主题 / 链接色 / 暖金色 / 次文字），文案 zh/en 同步；关主题移除属性与变量生效。
 - 验证：新增 `test/running-color.mjs` 8/8（浅色 deepseek ×4 选项、暗色 gemini ×4 选项，状态文字与图标 computed color 同色且等于对应 token）；`test/settings.mjs` 222/222（新增默认 theme、切 warm 保存、重载持久、重置 theme 断言）；截图 running-color-theme.png / running-color-warm.png。
 - 未验证：真实切换设置时运行中状态的即时重绘（属性随 applyFeatures 更新，CSS 变量瞬时生效）、手机端设置页四段宽度、0.4 运行态。
+## 2026-12-25 第九十四轮：运行状态颜色去重，默认改发送按钮色
+
+- 反馈：用户「没有发送按钮的那个颜色吗，另外链接色和跟随主题是一样的」。
+- 实现：移除重复的「跟随主题」；选项改为 **发送按钮色（默认）/ 链接色 / 暖金色 / 次文字**；`runningColor` 默认 `brand`，旧 `theme`/缺省归一为 `brand`；`--dsh-jing-running-color` 的 brand 取 `--dsw-alias-button-primary-fill`（与发送按钮填充同色），link/warm/secondary 保持原 token；图标+文字+星轨/弦月蒙版仍同色。
+- 验证：`test/running-color.mjs` 10/10（浅色 deepseek、暗色 gemini：四选项颜色匹配对应 token，并断言发送按钮色与链接色不同）；`test/settings.mjs` 222/222（默认/重置均为「发送按钮色」+ `brand`，切 warm 持久化）；截图 running-color-brand.png / running-color-warm.png。
+- 未验证：深色下发送按钮色（deepseek #3464A4 / gemini #644BB4 对近黑约 3.1–3.3:1，图标+粗体 13px 可读但低于 4.5）实机观感；手机设置页宽度；0.4 未测。
 
 ## 边界
 

@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题氛围 / 浅色玻璃 / 混合代码块收尾
-> 更新于 2026-12-25 20:54
+> 更新于 2026-12-25 20:56
 
 ## 现状
 
@@ -10,7 +10,7 @@
   - 浅色氛围：淡彩画布（root 顶部/右下/左下 wash + 全幅 link 10/6/10% 轻染）+ 20px 蚀刻微点阵 + 面板外右下角线绘（mask `right 28px bottom 148px`、340px、opacity .24、stroke-width 3.2；避开全宽 composer seat）；侧栏主题色磨砂玻璃（deepseek `rgba(196,221,243,.62)` / gemini `rgba(223,207,246,.62)` / kimi `rgba(204,218,246,.62)` + 纵向 link 11% 轻染 + 右下角线绘 opacity .22）；会话面板白瓷玻璃 `rgba(255,255,255,.48)` + blur24 saturate180 + 白色内描边/顶光/主题色弥散阴影；标题栏 `rgba(255,255,255,.54)` + blur24 saturate180 + 底部阴影/`::after` blur12 渐隐；输入卡/对话胶囊/问题卡白色磨砂（`.76` + blur20 + 白内高光 + 主题色阴影）；菜单 surface 浅色 `rgba(255,255,255,.78)` + 白内高光；输入区 seat 透明 + blur20（无 tint/saturate，避免灰带）。
   - 浅色混合代码块（Dark Hybrid）：所有 `[data-code-wrap]` 改为主题色暗模块（值同暗色代码块，局部覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`）；思考 compact markdown 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码浅色 chip（primary 字色 + link 9% 白底 + link 26% 边框）；思考非代码正文改 `color-mix(primary 72%, secondary 28%)` 深墨（覆盖宿主 tertiary）。
   - 全站微光扁平化（2026-12-25 晚）：窗口 `body::before` 全宽 2px 线性顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（平涂玻璃 + blur + 右侧 1px 线 + 右下线绘 + 激活 2px 左竖条）；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性 `::before` 线（去 3px/22px 光晕）；代码块 1px 实线边框 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；空状态保留点阵/线绘。
-  - 运行状态颜色设置（2026-12-25 晚）：新偏好 `runningColor`（theme/link/warm/secondary，默认 theme 即 link）；`body[data-dsh-jing-running-color]` + `--dsh-jing-running-color` 统一运行文字/图标/星轨弦月蒙版；设置页「输入框」分组四段选择；`test/running-color.mjs` 8/8、`settings` 222/222。
+  - 运行状态颜色设置（2026-12-25 晚）：新偏好 `runningColor`（brand/link/warm/secondary，默认 brand=发送按钮色，旧 theme 归一 brand）；`body[data-dsh-jing-running-color]` + `--dsh-jing-running-color` 统一运行文字/图标/星轨弦月蒙版；设置页「输入框」分组四段选择（发送按钮色/链接色/暖金色/次文字）；`test/running-color.mjs` 10/10、`settings` 222/222。
   - 底栏动态配色（2026-12-25 晚）：`installDockColors` 给推理等级打 tier（Low secondary / Medium link mix / High link / Max warm gold）；上下文百分比/环按 40/62/80 绿→琥珀→红；cache 命中率按 90/92/94/96/98/99 红→绿（claude 默认色标），tok/s 按 20/40/70/100/130 同色序；cache/tok/s 用 Range + 文本裁剪渐变只染第二段（不动 React DOM）；`test/dock-colors.mjs` 24/24、mobile 16/16。
   - 用户气泡（2026-12-25 晚）：六套（deepseek/gemini/kimi × 明暗）`--dsh-jing-bubble-*`；`[data-message-bubble]` 78% 右对齐、1px 边、10/10/2/10 圆角、无阴影、1.6 行高；**左上角** 12×12px 2px 暖金 L 角标（贴 10px 圆角，避免右下折叠遮挡）；暗色文字最终压到主题 primaryText：#b6becc/#c1bbd2/#bbc2d2；`code` 行内码底；`test/bubble.mjs` 18/18、mobile 16/16、fonts 17/17。
   - 顶部接触模糊（2026-12-25 晚）：浅/暗 header `::after` 24px + blur12 + mask 渐隐到 bg-base，会话内容滚过标题栏下缘时模糊淡出；header 仍无阴影/无径向；light-theme 9/9、dark-theme 25/25、mobile 16/16。
