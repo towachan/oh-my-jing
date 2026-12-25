@@ -3,6 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { attachTurns, createTurnEnricher, turnForTime, turnsFromEvents } from '../src/session-activity/turns.js'
 import { createRpcHandler } from '../src/session-activity/rpc.js'
+import { DEFAULT_CONFIG } from '../src/session-activity/config.js'
+import { createSessionActivityStore, normalizeItem, trimItems } from '../src/session-activity/store.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 test('turn timeline maps item timestamps to the latest started turn, including legacy items', () => {
   const turns = turnsFromEvents([
@@ -65,4 +70,117 @@ test('RPC list adds turn metadata, keeps raw store shape on failure, and stays o
   const raw = await fallback('list', { sessionId: 's1' }, undefined, { principal: { kind: 'owner' } })
   assert.equal(raw.ok, true)
   assert.equal('turn' in raw.value.items[0], false)
+})
+
+test('capacity defaults and budget truncation preserve command output instead of dropping the whole line', () => {
+  assert.equal(DEFAULT_CONFIG.maxItemBytes, 32 * 1024)
+  assert.equal(DEFAULT_CONFIG.maxItemsPerSession, 500)
+  assert.equal(DEFAULT_CONFIG.maxSessionBytes, 1024 * 1024)
+  const output = `${'x'.repeat(1490)}\n${'y'.repeat(500)}`
+  const tiny = normalizeItem({
+    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    lines: ['  command --flag', output],
+  }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 600 } })
+  assert.equal(tiny.lines.length, 2)
+  assert.ok(tiny.lines[0].startsWith('  command --flag'))
+  assert.ok(tiny.lines[1].endsWith('…'))
+  assert.ok(Buffer.byteLength(JSON.stringify(tiny), 'utf8') <= 600)
+
+  // Max observed raw command (6.7KiB) + output (10KiB) with escape-heavy output fits 32KiB.
+  const maxItem = normalizeItem({
+    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command · big', time: 1,
+    lines: ['c'.repeat(6742), 'a\n'.repeat(5120)],
+  })
+  assert.equal(maxItem.lines.length, 2)
+  assert.ok(maxItem.lines[1].length >= 10239)
+  assert.ok(Buffer.byteLength(JSON.stringify(maxItem), 'utf8') <= DEFAULT_CONFIG.maxItemBytes)
+})
+
+test('fair trimming removes from the largest source per limiting dimension', () => {
+  const item = (id, source, time, pad = 0) => ({
+    id, source, status: 'done', text: `${source}-${id}-${'x'.repeat(pad)}`, time,
+  })
+  const byCount = trimItems([
+    item('a1', 'a', 1), item('a2', 'a', 2), item('a3', 'a', 3), item('a4', 'a', 4), item('a5', 'a', 5),
+    item('b1', 'b', 1), item('b2', 'b', 2),
+  ], { maxItemsPerSession: 4, maxSessionBytes: 10_000 })
+  assert.deepEqual(byCount.filter(x => x.source === 'b').map(x => x.id), ['b1', 'b2'])
+  assert.deepEqual(byCount.filter(x => x.source === 'a').map(x => x.id), ['a4', 'a5'])
+
+  const bigA = item('a1', 'a', 1, 1000)
+  const bigB = item('b1', 'b', 1, 3000)
+  const byBytes = trimItems([bigA, bigB], { maxItemsPerSession: 10, maxSessionBytes: 3500 })
+  assert.deepEqual(byBytes.map(x => x.id), ['a1'])
+})
+
+test('store revisions are monotonic across cache eviction and unchanged short-circuits only in memory', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oh-my-jing-sa-'))
+  try {
+    const store = createSessionActivityStore({ dir, limits: DEFAULT_CONFIG, logger: { warn() {} }, runId: 'r1' })
+    const input = { id: 'one', source: 'gemini-acp', status: 'done', text: 'read_file', time: 1000, lines: ['a\nb'] }
+    assert.equal(await store.upsert('s1', input), true)
+    const first = await store.list('s1')
+    const withItems = await store.list('s1', { sinceRevision: first.revision, sinceRunId: 'r1' })
+    assert.equal(withItems.unchanged, true)
+    assert.equal('items' in withItems, false)
+    const after = await store.list('s1', { sinceRevision: first.revision - 1, sinceRunId: 'r1' })
+    assert.ok(Array.isArray(after.items))
+    // Same upsert does not advance revision or rewrite.
+    const unchangedUpsert = await store.upsert('s1', input)
+    assert.equal(unchangedUpsert, true)
+    const beforeEvict = await store.list('s1')
+    assert.equal(beforeEvict.revision, first.revision)
+    for (let index = 0; index < 70; index += 1) await store.list(`filler-${index}`)
+    const afterEvict = await store.list('s1')
+    assert.notEqual(afterEvict.revision, beforeEvict.revision)
+    const stale = await store.list('s1', { sinceRevision: beforeEvict.revision, sinceRunId: 'r1' })
+    assert.ok(Array.isArray(stale.items))
+    await store.close()
+
+    const restored = createSessionActivityStore({ dir, limits: DEFAULT_CONFIG, logger: { warn() {} }, runId: 'r2' })
+    const freshRun = await restored.list('s1', { sinceRevision: afterEvict.revision, sinceRunId: 'r1' })
+    assert.ok(Array.isArray(freshRun.items))
+    await restored.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('RPC unchanged requires matching turnKey cursor and returns bad-request for partial cursors', async () => {
+  let heads = 0
+  const service = {
+    list: async (_sessionId, options) => {
+      if (options !== undefined) {
+        heads += 1
+        if (options.sinceRevision === 5 && options.sinceRunId === 'r1') {
+          return { sessionId: 's1', revision: 5, runId: 'r1', unchanged: true }
+        }
+      }
+      return { sessionId: 's1', revision: 5, runId: 'r1', items: [{ id: 'a', source: 'gemini-acp', status: 'done', text: 'x', time: 1500 }] }
+    },
+  }
+  let turn = '1:1000'
+  const handler = createRpcHandler(service, {
+    turnKey: async () => turn,
+    enrich: async (_sessionId, items) => items.map((item) => ({ ...item, turn: 1 })),
+  })
+  const owner = { principal: { kind: 'owner' } }
+  const full = await handler('list', { sessionId: 's1' }, undefined, owner)
+  assert.equal(full.ok, true)
+  assert.equal(full.value.turnKey, '1:1000')
+  assert.equal(full.value.items[0].turn, 1)
+  const same = await handler('list', { sessionId: 's1', sinceRevision: 5, sinceRunId: 'r1', sinceTurnKey: '1:1000' }, undefined, owner)
+  assert.equal(same.ok, true)
+  assert.equal(same.value.unchanged, true)
+  assert.equal('items' in same.value, false)
+  assert.equal(heads, 1)
+  // New turn timeline invalidates the cursor even when store revision is unchanged.
+  turn = '1:1000,2:2000'
+  const moved = await handler('list', { sessionId: 's1', sinceRevision: 5, sinceRunId: 'r1', sinceTurnKey: '1:1000' }, undefined, owner)
+  assert.equal(moved.ok, true)
+  assert.ok(Array.isArray(moved.value.items))
+  assert.equal(moved.value.turnKey, '1:1000,2:2000')
+  const bad = await handler('list', { sessionId: 's1', sinceRevision: 5 }, undefined, owner)
+  assert.equal(bad.ok, false)
+  assert.equal(bad.error.code, 'session-activity/bad-request')
 })

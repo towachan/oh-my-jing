@@ -31,10 +31,11 @@
 | **命令行 / 运行命令行** | 运行命令、bash 行、终端输出、命令块 | 过程组里执行命令的成员行/命令体；**不是**顶部镜像运行行 | `[data-variant="bash"]` / `[data-variant="others"]` 及 `pre`；过程组内 `[data-chat-flow-kind]` 行 |
 | **外层 Turn 过程标题** | 「已完成，用时 6秒」那行、Turn 过程行 | 阶段/轮次结束后位于过程组**上方**的 Turn 级过程折叠标题（`TurnProcessNodeView`）；Turn 未关闭时不渲染；与过程组自己的标题不是同一节点 | `[data-chat-flow-kind="turn-process"]`；内部 `data-turn-process`、`button[aria-expanded]` |
 | **过程组计数摘要** | 过程摘要、计数条、「X 次思考 / Y 次工具」 | 过程组标题里按类别统计的摘要与数字滚动（计数替换/滚动动画） | `.dsh-jing-process-summary`、`.dsh-jing-process-summary-roll` 等（由 `installProcessSummary` 注入） |
-| **补充信息行（流程内）** | 补充信息、附加信息、session-activity、提权自检那几个、过程行下方的信息 | 每轮过程区**下方**的补充信息 disclosure 行（整合自 `dsh-session-activity`）：位于该轮最后一个过程组的 `[data-step-process-content]` 末尾（思考/运行命令行下方、回答上方）；样式同过程行（无卡片底/边框、紧凑 disclosure 行、状态点+chevron+文本+statusText·时间），**默认折叠**，点击展开来源与详情；只显示归属该 `turn` 的条目（旧条目不重复）；随过程组折叠隐藏；右侧会话面板的「补充信息」分区仍保留 | 行块 `.session-activity-flow`（`[data-session-activity-flow]`）；单条 `.session-activity-flow-item`（`[data-session-activity-item]`）；摘要 `.session-activity-flow-summary`；详情 `.session-activity-details`；状态点 `.session-activity-flow-dot`；面板活动源 `sessionPanelActivities` id `session-activity` |
+| **补充信息行（流程内）** | 补充信息、附加信息、session-activity、提权自检那几个、过程行下方的信息、过程区下方那行 | 每轮过程区**下方**的补充信息 disclosure 行（整合自 `dsh-session-activity`）：位于该轮最后一个过程组的 `[data-step-process-content]` 末尾（思考/运行命令行下方、回答上方）；无过程组的轮次兜底挂在对话流该轮首条 assistant-step 前；样式同过程行（无卡片底/边框、紧凑 disclosure 行、状态点+chevron+文本+statusText·时间），**默认折叠**，点击展开来源与详情（description 与 lines 去重；ACP/多行/长输出用等宽滚动块）；只显示归属该 `turn` 的条目（旧条目不重复）；随过程组折叠隐藏；右侧会话面板的「补充信息」分区仍保留 | 行块 `.session-activity-flow`（`[data-session-activity-flow]`、`data-session-activity-turn`；兜底独立块 `data-session-activity-standalone`）；单条 `.session-activity-flow-item`（`[data-session-activity-item]`）；摘要 `.session-activity-flow-summary`；详情 `.session-activity-details`；等宽块 `.session-activity-lines`；状态点 `.session-activity-flow-dot`；面板活动源 `sessionPanelActivities` id `session-activity` |
+| **ACP 工具调用分组** | ACP 工具、ACP 调用、ACP 工具调用那一组、gemini-acp | 同一 Turn 内 `source === 'gemini-acp'` 的补充信息条目折成的一个默认折叠分组行（`ACP 工具调用（N）`）；组状态点按 `attention > running > waiting > failed > canceled > done > inactive` 聚合；展开后才懒生成子行（每条工具调用一行，子行再点开详情）；提权自检等其他 source 行排在 ACP 分组上方，不与其混排；右侧会话面板「补充信息」仍逐条显示全部条目 | `.session-activity-flow-group`（`data-session-activity-group="gemini-acp"`）；子行容器 `.session-activity-flow-group-items`；locale key `group.acp` |
 | **单列过程布局** | 过程单列、单列过程卡片、过程列 | 设置「过程行布局 → 单列」时把过程组内容画成带边框/分隔线的卡片；纯 CSS，不改宿主折叠逻辑 | `body[data-dsh-jing-process-column]`；设置项 `processRows: 'column'` |
 
-> 「过程行区域上下」在 DSH 里**没有官方 slot**；过程组是一个整体容器。补充信息若要放到过程区，当前安全位置是 `[data-step-process-content]` 首子节点（见 `docs/session-activity` 需求记录 / 插件 README），不是 header 之前。
+> 「过程行区域上下」在 DSH 里**没有官方 slot**；过程组是一个整体容器。补充信息当前挂在最后一个过程组的 `[data-step-process-content]` **末尾**（无过程组轮次兜底挂在该轮 assistant-step 前），不是 header 之前；不要改回首子节点。
 
 ## 3. 会话与消息区域
 
@@ -95,6 +96,7 @@
 | 运行行 / 运行状态行 / 输入框上面那行 | 镜像运行行 | 若指会话流里被隐藏的原生节点，说「宿主运行行」 |
 | 运行行那个图标 / 运行图标 | 运行行图标 | 三套配色分别是鲸尾（深海蓝）/四角星（星界紫）/凸月（夜曲蓝），不是插件图标也不是设置导航图标 |
 | 补充信息 / 附加信息 / 提权自检那几个 | 补充信息行（流程内） | 每轮过程区下方、过程行样式、默认折叠；右侧会话面板的「补充信息」分区仍显示全部条目（含无 turn 的旧条目） |
+| ACP 工具 / ACP 工具调用 / ACP 那一组 | ACP 工具调用分组 | 每轮过程区下方折成一个默认折叠的「ACP 工具调用（N）」分组；提权自检等同轮其他条目在该分组上方；子行展开后才出现 |
 | 图标 | 需按位置说全：运行行图标 / 设置导航图标 / 插件图标 / 桌面角色 | 术语表 / README / 文档里的「图标」经常指不同对象；写需求或排查时请带限定词 |
 | 思考/运行命令那一块 | 过程组 | 整个可折叠组；单个行说「过程成员行」/「思考行」/「命令行」 |
 | 过程行 | 过程成员行 或 过程组？（需结合上下文） | 建议直接说「过程组（整块）」或「过程成员行」；「过程区上方」= 过程组内容首部 |

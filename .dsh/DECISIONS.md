@@ -902,3 +902,11 @@
 - 理由/方案: Host 复制模块到 `src/session-activity/`，保持原 JSON 路径与服务名 `sessionActivity`、owner RPC `/session-activity`；RPC list 前用 Session `turn/start|end` 时间轴为条目动态附加 `turn`（含旧数据），解决每轮重复；客户端只显示 `item.turn === data-chat-turn`；每 Turn 在最后一个过程组 `[data-step-process-content]` 末尾挂块（继承折叠/动画）；块改为无卡片、紧凑 disclosure 行（chevron+状态点+文本+meta），默认折叠，点击展开 source/lines；只选 `main` variant，不使用 slot 替换/appendPluginRecord。
 - 来源: 用户 2026-12-25 23:30；`test/session-activity-unit.test.mjs` 3/3、隔离真实 DSH e2e 8/8；旧插件数据 `$DSH_HOME/state/session-activity/session-4c28...json` 中 22:55/57/58 条目实测存在。
 - 遗留风险: 依赖 Session 事件时间轴与 `[data-step-process-content]` DOM；4 档展示模式/loadOlder/真实生产方长流程未全面验证；旧独立插件禁用需宿主重载/重启后生效，禁用后若失败可在插件管理重新启用旧插件回退。
+
+## [2026-12-26T00:03:00+08:00] sessionActivity 承接 ACP 工具调用：单轨直发、放宽预算、按 source 公平淘汰、按轮分组
+- 状态: accepted
+- 上下文: 用户先在 dsh-gemini-acp 复核旧 toolLog 内容，精简后 64 会话 49.72MB→5.02MB（>8KiB 255 条、全部 ≤13.6KiB），最终拍板不再保留本地 toolLog/独立 RPC，改由 ACP 直接 `ctx.get('sessionActivity')?.upsert(...)` 单轨写入 oh-my-jing；要求先在 oh-my-jing 适配并回传契约。
+- 理由/方案: 单条 32KiB / 500 条 / 1MiB、lines 64×16384 保换行与前导缩进、预算内按 UTF-8 字节截断而不再整行丢弃；`trimItems` 按 count/bytes 各自的来源最大者公平淘汰（全 active 才淘汰最大来源最旧 active）；revision 进程内单调递增 + 内存 LRU 64；RPC sinceRevision/RunId/TurnKey 全匹配 + enrich 成功才返回 unchanged；客户端按 source `gemini-acp` 每 Turn 折成默认折叠「ACP 工具调用（N）」分组，其他 source 在其上方且去「补充信息 ·」前缀，子行懒渲染、详情懒渲染、description 与 lines 去重、等宽输出滚动块、无过程组轮次兜底挂 flow、O(1) version 重绘与 scrollTop 记忆；themeEnabled=false 保留。
+- 备选: 本地 toolLog + 摘要双轨（用户最终否决，改为单轨不保留本地）；每条调用一屏行（刷屏，改按 source 分组折叠）；24KiB 上限（JSON 转义/密集控制符下不足，取 32KiB）；仅靠 ACP 侧节流不做 store 公平淘汰（会挤掉 escalation-review）。
+- 来源: 2026-12-25 晚 ACP handoff 第二版与用户拍板；洛漓 Pre-flight 2 Blocker/6 Major/4 Nit 全部处理；`test/session-activity-unit.test.mjs` 7/7、隔离真实 DSH e2e 10/10、真实 RPC 探针、settings 226/226；约定 ACP 侧接入时映射状态、time 固定 startedAt、动态取服务、in-flight 排空、中间更新节流 250–500ms、剥离 ANSI、旧目录手动清理（C 类）。
+- 遗留风险: 单会话超出 500/1MiB 会按 source 公平淘汰旧条目且无本地备份；历史分页/4 档过程展示模式/真实长流程/手机触控未全面验证；dsh-gemini-acp 侧尚未改代码与清理旧数据。

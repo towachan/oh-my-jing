@@ -767,6 +767,15 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修复：父 `.dsh-jing-composer-status-text` 去掉背景渐变/clip/fill/animation，只保留裁剪/省略/nowrap；前缀与后缀改为 `.dsh-jing-composer-status-part` span，流光渐变/shimmer 分别挂在 `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word` 叶子 span 上；`beginMirrorSwap` 在 out 完成、改文本前先 `outAnim.cancel()` 移除填充层；`formatMirrorParts` 时间前置保持。
 - 验证：冻结帧截图 `roll-frozen.png` 只剩淡入的新词（无上层旧字）；连续帧 `roll2-03.png` 干净；`test/running-roll.mjs` 7/7（新增：不存在 finished fill-forwards out 动画与 running in 动画并存的帧）；`test/running-color.mjs` 更新为检查活动词/片段叶子的 shimmer 与渐变，18/18；`test/dark-theme.mjs` 25/25。
 - 未验证：Safari/Firefox 的 background-clip:text 渲染差异；极端低帧率下动画观感。
+## 2026-12-26 第一百一十一轮：sessionActivity 承接 ACP 工具调用单轨直发（oh-my-jing 侧适配）
+
+- 背景：用户最终拍板 `dsh-gemini-acp` 不再本地存 toolLog，精简后直接 `upsert` 到 `sessionActivity`；先完成 `oh-my-jing` 侧适配与契约。按规则先派洛漓 Pre-flight（2 Blocker / 6 Major / 4 Nit），以下逐项落实。
+- 容量/预算：`DEFAULT_CONFIG` 改为 maxItemBytes 32KiB、maxItemsPerSession 500、maxSessionBytes 1MiB；`lines` ≤64×16384 字符并保留换行/前导缩进（服务端/客户端 multi-line 归一化）；`description` ≤8×300；超预算改为按 UTF-8 字节截断末尾条目尾部（加 `…`），不再整行丢弃输出；单条 `maxItemBytes` 含 JSON 转义余量（实测 6.7KiB 命令+10KiB 换行密集输出 27.7KiB 可容纳）。
+- 公平淘汰：`trimItems` 分 count/bytes 两阶段，各自按该维度最大 source 淘汰其最旧 settled 条目；全 active 才从最大 source 淘汰最旧 active；每来源仅一个也能用满容量；避免 ACP 挤掉 escalation-review。`upsertNow` 去掉重复 trim；相同内容 upsert 直接 no-op；内存 states LRU 上限 64 与磁盘 500 解耦；revision 进程内单调递增（驱逐重载/重启不复用）。
+- RPC 条件轮询：`list` 支持 all-or-none 的 `sinceRevision/sinceRunId/sinceTurnKey`；`createTurnEnricher` 增加 `turnKey`（turn:start 列表签名）；仅 runId+revision+turnKey 全匹配且 enrich 成功才返回 `{unchanged:true}`（无 items）；turnKey 变化/无 sessions/ enrich 失败时不缓存基线；非法游标返回 bad-request；`index.js` service.list 透传第二参数并注册 turnKey；客户端 applyResult 校验基线、处理 unchanged 与 revision 更新。
+- UI：`source==='gemini-acp'` 在同一 Turn 折成一个默认折叠「ACP 工具调用（N）」分组行（状态优先级 attention>running>waiting>failed>canceled>done>inactive；子行懒创建、子行默认折叠）；提权自检等其他 source 行排在分组上方、直接用 item.text 去掉「补充信息 ·」前缀；组/子行/单条共用过程行样式、process-column 分隔线/内边距/36px 行高；无 `[data-step-process]` 轮次兜底直接挂 flow 该轮 assistant-step 前并标 standalone，后续有过程组自动迁回；详情懒渲染、描述与 lines 完全同行去重、source=gemini-acp/多行/长行用等宽 pre-wrap 滚动块（min-width 0、max-width 100%、max-height 260px/35vh、overscroll-behavior auto、窄屏缩进/200px）；样式独立于 themeEnabled；flow sync 用 store aggregate.version + locale epoch 做 O(1) 重绘判定并保存/恢复输出 scrollTop。
+- 验证：`node --test test/session-activity-unit.test.mjs` 7/7（Turn 映射、RPC enrich、预算截断保留输出、公平淘汰、单调 revision/驱逐 unchanged、RPC cursor/turnKey、owner-only）；隔离真实 DSH e2e 10/10（过程末尾/分组/懒展开/等宽滚动/去重/游标短包/多轮隔离/无过程组兜底/themeEnabled=false 保留）；真实宿主 RPC 探针（全量→turnKey 变化→unchanged 短包）；settings.mjs 226/226。测试脚本 `.dsh/tmp/session-activity-acp-e2e.mjs`、`.dsh/tmp/session-activity-real-rpc.mjs`（临时）。
+- 未验证：4 档过程展示模式全组合、历史分页 loadOlder、真实生产方长流程 running→attention→done、手机 320–390px 触控观感、dsh-gemini-acp 接入与旧 toolLog/旧数据清理。
 
 ## 边界
 

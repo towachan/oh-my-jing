@@ -7057,22 +7057,29 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
   const RPC_CHANNEL = '/session-activity'
   const STYLE_ID = 'session-activity-panel-style'
   const STATUSES = ['running', 'attention', 'waiting', 'done', 'failed', 'canceled', 'inactive']
+  const STATUS_PRIORITY = ['attention', 'running', 'waiting', 'failed', 'canceled', 'done', 'inactive']
+  const ACP_SOURCE = 'gemini-acp'
+  const MAX_LINE_ENTRIES = 64
+  const MAX_LINE_CHARS = 16 * 1024
   const EMPTY_ITEMS = Object.freeze([])
 
   const SESSION_ACTIVITY_ZH = {
     'section.title': '补充信息',
     'content.source': '来源',
     'content.empty': '暂无详情',
+    'group.acp': 'ACP 工具调用（{count}）',
   }
   const SESSION_ACTIVITY_EN = {
     'section.title': 'Supplemental activity',
     'content.source': 'Source',
     'content.empty': 'No details',
+    'group.acp': 'ACP tool calls ({count})',
   }
 
   const PANEL_CSS = `
-.session-activity-details { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; }
-.session-activity-line { white-space: pre-wrap; }
+.session-activity-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 2px 0 4px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; }
+.session-activity-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.session-activity-lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; max-height: min(260px, 35vh); overflow: auto; overscroll-behavior: auto; padding: 4px 6px; border-radius: 4px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 11px; line-height: 1.5; }
 .session-activity-empty { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 .session-activity-flow { display: flex; flex-direction: column; min-width: 0; }
 .session-activity-flow[hidden] { display: none !important; }
@@ -7080,6 +7087,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: 28px; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
 .session-activity-flow-summary:hover, .session-activity-flow-summary:focus-visible { color: var(--dsw-alias-label-primary); }
 .session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
+.session-activity-flow-group-items { display: flex; flex-direction: column; min-width: 0; padding-left: 18px; }
+.session-activity-flow-group-items[hidden] { display: none !important; }
+.session-activity-flow-group-items .session-activity-flow-summary { min-height: 24px; padding: 2px 0; }
+.session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
 .session-activity-flow-chevron { flex: none; width: 12px; line-height: 18px; text-align: center; color: var(--dsw-alias-label-tertiary); transition: transform 120ms ease; }
 .session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-chevron { transform: rotate(90deg); }
 .session-activity-flow-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); }
@@ -7092,8 +7103,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow-meta { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
 .session-activity-flow .session-activity-details { padding: 0 0 6px 24px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow { padding-inline: 12px; }
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-flow-kind] + .session-activity-flow { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-summary { min-height: 36px; box-sizing: border-box; padding-block: 6px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-item + .session-activity-flow-item { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
+@media (max-width: 560px) {
+  .session-activity-flow-group-items { padding-left: 10px; }
+  .session-activity-flow .session-activity-details { padding-left: 14px; }
+  .session-activity-lines { max-height: 200px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .session-activity-flow-chevron { transition: none; }
 }
@@ -7103,38 +7120,45 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return value !== null && typeof value === 'object' && !Array.isArray(value)
   }
 
-  function cleanText(value, max) {
+  function cleanSingleLine(value, max) {
     if (typeof value !== 'string') return undefined
-    const text = value.trim()
+    const text = value.replace(/\s+/g, ' ').trim()
     if (text === '') return undefined
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  }
+
+  function cleanMultiLine(value, max) {
+    if (typeof value !== 'string') return undefined
+    const text = value.replace(/\r\n?/g, '\n').trimEnd()
+    if (text.trim() === '') return undefined
     return text.length > max ? `${text.slice(0, max - 1)}…` : text
   }
 
   /** Defensively normalize one Host-provided item; malformed entries are dropped. */
   function normalizeServerItem(value) {
     if (!isRecord(value)) return null
-    const id = cleanText(value.id, 200)
-    const source = cleanText(value.source, 64)
-    const text = cleanText(value.text, 300)
+    const id = cleanSingleLine(value.id, 200)
+    const source = cleanSingleLine(value.source, 64)
+    const text = cleanSingleLine(value.text, 300)
     if (id === undefined || source === undefined || text === undefined) return null
     if (typeof value.status !== 'string' || !STATUSES.includes(value.status)) return null
     if (typeof value.time !== 'number' || !Number.isFinite(value.time) || value.time < 0) return null
     const item = { id, source, status: value.status, text, time: Math.round(value.time) }
     if (Number.isInteger(value.turn) && value.turn >= 0) item.turn = value.turn
-    const statusText = cleanText(value.statusText, 120)
+    const statusText = cleanSingleLine(value.statusText, 120)
     if (statusText !== undefined) item.statusText = statusText
     if (Array.isArray(value.description)) {
       const description = value.description
-        .map(entry => cleanText(entry, 300))
+        .map(entry => cleanSingleLine(entry, 300))
         .filter(entry => entry !== undefined)
         .slice(0, 8)
       if (description.length > 0) item.description = description
     }
     if (Array.isArray(value.lines)) {
       const lines = value.lines
-        .map(entry => cleanText(entry, 500))
+        .map(entry => cleanMultiLine(entry, MAX_LINE_CHARS))
         .filter(entry => entry !== undefined)
-        .slice(0, 30)
+        .slice(0, MAX_LINE_ENTRIES)
       if (lines.length > 0) item.lines = lines
     }
     if (typeof value.durationMs === 'number' && Number.isFinite(value.durationMs) && value.durationMs >= 0) {
@@ -7180,65 +7204,176 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }
   }
 
-  function appendFlowDetails(container, item, sourceLabel) {
-    const lines = [`${sourceLabel}: ${item.source}`]
-    if (item.lines !== undefined) lines.push(...item.lines)
-    else if (item.description !== undefined) lines.push(...item.description)
-    for (const line of lines) {
+  function splitDetails(item) {
+    const lines = Array.isArray(item.lines) ? item.lines : []
+    const seen = new Set(lines)
+    const description = (Array.isArray(item.description) ? item.description : []).filter(entry => !seen.has(entry))
+    return { description, lines }
+  }
+
+  function detailsUseCodeBlock(item) {
+    const lines = item.lines ?? []
+    return item.source === ACP_SOURCE
+      || lines.some(line => line.includes('\n') || line.length > 200)
+  }
+
+  function fillDetails(details, item, sourceLabel, scrollMemory, scrollKey) {
+    details.replaceChildren()
+    const sourceRow = document.createElement('div')
+    sourceRow.className = 'session-activity-line'
+    sourceRow.textContent = `${sourceLabel}: ${item.source}`
+    details.appendChild(sourceRow)
+    const { description, lines } = splitDetails(item)
+    for (const entry of description) {
+      const row = document.createElement('div')
+      row.className = 'session-activity-line'
+      row.textContent = entry
+      details.appendChild(row)
+    }
+    if (lines.length === 0) return
+    const appendLine = (parent, line) => {
       const row = document.createElement('div')
       row.className = 'session-activity-line'
       row.textContent = line
-      container.appendChild(row)
+      parent.appendChild(row)
+    }
+    if (detailsUseCodeBlock(item)) {
+      const box = document.createElement('div')
+      box.className = 'session-activity-lines'
+      for (const line of lines) appendLine(box, line)
+      details.appendChild(box)
+      if (scrollMemory !== undefined && scrollKey !== undefined) {
+        box.scrollTop = scrollMemory.get(scrollKey) ?? 0
+        box.addEventListener('scroll', () => {
+          scrollMemory.set(scrollKey, box.scrollTop)
+        }, { passive: true })
+      }
+    } else {
+      for (const line of lines) appendLine(details, line)
     }
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate) {
+  function renderFlowItem(item, context) {
+    const { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel } = context
+    const itemKey = `item|${sessionId}|${turnKey}|${item.id}`
+    const scrollKey = `${sessionId}|${turnKey}|${item.id}`
+    const open = expanded.has(itemKey)
+    const itemEl = document.createElement('div')
+    itemEl.className = 'session-activity-flow-item'
+    itemEl.setAttribute('data-session-activity-item', item.id)
+    const summary = document.createElement('button')
+    summary.type = 'button'
+    summary.className = 'session-activity-flow-summary'
+    summary.setAttribute('aria-expanded', open ? 'true' : 'false')
+    const chevron = document.createElement('span')
+    chevron.className = 'session-activity-flow-chevron'
+    chevron.setAttribute('aria-hidden', 'true')
+    chevron.textContent = '›'
+    const dot = document.createElement('span')
+    dot.className = 'session-activity-flow-dot'
+    dot.setAttribute('data-status', item.status)
+    dot.setAttribute('aria-hidden', 'true')
+    const text = document.createElement('span')
+    text.className = 'session-activity-flow-text'
+    text.textContent = item.text
+    const metaText = [item.statusText, formatActivityTime(item.time)].filter(Boolean).join(' · ')
+    const meta = document.createElement('span')
+    meta.className = 'session-activity-flow-meta'
+    if (metaText !== '') meta.textContent = metaText
+    else meta.hidden = true
+    summary.append(chevron, dot, text, meta)
+    const details = document.createElement('div')
+    details.className = 'session-activity-details'
+    details.hidden = !open
+    if (open) fillDetails(details, item, sourceLabel, scrollMemory, scrollKey)
+    summary.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const nowOpen = !expanded.has(itemKey)
+      if (nowOpen) {
+        expanded.add(itemKey)
+        if (details.childElementCount === 0) fillDetails(details, item, sourceLabel, scrollMemory, scrollKey)
+      } else {
+        expanded.delete(itemKey)
+      }
+      summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
+      details.hidden = !nowOpen
+    })
+    itemEl.append(summary, details)
+    return itemEl
+  }
+
+  function aggregateStatus(items) {
+    for (const status of STATUS_PRIORITY) {
+      if (items.some(item => item.status === status)) return status
+    }
+    return 'inactive'
+  }
+
+  function renderAcpGroup(items, context) {
+    const { sessionId, turnKey, expanded, translate, sourceLabel, scrollMemory } = context
+    const groupKey = `group|${sessionId}|${turnKey}|${ACP_SOURCE}`
+    const open = expanded.has(groupKey)
+    const sorted = [...items].sort((left, right) => left.time - right.time || left.id.localeCompare(right.id))
+    const groupEl = document.createElement('div')
+    groupEl.className = 'session-activity-flow-item session-activity-flow-group'
+    groupEl.setAttribute('data-session-activity-group', ACP_SOURCE)
+    const summary = document.createElement('button')
+    summary.type = 'button'
+    summary.className = 'session-activity-flow-summary'
+    summary.setAttribute('aria-expanded', open ? 'true' : 'false')
+    const chevron = document.createElement('span')
+    chevron.className = 'session-activity-flow-chevron'
+    chevron.setAttribute('aria-hidden', 'true')
+    chevron.textContent = '›'
+    const dot = document.createElement('span')
+    dot.className = 'session-activity-flow-dot'
+    dot.setAttribute('data-status', aggregateStatus(sorted))
+    dot.setAttribute('aria-hidden', 'true')
+    const text = document.createElement('span')
+    text.className = 'session-activity-flow-text'
+    text.textContent = translate('group.acp').replace('{count}', String(sorted.length))
+    const latest = Math.max(...sorted.map(item => item.time))
+    const meta = document.createElement('span')
+    meta.className = 'session-activity-flow-meta'
+    meta.textContent = formatActivityTime(latest)
+    summary.append(chevron, dot, text, meta)
+    const body = document.createElement('div')
+    body.className = 'session-activity-flow-group-items'
+    body.hidden = !open
+    const childContext = { ...context }
+    const ensureChildren = () => {
+      if (body.childElementCount > 0) return
+      const fragment = document.createDocumentFragment()
+      for (const item of sorted) fragment.appendChild(renderFlowItem(item, childContext))
+      body.replaceChildren(fragment)
+    }
+    if (open) ensureChildren()
+    summary.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const nowOpen = !expanded.has(groupKey)
+      if (nowOpen) {
+        expanded.add(groupKey)
+        ensureChildren()
+      } else {
+        expanded.delete(groupKey)
+      }
+      summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
+      body.hidden = !nowOpen
+    })
+    groupEl.append(summary, body)
+    return groupEl
+  }
+
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map()) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
-    const sectionTitle = translate('section.title')
-    for (const item of items) {
-      const key = `${sessionId}|${turnKey}|${item.id}`
-      const open = expanded.has(key)
-      const itemEl = document.createElement('div')
-      itemEl.className = 'session-activity-flow-item'
-      itemEl.setAttribute('data-session-activity-item', item.id)
-      const summary = document.createElement('button')
-      summary.type = 'button'
-      summary.className = 'session-activity-flow-summary'
-      summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-      const chevron = document.createElement('span')
-      chevron.className = 'session-activity-flow-chevron'
-      chevron.setAttribute('aria-hidden', 'true')
-      chevron.textContent = '›'
-      const dot = document.createElement('span')
-      dot.className = 'session-activity-flow-dot'
-      dot.setAttribute('data-status', item.status)
-      dot.setAttribute('aria-hidden', 'true')
-      const text = document.createElement('span')
-      text.className = 'session-activity-flow-text'
-      text.textContent = `${sectionTitle} · ${item.text}`
-      const metaText = [item.statusText, formatActivityTime(item.time)].filter(Boolean).join(' · ')
-      const meta = document.createElement('span')
-      meta.className = 'session-activity-flow-meta'
-      if (metaText !== '') meta.textContent = metaText
-      else meta.hidden = true
-      summary.append(chevron, dot, text, meta)
-      const details = document.createElement('div')
-      details.className = 'session-activity-details'
-      details.hidden = !open
-      appendFlowDetails(details, item, sourceLabel)
-      summary.addEventListener('click', (event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        const nowOpen = !expanded.has(key)
-        if (nowOpen) expanded.add(key)
-        else expanded.delete(key)
-        summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
-        details.hidden = !nowOpen
-      })
-      itemEl.append(summary, details)
-      fragment.appendChild(itemEl)
-    }
+    const others = items.filter(item => item.source !== ACP_SOURCE).sort((left, right) => left.time - right.time)
+    const acpItems = items.filter(item => item.source === ACP_SOURCE)
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel }
+    for (const item of others) fragment.appendChild(renderFlowItem(item, context))
+    if (acpItems.length > 0) fragment.appendChild(renderAcpGroup(acpItems, context))
     block.replaceChildren(fragment)
   }
 
@@ -7257,8 +7392,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     let activeSession = null
     let offSource = null
     let offAggregate = null
+    let renderEpoch = 0
     const blocks = new Map()
     const expanded = new Set()
+    const scrollMemory = new Map()
 
     const removeAllBlocks = () => {
       for (const state of blocks.values()) state.block.remove()
@@ -7270,6 +7407,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       if (offAggregate !== null) { offAggregate(); offAggregate = null }
       activeSession = null
       expanded.clear()
+      scrollMemory.clear()
       removeAllBlocks()
     }
 
@@ -7279,6 +7417,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         frame = 0
         if (started && !disposed) sync()
       })
+    }
+
+    const refresh = () => {
+      renderEpoch += 1
+      schedule()
     }
 
     const setSession = (sessionId) => {
@@ -7328,46 +7471,87 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         return
       }
       const flow = main.querySelector('[data-slot="conversation.chat.flow"]')
-      const groups = flow === null ? [] : [...flow.querySelectorAll(':scope > [data-step-process]')]
-      // A Turn can have several process groups; put this Turn's rows below the
-      // whole process area by anchoring at the last group of the Turn.
+      if (flow === null) {
+        removeAllBlocks()
+        return
+      }
+      const structural = [...flow.children].filter(el => !(el instanceof Element && el.classList.contains('session-activity-flow')))
+      const groups = structural.filter(el => el.hasAttribute('data-step-process'))
+      // A Turn can have several process groups; anchor at the last group of the
+      // Turn. Turns without any process group fall back to the flow itself.
       const lastByTurn = new Map()
       for (const group of groups) {
         const turnKey = group.getAttribute('data-chat-turn') ?? group.getAttribute('data-chat-group-key') ?? group.getAttribute('data-chat-flow-key') ?? ''
         lastByTurn.set(turnKey, group)
       }
-      const wanted = new Map()
-      for (const [turnKey, group] of lastByTurn) {
-        const body = group.querySelector(':scope > [data-step-process-body]')
-        const content = body === null ? null : body.querySelector(':scope > [data-step-process-content]')
-        if (content === null) continue
-        const turnNumber = Number(turnKey)
-        if (!Number.isInteger(turnNumber)) continue
-        const items = allItems.filter((item) => item.turn === turnNumber)
-        if (items.length === 0) continue
-        wanted.set(content, { group, turnKey, items })
+      const turnNumbers = new Set()
+      for (const item of allItems) {
+        if (Number.isInteger(item.turn) && item.turn >= 0) turnNumbers.add(item.turn)
       }
-      for (const [content, state] of [...blocks]) {
-        if (!content.isConnected || !wanted.has(content)) {
+      const wanted = new Map()
+      for (const turnNumber of turnNumbers) {
+        const turnKey = String(turnNumber)
+        const items = allItems.filter(item => item.turn === turnNumber)
+        if (items.length === 0) continue
+        const group = lastByTurn.get(turnKey)
+        let placement = null
+        if (group !== undefined) {
+          const body = group.querySelector(':scope > [data-step-process-body]')
+          const content = body === null ? null : body.querySelector(':scope > [data-step-process-content]')
+          if (content !== null) placement = { mode: 'process', anchor: content }
+        }
+        if (placement === null) {
+          const turnElements = structural.filter(el => el.getAttribute('data-chat-turn') === turnKey)
+          if (turnElements.length === 0) continue
+          const assistant = turnElements.find(el => el.getAttribute('data-chat-flow-kind') === 'assistant-step')
+          if (assistant !== undefined) {
+            placement = { mode: 'flow', before: assistant }
+          } else {
+            const last = turnElements[turnElements.length - 1]
+            let after = last.nextElementSibling
+            while (after !== null && after instanceof Element && after.classList.contains('session-activity-flow')) after = after.nextElementSibling
+            placement = { mode: 'flow', before: after }
+          }
+        }
+        wanted.set(turnKey, { turnKey, items, ...placement })
+      }
+      for (const [turnKey, state] of [...blocks]) {
+        if (!wanted.has(turnKey) || !state.block.isConnected) {
           state.block.remove()
-          blocks.delete(content)
+          blocks.delete(turnKey)
         }
       }
-      for (const [content, { turnKey, items }] of wanted) {
-        let state = blocks.get(content)
+      const aggregateVersion = typeof store.aggregate.version === 'function' ? store.aggregate.version() : 0
+      const t = translate
+      for (const [turnKey, want] of wanted) {
+        let state = blocks.get(turnKey)
         if (state === undefined) {
           const block = document.createElement('div')
           block.className = 'session-activity-flow'
           block.setAttribute('data-session-activity-flow', '')
           state = { block, turnKey, key: '' }
-          blocks.set(content, state)
+          blocks.set(turnKey, state)
         }
-        if (content.lastElementChild !== state.block) content.appendChild(state.block)
-        const key = `${JSON.stringify({ title: translate('section.title'), items })}|${turnKey}`
-        if (state.key !== key) {
-          state.key = key
+        state.block.setAttribute('data-session-activity-turn', turnKey)
+        if (want.mode === 'process') {
+          state.block.removeAttribute('data-session-activity-standalone')
+          if (want.anchor.lastElementChild !== state.block) want.anchor.appendChild(state.block)
+        } else {
+          state.block.setAttribute('data-session-activity-standalone', '')
+          if (want.before !== null && want.before !== undefined && want.before.isConnected) {
+            const parent = want.before.parentElement
+            if (parent !== null && (state.block.parentElement !== parent || state.block.nextSibling !== want.before)) {
+              parent.insertBefore(state.block, want.before)
+            }
+          } else if (state.block.parentElement !== flow || state.block.nextSibling !== null) {
+            flow.appendChild(state.block)
+          }
+        }
+        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.acp')}`
+        if (state.key !== renderKey) {
+          state.key = renderKey
           state.turnKey = turnKey
-          renderFlowBlock(state.block, items, activeSession, turnKey, expanded, translate)
+          renderFlowBlock(state.block, want.items, activeSession, turnKey, expanded, t, scrollMemory)
         }
       }
     }
@@ -7394,7 +7578,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       stopSession()
     }
 
-    return { start, dispose, refresh: schedule }
+    return { start, dispose, refresh }
   }
 
   /**
@@ -7409,11 +7593,13 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const entries = new Map()
     const aggregateListeners = new Set()
     let published = new Map()
+    let publishVersion = 0
     let disposed = false
 
     const publish = (sessionId, rawMap) => {
       published = new Map(published)
       published.set(sessionId, rawMap)
+      publishVersion += 1
       for (const listener of [...aggregateListeners]) listener()
     }
 
@@ -7425,6 +7611,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           items: EMPTY_ITEMS,
           raw: new Map(),
           signature: '',
+          revision: null,
+          runId: null,
+          turnKey: null,
           subscribers: new Set(),
           timer: undefined,
           controller: undefined,
@@ -7495,14 +7684,41 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         clearTimer(entry)
         return
       }
-      if (!isRecord(result) || result.ok !== true || !isRecord(result.value) || !Array.isArray(result.value.items)) {
+      if (!isRecord(result) || result.ok !== true || !isRecord(result.value)) {
+        schedule(entry, errorIntervalMs)
+        return
+      }
+      const value = result.value
+      if (value.unchanged === true) {
+        if (entry.revision !== null && entry.runId !== null && entry.turnKey !== null
+          && value.revision === entry.revision && value.runId === entry.runId && value.turnKey === entry.turnKey) {
+          schedule(entry, hasActive(entry.items) ? activeIntervalMs : idleIntervalMs)
+        } else {
+          entry.revision = null
+          entry.runId = null
+          entry.turnKey = null
+          clearTimer(entry)
+          schedule(entry, 0)
+        }
+        return
+      }
+      if (!Array.isArray(value.items)) {
         schedule(entry, errorIntervalMs)
         return
       }
       const rawList = []
-      for (const candidate of result.value.items) {
+      for (const candidate of value.items) {
         const normalized = normalizeServerItem(candidate)
         if (normalized !== null) rawList.push(normalized)
+      }
+      if (typeof value.revision === 'number' && typeof value.runId === 'string' && typeof value.turnKey === 'string') {
+        entry.revision = value.revision
+        entry.runId = value.runId
+        entry.turnKey = value.turnKey
+      } else {
+        entry.revision = null
+        entry.runId = null
+        entry.turnKey = null
       }
       const signature = JSON.stringify(rawList)
       if (signature !== entry.signature) {
@@ -7538,7 +7754,13 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       controller.signal.addEventListener('abort', () => clearTimeout(timeoutTimer), { once: true })
       let pending
       try {
-        pending = connection.rpc.call(RPC_CHANNEL, 'list', { sessionId: entry.sessionId }, controller.signal)
+        const payload = { sessionId: entry.sessionId }
+        if (entry.revision !== null && entry.runId !== null && entry.turnKey !== null) {
+          payload.sinceRevision = entry.revision
+          payload.sinceRunId = entry.runId
+          payload.sinceTurnKey = entry.turnKey
+        }
+        pending = connection.rpc.call(RPC_CHANNEL, 'list', payload, controller.signal)
       } catch (error) {
         pending = Promise.reject(error)
       }
@@ -7591,6 +7813,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
     const aggregate = {
       getSnapshot: () => published,
+      version: () => publishVersion,
       subscribe: (listener) => {
         aggregateListeners.add(listener)
         return () => { aggregateListeners.delete(listener) }
@@ -9850,15 +10073,20 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               return h('div', { className: 'session-activity-details' },
                 h('div', { className: 'session-activity-empty' }, translate('content.empty')))
             }
+            const { description, lines } = splitDetails(item)
             const rows = [h('div', { key: 'source', className: 'session-activity-line' },
               `${translate('content.source')}: ${item.source}`)]
-            if (item.lines !== undefined) {
-              for (const [index, line] of item.lines.entries()) {
-                rows.push(h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))
-              }
-            } else if (item.description !== undefined) {
-              for (const [index, line] of item.description.entries()) {
-                rows.push(h('div', { key: `desc-${index}`, className: 'session-activity-line' }, line))
+            for (const [index, line] of description.entries()) {
+              rows.push(h('div', { key: `desc-${index}`, className: 'session-activity-line' }, line))
+            }
+            if (lines.length > 0) {
+              if (detailsUseCodeBlock(item)) {
+                rows.push(h('div', { key: 'lines', className: 'session-activity-lines' },
+                  lines.map((line, index) => h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))))
+              } else {
+                for (const [index, line] of lines.entries()) {
+                  rows.push(h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))
+                }
               }
             }
             return h('div', { className: 'session-activity-details' }, rows)

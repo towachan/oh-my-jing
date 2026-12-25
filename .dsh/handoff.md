@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-25 23:30
+> 更新于 2026-12-26 00:05
 
 ## 现状
 
@@ -11,6 +11,7 @@
   - 运行行残影修复（2026-12-25 晚）：父 `.dsh-jing-composer-status-text` 的 background-clip:text 会重绘已验证：改子字形在未变换位置产生上下残影；渐变/流光移到叶子 span `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word`，outAnim 改文本前 cancel；test/running-roll 7/7、running-color 18/18、dark-theme 25/25。
   - 运行行用时前置（2026-12-25 晚）：镜像行把 `用时 X分Y秒` 拆到活动词前面显示为「用时 4秒，活动词 ···」，时钟持续更新只改静态前缀，活动词仍在后面滚动；宿主行文本保持原样；test/running-roll 6/6、running-color 18/18、dark-theme 25/25。
   - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
+  - session-activity 承接 ACP 单轨（2026-12-26 凌晨）：按最终 handoff 适配 oh-my-jing——容量 32KiB/500 条/1MiB、lines 64×16384 保换行、预算内截断、按 source 维度公平淘汰、单调 revision + 内存 LRU、RPC sinceRevision/RunId/TurnKey + enrich 成功才 unchanged、客户端 ACP 每轮分组「ACP 工具调用（N）」默认折叠/懒子行、详情去重+等宽滚动块、无过程组轮次兜底 flow、O(1) version 重绘/scrollTop 记忆、themeEnabled=false 保留。契约见 docs/features/session-activity.md「生产方写入契约」。测试：单测 7/7、隔离真实 DSH e2e 10/10、真实宿主 RPC 探针、settings 226/226；洛漓 Pre-flight 的 2B/6M/4N 已处理，待 Post-flight。下一步：把契约回传并改 dsh-gemini-acp（删 tool-log.js/client.js//gemini-acp-activity，动态 upsert、状态归一化、time 固定 startedAt、在途排空、节流/剥 ANSI；旧 ~59MiB 目录由用户拍板处理）。
   - session-activity 整合（2026-12-25 晚）：将独立 dsh-session-activity 整合入 oh-my-jing（Host `src/session-activity/` 服务/JSON/owner RPC + Turn 时间轴映射；Client 面板活动源 + 过程区下方补充信息行）；修复旧条目每轮重复（只显示归属当前 `data-chat-turn` 的条目）；位置改到最后一个过程组 `[data-step-process-content]` 末尾；样式改为过程行同款 disclosure 行、默认折叠、点击展开详情；`test/session-activity-unit.test.mjs` 3/3 + 隔离 e2e 8/8；旧独立插件需在 web profile 禁用（已处理/待重启生效）；旧数据路径不变。详见 docs/features/session-activity.md。
   - UI 术语表（2026-12-25 晚）：新增 `docs/ui-glossary.md`（运行行/过程区/输入框/底栏/会话面板等规范名、别名、DOM 锚点与歧义速查）与项目根 `AGENTS.md`（指向该表并要求改 UI 前先映射术语、新增锚点/别名回写）；README 文档索引加入术语表。
   - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百一十轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
