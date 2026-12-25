@@ -100,3 +100,17 @@
 | `[data-chat-running]` 内 `[class*="_runningIcon"]`、`[class*="_runningText"]`、`[data-dsh-jing-wait-badge]` | 宿主运行行图标/文案/等待徽标 | 插件不移动宿主节点；隐藏宿主行后克隆图标、镜像文本/徽标到输入卡上方状态行；主题图标样式选择器已扩展为 `:is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]` |
 | `[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]` | 状态行挂载位置 | 状态行插为 seat 首个子元素；有状态行时 seat `padding-top:8px`（否则 16px）；`installFlowPanel` 以 seat 顶部收面板底边 |
 | 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 宿主行 `display:none !important`；`installRunningPin` 跳过隐藏行；`installFollowTail` 在状态行上方定位按钮；主题关闭/同场让位时移除状态行并恢复宿主行 |
+
+
+## 主题氛围 / 玻璃 / 线绘 / 混合代码块选择器（2026-12-25 晚）
+
+| 选择器 / 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-phase]:has(> [data-slot="conversation.header"])` | 会话根（浅色顶部淡彩/暗色左侧微光） | 未验证 0.4；依赖 `:has` |
+| `[data-phase] [data-slot="conversation.header"] header[data-window-drag]`（含 `::after`） | 顶部标题栏暗色/浅色玻璃、底部阴影与 16px `::after` blur 渐隐 | 需 `position:relative; z-index:6` 才能让 `::after` 在内容之上 |
+| `div:has(> [data-slot="sidebar"])`、`[data-slot="sidebar"] > div`（含 `::after`） | 左侧栏外层淡彩/点阵、主题色磨砂玻璃与右下角线绘 | 线绘位于玻璃层上、内容下（由 `backdrop-filter` 堆叠上下文 + `z-index:-1` 承接） |
+| `[data-conversation-content][data-conversation-variant="main"]::before` / `::after` | 主内容区微点阵 / 面板外右下角线绘 | `::after` 用 `--dsh-jing-light-art` mask；线绘 `bottom:148px` 避开全宽 `[data-composer-seat]` |
+| `[data-composer-seat]`（含 `::before`） | 暗色实色底+渐隐；浅色透明底 + `blur(20px)` 与画布融合 | 宽屏下 seat 可横跨主区宽度；浅色 `::before` 置 `background:none`，避免灰带 |
+| `[data-code-wrap]` 及 `[data-code-block-banner]`、`pre`/`code` | 代码块暗色/浅色混合（Dark Hybrid）样式与局部变量作用域 | 浅色在 `[data-code-wrap]` 内覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`；不影响其它预览 |
+| `[data-variant="think"] [data-code-wrap]` 下 `pre span[style*="--shiki-token-*"]` | 思考 compact markdown 恢复暗色模块前景与 9 类 token 色 | 宿主 `.compact pre/span { color: inherit !important }` 需以更高优先级 `!important` 覆盖 |
+| `[data-variant="think"] [data-markdown-variant="compact"]` | 思考正文深墨色（覆盖宿主 tertiary） | 行内代码 `:not(pre) > code` 单独用浅色 chip + primary 墨色 |
