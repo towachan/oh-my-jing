@@ -35,6 +35,7 @@ const readDock = (page) => page.evaluate(() => {
       color: lc.color,
       clip: lc.backgroundClip || lc.webkitBackgroundClip,
       text: label.textContent,
+      icon: pill.querySelector('svg') ? getComputedStyle(pill.querySelector('svg')).color : null,
     }
   }
   return {
@@ -100,11 +101,13 @@ try {
     const link = await resolveVar(page, '--dsw-alias-link')
     const secondary = await resolveVar(page, '--dsw-alias-label-secondary')
     const warn = await resolveVar(page, '--dsw-alias-state-warn-label')
+    const secondaryAccent = await resolveVar(page, '--dsh-jing-secondary-accent')
     const d = await readDock(page)
     check(`${mode}: dock controls are marked`, d.effort !== null && d.effort.tier === 'high'
       && d.ctx !== null && d.ctx.tier === 'calm', d)
-    check(`${mode}: High effort gets theme link colour`, d.effort !== null && d.effort.text === 'High' && d.effort.color === link,
-      { effort: d.effort, link })
+    check(`${mode}: High effort gets palette secondary accent colour`, d.effort !== null && d.effort.text === 'High'
+      && d.effort.color === secondaryAccent && (mode !== 'dark' || secondaryAccent !== link),
+      { effort: d.effort, secondaryAccent, link })
 
     await setEffort(page, 'Low')
     const low = await readDock(page)
@@ -122,6 +125,8 @@ try {
     const d2 = await readDock(page)
     const cache0 = d2.labels.usage ?? null
     const speed78 = d2.labels.activity ?? null
+    check(`${mode}: dock icons use palette secondary accent`, d2.labels.usage?.icon === secondaryAccent
+      && d2.labels.activity?.icon === secondaryAccent, { usage: d2.labels.usage?.icon, activity: d2.labels.activity?.icon, secondaryAccent })
     check(`${mode}: cache-hit and tok/s labels are marked + gradient-coloured`, cache0 !== null && speed78 !== null
       && cache0.part === 'cache' && cache0.tier === 'low' && cache0.clip === 'text'
       && cache0.bg.includes('linear-gradient') && cache0.bg.includes(red)

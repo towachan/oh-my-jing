@@ -242,6 +242,8 @@ window.__ModuleLoader__.load({
       const dTertiary = ensureOnAll(mix(D.secondaryText, D.background, 0.16), D.background, dFlow, dSidebar, 3.0)
       const lLink = ensureOnAll(p.secondary, lCanvas, lFlow, lSidebar, 4.5)
       const dLink = ensureOnAll(p.accent, D.background, dFlow, dSidebar, 4.5)
+      const lSecondaryAccent = ensureOnAll(p.secondary, lCanvas, lFlow, lSidebar, 4.5)
+      const dSecondaryAccent = ensureOnAll(p.secondary, D.background, dFlow, dSidebar, 4.5)
       // Brand fills are the theme's saturated secondary hue with white text in
       // both modes (darkFilled keeps this polarity for dark too); the bright
       // accent hue is reserved for highlights, links, focus and selection.
@@ -300,6 +302,7 @@ window.__ModuleLoader__.load({
         '--dsw-alias-label-caption': pair(lTertiary, dTertiary),
         '--dsw-alias-label-dimmed': pair(mix(L.secondaryText, L.background, 0.5), mix(D.secondaryText, D.background, 0.5)),
         '--dsw-alias-link': pair(lLink, dLink),
+        '--dsh-jing-secondary-accent': pair(lSecondaryAccent, dSecondaryAccent),
         '--dsw-alias-border-l1': pair(rgba(L.primaryText, 0.07), rgba(D.primaryText, 0.11)),
         '--dsw-alias-border-l2': pair(rgba(L.primaryText, 0.13), rgba(D.primaryText, 0.17)),
         '--dsw-alias-border-l2-darkmode-thin': pair(rgba(L.primaryText, 0.10), rgba(D.primaryText, 0.10)),
@@ -1182,7 +1185,7 @@ body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-ji
   --dsh-jing-effort-color: color-mix(in srgb, var(--dsw-alias-link) 60%, var(--dsw-alias-label-tertiary) 40%);
 }
 body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="high"] {
-  --dsh-jing-effort-color: var(--dsw-alias-link);
+  --dsh-jing-effort-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
 }
 body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="max"] {
   --dsh-jing-effort-color: var(--dsw-alias-state-warn-label);
@@ -1213,7 +1216,7 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root
   color: var(--dsw-alias-label-secondary);
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] svg {
-  color: var(--dsw-alias-link, currentColor);
+  color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link, currentColor));
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] [class*="_sep"] {
   color: var(--dsw-alias-label-tertiary);
@@ -1222,7 +1225,7 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root
   color: var(--dsw-alias-link, var(--dsw-alias-label-secondary));
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [class*="_trigger"] svg {
-  color: var(--dsw-alias-link, currentColor);
+  color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link, currentColor));
 }
 /* Repeated shortcut keycaps (e.g. double Esc to stop) collapse into one
    "Esc ×2" cap so the tooltip does not read as two duplicate Esc keys. */
@@ -2422,15 +2425,15 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-mar
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%);
 }
 body[data-oh-my-jing] [data-variant="think"][data-expanded] [class*="_thinkBody"] {
-  border-left: 2px solid color-mix(in srgb, var(--dsw-alias-link) 72%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 72%, transparent);
   padding-left: calc(20px + var(--dsh-content-font-delta, 0px));
 }
 /* Thinking inline code: high-contrast light chip + primary ink instead of
    muted thinking ink on the darker shared inline-code fill. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre) > code {
   color: var(--dsw-alias-label-primary);
-  background-color: color-mix(in srgb, var(--dsw-alias-link) 9%, #FFFFFF);
-  border-color: color-mix(in srgb, var(--dsw-alias-link) 26%, transparent);
+  background-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 9%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 26%, transparent);
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
 }
 
