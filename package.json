@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Oh My Jing theme for DeepSeek Harness (dsh) web GUI — native theme tokens first, layered CSS on demand",
+  "description": "Oh My Jing — a whale-themed skin for the DeepSeek Harness (dsh) web GUI, built from scratch with dsh-claude-style as its reference",
   "license": "MIT",
   "exports": {
     ".": "./index.js",

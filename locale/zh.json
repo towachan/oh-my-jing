@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "鲸豚主题",
-    "description": "为 DeepSeek Harness 网页界面提供鲸豚配色主题。当前为最小骨架版本，后续逐步补充原生主题令牌与精选交互。"
+    "title": "Oh My Jing",
+    "description": "为 DeepSeek Harness 网页界面提供鲸主题配色与聊天区动效；参考 dsh-claude-style 自建。"
   }
 }

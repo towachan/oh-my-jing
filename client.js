@@ -18,9 +18,21 @@ window.__ModuleLoader__.load({
 
     // Preferences live in localStorage until the settings page owns them.
     const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
+    const LEGACY_PREF_STORAGE_KEY = 'oh-my-jing:prefs'
     const readPrefs = () => {
+      let raw = null
+      try {
+        raw = window.localStorage.getItem(PREF_STORAGE_KEY)
+        if (raw === null) {
+          const legacy = window.localStorage.getItem(LEGACY_PREF_STORAGE_KEY)
+          if (legacy !== null) {
+            window.localStorage.setItem(PREF_STORAGE_KEY, legacy)
+            raw = legacy
+          }
+        }
+      } catch {}
       let stored = {}
-      try { stored = JSON.parse(window.localStorage.getItem(PREF_STORAGE_KEY) || '{}') || {} } catch {}
+      try { stored = JSON.parse(raw || '{}') || {} } catch {}
       return {
         chatAnimations: stored.chatAnimations !== false,
         reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
