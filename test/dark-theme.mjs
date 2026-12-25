@@ -325,7 +325,7 @@ try {
   check('light cards, header and sidebar use frosted white glass', light.dark === false
     && (light.cardBg ?? '').startsWith('rgba(') && alphaOf(light.cardBg) < 1 && alphaOf(light.cardBg) > 0.4
     && (light.cardBackdrop ?? '').includes('blur(20px)') && (light.cardShadow ?? '').includes('inset')
-    && (light.headerBg ?? '').startsWith('rgba(') && (light.headerBackdrop ?? '').includes('blur(20px)')
+    && (light.headerBg ?? '').startsWith('rgba(') && (light.headerBackdrop ?? '').includes('blur(24px)')
     && (light.sidebarBg ?? '').startsWith('rgba(') && (light.sidebarBackdrop ?? '').includes('blur(20px)')
     && (light.sidebarColBg ?? '').includes('radial-gradient'), light)
   await lightPage.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-light-hero.png') })

@@ -2064,25 +2064,16 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
   mask-image: var(--dsh-jing-light-art);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: center 38%;
-  mask-position: center 38%;
-  -webkit-mask-size: min(900px, 86%) auto;
-  mask-size: min(900px, 86%) auto;
-}
-/* Line art inside the active conversation panel background: paints above the
-   frosted panel and below message rows, fixed to the viewport while scrolling. */
-body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
-  background-image: var(--dsh-jing-light-art-color);
-  background-repeat: no-repeat;
-  background-position: center 44%;
-  background-size: min(820px, 92%) auto;
-  background-attachment: fixed;
+  -webkit-mask-position: right 32px bottom 28px;
+  mask-position: right 32px bottom 28px;
+  -webkit-mask-size: 300px auto;
+  mask-size: 300px auto;
 }
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
-  background-color: rgba(255, 255, 255, 0.58);
+  background-color: rgba(255, 255, 255, 0.48);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.02) 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.02) 32%),
     radial-gradient(60% 32% at 24% 0%, color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 0%, transparent 72%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -2102,12 +2093,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
 }
 /* Frosted light acrylic header. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
-  background-color: var(--dsh-jing-light-glass);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 65%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background-color: rgba(255, 255, 255, 0.54);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0) 65%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
   border-bottom: 1px solid var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
 }
 /* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
