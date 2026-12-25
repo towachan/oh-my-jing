@@ -22,9 +22,25 @@ const readDock = (page) => page.evaluate(() => {
   const fill = ctx ? ctx.querySelector('circle[class*="_fill"]') : null
   const cs = (el) => (el ? getComputedStyle(el) : null)
   const ec = cs(effort); const cc = cs(ctx); const fc = cs(fill)
+  const labels = {}
+  for (const pill of document.querySelectorAll('[data-composer-dock] [data-composer-stat]')) {
+    const stat = pill.getAttribute('data-composer-stat')
+    const label = pill.querySelector('[class*="_label"]')
+    if (!label) continue
+    const lc = getComputedStyle(label)
+    labels[stat] = {
+      part: label.getAttribute('data-dsh-jing-stat'),
+      tier: label.getAttribute('data-dsh-jing-stat-tier'),
+      bg: label.style.backgroundImage,
+      color: lc.color,
+      clip: lc.backgroundClip || lc.webkitBackgroundClip,
+      text: label.textContent,
+    }
+  }
   return {
     effort: effort ? { text: effort.textContent.trim(), tier: effort.getAttribute('data-dsh-jing-effort-tier'), color: ec.color } : null,
     ctx: ctx ? { aria: ctx.getAttribute('aria-label'), tier: ctx.getAttribute('data-dsh-jing-context-tier'), color: cc.color, stroke: fc?.stroke ?? null } : null,
+    labels,
   }
 })
 const resolveVar = (page, name) => page.evaluate((n) => {
@@ -38,6 +54,17 @@ const resolveVar = (page, name) => page.evaluate((n) => {
 const setEffort = async (page, label) => {
   await page.locator('[data-composer-card] [class*="_triggerEffort"]').first().evaluate((el, next) => { el.textContent = next }, label)
   await page.waitForTimeout(160)
+}
+const setStatText = async (page, stat, text) => {
+  await page.evaluate(({ stat, text }) => {
+    const pill = document.querySelector(`[data-composer-dock] [data-composer-stat="${stat}"]`)
+    const label = pill?.querySelector('[class*="_label"]')
+    const sep = label?.querySelector('[class*="_sep"]')
+    let node = sep?.nextSibling ?? null
+    while (node !== null && !(node.nodeType === 3 && node.nodeValue.trim() !== '')) node = node.nextSibling
+    if (node !== null) node.nodeValue = text
+  }, { stat, text })
+  await page.waitForTimeout(180)
 }
 const setContextPct = async (page, pct) => {
   await page.locator('[data-composer-dock] [class*="_trigger"][aria-label*="%"]').first().evaluate((el, next) => {
@@ -89,6 +116,33 @@ try {
       && max.effort.color === warn && max.effort.color !== link && max.effort.color !== secondary,
       { max: max.effort, warn })
     await setEffort(page, 'High')
+
+    const red = mode === 'light' ? 'rgb(175, 81, 77)' : 'rgb(213, 116, 106)'
+    const green = mode === 'light' ? 'rgb(70, 120, 78)' : 'rgb(111, 175, 115)'
+    const d2 = await readDock(page)
+    const cache0 = d2.labels.usage ?? null
+    const speed78 = d2.labels.activity ?? null
+    check(`${mode}: cache-hit and tok/s labels are marked + gradient-coloured`, cache0 !== null && speed78 !== null
+      && cache0.part === 'cache' && cache0.tier === 'low' && cache0.clip === 'text'
+      && cache0.bg.includes('linear-gradient') && cache0.bg.includes(red)
+      && cache0.text.includes('缓存命中 0%')
+      && speed78.part === 'speed' && speed78.tier === '2' && speed78.clip === 'text'
+      && speed78.bg.includes('linear-gradient') && speed78.text.includes('tok/s'), { cache0, speed78 })
+    await setStatText(page, 'usage', '缓存命中 99%')
+    const cache99 = (await readDock(page)).labels.usage ?? null
+    check(`${mode}: cache-hit 99% turns green`, cache99 !== null && cache99.tier === 'high'
+      && cache99.bg.includes(green) && cache99.bg !== cache0.bg
+      && cache99.text.includes('缓存命中 99%'), { cache99 })
+    await setStatText(page, 'usage', '缓存命中 0%')
+    await setStatText(page, 'activity', '10 tok/s')
+    const speed10 = (await readDock(page)).labels.activity ?? null
+    check(`${mode}: slow tok/s turns red`, speed10 !== null && speed10.tier === 'low'
+      && speed10.bg.includes(red) && speed10.bg !== speed78.bg, { speed10 })
+    await setStatText(page, 'activity', '150 tok/s')
+    const speed150 = (await readDock(page)).labels.activity ?? null
+    check(`${mode}: fast tok/s turns green`, speed150 !== null && speed150.tier === 'high'
+      && speed150.bg.includes(green) && speed150.bg !== speed10.bg, { speed150 })
+    await setStatText(page, 'activity', '78 tok/s')
 
     const calm = mode === 'light' ? 'rgb(70, 120, 78)' : 'rgb(111, 175, 115)'
     const hot = mode === 'light' ? 'rgb(175, 81, 77)' : 'rgb(213, 116, 106)'

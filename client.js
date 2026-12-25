@@ -1177,6 +1177,18 @@ body[data-oh-my-jing] [data-composer-dock] [class*="_trigger"][data-dsh-jing-con
 body[data-oh-my-jing] [data-composer-dock] [class*="_trigger"][data-dsh-jing-context-tier] svg circle[class*="_fill"] {
   stroke: var(--dsh-jing-context-graphic, var(--dsw-alias-link)) !important;
 }
+/* Cache-hit and tok/s values are coloured with a text-clipped two-stop
+   gradient (base for the other text, ramp colour for the second segment);
+   JS writes the measured gradient on the label without moving host nodes. */
+body[data-oh-my-jing] [data-composer-dock] [data-composer-stat] [class*="_label"][data-dsh-jing-stat] {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+body[data-oh-my-jing] [data-composer-dock] [data-composer-stat] [class*="_label"][data-dsh-jing-stat] [class*="_sep"] {
+  -webkit-text-fill-color: currentColor;
+}
 /* Statistics under the conversation composer: readable values, accent icons
    and context percentage. */
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-dsh-jing-composer-root="conversation"] [data-composer-dock] [data-composer-stat] [class*="_pill"] {
@@ -4704,6 +4716,12 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
       light: [{ at: 40, color: '#46784e' }, { at: 62, color: '#af784e' }, { at: 80, color: '#af514d' }],
       dark: [{ at: 40, color: '#6faf73' }, { at: 62, color: '#cb936c' }, { at: 80, color: '#d5746a' }],
     }
+    const STAT_TONE_COLORS = {
+      light: ['#af514d', '#af784e', '#8b6d42', '#779756', '#6da173', '#46784e'],
+      dark: ['#d5746a', '#cb936c', '#c09f66', '#b0c988', '#a2dda4', '#6faf73'],
+    }
+    const CACHE_HIT_STOPS = [90, 92, 94, 96, 98, 99]
+    const SPEED_STOPS = [20, 40, 70, 100, 130]
     const effortTierOf = (label) => {
       const text = String(label || '').trim().toLowerCase()
       if (text === '') return null
@@ -4728,8 +4746,31 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         tier: i === 0 ? 'mid' : 'hot',
       }
     }
+    const statRampPaint = (value, thresholds, dark) => {
+      const colors = dark ? STAT_TONE_COLORS.dark : STAT_TONE_COLORS.light
+      if (value <= thresholds[0]) return { color: colors[0], tier: 'low' }
+      if (value >= thresholds[thresholds.length - 1]) return { color: colors[colors.length - 1], tier: 'high' }
+      let i = 0
+      while (i < thresholds.length - 2 && value >= thresholds[i + 1]) i += 1
+      const a = thresholds[i]
+      const b = thresholds[i + 1]
+      const p = Math.round(Math.max(0, Math.min(1, (value - a) / (b - a))) * 100)
+      return { color: `color-mix(in oklch, ${colors[i]} ${100 - p}%, ${colors[i + 1]})`, tier: String(i) }
+    }
     function installDockColors() {
       let frame = 0
+      const probe = document.createElement('span')
+      probe.setAttribute('aria-hidden', 'true')
+      probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;visibility:hidden;color:var(--dsw-alias-label-secondary)'
+      document.body.appendChild(probe)
+      const baseInk = () => {
+        const color = getComputedStyle(probe).color
+        return color && color !== 'rgba(0, 0, 0, 0)' ? color : 'currentColor'
+      }
+      const statLabels = new Set()
+      const resizeObserver = typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => schedule())
+        : null
       const schedule = () => {
         if (frame !== 0) return
         frame = window.requestAnimationFrame(() => {
@@ -4763,6 +4804,45 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
           el.style.setProperty('--dsh-jing-context-graphic', paint.color)
         }
       }
+      const secondTextOf = (label) => {
+        const sep = label.querySelector('[class*="_sep"]')
+        if (sep === null) return null
+        let node = sep.nextSibling
+        while (node !== null) {
+          if (node.nodeType === 3 && node.nodeValue.trim() !== '') return node
+          node = node.nextSibling
+        }
+        return null
+      }
+      const clearStatLabel = (label) => {
+        label.removeAttribute('data-dsh-jing-stat')
+        label.removeAttribute('data-dsh-jing-stat-tier')
+        for (const prop of ['background-image', 'background-clip', '-webkit-background-clip', 'color', '-webkit-text-fill-color']) {
+          label.style.removeProperty(prop)
+        }
+      }
+      const applyStatLabel = (label, stat, textNode, paint) => {
+        label.setAttribute('data-dsh-jing-stat', stat)
+        label.setAttribute('data-dsh-jing-stat-tier', paint.tier)
+        if (resizeObserver !== null && !statLabels.has(label)) {
+          statLabels.add(label)
+          resizeObserver.observe(label)
+        }
+        const range = document.createRange()
+        range.selectNodeContents(textNode)
+        const tr = range.getBoundingClientRect()
+        const lr = label.getBoundingClientRect()
+        if (tr.width <= 0 || lr.width <= 0) return
+        const x1 = Math.max(0, Math.round(tr.left - lr.left))
+        const x2 = Math.min(Math.round(lr.width), Math.max(x1, Math.round(tr.right - lr.left)))
+        const base = baseInk()
+        const bg = `linear-gradient(90deg, ${base} 0px, ${base} ${x1}px, ${paint.color} ${x1}px, ${paint.color} ${x2}px, ${base} ${x2}px, ${base} 100%)`
+        if (label.style.backgroundImage !== bg) label.style.backgroundImage = bg
+        label.style.backgroundClip = 'text'
+        label.style.webkitBackgroundClip = 'text'
+        label.style.color = 'transparent'
+        label.style.webkitTextFillColor = 'transparent'
+      }
       const scan = () => {
         if (!document.body.hasAttribute('data-oh-my-jing')) return
         const dark = document.body.hasAttribute('data-ds-dark-theme')
@@ -4771,6 +4851,28 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         }
         for (const dock of document.querySelectorAll('[data-composer-dock]')) {
           for (const el of dock.querySelectorAll('[class*="_trigger"][aria-label*="%"]')) applyContext(el, dark)
+          for (const pill of dock.querySelectorAll('[data-composer-stat]')) {
+            const stat = pill.getAttribute('data-composer-stat')
+            if (stat !== 'activity' && stat !== 'usage') continue
+            const label = pill.querySelector('[class*="_label"]')
+            if (label === null) continue
+            const node = secondTextOf(label)
+            if (node === null) { clearStatLabel(label); continue }
+            const text = node.nodeValue || ''
+            if (stat === 'activity') {
+              const m = /(\d+(?:[.,]\d+)?)\s*tok\/s/i.exec(text)
+              if (m === null) { clearStatLabel(label); continue }
+              const value = Number(m[1].replace(',', '.'))
+              if (!Number.isFinite(value)) { clearStatLabel(label); continue }
+              applyStatLabel(label, 'speed', node, statRampPaint(value, SPEED_STOPS, dark))
+            } else {
+              const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(text)
+              if (m === null) { clearStatLabel(label); continue }
+              const value = Number(m[1].replace(',', '.'))
+              if (!Number.isFinite(value)) { clearStatLabel(label); continue }
+              applyStatLabel(label, 'cache', node, statRampPaint(value, CACHE_HIT_STOPS, dark))
+            }
+          }
         }
       }
       const related = (node) => {
@@ -4796,11 +4898,16 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ['aria-label', 'data-ds-dark-theme'],
+        attributeFilter: ['aria-label', 'data-ds-dark-theme', 'data-dsh-jing-palette', 'style'],
       })
+      window.addEventListener('resize', schedule)
       scan()
       return () => {
         observer.disconnect()
+        window.removeEventListener('resize', schedule)
+        if (resizeObserver !== null) resizeObserver.disconnect()
+        statLabels.clear()
+        probe.remove()
         if (frame !== 0) {
           window.cancelAnimationFrame(frame)
           frame = 0
@@ -4811,6 +4918,7 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
           el.style.removeProperty('--dsh-jing-context-ink')
           el.style.removeProperty('--dsh-jing-context-graphic')
         }
+        for (const el of document.querySelectorAll('[data-dsh-jing-stat]')) clearStatLabel(el)
       }
     }
     function installQuestionCard() {
