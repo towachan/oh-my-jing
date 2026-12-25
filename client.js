@@ -28,7 +28,7 @@ window.__ModuleLoader__.load({
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#0F1115', surface: '#181B22', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
+          background: '#07080B', surface: '#181B22', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
           primaryButton: '#3464A4', secondaryButton: '#181B22', accent: '#4AB3D6', divider: '#23262E',
         },
       },
@@ -48,7 +48,7 @@ window.__ModuleLoader__.load({
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
-          background: '#0F0D15', surface: '#181420', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
+          background: '#08060C', surface: '#181420', primaryText: '#F6F3FC', secondaryText: '#B2A9C6',
           primaryButton: '#644BB4', secondaryButton: '#181420', accent: '#C846D4', divider: '#241F31',
         },
       },
@@ -68,7 +68,7 @@ window.__ModuleLoader__.load({
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
-          background: '#0E1016', surface: '#161A24', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
+          background: '#07080C', surface: '#161A24', primaryText: '#F6F7FC', secondaryText: '#A9AEC4',
           primaryButton: '#7A72B8', secondaryButton: '#161A24', accent: '#5D9CEC', divider: '#222736',
         },
       },
@@ -156,6 +156,7 @@ window.__ModuleLoader__.load({
       const dCode = mix(D.background, D.surface, 0.4)
       return {
         '--dsw-alias-bg-base': pair(L.background, D.background),
+        '--dsh-jing-flow-bg': pair(mix(L.background, L.surface, 0.75), mix(D.background, D.surface, 0.45)),
         '--dsw-alias-bg-layer-1': pair(L.surface, D.surface),
         '--dsw-alias-bg-layer-2': pair(mix(L.surface, L.background, 0.55), mix(D.surface, p.darkText, 0.04)),
         '--dsw-alias-bg-layer-3': pair(mix(L.surface, L.background, 0.35), mix(D.surface, p.darkText, 0.08)),
@@ -793,6 +794,15 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-5) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 94.9%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-6) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 97.96%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-7) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 100%, transparent); }
+
+/* Conversation flow panel: a slightly raised column over the base canvas. */
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] {
+  background: var(--dsh-jing-flow-bg, transparent);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 12px var(--dsh-jing-flow-bg, transparent),
+    0 0 0 13px var(--dsw-alias-border-l1, transparent);
+}
 
 /* Settings page: rendered in Settings and on the Plugins detail page. */
 body[data-oh-my-jing] .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }

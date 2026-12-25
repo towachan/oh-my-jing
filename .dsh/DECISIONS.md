@@ -131,9 +131,17 @@
 - 遗留风险: 暗色已改为近黑，若偏爱原色板深色底需回退 `PALETTES.*.dark`；金色用于 warn 状态会使宿主警告文字呈金色（语义仍可辨）；真实页面观感、0.4 运行态未验证。
 
 ## [2026-12-25T13:50:23+08:00] 暗色分层：主会话稍浅面板 / 侧栏纯黑 / 卡片再亮一档
-- 状态: accepted
+- 状态: superseded
 - 上下文: 用户反馈「主会话套一个稍浅一点的背景，跟纯黑的背景有点对比会不会好一点」；此前三套暗色主区与侧栏都近黑（bg-base=#07080B 等，sidebar 只亮一点点），层次不明显。
 - 备选: [维持纯黑单层（用户觉得对比不够）, 改用 DOM 写死会话根节点背景（依赖 hash 类名，升级易碎）, 仅调侧栏变黑而主区不变（主区仍是纯黑）]
 - 理由: 走 token 方案：暗色 `bg-base` 调成稍浅的会话面板（#0F1115 / #0F0D15 / #0E1016，`ConversationRoot` 直接用 `bg-base`），新增 `darkSidebar` 把侧栏压到纯黑（#040507 / #050408 / #040508），`surface`/`darkSurface` 再抬一档（#181B22 / #181420 / #161A24；#15181E / #1A1624 / #181C27）让卡片/输入/浮层继续浮起；不改 DOM 选择器。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 134/134 通过，聊天截图 chat-*-dark 显示主区与纯黑侧栏对比。
 - 遗留风险: 若用户希望主会话面板本身更亮或需要圆角/描边卡片感，可继续调 `bg-base` 或加容器边框；真实页面观感、0.4 运行态未验证。
+
+## [2026-12-25T13:54:39+08:00] 暗色分层修正：`data-chat-flow` 对话列面板提亮，主会话底色保持近黑
+- 状态: accepted
+- 上下文: 用户澄清上一条「主会话稍浅背景」指的是 `[data-chat-flow]` 元素的背景与整个主会话背景形成对比，而不是把整个主会话画布提亮；读取 DOM 确认 `[data-chat-flow]` 是 `[data-conversation-scroll]` 内的消息列（如 742×205，父级 padding 16px 32px），此前背景透明。
+- 备选: [继续用主会话 bg-base 提亮（已被用户澄清否决，标记上一条 superseded）, 直接给 flow 加 padding/改宽度（会改变列宽与滚动/折叠测量）, 把面板背景画到父级滚动容器（不是用户指的 data-chat-flow）]
+- 理由: 主会话 `bg-base` 回到近黑（#07080B / #08060C / #07080C），侧栏纯黑；新增自定义 token `--dsh-jing-flow-bg`（明暗对，由 overrideTokens 提供，宿主题层按明暗取值）画在 `[data-conversation-scroll] [data-chat-flow]` 上：深色面板 #0F1115 / #0F0C15 / #0E1017，亮色 #FCFDFE / #FDFCFE / #FDFDFE；用 `border-radius:16px` + `box-shadow` 12px 外扩 + 1px 边框做视觉留白与描边，不改元素尺寸/布局（避免影响 chat-follow 高度补偿、chat-anchor 与折叠测量）。
+- 来源: 用户 2026-12-25 澄清；DOM 实测（check-flow）与 test/settings.mjs 134/134；截图 chat-deepseek-dark/light、chat-gemini-dark。
+- 遗留风险: `[data-chat-flow]` 高度随内容（不是整屏），内容少时是包住消息的卡片；若想要整屏高的面板需改宿主滚动容器样式。0.4 运行态未验证。

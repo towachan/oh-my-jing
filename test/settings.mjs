@@ -350,19 +350,23 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#3464A4', '#F4F7FC'], dark: ['#3464A4', '#0F1115'] },
-    gemini: { light: ['#644BB4', '#F6F3FC'], dark: ['#644BB4', '#0F0D15'] },
-    kimi: { light: ['#746CAF', '#F6F7FC'], dark: ['#746CAF', '#0E1016'] },
+    deepseek: { light: ['#3464A4', '#F4F7FC', '#FCFDFE'], dark: ['#3464A4', '#07080B', '#0F1115'] },
+    gemini: { light: ['#644BB4', '#F6F3FC', '#FDFCFE'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
+    kimi: { light: ['#746CAF', '#F6F7FC', '#FDFDFE'], dark: ['#746CAF', '#07080C', '#0E1017'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)
-    return { brand: cs.getPropertyValue('--dsw-alias-brand-primary').trim(), bg: cs.getPropertyValue('--dsw-alias-bg-base').trim() }
+    return {
+      brand: cs.getPropertyValue('--dsw-alias-brand-primary').trim(),
+      bg: cs.getPropertyValue('--dsw-alias-bg-base').trim(),
+      flow: cs.getPropertyValue('--dsh-jing-flow-bg').trim(),
+    }
   })
   await openSettings()
   for (const palette of ['deepseek', 'gemini', 'kimi']) {
     await clickPalette(palette)
     const tokens = await tokenPair()
-    check(`light ${palette} tokens`, tokens.brand === expected[palette].light[0] && tokens.bg === expected[palette].light[1], tokens)
+    check(`light ${palette} tokens`, tokens.brand === expected[palette].light[0] && tokens.bg === expected[palette].light[1] && tokens.flow === expected[palette].light[2], tokens)
     const report = await contrastReport()
     for (const pair of report.pairs) {
       check(`light ${palette} contrast ${pair.fg} on ${pair.bg} >= ${pair.min}`, pair.ratio >= pair.min, pair)
@@ -373,7 +377,7 @@ try {
   for (const palette of ['deepseek', 'gemini', 'kimi']) {
     await clickPalette(palette)
     const tokens = await tokenPair()
-    check(`dark ${palette} tokens`, tokens.brand === expected[palette].dark[0] && tokens.bg === expected[palette].dark[1], tokens)
+    check(`dark ${palette} tokens`, tokens.brand === expected[palette].dark[0] && tokens.bg === expected[palette].dark[1] && tokens.flow === expected[palette].dark[2], tokens)
     const report = await contrastReport()
     check(`dark ${palette} theme active`, report.dark === true, report.dark)
     for (const pair of report.pairs) {
