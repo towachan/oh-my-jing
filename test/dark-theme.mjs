@@ -226,6 +226,7 @@ try {
       statusTop: sr.top, statusBottom: sr.bottom, statusLeft: sr.left, statusHeight: sr.height,
       panelBottom: pr.bottom, cardTop: cr.top, cardLeft: cr.left,
       text: status.querySelector('.dsh-jing-composer-status-text')?.textContent ?? null,
+      columnPadBottom: (() => { const col = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])'); return col ? getComputedStyle(col).paddingBottom : null })(),
     }
   })
   const tailStatus = await readStatus()
@@ -233,7 +234,7 @@ try {
     && tailStatus.hostDisplay === 'none' && Math.abs(tailStatus.statusLeft - tailStatus.cardLeft) <= 3
     && tailStatus.statusBottom <= tailStatus.cardTop - 4
     && tailStatus.panelBottom <= tailStatus.statusTop - 6
-    && tailStatus.text !== null && tailStatus.text.length > 0, tailStatus)
+    && tailStatus.text !== null && tailStatus.text.length > 0 && tailStatus.columnPadBottom === '28px', tailStatus)
   await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
   await page.waitForTimeout(450)
   const scrolledStatus = await readStatus()

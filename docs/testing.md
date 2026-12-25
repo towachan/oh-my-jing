@@ -426,6 +426,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   1. 在 active 主会话的 `[data-composer-seat]` 顶部插入 `[data-dsh-jing-composer-status]` 状态行（宽同 `--dsh-composer-card-max-width`、居中、左对齐、`margin-bottom:6px`），镜像宿主 `[data-chat-running]` 的 `.runningIcon`（克隆节点，主题图标选择器扩展为 `:is([data-chat-running], [data-dsh-jing-composer-status])`）、`.runningText` 文案与 `[data-dsh-jing-wait-badge]`；宿主行加 `data-dsh-jing-composer-running` 隐藏（仍挂载，计时、轮换文案与等待徽标继续由它产生）。
   2. seat 有状态行时 `padding-top` 8px（平时 16px）；`installFlowPanel.place()` 仍按 seat 顶部收面板底边，面板自动结束在状态行上方（约 9px 间距）。
   3. `installRunningPin` 遇到隐藏宿主行（高度 0）时跳过 pin；`installFollowTail` 的按钮在状态行存在时定位到状态行上方（`innerHeight - statusTop + 8`），不遮挡。
+- 调整（用户反馈会话面板底部 padding 再大一点）：移除运行中 `:has([data-chat-running]) { padding-bottom: 0 }` 旧规则（当时为对齐宿主运行行，现已无必要），并把对话列底部内边距 20px → 28px，运行/非运行状态统一；`test/dark-theme.mjs` 21/21（断言运行态列 padding-bottom 28px）。
 - 验证：`test/dark-theme.mjs` 21/21（新增：宿主行 display none、状态行存在且图标/文案镜像、左对齐输入卡且位于其上方、面板在状态行上方、滚动到顶部后状态行仍跟随输入卡位置不变；原 thinking header 透明 blur 断言保留）；回归 composer 45/45、follow 7/7、steer 6/6、question-card 20/20；截图 dark-atmosphere-chat-running-scroll.png。
 - 未验证：真实多种运行状态（工具/命令/等待徽标）镜像文案切换观感、状态行超长文案省略、0.4 运行态。
 
