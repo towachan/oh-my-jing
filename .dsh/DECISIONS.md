@@ -645,3 +645,10 @@
 - 理由: light active seat 背景透明 + `backdrop-filter: blur(20px)`（去掉 saturate），`::before` 置 none；实测输入区内外像素差 ≤2–4，无缝；画布轻染、线绘、面板不受影响。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 9/9
 - 遗留风险: 滚动时消息在 seat 后方仅模糊可能看到轻微残影；如需可加渐变 mask 或在 seat 内局部遮罩。
+
+## [2026-12-25T19:23:59+08:00] 浅色左侧栏主题色玻璃加深
+- 状态: accepted
+- 上下文: 用户要求左侧栏主题色加深一点看效果。
+- 理由: 三套 `--dsh-jing-light-sidebar` 加深（deepseek #C4DDF3 / gemini #DFCFF6 / kimi #CCDAF6 系列 .72），纵向 link 轻染 7%→11%、覆盖 58%；不透明度不变，保证阅读对比。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 9/9、test/dark-theme.mjs 25/25
+- 遗留风险: 深浅为观感参数，可按实机再微调。

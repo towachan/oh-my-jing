@@ -514,6 +514,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：light active `[data-composer-seat]` 改 `background: transparent` + `backdrop-filter: blur(20px)`（去 saturate），`::before` 背景 `none`；实测输入区内外像素差 ≤2–4，无接缝色带；画布轻染/线绘/面板玻璃保持不变。
 - 验证：`test/light-theme.mjs` 9/9（新增 seat 透明 + blur20 断言）；截图 light-atmosphere-chat.png。
 - 未验证：向上滚动时消息在输入区后方被 blur20 模糊后的残影观感、多行输入增高、0.4 运行态。
+## 2026-12-25 第七十五轮：浅色左侧栏主题色加深
+
+- 需求：用户「左侧栏的主题色 加深一点看看效果」。
+- 实现：三套浅色 `--dsh-jing-light-sidebar` 加深：deepseek `rgba(214,231,246,.72)→rgba(196,221,243,.72)`、gemini `rgba(236,226,250,.72)→rgba(223,207,246,.72)`、kimi `rgba(222,231,250,.72)→rgba(204,218,246,.72)`；侧栏根纵向 link 轻染 7%→11%、覆盖 52%→58%；透明度仍 `.72`，其余玻璃/线绘不变。
+- 验证：`test/light-theme.mjs` 9/9、`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
+- 未验证：三套主题实际观感深度、侧栏文字/激活项对比（token 未改）、0.4 运行态。
 
 ## 边界
 
