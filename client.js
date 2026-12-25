@@ -1858,9 +1858,9 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
 body[data-oh-my-jing][data-ds-dark-theme] div:has(> [data-slot="sidebar"]) {
   background-color: var(--dsw-alias-bg-base);
   background-image:
-    radial-gradient(90% 42% at 20% 0%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 72%),
-    radial-gradient(80% 34% at 18% 0%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
-    radial-gradient(60% 28% at 88% 10%, var(--dsh-jing-dark-glow-2) 0%, transparent 70%),
+    radial-gradient(95% 42% at 30% 100%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 72%),
+    radial-gradient(85% 36% at 18% 100%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
+    radial-gradient(65% 30% at 86% 94%, var(--dsh-jing-dark-glow-2) 0%, transparent 70%),
     radial-gradient(var(--dsh-jing-dark-dot) 1px, transparent 1px);
   background-size: auto, auto, auto, 20px 20px;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
