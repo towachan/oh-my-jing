@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
         darkText: '#B6BECC',
         darkFilled: true,
         light: {
-          background: '#F4F7FC', surface: '#FFFFFF', primaryText: '#121726', secondaryText: '#6E82A5',
+          background: '#E6EBF3', surface: '#F3F5FA', primaryText: '#121726', secondaryText: '#6E82A5',
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
@@ -42,7 +42,7 @@ window.__ModuleLoader__.load({
         darkText: '#C1BBD2',
         darkFilled: true,
         light: {
-          background: '#F6F3FC', surface: '#FFFFFF', primaryText: '#110B22', secondaryText: '#7B7099',
+          background: '#EAE5F2', surface: '#F5F2FA', primaryText: '#110B22', secondaryText: '#7B7099',
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
@@ -61,7 +61,7 @@ window.__ModuleLoader__.load({
         darkText: '#BBC2D2',
         darkFilled: true,
         light: {
-          background: '#F6F7FC', surface: '#FFFFFF', primaryText: '#121429', secondaryText: '#7E84A3',
+          background: '#E9EBF3', surface: '#F4F5FA', primaryText: '#121429', secondaryText: '#7E84A3',
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
