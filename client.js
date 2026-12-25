@@ -383,7 +383,6 @@ window.__ModuleLoader__.load({
     const PALETTE_IDS = THEME_LIST.map((theme) => theme.id)
     const THEME_BY_ID = new Map(THEME_LIST.map((theme) => [theme.id, theme]))
     const DEFAULT_THEME_ID = THEME_BY_ID.has(THEME_CONFIG.defaultTheme) ? THEME_CONFIG.defaultTheme : (PALETTE_IDS[0] ?? 'deepseek')
-    const PALETTES = Object.fromEntries(THEME_LIST.map((theme) => [theme.id, theme]))
     const resolveTheme = (id) => THEME_BY_ID.get(id) ?? THEME_BY_ID.get(DEFAULT_THEME_ID)
     const FONT_CONFIG = THEME_CONFIG.fonts ?? {}
     const FONT_SCHEMES = Array.isArray(FONT_CONFIG.schemes) ? FONT_CONFIG.schemes : []
@@ -680,7 +679,7 @@ window.__ModuleLoader__.load({
         if (entries.length === 0) return
         rules.push(`${selector} {\n${entries.map(([key, value]) => `  ${key}: ${value};`).join('\n')}\n}`)
       }
-      declarations('body[data-oh-my-jing]', styles.light)
+      declarations('body[data-oh-my-jing]:not([data-ds-dark-theme])', styles.light)
       declarations('body[data-oh-my-jing][data-ds-dark-theme]', styles.dark)
       declarations('body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap]', styles.lightCode)
       declarations('body[data-oh-my-jing]', styles.bubble?.light)
@@ -4064,8 +4063,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         onClick: () => { if (disabled !== true) onPick(palette) },
       },
         h('span', { className: 'dsh-jing-palette-swatches', 'aria-hidden': 'true' },
-          (resolveTheme(palette)?.swatch ?? []).map((color) => h('span', {
-            key: color,
+          (resolveTheme(palette)?.swatch ?? []).map((color, index) => h('span', {
+            key: `${index}:${color}`,
             className: 'dsh-jing-palette-swatch',
             style: { background: color },
           }))),
@@ -11378,7 +11377,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }
           const theme = resolveTheme(id)
           const resolvedId = theme?.id ?? id
-          if (resolvedId === appliedPalette && paletteDispose !== null) return
+          if (resolvedId === appliedPalette && paletteDispose !== null && paletteStyleElement !== null) return
           if (paletteStyleElement !== null) paletteStyleElement.textContent = buildPaletteStyleCss(theme)
           // overrideTokens replaces the previous same-source layer atomically, so
           // there is no intermediate host-token frame while switching themes.

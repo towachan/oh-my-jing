@@ -118,6 +118,27 @@ try {
       await context.close()
     }
   }
+  for (const extra of [{ palette: 'kimi', animation: 'float', reducedMotion: 'no-preference' }, { palette: 'kimi', animation: 'none', reducedMotion: 'reduce' }]) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: 'light', reducedMotion: extra.reducedMotion })
+    const page = await context.newPage()
+    await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await page.waitForTimeout(300)
+    await page.evaluate((palette) => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette })) }, extra.palette)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await page.waitForTimeout(300)
+    await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+    await page.keyboard.type('运行图标测试')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
+    await page.waitForTimeout(300)
+    const r = await readRunning(page)
+    check(`${extra.palette}/${extra.reducedMotion}: mask animation follows theme and reduced-motion`, r.palette === extra.palette
+      && r.childDisplay === 'none' && (r.iconMask ?? '').includes('data:image/svg+xml')
+      && (extra.animation === 'none' ? (r.iconAnimation === 'none' || r.iconAnimation === '') : (r.iconAnimation ?? '').includes(extra.animation)), { ...r, expected: extra })
+    await context.close()
+  }
 } catch (e) {
   console.error('ERROR', e.message)
   checks.push({ name: 'run', ok: false, detail: e.message })
