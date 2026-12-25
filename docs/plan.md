@@ -94,6 +94,26 @@
 9. **字体功能（2026-12-25 已完成第一版，已过洛漓 Pre-flight 修正）**：字体风格 + 自定义正文/界面/代码字体栈 + 预览，`test/settings.mjs` 200 项 + `test/fonts.mjs` 17 项；后续可选：系统字体枚举选择器（Local Font Access）、webfont 自带字体（需宿主半边路由，注意许可）、字号/行高调节（与宿主字体设置合并策略）。
 10. **输入框重绘（composer，2026-12-25 v1.1 已完成）**：见 M4——v1 卡片重绘 + v1.1 对话页内联布局（胶囊 + 发送内嵌 + 工具栏外移）；已过两轮洛漓 Pre-flight 修正；后续补 stop 提示 Esc ×2、推理等级/统计配色、统计栏与模型选择器同行；`test/composer.mjs` 45 项 + `settings.mjs` 210 项。`composer-markdown` 草稿 Markdown/公式原位渲染单列为后续待评估项。
 
+## 六点一、M4 其余功能评估（2026-12-25，已记录，暂缓）
+
+用户要求先记录、暂不实施。评估基于已装 DSH 0.3.0-rc.4 源码与 0.4.0-alpha.1 slot 差异静态核对（未实测）；当前宿主半边 `index.js` 仍为空，客户端只有 `require('react')`、`theme/slots/locale`。
+
+### 侧栏（现仅主题配色，无布局/交互增强）
+- **小切片可做**：侧栏密度（宽松/紧凑，约 15 条 CSS + 偏好，需少量类名片段契约）；会话行右键菜单（`session-actions`，约 40–60 行事件委托，`[data-row-key^="session:"]` + `[data-context-menu-trigger]`）。
+- **可选/暂缓**：sidebar-status 运行标记（中，需 `uiSession.sessionStatus` 等）、sidebar-peek 悬停浮层（大，layout 服务 + 双开关）、sidebar-entries（大，宿主几乎无 panel 可编辑）、date-groups/active-first/active-shelf（依赖 `sidebar.workspaces` 槽内部 store，0.3 缺 header 槽）、session-title（中，侧栏已支持双击重命名）、account-footer（大）。
+
+### 首页重排
+- **完整 home 工作室版式**（问候+输入卡+用量仪表板：会话/调用/token/活跃天数/高峰/模型/热力图/模型图；范围当前会话/工作区/全部）：大；精确用量需宿主半边 `USAGE_PATH`（浏览器拿不到 sessionQuery/费用账本），客户端降级口径不同且无按天分桶；`react-dom/client` 引入未验证。
+- **备选/切片**：home-ripple（canvas 水波纹背景，默认关，纯客户端，中）；header-visibility（对话区外隐藏工具栏，小-中）；view-tabs（标签重排+下划线，中）；hero-menu（悬停展开选择器，中，hero 选择器无稳定 data-*）；header-band（Windows 标题栏，大，本机无法验证）；workspace-switch（monkey-patch 服务，中，遇缺陷再做）。
+
+### 会话搜索 / 会话面板
+- **全局面板搜索（search）**：大；正文搜索需宿主半边 `SESSION_SEARCH_PATH`（宿主 web 组合关闭索引），会话/项目/插件/技能/快捷键/动作可走客户端服务但需自绘 Modal/listbox 并接管入口；可后续做不含正文的精简版。
+- **会话面板四节（session-panel）**：大；上下文/会话统计/token/产出 + 环境行 + 手动压缩需宿主半边 `SESSION_PANEL_PATH`/压缩路由与 contextStats。
+- **turn-nav**：大；宿主轨道无稳定标记（hashed 类名），与 chat-follow/滚动交互多。
+- **可选**：attention-notifications 后台系统通知（中，纯客户端 Notification API，权限分支需真实验收）；sound-cues 提示音（需宿主半边 `/sound`）。
+
+**建议顺序**：若继续做，先「侧栏密度 + 会话行右键菜单」小切片；其余先等 0.4 复核或需要时再 Pre-flight。测试设施限制：只种 1 工作区/0 会话，侧栏多会话排序、Windows 标题栏、真实系统通知无法覆盖；最终观感需真实页面验收。
+
 ## 七、2026-12-24 晚补充事实
 
 - 测试场景新增：`spanner-session`/`spanner-long`（test/fixtures/spanner-session.json 抽取的真实会话文本）、`thinking-inline-code`、`thinking-code`、`thinking-burst`、`thinking-rapid`、`tool-bash`（mock-llm 支持 tool_use + 工具结果后第二轮 `after` 回复）。

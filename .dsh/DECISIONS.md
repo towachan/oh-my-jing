@@ -401,3 +401,11 @@
 - 理由: 默认开 `questionCard`，设置「阅读与滚动」开关；group 写 body `data-dsh-jing-question-card` 门控全部 CSS；section 搬入 flow 末尾、frame 隐藏；CSS 重绘卡片/选项/自定义/回复块，头部保留最小化/关闭/倒计时；观察器覆盖已搬迁 surface 与 flow 槽并监听 disabled/aria-labelledby（避免 aria-checked 自激）；多题翻页按 aria-labelledby 清选择并刷新 role；不写滚动；宽度 100% 对齐 flow；following 集合含提问卡。
 - 来源: 用户 2026-12-25「继续吧」；`.dsh/review-notes/question-card-preflight.md`（2 Blocker + 7 Major）；test/question-card.mjs 19/19；test/settings.mjs 218/218
 - 遗留风险: timed 模式倒计时与 review 历史卡未真实运行态验证；审批/计划面板抢占 fallback 仅源码/方案核对；「其他」文案跟 document.lang 而非宿主 locale（N1）；0.4 运行态未实测。
+
+## [2026-12-25T17:43:10+08:00] M4 其余功能（侧栏/首页/搜索/会话面板）评估记录，暂缓实施
+- 状态: accepted
+- 上下文: 用户「好多 先记下来吧」，要求把侧栏、首页重排、搜索/会话面板评估留存，不立即开工。
+- 备选: [立即做侧栏密度/右键菜单小切片, 立即做完整首页/搜索/会话面板（需宿主半边或私有 store，风险大）, 先记录评估、暂缓实施（已采用）]
+- 理由: 大部分依赖宿主内部 store、slots 形状或需补宿主半边（USAGE_PATH/SESSION_SEARCH_PATH/SESSION_PANEL_PATH）；当前可低风险独立做的是侧栏密度（纯 CSS）与会话行右键菜单（事件委托），首页 home-ripple/header-visibility/attention-notifications 为可选切片；详见 docs/plan.md §六点一。
+- 来源: 用户 2026-12-25；explore 静态调研（0.3.0-rc.4 + alpha slot 差异）
+- 遗留风险: 评估为静态源码核对未实测；0.4 slot 差异（sidebar.workspaces.header.action、conversation.hero.headline）需升级后复核。
