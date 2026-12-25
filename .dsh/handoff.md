@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-25 22:50
+> 更新于 2026-12-25 23:12
 
 ## 现状
 
@@ -8,10 +8,10 @@
   - M6 角色包首版（`ef62c51`）：`index.js` 增加 `/oh-my-jing/mascots` 路由 + `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储；客户端本地目录/ZIP（自写 ZIP、GB18030）、aboutme-pets `actions.json` 与标准 manifest/actions/mappings 双格式、大图集导入期转 160×200×10 列 WebP、设置页第 7 组「桌面角色」、桌面输入卡上方右侧 canvas 播放（idle/thinking/点击/拖拽，手机/短横屏隐藏）；`test/mascot` 11/11。发现角色/Gemini 自动下载明确不做；工坊/选段/跟随模型暂缓；许可写在 NOTICE.md「aboutme-pets / crosspet」章节与 docs/mascot-packs.md。
   - 图标（`6b1c5c9` → `322b9e0`）：`icon.webp` 512×512 完整鲸尾水花（137,766 字节，主导出）；`icon.svg` 为内嵌同款 WebP 的兼容包装（183,896 字节，供未重启进程缓存旧导出路径使用）；设置导航注册 `settings.section.icon`（id `oh-my-jing`）为 currentColor 线条鲸尾+水波+水滴（已放大）。
   - 输入框光标动画（`9c1def8`/`77aafe3`/`29bf211`）：参考 dsh-claude-style caret（MIT，源自 dsh-chat-ux）重写；设置「输入框」组：光标动画（跟随滑动默认/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字；原生=宿主链接色，旧 `link` 归一 native）；覆盖 `[data-composer-input]`、`[data-composer-seat] textarea`、`[data-dsh-jing-question-surface] textarea`；非折叠选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer 回退原生；带洛漓 Pre-flight 修正（1 Blocker+6 Major+4 Nit）；`test/caret` 23/23。
-  - 运行行滚动修复（`fe56a78`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；`test/running-roll` 5/5。
-  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百零六轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
+  - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
+  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百零七轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
 - 更早已完成：三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端三批/输入框 v1.1/字体/过程单列/提问卡/运行行镜像/主题总开关与设置热更。当前状态以 `docs/features/`、`docs/palettes.md`、`docs/chat-dom-contract.md` 为准。
-- 当前测试基线（本轮已跑）：`settings` 226、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 5；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
+- 当前测试基线（本轮已跑）：`settings` 226、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 6；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
 - **卡点/待处理**：运行中的 DSH 宿主进程启动于 12:19，早于 `index.js` host 路由与包元信息改动；`dsh-hmr` 只刷新 `client.js`，所以 `/oh-my-jing/mascots` 在实际页面仍 404（客户端会提示「角色包服务未加载（404）：请重启 DSH 宿主进程…」）。重启后会加载新 `index.js` 并切到 `icon.webp`。
 - 未完成/暂缓：M6 工坊（场景勾选/裁剪）、跟随模型路由；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；0.4 运行态未复核；QueueDock textarea 未单独 e2e；真实长 IME、Firefox/Safari 未测。
 
