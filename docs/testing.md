@@ -302,6 +302,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`applyFeatures` 在 body 写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾；星界紫用四角星、夜曲蓝用月牙 SVG mask（`::before`，`background-color: var(--dsw-alias-link)`），隐藏原鲸尾子节点，分别加 twinkle / float 动画，`prefers-reduced-motion` 下停止。主题关闭时移除 attr，恢复宿主鲸尾。
 - 验证：脚本 check-running-icon.mjs 三套配色逐一实测 body palette attr、`_runningIcon` 24×24、子元素 display none、`::before` mask 为 SVG、星界紫 bg rgb(200,70,212)、夜曲蓝 bg rgb(93,156,236)、动画名正确；截图 running-icon-{deepseek,gemini,kimi}.png；test/settings.mjs 184/184 通过；无 console 错误。
 - 未验证：浅色下图标观感、真实页面观感、0.4 运行态。
+## 2026-12-25 第四十四轮：运行图标统一为空心线稿
+
+- 反馈：「统一一下样式？四角星芒和月牙中间镂空？」。
+- 改动：星界紫四角星、夜曲蓝月牙从实心填充改为 `fill='none' stroke='black' stroke-width='1'` 空心线稿（16 viewBox 与宿主鲸尾同为 1 单位线宽）；`_runningIcon` 统一取 `--dsw-alias-link` 作为颜色（深海蓝鲸尾也随 link 变青色）；保留 twinkle/float 动画与 reduced-motion 抑制。
+- 验证：check-running-icon 三套重新截图，三枚均为空心线稿且同色源（深海蓝鲸尾青、星界紫星芒紫、夜曲蓝月牙蓝）；test/settings.mjs 184/184 通过；无 console 错误。
+- 未验证：浅色/真实页面观感、0.4 运行态。
 
 ## 边界
 

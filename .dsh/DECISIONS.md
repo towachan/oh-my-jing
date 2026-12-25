@@ -289,3 +289,11 @@
 - 理由: 深海蓝保留原鲸尾；星界紫画四角星（紫）、夜曲蓝画月牙（蓝），均为内联 SVG mask 单色图标（取 `--dsw-alias-link`），带轻量 twinkle/float 动画并尊重 reduced-motion；原鲸尾节点隐藏；主题关闭或切回深海蓝时恢复宿主图标。
 - 来源: 用户 2026-12-25 需求；check-running-icon 实测三套；test/settings.mjs 184/184；截图 running-icon-*.png
 - 遗留风险: 图标形状/动画为主观观感，用户可再指定换成其他图案；浅色观感与 0.4 运行态未验证。
+
+## [2026-12-25T15:09:51+08:00] 运行图标统一为空心线稿与统一配色来源
+- 状态: accepted
+- 上下文: 用户反馈星芒与月牙实心，要求统一样式、中间镂空。
+- 备选: [保持实心（与鲸尾线稿不统一）, 换 emoji/图片（风格不一致）, 改为 stroke-only SVG mask 并用 link 色统一三主题图标]
+- 理由: 星芒/月牙改 `fill='none' stroke='#000' stroke-width='1'` 线稿，与鲸尾同为 1/16 viewBox 线宽；`_runningIcon` 统一 `color: var(--dsw-alias-link)`，深海蓝鲸尾变青色、星界紫星芒紫、夜曲蓝月牙蓝；动画保留。
+- 来源: 用户 2026-12-25 反馈；check-running-icon 三套截图；test/settings.mjs 184/184
+- 遗留风险: 线稿粗细/形状为主观观感；浅色与 0.4 运行态未验证。
