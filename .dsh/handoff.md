@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题氛围 / 浅色玻璃 / 混合代码块收尾
-> 更新于 2026-12-25 21:40
+> 更新于 2026-12-25 21:46
 
 ## 现状
 
@@ -10,6 +10,7 @@
   - 浅色氛围：淡彩画布（root 顶部/右下/左下 wash + 全幅 link 10/6/10% 轻染）+ 20px 蚀刻微点阵 + 面板外右下角线绘（mask `right 28px bottom 148px`、340px、opacity .24、stroke-width 3.2；避开全宽 composer seat）；侧栏主题色磨砂玻璃（deepseek `rgba(196,221,243,.62)` / gemini `rgba(223,207,246,.62)` / kimi `rgba(204,218,246,.62)` + 纵向 link 11% 轻染 + 右下角线绘 opacity .22）；会话面板白瓷玻璃 `rgba(255,255,255,.48)` + blur24 saturate180 + 白色内描边/顶光/主题色弥散阴影；标题栏 `rgba(255,255,255,.54)` + blur24 saturate180 + 底部阴影/`::after` blur12 渐隐；输入卡/对话胶囊/问题卡白色磨砂（`.76` + blur20 + 白内高光 + 主题色阴影）；菜单 surface 浅色 `rgba(255,255,255,.78)` + 白内高光；输入区 seat 透明 + blur20（无 tint/saturate，避免灰带）。
   - 浅色混合代码块（Dark Hybrid）：所有 `[data-code-wrap]` 改为主题色暗模块（值同暗色代码块，局部覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`）；思考 compact markdown 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码浅色 chip（primary 字色 + link 9% 白底 + link 26% 边框）；思考非代码正文改 `color-mix(primary 72%, secondary 28%)` 深墨（覆盖宿主 tertiary）。
   - 全站微光扁平化（2026-12-25 晚）：窗口 `body::before` 全宽 2px 线性顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（平涂玻璃 + blur + 右侧 1px 线 + 右下线绘 + 激活 2px 左竖条）；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性 `::before` 线（去 3px/22px 光晕）；代码块 1px 实线边框 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；空状态保留点阵/线绘。
+  - M6 404 排障（2026-12-25 晚）：当前运行中的 DSH 进程启动于 12:19，早于 host index.js 路由（21:25 左右新增），因此 `/oh-my-jing/mascots` 在实际页面返回 404；`dsh-hmr` 只刷新 client.js，需重启 DSH 宿主进程加载新 index.js。客户端 404 无 JSON 时改为提示「角色包服务未加载（404）：请重启 DSH 宿主进程…」；docs/mascot-packs.md 增加排障节。
   - README/功能文档（2026-12-25 晚）：README 精简为功能索引表；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包仍指向 `docs/mascot-packs.md`；旧 README 内嵌的长条功能说明迁移到各功能文档。
   - M6 首版（2026-12-25 晚，最小闭环）：`index.js` 加 `/oh-my-jing/mascots` host 路由与 `$DSH_HOME/oh-my-jing/mascots/<id>/` 存储（GET/POST/DELETE，owner 鉴权+白名单校验）；客户端支持目录/ZIP（自写 ZIP 解析、GB18030 文件名）、aboutme-pets(`actions.json`) 与标准 pack 双格式、超大图集导入期转 160×200×10 列 WebP、设置页第 7 组「桌面角色」、桌面输入卡上方右侧 canvas 播放器（idle/thinking/点击/拖拽、reduced-motion、手机隐藏）；工坊/选段/跟随模型暂缓；发现角色/Gemini 预览与自动下载明确不做；许可写在 NOTICE.md「aboutme-pets / crosspet」章节 + docs/mascot-packs.md；test/mascot 11/11、settings 222/222、mobile 16/16；详见 docs/mascot-packs.md。
   - 运行行字号/流光（2026-12-25 晚）：字号 14px、行高 22、min-height 28；镜像文字用运行色渐变 + background-clip:text 2.2s 扫光恢复流光（reduced-motion 关闭）；`test/running-color.mjs` 18/18。

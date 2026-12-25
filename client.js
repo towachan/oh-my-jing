@@ -3111,7 +3111,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       let payload = null
       try { payload = await response.json() } catch {}
       if (!response.ok || payload === null || payload.ok !== true) {
-        const message = payload && typeof payload.error === 'string' ? payload.error : `角色包请求失败（${response.status}）`
+        let message = payload && typeof payload.error === 'string' ? payload.error : `角色包请求失败（${response.status}）`
+        if (response.status === 404 && payload === null) {
+          message = '角色包服务未加载（404）：请重启 DSH 宿主进程加载新的 index.js，再刷新页面（仅刷新页面只会更新客户端）'
+        }
         throw new Error(message)
       }
       return payload
