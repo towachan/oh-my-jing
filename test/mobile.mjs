@@ -168,6 +168,40 @@ try {
     await context.close()
   }
 
+  // 390 process rows (thinking / running commands / context) compact
+  {
+    mock.setScenario('multi-tool')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '手机过程条目紧凑测试', 'multi-tool')
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 30000 })
+    await page.waitForTimeout(500)
+    await page.locator('button[data-turn-process]').first().click({ force: true })
+    await page.waitForTimeout(350)
+    await page.locator('button[data-process-activity]').first().click({ force: true })
+    await page.waitForTimeout(500)
+    const p = await page.evaluate(() => {
+      const h = (el) => Math.round(el.getBoundingClientRect().height)
+      const turn = document.querySelector('button[data-turn-process]')
+      const activity = document.querySelector('button[data-process-activity]')
+      const rows = [...document.querySelectorAll('[data-step-process-body] [data-disclosure-row]')].filter((el) => el.getBoundingClientRect().height > 0)
+      const members = [...document.querySelectorAll('[data-step-process-body] [data-chat-flow-key]')].filter((el) => el.getBoundingClientRect().height > 0)
+      return {
+        turnH: turn ? h(turn) : null,
+        activityH: activity ? h(activity) : null,
+        rowMax: rows.length > 0 ? Math.max(...rows.map(h)) : null,
+        rowCount: rows.length,
+        memberMarginMax: members.length > 0 ? Math.max(...members.map((el) => parseFloat(getComputedStyle(el).marginTop))) : null,
+        memberHMax: members.length > 0 ? Math.max(...members.map(h)) : null,
+      }
+    })
+    check('390: thinking/running process rows are compact', p.turnH !== null && p.turnH <= 28
+      && p.activityH !== null && p.activityH <= 24
+      && p.rowCount > 0 && p.rowMax <= 20 && p.memberMarginMax !== null && p.memberMarginMax <= 2
+      && p.memberHMax !== null && p.memberHMax <= 24, p)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-390-process.png') })
+    await context.close()
+  }
+
   // 844x390 landscape: compact header/composer, dock hidden, more transcript height
   {
     mock.setScenario('text-overflow')
