@@ -8371,13 +8371,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             h('path', {
               d: 'M12.2 14.6c-2.4-2.3-3.9-4.8-4.7-7.6 2.1.7 3.8 1.9 5.1 3.5.9-2.1 1.4-4.2 1.5-6.3 1.5 2.4 2.1 5 1.8 7.8-.6 1.1-1.8 2-3.7 2.6Z',
               fill: 'currentColor',
+              transform: 'translate(12 15) scale(1.75 1.45) translate(-12 -14.6)',
             }),
             h('path', {
-              d: 'M3.8 18.2c2-.9 3.9-.9 5.8 0s3.9.9 5.8 0 3.9-.9 5.8 0',
-              stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round',
+              d: 'M3.4 18.8c2.1-.9 4.1-.9 6.2 0s4.1.9 6.2 0 4.1-.9 6.2 0',
+              stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round',
             }),
-            h('circle', { cx: 7.2, cy: 14.2, r: 1.1, fill: 'currentColor' }),
-            h('circle', { cx: 16.8, cy: 15.2, r: 0.8, fill: 'currentColor' }))
+            h('circle', { cx: 6.2, cy: 14, r: 1.2, fill: 'currentColor' }),
+            h('circle', { cx: 18.3, cy: 14.8, r: 0.9, fill: 'currentColor' }))
           ctx.slots.inject('settings.section', () => ctx.slots.register({
             name: 'settings.section',
             id: 'oh-my-jing',
