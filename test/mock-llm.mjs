@@ -93,6 +93,32 @@ export const SCENARIOS = {
     pieceDelayMs: 5,
     holdMs: 1800,
   },
+  'multi-tool': {
+    steps: [
+      { thinking: ['先跑第一段命令看看。'], toolUse: [{ name: 'bash', input: { command: 'sleep 0.4 && echo step1' } }], pieceDelayMs: 20 },
+      { thinking: ['继续检查第二段输出。'], toolUse: [{ name: 'bash', input: { command: 'sleep 0.4 && echo step2' } }], pieceDelayMs: 20 },
+      { thinking: ['再看第三段结果。'], toolUse: [{ name: 'bash', input: { command: 'sleep 0.4 && echo step3' } }], pieceDelayMs: 20 },
+      { thinking: ['第四段也跑一下。'], toolUse: [{ name: 'bash', input: { command: 'sleep 0.4 && echo step4' } }], pieceDelayMs: 20 },
+      { thinking: ['最后确认一下。'], toolUse: [{ name: 'bash', input: { command: 'sleep 0.4 && echo step5' } }], pieceDelayMs: 20 },
+      { thinking: ['收尾整理回答。'], text: ['多步工具测试完成。'], pieceDelayMs: 25 },
+    ],
+  },
+  'multi-tool-many': {
+    steps: Array.from({ length: 20 }, (_, i) => ({
+      thinking: [`第${i + 1}步检查。`],
+      toolUse: [{ name: 'bash', input: { command: `sleep 0.05 && echo step${i + 1}` } }],
+      pieceDelayMs: 5,
+    })).concat([{ thinking: ['收尾整理回答。'], text: ['多步工具压测完成。'], pieceDelayMs: 15 }]),
+  },
+  'multi-tool-slow': {
+    steps: [
+      { thinking: ['先跑第一段命令看看。'], toolUse: [{ name: 'bash', input: { command: 'sleep 1.5 && echo step1' } }], pieceDelayMs: 20 },
+      { thinking: ['继续检查第二段输出。'], toolUse: [{ name: 'bash', input: { command: 'sleep 1.5 && echo step2' } }], pieceDelayMs: 20 },
+      { thinking: ['再看第三段结果。'], toolUse: [{ name: 'bash', input: { command: 'sleep 1.5 && echo step3' } }], pieceDelayMs: 20 },
+      { thinking: ['第四段也跑一下。'], toolUse: [{ name: 'bash', input: { command: 'sleep 1.5 && echo step4' } }], pieceDelayMs: 20 },
+      { thinking: ['收尾整理回答。'], text: ['慢速多步工具测试完成。'], pieceDelayMs: 25 },
+    ],
+  },
   'thinking-long': {
     thinking: longThinking,
     text: Array.from({ length: 12 }, () => '这是一段用来观察流式滚动动画的回答文本。'),
@@ -255,7 +281,11 @@ export async function startMockLlm({ port = 0, log = null } = {}) {
       if (auxiliary) {
         reply = { text: [AUXILIARY_TEXT], pieceDelayMs: 0 }
       } else {
-        reply = conversation > 0 && scenario.after !== undefined ? scenario.after : scenario
+        if (Array.isArray(scenario.steps)) {
+          reply = scenario.steps[Math.min(conversation, scenario.steps.length - 1)]
+        } else {
+          reply = conversation > 0 && scenario.after !== undefined ? scenario.after : scenario
+        }
         conversation += 1
       }
       if (log !== null) {

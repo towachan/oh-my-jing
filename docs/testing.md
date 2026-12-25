@@ -337,6 +337,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - **M4**：关闭主题时字体控件与其他控件一致禁用（与总开关决策一致），clearTypography 清理。
   - **测试**：settings e2e 扩充至 200/200（CJK 逗号、系统关键字、非法项过滤、12 项上限、主题关闭禁用/清理/恢复）；新增 `test/fonts.mjs` 17/17（`fonts-markdown` 新场景：真实聊天 DOM 的 h1/段落/strong/表格/行内代码/代码块字体、标题字号字重保留、宿主用户字体 fallback、theme off 回退）；`test/steer.mjs` 6/6、`thinking-long` 回归通过；无 console 错误；截图 fonts-chat.png、settings-01a-fonts-custom.png。
 - 未验证：真实页面字体的主观观感（尤其中文字体未安装时）、英文界面文案、0.4 运行态。
+## 2026-12-25 第四十九轮：运行中自动滚动跟随报障排查（未复现）+ 回归测试
+
+- 反馈：用户称在字体功能那一轮运行期间「会话不会自动滚动到最底部」（截图停在运行中的工具行，底部有回到底部按钮）。
+- 排查：新增 `test/mock-llm.mjs` 的 `multi-tool` / `multi-tool-many`（20 步工具调用）/ `multi-tool-slow` 场景与 `steps` 序列支持；新增 `test/follow.mjs` 7 项——先发 `spanner-session` 建立长历史，再跑 20 步工具回合并带自定义字体 prefs（serif + LXGW WenKai/Inter/JetBrains Mono），逐帧采样 `data-chat-following-tail` / scrollTop / floor / 回到底部按钮。结果：全程 `following` 未掉、跟随中 `top` 与 `floor` 差不超过 30px 的违例 0、回合结束仍跟尾且回到底部按钮不显示；长历史 + 多步工具 + 自定义字体未复现。另用切标签页/隐藏页探针未观察到断开（headless visibility 未真正隐藏）。
+- 可能原因（未证实）：用户页面在我改字体期间一直开着，而我多轮保存 `client.js`（中间还有一次语法错误保存）；若本机运行 dsh-client-hmr/开发 watcher，重建插件会被热替换进已打开页面，插件 remount/阅读位置重算可能让宿主停止跟随；刷新页面可排除。另 DSH 宿主语义：读者上滚超过约 25px 后自动跟随会停止（回到底部按钮出现），需点按钮或滚回底部才恢复。
+- 结论：当前提交下未复现代码缺陷；已加 `test/follow.mjs` 作为自动跟随回归门禁。需用户刷新后确认是否仍出现，以及出问题时是否可见向下按钮/是否手动上滚过。
 
 ## 边界
 
