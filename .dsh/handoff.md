@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-25 23:20
+> 更新于 2026-12-25 23:28
 
 ## 现状
 
@@ -10,6 +10,7 @@
   - 输入框光标动画（`9c1def8`/`77aafe3`/`29bf211`）：参考 dsh-claude-style caret（MIT，源自 dsh-chat-ux）重写；设置「输入框」组：光标动画（跟随滑动默认/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字；原生=宿主链接色，旧 `link` 归一 native）；覆盖 `[data-composer-input]`、`[data-composer-seat] textarea`、`[data-dsh-jing-question-surface] textarea`；非折叠选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer 回退原生；带洛漓 Pre-flight 修正（1 Blocker+6 Major+4 Nit）；`test/caret` 23/23。
   - 运行行用时前置（2026-12-25 晚）：镜像行把 `用时 X分Y秒` 拆到活动词前面显示为「用时 4秒，活动词 ···」，时钟持续更新只改静态前缀，活动词仍在后面滚动；宿主行文本保持原样；test/running-roll 6/6、running-color 18/18、dark-theme 25/25。
   - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
+  - UI 术语表（2026-12-25 晚）：新增 `docs/ui-glossary.md`（运行行/过程区/输入框/底栏/会话面板等规范名、别名、DOM 锚点与歧义速查）与项目根 `AGENTS.md`（指向该表并要求改 UI 前先映射术语、新增锚点/别名回写）；README 文档索引加入术语表。
   - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百零八轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
 - 更早已完成：三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端三批/输入框 v1.1/字体/过程单列/提问卡/运行行镜像/主题总开关与设置热更。当前状态以 `docs/features/`、`docs/palettes.md`、`docs/chat-dom-contract.md` 为准。
 - 当前测试基线（本轮已跑）：`settings` 226、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 6；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。

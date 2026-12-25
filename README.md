@@ -6,6 +6,7 @@
 
 ## 文档
 
+- UI 术语与组件名（口语 ↔ 规范名称 ↔ DOM 锚点）：[docs/ui-glossary.md](docs/ui-glossary.md)
 - 规划与历史：[docs/plan.md](docs/plan.md)
 - 测试设施与各轮验证：[docs/testing.md](docs/testing.md)
 - 配色/token 精确值：[docs/palettes.md](docs/palettes.md)
