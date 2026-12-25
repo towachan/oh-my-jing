@@ -92,6 +92,11 @@ export const SCENARIOS = {
     text: ['先看一下这段代码：行内 `inlineVal` 示例\n\n```js\n// 注释 comment\nconst answer = compute("whale", 42)\n```\n'],
     pieceDelayMs: 10,
   },
+  'thinking-code-slow': {
+    thinking: ['我先看一下这段代码的写法：`getComputedStyle(parent).color`、`node.parentElement` 和 `MutationObserver`。\n\n```js\n// 注释 comment\nconst whale = compute("jing", 42)\n```\n\n这段代码用来测试思考里的代码块渲染。'],
+    pieceDelayMs: 1500,
+    text: ['好的，这是回答。'],
+  },
   'running-hold': {
     holdMs: 4000,
     text: ['运行完成。'],

@@ -526,6 +526,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：三套 `--dsh-jing-light-sidebar` alpha `.72→.62`（颜色不变：`#C4DDF3` / `#DFCFF6` / `#CCDAF6` 系列），底层淡彩/点阵透出更多；其余不变。
 - 验证：`test/light-theme.mjs` 9/9、`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
 - 未验证：更深背景/低亮度屏幕下的侧栏文字对比（token 未改）、0.4 运行态。
+## 2026-12-25 第七十七轮：浅色混合代码块 + 思考区代码可读性
+
+- 反馈：用户贴出浅色思考区截图，要求改代码块背景，尤其思考里的很难看清。
+- 根因：浅色围栏代码块用浅蓝灰底 `#CCD7E7`，思考 compact markdown 强制 `pre/span { color: inherit !important }` 把所有语法色压成思考次级灰字；思考行内代码也是 muted 灰字 + 偏深灰蓝底，对比差。
+- 实现：浅色 `[data-code-wrap]` 改暗色混合代码卡（同暗色方案 A 配色：deepseek `#0D111D/#132130`、gemini `#0D0915/#1D0C21`、kimi `#0E0F1F/#18192D`；12px 圆角/主题描边/顶光/投影；局部覆写 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*` 为暗色粉彩，不影响其它预览）；对 `[data-variant="think"] [data-code-wrap]` 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码改浅色 chip（primary 墨色 + link 9% 白底 + link 26% 边 + 白内高光）。
+- 验证：新增 `test/light-code.mjs` 5/5（普通代码块深底/顶栏/圆角/描边/前景/token；思考代码块冷白+语法色；思考行内代码浅色 chip）；回归 light-theme 9/9、dark-theme 25/25、dark-code 8/8；截图 light-code-normal.png / light-code-thinking.png。
+- 未验证：长代码/多语言 token 覆盖（JS 示例以外）、diff fence、其他主题思考区观感、0.4 运行态。
 
 ## 边界
 

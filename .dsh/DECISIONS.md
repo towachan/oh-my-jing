@@ -659,3 +659,11 @@
 - 理由: 三套 `--dsh-jing-light-sidebar` alpha `.72→.62`，保留加深后的主题色值；让底层淡彩/点阵透出更多。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 9/9、test/dark-theme.mjs 25/25
 - 遗留风险: 透明度为观感参数，可按实机再调。
+
+## [2026-12-25T19:33:56+08:00] 浅色混合深色代码块 + 思考区行内代码浅色高对比
+- 状态: accepted
+- 上下文: 用户反馈浅色代码块背景需改、尤其思考里很难看清；根因是 compact markdown 强制继承思考灰字 + 浅蓝灰代码底。
+- 备选: [只加深浅色代码块背景（思考灰字仍低对比）, 只修思考区（普通代码块仍与设计图 Dark Hybrid 不一致）, 全量启用 Dark Hybrid 代码块 + 思考行内代码浅色 chip（已采用）]
+- 理由: 浅色围栏代码块用暗色方案 A 主题色模块（局部 token/Shiki 变量），12px 圆角/主题描边/顶光/投影；思考区恢复冷白前景与 9 类语法 token；思考行内代码改浅色 chip（primary 字色 + link 9% 白底 + tinted 边框）；普通行内代码保持原 token。
+- 来源: 用户 2026-12-25 截图；test/light-code.mjs 5/5、light-theme 9/9、dark-theme 25/25、dark-code 8/8
+- 遗留风险: 仅验证 JS 示例；diff fence/其它语言 token 与多主题需实机再看。
