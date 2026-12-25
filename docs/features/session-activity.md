@@ -1,6 +1,6 @@
 # 会话补充信息（session-activity，已整合入本插件）
 
-> 2026-12-25 从独立仓库 `dsh-session-activity` 整合进 `oh-my-jing`。Host 服务/RPC/存储与客户端会话面板活动源、过程区下方补充信息行都在本插件内。2026-12-25 晚按最终方案扩展为可承载 **ACP 工具调用单轨直发**：`dsh-gemini-acp` 不再本地保存 `toolLog`，精简后直接调用 `sessionActivity.upsert(...)`，完整契约见下文「生产方写入契约」。
+> 2026-12-25 从独立仓库 `dsh-session-activity` 整合进 `oh-my-jing`。Host 服务/RPC/存储与客户端过程区下方补充信息行都在本插件内（会话面板的「补充信息」活动源于 2026-12-26 按用户要求移除，避免与流程区重复）。2026-12-25 晚按最终方案扩展为可承载 **ACP 工具调用单轨直发**：`dsh-gemini-acp` 不再本地保存 `toolLog`，精简后直接调用 `sessionActivity.upsert(...)`，完整契约见下文「生产方写入契约」。
 
 ## 它是什么
 
@@ -38,7 +38,7 @@ ctx.get('sessionActivity')?.upsert(sessionId, {
 ## 按轮归属
 
 - RPC `list` 返回前按 Session `turn/start` 时间轴为条目计算 **`turn`**（`turnForTime` 取 `item.time` 之前最近已开始的 Turn；显式 `item.turn` 优先）。`turn/end` 不改变归属。
-- 早于首个 Turn 或无 `turn` 的条目只在右侧会话面板显示，不进流程行；无 `sessions` 服务/读取失败时流程行不显示（面板仍可用）。
+- 早于首个 Turn 或无 `turn` 的条目没有流程归属，不会出现在流程行（数据仍持久化在 `sessionActivity`，但当前没有面板入口展示）；无 `sessions` 服务/读取失败时流程行不显示。
 - 时间轴按 Session `readEvents(from, to)` 增量缓存。`turnKey` 为 `turn:start` 列表签名，用于 RPC 条件轮询校验。
 - 客户端流程行只显示 `item.turn === data-chat-turn` 的条目，一轮一份，不重复旧条目。
 
@@ -51,24 +51,25 @@ ctx.get('sessionActivity')?.upsert(sessionId, {
 - **分组防刷屏与自动折叠**：同一 Turn 内 `source === 'gemini-acp'` 的条目折成一个「**ACP 工具调用（N）**」分组行（`data-session-activity-group="gemini-acp"`；按 locale 显示 ZH/EN 文案）；**任一条目处于 running/attention/waiting 时分组自动展开，全部结束（done/failed/canceled/inactive）后自动折叠**；用户点击分组可手动覆盖（运行中手动收起/结束后手动展开），活动状态切换时清除手动覆盖并回到自动规则；展开组后才懒创建子行，子行每条仍默认折叠；其他 source（如提权自检）每条一行，排在同 Turn 的 ACP 分组上方，行文本直接用 `item.text`（不再加「补充信息 ·」前缀）。
 - **无状态点、运行流光**：行/分组不再绘制状态圆点（原绿色 `done` 点等全部移除）；`status === 'running'` 的单条行、以及含任一 running 条目的分组行给摘要文字加 2.2s 流光（`data-running` + `session-activity-shimmer`，叶子 span 上 `background-clip:text`），`prefers-reduced-motion` 关闭流光；`attention/waiting/failed` 等状态由右侧 `statusText`/meta 表达。
 - **样式与图标**：与过程行一致的紧凑全宽 disclosure 行（无卡片边框/背景；`leading 16px 图标盒 + 文本 + statusText·HH:mm`，无状态点；字号/行高跟随 `--dsh-content-font-size` 与 `--dsh-content-font-delta`；`process-column` 下单列 12px 内边距、36px 行高、行间分隔线，并补齐过程行与本块之间的首条分隔线）。**leading 图标遵循会话流 `DisclosureRow` 行为**：收起时显示图标（ACP 父分组=星芒/工具聚合图标；子条目按工具名显示 terminal/file/memory/web/bolt 等内联 SVG），鼠标悬停（`@media (hover:hover)`）图标淡出换成向下箭头，展开时固定显示向上箭头；`prefers-reduced-motion` 关闭 icon/chevron 透明度过渡。
-- **默认折叠、详情与动画**：分组按上条自动/手动规则；单条与 ACP 子行默认折叠；详情首次展开时才填充（懒渲染）；展开态 key 带类型前缀（`group|…` / `item|…`）互不碰撞。分组体与详情都使用统一的 `.session-activity-collapse` 网格折叠容器：外层 `display:grid; grid-template-rows:0fr; opacity:0`，展开加 `data-open` 过渡到 `1fr/1`（高度 180ms、透明度 160ms）；内容在内层 `overflow:hidden; min-height:0`；收起时设 `inert` 防止焦点进入；`prefers-reduced-motion` 关闭过渡；自动展开/折叠（运行→结束）也走同一过渡（挂载后下一帧切 `data-open`）。内容保留在 DOM 中以便反向动画，重绘时按条目保存并恢复 `.session-activity-lines` 的 `scrollTop`。面板（非流程）仍用 `.session-activity-details` 常规 flex，附带 `[hidden] { display:none!important }` 兜底。
+- **默认折叠、详情与动画**：分组按上条自动/手动规则；单条与 ACP 子行默认折叠；详情首次展开时才填充（懒渲染）；展开态 key 带类型前缀（`group|…` / `item|…`）互不碰撞。分组体与详情都使用统一的 `.session-activity-collapse` 网格折叠容器：外层 `display:grid; grid-template-rows:0fr; opacity:0`，展开加 `data-open` 过渡到 `1fr/1`（高度 180ms、透明度 160ms）；内容在内层 `overflow:hidden; min-height:0`；收起时设 `inert` 防止焦点进入；`prefers-reduced-motion` 关闭过渡；自动展开/折叠（运行→结束）也走同一过渡（挂载后下一帧切 `data-open`）。内容保留在 DOM 中以便反向动画，重绘时按条目保存并恢复 `.session-activity-lines` 的 `scrollTop`。
 - **详情排版**：显示 `来源: <source>` + `description`（过滤掉与 `lines` 逐字相同的行，避免存量提权自检重复 `模式:`）+ `lines`。`source==='gemini-acp'` 或存在多行/超长行时，`lines` 放进 `.session-activity-lines` 等宽块（`--ds-font-family-code`/`--dsw-font-mono` 回退、`white-space:pre-wrap`、`overflow-wrap:anywhere`、`max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto`，窄屏高度 200px）；短元信息保持普通行。`.session-activity-details` 有 `min-width:0; max-width:100%; box-sizing:border-box`，窄屏/右侧面板不横向撑爆。
 - **多会话**：流程块同时作用于 `variant="main"` 的主会话与右侧栏 `variant="embedded"` 的子代理会话（如派洛漓/Gemini 复核产生的 `gemini-acp` 工具日志），每个 `[data-conversation-content]` 按自己的 `data-conversation-session` 独立订阅 store、独立管理块/折叠态/scrollTop/兜底锚点；embedded 只订阅子会话自己的 RPC，不会把主会话条目混进来；其他 variant 不处理。
 - **交互**：点击处理 `preventDefault/stopPropagation`，不触发展开过程组；全部 `textContent` 构建防 XSS（图标为固定内联 SVG 白名单）；`prefers-reduced-motion` 关闭图标/折叠过渡；locale 变化重绘；无条目清理块与订阅；MutationObserver 忽略自有 `.session-activity-flow` 节点；会话切换/侧栏关闭时清理订阅与块。
 - **性能**：store 内容变化递增 `aggregate.version()`，流程块用 `version|localeEpoch|turnKey` 做 O(1) 重绘判定，不再每帧对全部 items 做 `JSON.stringify`；折叠详情不预生成。
 
-### 2. 右侧会话面板活动源
+### 2. 右侧会话面板：不再重复显示（2026-12-26 用户拍板）
 
-- `sessionPanelActivities.register({ id: 'session-activity', order: 210, title: '补充信息', observe })`；`conversation.session.panel.activity.icon` 图标与 `...item.content` 详情（与流程行共用去重/等宽规则）。面板显示该会话全部条目（含无 `turn` 的条目）。
-- DSH 面板「展开更多」无分页：单会话 500 条时会一次性挂载 500 行；头部岛角标会把 `session-activity` 中所有 `running`/`attention`（ACP 工具 + 提权自检）合并计数。
-- `themeEnabled=false` 时本功能仍可用：`client.js` 在主题总开关之外创建 activity store/flow/面板源；样式独立 `<style id="session-activity-panel-style">`，只有 `process-column` 增量规则挂在 `body[data-oh-my-jing]` 下。
+- 流程区已经按 Turn 显示提权自检、ACP 工具调用等全部有 `turn` 的条目；用户要求不再在主会话右上角会话面板的「补充信息」分区重复显示，ACP 同理。
+- 因此客户端**移除**了 `sessionPanelActivities` 的 `session-activity` 活动源注册、`conversation.session.panel.activity.icon` 与 `...item.content` 槽；主会话会话面板不再出现「补充信息」分区，头部岛也不再统计 `session-activity` 的 running/attention。DSH 自带的「环境」「子智能体」及其他插件活动源不受影响。
+- 数据仍保留在 `$DSH_HOME/state/session-activity/<sessionId>.json`，流程区（main + embedded 子代理窗口）是唯一 UI 入口；无 `turn` 的条目目前仅存储、不显示。旧的独立 ACP 工具调用面板亦已随 ACP 单轨接入删除。
+- `themeEnabled=false` 时本功能仍可用：`client.js` 在主题总开关之外创建 activity store/flow；样式独立 `<style id="session-activity-panel-style">`，只有 `process-column` 增量规则挂在 `body[data-oh-my-jing]` 下。
 
 ## 轮询、增量短包与连接
 
 - `list` 请求：`{ sessionId }` 初始全量；客户端拿到完整基线后发送 `{ sessionId, sinceRevision, sinceRunId, sinceTurnKey }`（三项同传，缺一/类型非法返回 `session-activity/bad-request`）。
 - 服务端仅当 `sinceRunId === runId && sinceRevision === store.revision && sinceTurnKey === turnKey` 且 turn 时间轴可用时，返回 `{ sessionId, revision, runId, turnKey, unchanged: true }`（不 clone/序列化 items）；否则返回完整 `{ sessionId, revision, runId, turnKey, items }`。`turnKey` 变化（新 Turn/会话切换/重载）会强制全量；turn 不可用或 enrich 抛错时不返回 `turnKey`，客户端不缓存基线、下次继续全量，避免条目永久无 `turn`。
 - 客户端收到 `unchanged` 但本地无基线/版本不匹配时清除基线并立即重拉；正常命中按 active 1.5s / idle 8s 继续。失败 15s 退避、单次超时 10s；页面隐藏暂停并 abort；无人订阅停止；`forbidden`/HTTP 401/403 暂停并在 `connection/reset` 后恢复。
-- 客户端 `apply` 注入 `connection`；面板 slot 可选（`ctx.inject(['sessionPanelActivities'])`），流程行不依赖面板服务。
+- 客户端 `apply` 注入 `connection`；流程行不依赖 `sessionPanelActivities` 服务（该面板活动源已移除）。
 
 ## 生产方写入契约（ACP 接入用）
 
@@ -96,7 +97,7 @@ sessionActivity?.upsert(dshSessionId, {
 4. **精简口径**（延续五条）：`file` 类只留操作 + 路径（可选行号范围，进 `description`）；`memory-*` 只留工具名 + topic/query/section；`run_command` 只留命令 + **单份去重输出**（放 `lines`，如 `['$ npm test', output]`）；其他工具仅简短摘要；不存敏感参数/凭据，入库前剥离 ANSI 转义并确保整个 item JSON ≤32 KiB（超限自行保头/尾截断，不依赖服务端兜底）。
 5. **写入频率**：新建、状态变化、权限变化、终态立即 upsert；流式 `tool_call_update` 的中间输出节流/合并 ≥250–500ms，避免整会话 JSON 写放大与阻塞列表请求；同一内容重复 upsert 会被 store 判定 no-op。
 6. **容量行为**：单会话最多 500 条 / 1MiB，超出按 source 公平淘汰最旧非活跃条目；**没有本地 `toolLog` 备份**，ACP 侧需接受超过上限的旧条目会被淘汰。旧目录 `$DSH_HOME/state/gemini-acp-activity/` 的 ~59MiB 由用户手动决定是否清理（C 类不可逆，不静默删除）。
-7. **历史入口**：独立 ACP「工具调用」面板删除后，右侧会话面板的「补充信息」分区即完整历史列表；过程区下方按 Turn 显示 ACP 分组摘要。
+7. **历史入口**：独立 ACP「工具调用」面板与主会话面板的「补充信息」分区均已移除；流程区（主会话 + embedded 子代理窗口）按 Turn 显示提权自检行与 ACP 分组摘要，是唯一展示入口。
 
 ## 测试与限制
 
@@ -109,4 +110,4 @@ sessionActivity?.upsert(dshSessionId, {
 
 - 旧独立 `dsh-session-activity` 若与本插件同时启用，整合版日志会提示 `sessionActivity already provided; skipping integrated session-activity`；在插件管理禁用旧插件并重启宿主即可。
 - 原数据在 `$DSH_HOME/state/session-activity/`，无需迁移；改 `index.js` 或 `src/session-activity/*` 后需重启 DSH 宿主（`dsh-hmr` 只覆盖客户端）。
-- 用户口语「补充信息 / 附加信息 / ACP 工具调用 / 提权自检那几个」按 [ui-glossary.md](../ui-glossary.md) 映射到「补充信息行（流程内）」「ACP 工具调用分组」或「补充信息面板活动源」。
+- 用户口语「补充信息 / 附加信息 / ACP 工具调用 / 提权自检那几个」按 [ui-glossary.md](../ui-glossary.md) 映射到「补充信息行（流程内）」或「ACP 工具调用分组」；主会话右上角会话面板不再有「补充信息」分区。

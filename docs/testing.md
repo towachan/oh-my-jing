@@ -811,6 +811,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 图标/箭头：按会话流 `DisclosureRow` 行为给 leading 16px 盒：收起显示内联 SVG 图标（ACP 父分组 sparkle；子条目按工具名 terminal/file/memory/web/bolt），hover（`@media (hover:hover)`）图标淡出显示下箭头，展开固定显示上箭头；移除旧的始终显示的 `›` `.session-activity-flow-chevron`；reduced-motion 关闭透明度过渡。
 - 测试：`test/embedded.mjs` 扩到 **13/13**（新增 leading 图标存在、展开上箭头/收起图标、hover 图标→下箭头、展开高度中间采样证明 grid-template-rows 过渡、折叠回 0 高度/opacity 0）；固定 mock `time` 避免轮询重绘打断 hover；临时主会话 `session-activity-acp-e2e.mjs` 10/10 回归通过；文档/术语表/DOM 契约同步。
 - 未验证：Safari/Firefox 的 grid-template-rows fr 过渡差异与 `inert` 兼容；真实 ACP 高频更新时自动开合动画连贯性。
+## 2026-12-26 第一百一十七轮：移除会话面板的补充信息重复展示
+
+- 需求：主会话右上角会话面板「补充信息」里的提权自检/ACP 与流程区重复，用户决定流程区已显示就不再在面板显示（ACP 同理）。
+- 改动：`client.js` 移除 `sessionPanelActivities` 的 `session-activity` 活动源注册、`conversation.session.panel.activity.icon` / `...item.content` 槽；主会话会话面板不再有「补充信息」分区、头部岛不再统计 session-activity；数据/存储/流程区（main+embedded）保留；无 `turn` 条目仅存储不显示。`session-activity` store/observe 仍供流程区使用。
+- 验证：`test/embedded.mjs` 13/13 回归（流程区主/子会话条目仍正常，无报错）；`grep` 确认客户端无 `sessionPanelActivities`/`SessionActivityIcon`/`SessionActivityContent` 注册；主会话临时 e2e 10/10 回归此前通过；会话面板不再出现 `session-activity` 活动源。
+- 未验证：真实面板视觉（测试环境面板开关探测未能打开面板，按代码移除与活动源不注册判断）；旧的无 `turn` 条目此后无 UI 入口。
 
 ## 边界
 
