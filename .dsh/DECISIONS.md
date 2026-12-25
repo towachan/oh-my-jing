@@ -717,3 +717,10 @@
 - 理由: 浅/暗 header 移除径向 glow/sheen、底部阴影和 `::after` blur12 渐隐；改平直 link 3%→2% 淡染 + `::before` 2px 水平线性顶光条 + 1px 实线底边，保留玻璃 backdrop blur；浅色 root 移除顶部两团径向 wash，保留平直主题轻染与底部 wash。
 - 来源: 用户 2026-12-25；dark-theme 25/25、light-theme 9/9、mobile 16/16
 - 遗留风险: 本轮仅顶部栏/顶部背景扁平化，面板/卡片仍有玻璃阴影；手机端顶光条观感与 0.4 未实测。
+
+## [2026-12-25T20:22:53+08:00] 其余微光扁平化：零模糊投影 + 局部线性强调
+- 状态: accepted
+- 上下文: 用户给哈基米扁平 CSS，要求把其他微光也调平。
+- 理由: 全局 2px 线性顶线（body::before，替代 header::before）；根/侧栏去径向极光，侧栏平涂玻璃+右侧 1px 线+激活 2px 竖条；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性强调线；代码块 1px 实线 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；保留玻璃模糊、点阵与线绘。
+- 来源: 用户 2026-12-25；dark-theme 25/25、light-theme 9/9、dark-code 8/8、light-code 6/6、question-card 20/20、composer 45/45、mobile 16/16、settings 218/218
+- 遗留风险: 焦点顶线与停止双按钮/窄屏观感需实机再看；空状态未切 28px 线网格；插件详情页未逐项检查；0.4 未测。

@@ -76,28 +76,30 @@ try {
   const hero = await readHero()
   check('dark palette provides glow/glass/art vars', hero.dark === true && hero.glow1 !== '' && hero.glow2 !== ''
     && hero.glass !== '' && hero.art.includes('data:image/svg'), { glow1: hero.glow1, glow2: hero.glow2, glass: hero.glass, artLen: hero.art.length })
-  check('main canvas paints top palette glow', (hero.contentBg ?? '').includes('radial-gradient'), hero.contentBg)
+  check('main canvas is flat (no diffuse palette glow)', hero.contentBg === 'none', hero.contentBg)
   check('hero paints fading dot grid', (hero.dotBg ?? '').includes('radial-gradient') && (hero.dotMask ?? '').includes('radial-gradient'), { dotBg: hero.dotBg, dotMask: hero.dotMask })
   check('hero paints low-opacity line art mask', (hero.artMask ?? '').includes('data:image/svg') && Number(hero.artOpacity) >= 0.2 && Number(hero.artOpacity) <= 0.35, { mask: (hero.artMask ?? '').slice(0, 80), opacity: hero.artOpacity })
-  check('composer card uses dark glass + top highlight', (hero.cardBg ?? '').startsWith('rgba(')
+  check('composer card uses flat dark glass (no shadow)', (hero.cardBg ?? '').startsWith('rgba(')
     && alphaOf(hero.cardBg) < 1 && alphaOf(hero.cardBg) > 0.5
-    && (hero.cardBackdrop ?? '').includes('blur(20px)') && (hero.cardShadow ?? '').includes('inset'), { cardBg: hero.cardBg, backdrop: hero.cardBackdrop, shadow: hero.cardShadow })
+    && (hero.cardBackdrop ?? '').includes('blur(20px)') && hero.cardShadow === 'none', { cardBg: hero.cardBg, backdrop: hero.cardBackdrop, shadow: hero.cardShadow })
 
-  const focusBefore = await page.evaluate(async () => {
-    const input = document.querySelector('[data-composer-input]')
-    if (input) input.blur()
-    await new Promise((resolve) => setTimeout(resolve, 300))
+  const readCardFocus = () => page.evaluate(() => {
     const card = document.querySelector('[data-composer-card]')
-    return card ? getComputedStyle(card).boxShadow : null
+    if (!card) return null
+    const c = getComputedStyle(card)
+    const before = getComputedStyle(card, '::before')
+    return { shadow: c.boxShadow, border: c.borderColor, lineOpacity: before.opacity, lineBg: before.backgroundImage }
   })
+  await page.evaluate(async () => { const input = document.querySelector('[data-composer-input]'); if (input) input.blur(); await new Promise((r) => setTimeout(r, 300)) })
+  const focusBefore = await readCardFocus()
   await page.locator('[data-composer-input]').focus()
   await page.waitForTimeout(280)
-  const focusAfter = await page.evaluate(() => {
-    const card = document.querySelector('[data-composer-card]')
-    return card ? getComputedStyle(card).boxShadow : null
-  })
-  check('composer focus adds accent glow', focusAfter !== null && focusAfter !== focusBefore
-    && (focusAfter.includes('22px') || focusAfter.includes('glow') || focusAfter.includes('22px 0px')), { before: focusBefore, after: focusAfter })
+  const focusAfter = await readCardFocus()
+  check('composer focus adds 1px linear accent line (no glow)', focusBefore !== null && focusAfter !== null
+    && focusBefore.shadow === 'none' && focusAfter.shadow === 'none'
+    && focusBefore.lineOpacity === '0' && focusAfter.lineOpacity === '1'
+    && (focusAfter.lineBg ?? '').includes('linear-gradient')
+    && focusAfter.border !== focusBefore.border, { before: focusBefore, after: focusAfter })
   const sidebar = await page.evaluate(() => {
     const slot = document.querySelector('[data-slot="sidebar"]')
     const root = slot?.querySelector(':scope > div')
@@ -110,21 +112,22 @@ try {
       rootBg: cs.backgroundColor, rootBgImg: cs.backgroundImage, rootBackdrop: cs.backdropFilter, rootShadow: cs.boxShadow,
     }
   })
-  check('left sidebar uses dark glass over an aurora/dot backdrop', sidebar !== null && sidebar.width > 100
-    && (sidebar.colBgImg ?? '').includes('radial-gradient') && (sidebar.colBgImg ?? '').includes('100%')
+  check('left sidebar uses flat dark glass + 1px divider', sidebar !== null && sidebar.width > 100
+    && sidebar.colBgImg === 'none' && sidebar.rootBgImg === 'none'
     && alphaOf(sidebar.rootBg) !== null && alphaOf(sidebar.rootBg) > 0.4 && alphaOf(sidebar.rootBg) < 1
     && (sidebar.rootBackdrop ?? '').includes('blur(18px)') && (sidebar.rootShadow ?? '').includes('inset'), sidebar)
   const header = await page.evaluate(() => {
     const h = document.querySelector('[data-phase] [data-slot="conversation.header"] header[data-window-drag]')
     if (!h) return null
-    const c = getComputedStyle(h); const b = getComputedStyle(h, '::before'); const a = getComputedStyle(h, '::after')
-    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor, rimH: b.height, rimBg: b.backgroundImage, afterContent: a.content }
+    const c = getComputedStyle(h); const a = getComputedStyle(h, '::after')
+    const b = getComputedStyle(document.body, '::before')
+    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor, afterContent: a.content, rimH: b.height, rimBg: b.backgroundImage, rimPos: b.position }
   })
-  check('conversation top header uses flat dark glass + 2px rim', header !== null
+  check('conversation top header uses flat dark glass + global 2px rim', header !== null
     && alphaOf(header.bg) !== null && alphaOf(header.bg) > 0.4 && alphaOf(header.bg) < 1
     && (header.backdrop ?? '').includes('blur(20px)') && header.shadow === 'none'
     && header.border === '1px' && (header.bgImg ?? '').includes('linear-gradient')
-    && header.rimH === '2px' && (header.rimBg ?? '').includes('linear-gradient') && header.afterContent === 'none', header)
+    && header.rimH === '2px' && (header.rimBg ?? '').includes('linear-gradient') && header.rimPos === 'fixed' && header.afterContent === 'none', header)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
 
   await setPrefs(page, { composerScope: 'all' })
@@ -189,12 +192,12 @@ try {
       panelShadow: panelCs?.boxShadow ?? null,
     }
   })
-  check('conversation pill uses dark glass + top highlight', (chat.pillBg ?? '').startsWith('rgba(')
-    && alphaOf(chat.pillBg) < 1 && (chat.pillBackdrop ?? '').includes('blur(20px)') && (chat.pillShadow ?? '').includes('inset'), chat)
+  check('conversation pill uses flat dark glass (no shadow)', (chat.pillBg ?? '').startsWith('rgba(')
+    && alphaOf(chat.pillBg) < 1 && (chat.pillBackdrop ?? '').includes('blur(20px)') && chat.pillShadow === 'none', chat)
   check('transparent conversation card does not blur the whole card', chat.cardBackdrop === 'none', chat.cardBackdrop)
   check('active main background dots fade from the bottom edge', (chat.contentDotMask ?? '').includes('at 50% 68%'), chat.contentDotMask)
-  check('flow panel carries glow, glass and top highlight', (chat.panelBg ?? '').includes('radial-gradient')
-    && (chat.panelShadow ?? '').includes('inset') && alphaOf(chat.panelColor) !== null
+  check('flow panel is flat glass (no glow/shadow)', chat.panelBg === 'none'
+    && chat.panelShadow === 'none' && alphaOf(chat.panelColor) !== null
     && alphaOf(chat.panelColor) < 1 && alphaOf(chat.panelColor) > 0.4
     && (chat.panelBackdrop ?? '').includes('blur(24px)'), chat)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat.png') })
@@ -320,15 +323,15 @@ try {
       sidebarColBg: colcs?.backgroundImage ?? null,
     }
   })
-  check('light canvas has pastel wash + etched dot grid', light.dark === false
-    && (light.rootWash ?? '').includes('linear-gradient') && (light.rootWash ?? '').includes('radial-gradient')
+  check('light canvas has flat tint + etched dot grid', light.dark === false
+    && (light.rootWash ?? '').includes('linear-gradient') && !(light.rootWash ?? '').includes('radial-gradient')
     && (light.dotBg ?? '').includes('radial-gradient') && (light.dotMask ?? '').includes('72%'), light)
-  check('light cards, header and sidebar use frosted white glass', light.dark === false
+  check('light cards, header and sidebar use flat frosted glass', light.dark === false
     && (light.cardBg ?? '').startsWith('rgba(') && alphaOf(light.cardBg) < 1 && alphaOf(light.cardBg) > 0.4
-    && (light.cardBackdrop ?? '').includes('blur(20px)') && (light.cardShadow ?? '').includes('inset')
+    && (light.cardBackdrop ?? '').includes('blur(20px)') && light.cardShadow === 'none'
     && (light.headerBg ?? '').startsWith('rgba(') && (light.headerBackdrop ?? '').includes('blur(24px)')
     && (light.sidebarBg ?? '').startsWith('rgba(') && (light.sidebarBackdrop ?? '').includes('blur(20px)')
-    && (light.sidebarColBg ?? '').includes('radial-gradient'), light)
+    && light.sidebarColBg === 'none', light)
   await lightPage.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-light-hero.png') })
   await lightContext.close()
 

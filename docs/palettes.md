@@ -12,6 +12,19 @@
 
 每套另含明/暗各一份 `background / surface / primaryText / secondaryText / primaryButton / secondaryButton / accent / divider`，直接对应原始 palette JSON 的 `uiApplication`；暗色表面（`darkSurface`）用于浮层/提示（hovercard/tooltip/toast）底色。
 
+
+**扁平化收尾（2026-12-25 晚，按用户提供的扁平 CSS 逐项落地；覆盖下文更早的光晕/模糊投影记录）**
+
+- **窗口顶线**：`body[data-oh-my-jing]::before` 固定全宽 2px 线性光条（transparent → link 65% → link 45%/白 55% → link 65% → transparent），替换 header 内的 `::before` 顶光。
+- **根画布**：浅色去掉顶部/底部所有径向 wash，只留平直 `linear-gradient(link 10%/6%/10%)` 微染；暗色去掉左侧径向微光与 content 顶部三团径向光；保留 20px 点阵与首屏/面板外右下角线绘（二维平面元素）。
+- **侧栏**：外层列 `background-image:none`（去掉底部极光与点阵），根玻璃仅保留主题色平涂 + backdrop blur，无 sheen/顶光，`box-shadow: inset -1px 0 0` 1px 右侧实线；右下角线绘保留。激活会话行 `[data-row-key^="session:"][aria-selected="true"]` 与 `[aria-current="page"]` 加 2px 左侧 link 强调竖条。
+- **会话面板/问题卡**：`box-shadow:none`、`background-image:none`，只留 1px 实线边框 + 玻璃底色/模糊（浅色 `.48` + blur24，暗色 `bg-layer-2 58%` + blur24）；不再有扩散投影、内高光/径向 glow。
+- **输入卡/内联胶囊**：静态 `box-shadow:none`，只留 1px 边框 + 玻璃底；focus 仅改 `border-color: var(--dsw-alias-link)` 并在顶部居中显示 1px 线性渐变强调线（`::before`，左右 16% 淡出）；暗色 22px focus 光晕与浅色 3px focus 环全部移除。
+- **代码块**：暗/浅均改 8px 圆角、1px 主题色实线边框（`border:1px solid var(--dsh-jing-code-border)`）、`box-shadow:none`、`box-sizing:border-box`；去掉顶部 glow 与 0 8px 24px 投影；header 底边仍 1px 主题色；浅色 Dark Hybrid 与语法 token 不变。
+- **等待徽标 `.dsh-jing-wait-badge`**：加 1px 暖色边框（warn 35% 透明）、4px 圆角、14px 行高，保留 16% 低透明底色。
+- **思考卡**：展开态 `[data-variant="think"][data-expanded] [class*="_thinkBody"]` 左侧加 2px link 竖线（72% 透明），padding-left 22→20px（手机 16→14px，总缩进不变）。
+- **空状态点阵/线绘**：仍沿用现有 20px 点阵与三套线绘（二维平面、无模糊），未切到哈基米示例里的 28px 线网格；如需线网格可再替换。
+
 **暗色：真黑底 + 主题点缀（2026-12-25，参考用户提供的 Gemini「True Black / OLED」设计稿）**
 
 - 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（用户反馈偏蓝后压暗到仅与主画布略微分隔）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.06)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。

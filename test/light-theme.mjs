@@ -39,18 +39,20 @@ const readSurfaces = (page) => page.evaluate(() => {
   const columnCs = column ? getComputedStyle(column) : null
   const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
   const headerAfter = header ? getComputedStyle(header, '::after') : null
-  const headerBefore = header ? getComputedStyle(header, '::before') : null
+  const bodyBefore = getComputedStyle(document.body, '::before')
   const seat = document.querySelector('[data-composer-seat]')
   const seatCs = seat ? getComputedStyle(seat) : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
   return {
     panelBg: pc?.backgroundColor ?? null, panelBackdrop: pc?.backdropFilter ?? null, panelShadow: pc?.boxShadow ?? null,
+    panelBorder: pc?.borderColor ?? null,
     pillBg: qc?.backgroundColor ?? null, pillBackdrop: qc?.backdropFilter ?? null, pillShadow: qc?.boxShadow ?? null,
     headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null,
     headerShadow: hc?.boxShadow ?? null,
     headerAfterContent: headerAfter?.content ?? null,
-    headerRimH: headerBefore?.height ?? null,
-    headerRimBg: headerBefore?.backgroundImage ?? null,
+    rimH: bodyBefore?.height ?? null,
+    rimBg: bodyBefore?.backgroundImage ?? null,
+    rimPos: bodyBefore?.position ?? null,
     seatBg: seatCs?.backgroundColor ?? null,
     seatBackdrop: seatCs?.backdropFilter ?? null,
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
@@ -89,19 +91,17 @@ try {
   await page.waitForTimeout(700)
 
   const deepseek = await readSurfaces(page)
-  check('light flow panel is frosted glass with specular rim and tinted shadow', deepseek.panelBg === 'rgba(255, 255, 255, 0.48)'
+  check('light flow panel is flat frosted glass (no shadow)', deepseek.panelBg === 'rgba(255, 255, 255, 0.48)'
     && (deepseek.panelBackdrop ?? '').includes('blur(24px)')
-    && (deepseek.panelShadow ?? '').includes('rgba(255, 255, 255, 0.55')
-    && (deepseek.panelShadow ?? '').includes('rgba(27, 39, 75') && deepseek.panelShadow.includes('inset'), deepseek)
-  check('light conversation pill is frosted acrylic with white highlight', (deepseek.pillBg ?? '').startsWith('rgba(255, 255, 255,')
+    && deepseek.panelShadow === 'none' && (deepseek.panelBorder ?? '').includes('rgba('), deepseek)
+  check('light conversation pill is flat frosted acrylic (no shadow)', (deepseek.pillBg ?? '').startsWith('rgba(255, 255, 255,')
     && alphaOf(deepseek.pillBg) < 1 && alphaOf(deepseek.pillBg) > 0.4
-    && (deepseek.pillBackdrop ?? '').includes('blur(20px)')
-    && (deepseek.pillShadow ?? '').includes('rgba(255, 255, 255') && deepseek.pillShadow.includes('inset'), deepseek)
-  check('light header uses flat glass + 2px rim (no diffuse glow/shadow)', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
+    && (deepseek.pillBackdrop ?? '').includes('blur(20px)') && deepseek.pillShadow === 'none', deepseek)
+  check('light header uses flat glass + global 2px rim (no diffuse glow/shadow)', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
     && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
     && deepseek.headerShadow === 'none'
     && deepseek.headerAfterContent === 'none'
-    && deepseek.headerRimH === '2px' && (deepseek.headerRimBg ?? '').includes('linear-gradient')
+    && deepseek.rimH === '2px' && (deepseek.rimBg ?? '').includes('linear-gradient') && deepseek.rimPos === 'fixed'
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
     && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
@@ -117,16 +117,16 @@ try {
 
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readSurfaces(page)
-  check('gemini light sidebar/panel shadows switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
-    && (gemini.panelShadow ?? '').includes('rgba(17, 11, 34') && (gemini.panelShadow ?? '').includes('inset')
+  check('gemini light sidebar/panel border switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
+    && (gemini.panelBorder ?? '').includes('rgba(17, 11, 34') && gemini.panelShadow === 'none'
     && gemini.contentLineMask !== deepseek.contentLineMask, gemini)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-gemini.png') })
 
   await setPrefs(page, { palette: 'kimi' })
   const kimi = await readSurfaces(page)
-  check('kimi light sidebar/panel shadows switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
+  check('kimi light sidebar/panel border switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
     && kimi.sidebarBg !== gemini.sidebarBg
-    && (kimi.panelShadow ?? '').includes('rgba(18, 20, 41') && (kimi.panelShadow ?? '').includes('inset')
+    && (kimi.panelBorder ?? '').includes('rgba(18, 20, 41') && kimi.panelShadow === 'none'
     && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask, kimi)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)

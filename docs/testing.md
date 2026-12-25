@@ -585,6 +585,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：暗/浅 `header[data-window-drag]` 移除径向渐变与 sheen，背景改平直 `linear-gradient(link 3%→2%)`；删除底部 `box-shadow` 与 `::after` 16px blur12 渐隐；增加 `::before` **2px 水平线性顶光条**（浅：link 26%↔白55%↔link26%；暗：link34%↔白30%↔link34%），保留 1px 实线底边与现有玻璃 backdrop blur；浅色 root 去掉顶部两团放射状径向 wash（保留平直 link 10/6/10% 轻染与底部 wash）。
 - 验证：`test/dark-theme.mjs` 25/25（header shadow none、::before 2px 线性渐变、::after none、1px 底边）；`test/light-theme.mjs` 9/9（同项）；`test/mobile.mjs` 16/16；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png。
 - 未验证：手机端标题栏新顶光观感、深色/浅色三套主题实际扁平观感、其余卡片/面板仍保留玻璃阴影（本轮未全局去阴影）、0.4 运行态。
+## 2026-12-25 第八十五轮：其他微光扁平化（零模糊投影 + 局部线性强调）
+
+- 需求：用户提供哈基米扁平 CSS，要求把其余微光也扁平化：窗口顶 1.5px 线性光条、侧栏纯平色块+1px 分割线、导航激活 2px 左竖条、Thinking 左 2px 强调线、扁平徽章/代码块、输入框静态纯平+focus 顶部 1px 线性高光、零模糊投影。
+- 实现：见 docs/palettes.md「扁平化收尾」：`body::before` 全宽 2px 顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（保留平涂玻璃+blur+右侧 1px 线与右下角线绘），激活项 2px 左竖条；面板/问题卡 `box-shadow:none`+无背景图；composer 卡片/胶囊静态无阴影、focus 仅 border link + 顶部 1px 线性 `::before` 线（去掉 3px/22px 光晕）；代码块 1px 实线边框、8px 圆角、无阴影（去掉顶部 glow/投影）；wait badge 1px 暖边；展开思考正文 2px link 左竖线；空状态保留现有点阵/线绘。
+- 验证：`dark-theme` 25/25、`light-theme` 9/9、`dark-code` 8/8、`light-code` 6/6、`question-card` 20/20、`composer` 45/45、`mobile` 16/16、`settings` 218/218 通过（断言改为 flat/none/1px 顶线/focus 线性高光等）；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png / light-atmosphere-chat.png / light-code-normal.png。
+- 未验证：焦点 1px 顶线在真实输入/停止双按钮/窄屏下的观感；其它页面（插件详情）未逐项扁平检查；哈基米 28px 线网格未采用；0.4 运行态。
 
 ## 边界
 
