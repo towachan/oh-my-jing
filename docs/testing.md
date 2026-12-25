@@ -265,6 +265,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「还是好亮 整体的亮度能压一压吗」。
 - 改动：三套浅色种子压暗——`background` #E6EBF3/#EAE5F2/#E9EBF3、`surface` #F3F5FA/#F5F2FA/#F4F5FA（原 #FFF/近白）；由此派生的画布 #F0F3F8/#F2EFF8/#F1F3F8、面板/预览 background、侧栏 #DBE3EE（deepseek，mix bg+secondary .06）、卡片/输入/代码块/气泡等整体随之变柔；暗色不变。文字/链接/警示对比 ensure 仍按新画布/面板/侧栏自动压深。
 - 验证：test/settings.mjs 176/176 通过（更新浅色 flow/bg 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十七轮：浅色再下调一档
+
+- 反馈：「再下调一档」。
+- 改动：浅色种子再降约 8–9 个亮度级：background #DDE3EE/#E1DCEC/#E0E2EC，surface #ECF0F7/#EEECF6/#EDEEF7；画布 #E8EDF5/#EBE8F4/#EAEBF4，面板/预览=background，侧栏约 #D3DBEA/#DAD3E9/#DADBE9；暗色不变。文字/链接/警示对比由 ensureOnAll 自动跟随并仍通过。
+- 验证：test/settings.mjs 176/176 通过（更新画布/点色 bg 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 

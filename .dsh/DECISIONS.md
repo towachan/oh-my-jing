@@ -233,3 +233,11 @@
 - 理由: 浅色 `background` 改为 #E6EBF3/#EAE5F2/#E9EBF3，`surface` 改为 #F3F5FA/#F5F2FA/#F4F5FA；画布变为 #F0F3F8/#F2EFF8/#F1F3F8，面板/预览为 background，侧栏约 #DBE3EE，卡片/输入/气泡/代码块等全部由新种子派生；文字对比仍由 ensureOnAll 保证。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
 - 遗留风险: 浅色整体更灰，若用户要更暖/更蓝可继续微调种子；真实页面观感与 0.4 运行态待验证。
+
+## [2026-12-25T14:49:23+08:00] 浅色主题再压暗一档
+- 状态: accepted
+- 上下文: 用户要求浅色再下调一档（前一轮已整体压过一次仍偏亮）。
+- 备选: [维持上一档（用户要求继续降）, 只改画布（作用有限）, 浅色种子再降约 8–9 亮度级（整体一致变柔）]
+- 理由: background → #DDE3EE/#E1DCEC/#E0E2EC，surface → #ECF0F7/#EEECF6/#EDEEF7；派生画布 #E8EDF5/#EBE8F4/#EAEBF4，侧栏约 #D3DBEA/#DAD3E9/#DADBE9；对比逻辑不变。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
+- 遗留风险: 继续变灰可能损失「浅色清爽」感，如需回暖可回调种子；真实观感与 0.4 运行态待验证。
