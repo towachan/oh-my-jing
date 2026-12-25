@@ -285,6 +285,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「会话面板的白色再暗一点？」。
 - 改动：浅色 `lFlow = mix(L.background, L.surface, 0.40)`：`#E3E8F2` / `#E6E2F0` / `#E5E7F0`（原 0.75：#E8EDF5/#EBE8F4/#EAEBF4）；画布仍为 `L.background`，surface/code/侧栏不变；右侧预览跟随 flow 同步略暗。
 - 验证：test/settings.mjs 176/176 通过（更新浅色 flow 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第四十一轮：浅色左侧栏背景加深
+
+- 反馈：「浅色主题 左侧边栏的背景色可以再深一点」。
+- 改动：`lSidebar = mix(L.background, p.secondary, 0.12)`（0.06 → 0.12）：`#C9D4E5` / `#D2CBE5` / `#D4D5E6`；文字/次文/链接 ensure 自动按更深侧栏重新校验。
+- 验证：test/settings.mjs 176/176 通过；截图 panel-layer-light.png。未验证真实观感、0.4 运行态。
 
 ## 边界
 

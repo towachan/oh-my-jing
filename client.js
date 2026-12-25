@@ -127,7 +127,7 @@ window.__ModuleLoader__.load({
       const dFlow = mix(D.background, D.surface, 0.45)
       // The left sidebar is a deep palette-tinted blue in dark mode; text
       // colours must also hold contrast on it (and on the canvas and panel).
-      const lSidebar = mix(L.background, p.secondary, 0.06)
+      const lSidebar = mix(L.background, p.secondary, 0.12)
       const dSidebar = mix(D.background, p.primary, 0.30)
       const lCode = mix(L.background, p.secondary, 0.10)
       const lCodeBanner = mix(L.background, p.secondary, 0.16)
