@@ -724,3 +724,10 @@
 - 理由: 全局 2px 线性顶线（body::before，替代 header::before）；根/侧栏去径向极光，侧栏平涂玻璃+右侧 1px 线+激活 2px 竖条；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性强调线；代码块 1px 实线 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；保留玻璃模糊、点阵与线绘。
 - 来源: 用户 2026-12-25；dark-theme 25/25、light-theme 9/9、dark-code 8/8、light-code 6/6、question-card 20/20、composer 45/45、mobile 16/16、settings 218/218
 - 遗留风险: 焦点顶线与停止双按钮/窄屏观感需实机再看；空状态未切 28px 线网格；插件详情页未逐项检查；0.4 未测。
+
+## [2026-12-25T20:25:36+08:00] 画布微光加回（内容层 wash，标题栏/卡片保持扁平）
+- 状态: accepted
+- 上下文: 用户反馈全站扁平化后画布变单调、失去层次，要求把画布微光加回来。
+- 理由: 浅色 content 加四层径向 wash、root 保持平直 link 10/6/10% 轻染；暗色 root 加回弱左侧微光、content 加回顶部三团 radial glow；wash 放在内容层避免影响 header 扁平顶线；面板/卡片/代码/输入区/侧栏仍无阴影扁平。
+- 来源: 用户 2026-12-25；dark-theme 25/25、light-theme 9/9
+- 遗留风险: 三套主题画布层次实际观感、手机端 wash 性能/观感、0.4 未测。

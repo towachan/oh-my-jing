@@ -591,6 +591,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：见 docs/palettes.md「扁平化收尾」：`body::before` 全宽 2px 顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（保留平涂玻璃+blur+右侧 1px 线与右下角线绘），激活项 2px 左竖条；面板/问题卡 `box-shadow:none`+无背景图；composer 卡片/胶囊静态无阴影、focus 仅 border link + 顶部 1px 线性 `::before` 线（去掉 3px/22px 光晕）；代码块 1px 实线边框、8px 圆角、无阴影（去掉顶部 glow/投影）；wait badge 1px 暖边；展开思考正文 2px link 左竖线；空状态保留现有点阵/线绘。
 - 验证：`dark-theme` 25/25、`light-theme` 9/9、`dark-code` 8/8、`light-code` 6/6、`question-card` 20/20、`composer` 45/45、`mobile` 16/16、`settings` 218/218 通过（断言改为 flat/none/1px 顶线/focus 线性高光等）；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png / light-atmosphere-chat.png / light-code-normal.png。
 - 未验证：焦点 1px 顶线在真实输入/停止双按钮/窄屏下的观感；其它页面（插件详情）未逐项扁平检查；哈基米 28px 线网格未采用；0.4 运行态。
+## 2026-12-25 第八十六轮：画布微光加回（保留标题栏/卡片扁平）
+
+- 反馈：用户「画布变回单调一种颜色了，层次感也没了，要不把画布微光加回来？」
+- 实现：浅色 `[data-conversation-content][variant="main"]` 增加四层径向 wash（顶部 60%×48%、右上 42%×38%、右下 58%×54%、左下 52%×50%），root 仍平直 link 10/6/10% 轻染；暗色 root 恢复左侧微光（link 9% + glow1 50%），content 恢复顶部三团径向 glow；微光位于内容层（标题栏下方），header 仍为扁平纯色淡染+全局 2px 顶线，面板/卡片/代码块/输入区仍零阴影扁平；dots/线绘保留。
+- 验证：`test/dark-theme.mjs` 25/25（dark content 断言恢复 radial-gradient；light canvas 断言 linear+content radial+dot 通过）、`test/light-theme.mjs` 9/9；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png 显示层级恢复且 header 保持扁平。
+- 未验证：三套主题实际观感、手机端 wash 性能/观感、0.4 运行态。
 
 ## 边界
 

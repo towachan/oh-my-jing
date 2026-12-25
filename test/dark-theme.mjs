@@ -76,7 +76,7 @@ try {
   const hero = await readHero()
   check('dark palette provides glow/glass/art vars', hero.dark === true && hero.glow1 !== '' && hero.glow2 !== ''
     && hero.glass !== '' && hero.art.includes('data:image/svg'), { glow1: hero.glow1, glow2: hero.glow2, glass: hero.glass, artLen: hero.art.length })
-  check('main canvas is flat (no diffuse palette glow)', hero.contentBg === 'none', hero.contentBg)
+  check('main canvas keeps layered palette glow (under the flat header)', (hero.contentBg ?? '').includes('radial-gradient'), hero.contentBg)
   check('hero paints fading dot grid', (hero.dotBg ?? '').includes('radial-gradient') && (hero.dotMask ?? '').includes('radial-gradient'), { dotBg: hero.dotBg, dotMask: hero.dotMask })
   check('hero paints low-opacity line art mask', (hero.artMask ?? '').includes('data:image/svg') && Number(hero.artOpacity) >= 0.2 && Number(hero.artOpacity) <= 0.35, { mask: (hero.artMask ?? '').slice(0, 80), opacity: hero.artOpacity })
   check('composer card uses flat dark glass (no shadow)', (hero.cardBg ?? '').startsWith('rgba(')
@@ -315,6 +315,7 @@ try {
     return {
       dark: document.body.hasAttribute('data-ds-dark-theme'),
       rootWash: cs(root)?.backgroundImage ?? null,
+      contentBg: content ? getComputedStyle(content).backgroundImage : null,
       dotBg: before?.backgroundImage ?? null,
       dotMask: before?.maskImage ?? before?.webkitMaskImage ?? null,
       cardBg: cc?.backgroundColor ?? null, cardBackdrop: cc?.backdropFilter ?? null, cardShadow: cc?.boxShadow ?? null,
@@ -323,8 +324,9 @@ try {
       sidebarColBg: colcs?.backgroundImage ?? null,
     }
   })
-  check('light canvas has flat tint + etched dot grid', light.dark === false
-    && (light.rootWash ?? '').includes('linear-gradient') && !(light.rootWash ?? '').includes('radial-gradient')
+  check('light canvas keeps flat tint + layered washes + etched dot grid', light.dark === false
+    && (light.rootWash ?? '').includes('linear-gradient')
+    && (light.contentBg ?? '').includes('radial-gradient')
     && (light.dotBg ?? '').includes('radial-gradient') && (light.dotMask ?? '').includes('72%'), light)
   check('light cards, header and sidebar use flat frosted glass', light.dark === false
     && (light.cardBg ?? '').startsWith('rgba(') && alphaOf(light.cardBg) < 1 && alphaOf(light.cardBg) > 0.4

@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题氛围 / 浅色玻璃 / 混合代码块收尾
-> 更新于 2026-12-25 20:42
+> 更新于 2026-12-25 20:48
 
 ## 现状
 
@@ -10,6 +10,7 @@
   - 浅色氛围：淡彩画布（root 顶部/右下/左下 wash + 全幅 link 10/6/10% 轻染）+ 20px 蚀刻微点阵 + 面板外右下角线绘（mask `right 28px bottom 148px`、340px、opacity .24、stroke-width 3.2；避开全宽 composer seat）；侧栏主题色磨砂玻璃（deepseek `rgba(196,221,243,.62)` / gemini `rgba(223,207,246,.62)` / kimi `rgba(204,218,246,.62)` + 纵向 link 11% 轻染 + 右下角线绘 opacity .22）；会话面板白瓷玻璃 `rgba(255,255,255,.48)` + blur24 saturate180 + 白色内描边/顶光/主题色弥散阴影；标题栏 `rgba(255,255,255,.54)` + blur24 saturate180 + 底部阴影/`::after` blur12 渐隐；输入卡/对话胶囊/问题卡白色磨砂（`.76` + blur20 + 白内高光 + 主题色阴影）；菜单 surface 浅色 `rgba(255,255,255,.78)` + 白内高光；输入区 seat 透明 + blur20（无 tint/saturate，避免灰带）。
   - 浅色混合代码块（Dark Hybrid）：所有 `[data-code-wrap]` 改为主题色暗模块（值同暗色代码块，局部覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`）；思考 compact markdown 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码浅色 chip（primary 字色 + link 9% 白底 + link 26% 边框）；思考非代码正文改 `color-mix(primary 72%, secondary 28%)` 深墨（覆盖宿主 tertiary）。
   - 全站微光扁平化（2026-12-25 晚）：窗口 `body::before` 全宽 2px 线性顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（平涂玻璃 + blur + 右侧 1px 线 + 右下线绘 + 激活 2px 左竖条）；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性 `::before` 线（去 3px/22px 光晕）；代码块 1px 实线边框 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；空状态保留点阵/线绘。
+  - 画布微光加回（2026-12-25 晚）：浅色 content 四层径向 wash + 暗色 root 左侧弱光/content 顶部三团 radial glow，置于内容层保持 header 扁平；dark-theme/light-theme 通过。
   - 顶部栏扁平化（2026-12-25 晚）：浅/暗 header 去除径向 glow/sheen、底部阴影与 `::after` blur，改平直 link 3%→2% 淡染 + `::before` 2px 水平顶光条 + 1px 实线底边；浅色 root 去掉顶部两团径向 wash（保留平直轻染+底部 wash）；dark-theme 25/25、light-theme 9/9、mobile 16/16。
   - 前序功能：M3 chat-fold / chat-follow / chat-reveal / chat-send / chat-anchor / chat-wait；M2 设置页与三套配色/总开关/偏好热更；M4 输入框重绘 v1.1、process-column、question-card、字体；M4 其余评估见 docs/plan.md §六点一（暂缓）。
   - 手机端适配（2026-12-25 晚三批已完成）：第一批 `@media (max-width:560px)` 列 `width:calc(100%+32px); max-width:none; margin-inline:-16px; padding:12px 14px 20px` 对齐面板/输入卡；active seat `padding-bottom: calc(12px + env(safe-area-inset-bottom))`；dock `margin-top:8px`、隐藏 `[data-composer-stat="activity"]`；状态行 `calc(100%-32px)` 居中；第二批：活跃会话线绘 `::after` opacity 0（hero/侧栏保留）、`_add`/`_primary` 32px、`_trigger` 32px、胶囊右 padding 52/88、双按钮避让 right 48；横屏 `(max-height:480px)` 压 header(76→68)/列/seat(122→96) 并隐藏 dock（面板可见 133→160）；390 设置页无溢出；`test/mobile.mjs` 14/14；第三批：≤560px 思考/运行/上下文过程条目紧凑（turn 标题 33→28、activity 标题 32→24+上距 16→8、disclosure 行高 24→20、成员 margin 4→2、thinkBody padding 4/22→2/16、compact 段落 margin 4→2），`test/mobile.mjs` 15/15；并修思考折叠根高度 24→20（修「思考行上窄下宽」）；运行态手机面板 bottom 设为 seat.top-1 并放开 `[data-chat-following-tail]` overflow-y，短/长底/长顶 gap 均 9px，test/mobile 16/16。
