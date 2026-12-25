@@ -2234,6 +2234,119 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-menu-material="translucent"] > div[aria-hidden="true"]:first-child {
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight);
 }
+/* Hybrid light code blocks: the UI stays bright, but fenced code blocks become
+   dark palette-tinted terminal modules (with pastel dark syntax colours) so
+   code reads as a clear visual anchor; thinking compact markdown inherits the
+   same module (with explicit colour restoration because compact markdown
+   otherwise forces color: inherit !important). */
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"] [data-code-wrap] {
+  --dsw-alias-markdown-code-block: #0D111D;
+  --dsw-alias-markdown-code-block-banner: #132130;
+  --dsh-jing-code-border: rgba(74, 179, 214, 0.32);
+  --dsh-jing-code-top-glow: rgba(244, 247, 252, 0.12);
+  --dsh-jing-code-header-text: #8AA0C2;
+  --shiki-foreground: #DCE6F5;
+  --shiki-token-constant: #EBCB96;
+  --shiki-token-string: #D9B06A;
+  --shiki-token-string-expression: #E2BC7F;
+  --shiki-token-comment: #7E90AD;
+  --shiki-token-keyword: #93C7FF;
+  --shiki-token-parameter: #F0A98C;
+  --shiki-token-function: #7FD2EC;
+  --shiki-token-punctuation: #9AA9C4;
+  --shiki-token-link: #7FD0F0;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] [data-code-wrap] {
+  --dsw-alias-markdown-code-block: #0D0915;
+  --dsw-alias-markdown-code-block-banner: #1D0C21;
+  --dsh-jing-code-border: rgba(200, 70, 212, 0.32);
+  --dsh-jing-code-top-glow: rgba(244, 240, 255, 0.12);
+  --dsh-jing-code-header-text: #9E92B8;
+  --shiki-foreground: #E7E0F5;
+  --shiki-token-constant: #EBC890;
+  --shiki-token-string: #D9B67A;
+  --shiki-token-string-expression: #E6C289;
+  --shiki-token-comment: #9186A8;
+  --shiki-token-keyword: #D6B4FF;
+  --shiki-token-parameter: #F2A69E;
+  --shiki-token-function: #E7A6EE;
+  --shiki-token-punctuation: #B5AAC6;
+  --shiki-token-link: #DDA6F2;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] [data-code-wrap] {
+  --dsw-alias-markdown-code-block: #0E0F1F;
+  --dsw-alias-markdown-code-block-banner: #18192D;
+  --dsh-jing-code-border: rgba(93, 156, 236, 0.32);
+  --dsh-jing-code-top-glow: rgba(240, 244, 255, 0.12);
+  --dsh-jing-code-header-text: #8D9BB8;
+  --shiki-foreground: #DFE7F5;
+  --shiki-token-constant: #E8CE9A;
+  --shiki-token-string: #D9BF8A;
+  --shiki-token-string-expression: #E4CD9A;
+  --shiki-token-comment: #8090AC;
+  --shiki-token-keyword: #A8B9FF;
+  --shiki-token-parameter: #F0AD91;
+  --shiki-token-function: #9BC8F5;
+  --shiki-token-punctuation: #A6B0C8;
+  --shiki-token-link: #8DC4F2;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content] [data-code-wrap],
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] {
+  --dsl-code-block-border-radius: 12px;
+  border-radius: 12px;
+  background: var(--dsw-alias-markdown-code-block);
+  box-shadow:
+    inset 0 0 0 1px var(--dsh-jing-code-border),
+    inset 0 1px 0 0 var(--dsh-jing-code-top-glow),
+    0 8px 24px -8px rgba(0, 0, 0, 0.35);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] > [class*="_bannerWrap"] {
+  background-color: var(--dsw-alias-markdown-code-block-banner);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] {
+  background: var(--dsw-alias-markdown-code-block-banner);
+  border-bottom: 1px solid var(--dsh-jing-code-border);
+  color: var(--dsh-jing-code-header-text);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] [class*="_language"],
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] [class*="_action"] {
+  color: var(--dsh-jing-code-header-text);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] pre,
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] pre code,
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [class*="_plain"] {
+  color: var(--shiki-foreground);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] pre {
+  padding: 12px 22px 18px;
+}
+/* Thinking compact markdown forces color: inherit !important on code spans;
+   restore the dark-module foreground and token colours so thinking code stays
+   legible instead of inheriting the muted thinking ink. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre,
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre code,
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span {
+  color: var(--shiki-foreground) !important;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-constant"] { color: var(--shiki-token-constant) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-string-expression"] { color: var(--shiki-token-string-expression) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-string"] { color: var(--shiki-token-string) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-comment"] { color: var(--shiki-token-comment) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-keyword"] { color: var(--shiki-token-keyword) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-parameter"] { color: var(--shiki-token-parameter) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-function"] { color: var(--shiki-token-function) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-punctuation"] { color: var(--shiki-token-punctuation) !important; }
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-link"] { color: var(--shiki-token-link) !important; }
+/* Thinking inline code: high-contrast light chip + primary ink instead of
+   muted thinking ink on the darker shared inline-code fill. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre) > code {
+  color: var(--dsw-alias-label-primary);
+  background-color: color-mix(in srgb, var(--dsw-alias-link) 9%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--dsw-alias-link) 26%, transparent);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+}
 
 `
     const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
