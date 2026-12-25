@@ -403,6 +403,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 后续调整四（用户要求把渐隐点阵加到主会话的纯黑背景下方）：初版遮罩锚在 96% 底部并沿用 alpha .08/1px，点阵落在输入框后面几乎看不见；改为点色 alpha .15、半径 1.2px，主会话 mask 居中到可见黑色区域 `radial-gradient(ellipse 80% 42% at 50% 68%, #000 12%, transparent 78%)`，hero 保持 50% 34%；`test/dark-theme.mjs` 16/16（断言 active 点阵遮罩 at 50% 68%）。
 - 后续调整三（用户确认看到了线稿但「超级不明显」）：线稿 opacity .16→.28，`test/dark-theme.mjs` 16/16 复跑通过；截图 dark-atmosphere-hero.png。
 - 未验证：菜单/弹窗毛玻璃真实叠加观感、不同显卡 backdrop-filter 性能、线稿在宽屏/窄屏的视觉比重；线稿透明度(.28)与微光强度为主观值，可按用户反馈微调。
+## 2026-12-25 第五十九轮：上滚时对话面板与输入框留出间距
+
+- 反馈：用户在长会话往上滚动时，面板会和输入框贴在一起，要求中间留间距。
+- 根因：对话面板 `.dsh-jing-flow-panel` 高度等于滚动列高度，列随内容向上滚动时面板底边会滑到输入框后面/贴住输入卡片；composer seat 顶部原有透明渐变，面板会透在输入框上方。
+- 实现：`installFlowPanel.place()` 实时用 composer seat 顶部夹住面板底边（`bottom = min(rect.bottom, seatTop - 1)`，并监听滚动 capture/rAF 重算），面板在输入框上方以圆角结束；主会话 active 的 `[data-composer-seat]` 增加 `padding-top: 12px` + 不透明 `background: var(--dsw-alias-bg-base)`，形成 12px 黑色间距带并在该带内裁掉滚动中的对话内容；hero/嵌入式不受影响；浅色与主题关闭行为不变（随 body[data-oh-my-jing] 生效）。
+- 验证：`test/dark-theme.mjs` 17/17（新增：长对话滚到顶部时 `scrollTop=0`、`scrollable=true`、面板底边距输入卡顶 ≥10px、seat padding-top 12px；截图 dark-atmosphere-chat-gap.png）；回归 composer 45/45、follow 7/7、question-card 20/20，无 console 错误。
+- 未验证：真实不同高度输入框（多行草稿）与底部间距紧凑/宽松组合的间距观感；0.4 运行态。
 
 ## 边界
 

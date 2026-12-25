@@ -157,6 +157,37 @@ try {
     && (chat.panelBackdrop ?? '').includes('blur(24px)'), chat)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat.png') })
 
+  // Add a long turn so the transcript is taller than the viewport, then scroll
+  // to the top: the panel must end above the composer with a visible gap.
+  mock.setScenario('text-overflow')
+  await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await page.keyboard.type('长对话面板间距测试')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length >= 2, undefined, { timeout: 30000 })
+  await page.waitForTimeout(700)
+  await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
+  await page.waitForTimeout(500)
+  const gap = await page.evaluate(() => {
+    const panel = document.querySelector('.dsh-jing-flow-panel')
+    const card = document.querySelector('[data-composer-card]')
+    const seat = document.querySelector('[data-composer-seat]')
+    const sc = document.querySelector('[data-conversation-scroll]')
+    if (!panel || !card || !seat) return null
+    const p = panel.getBoundingClientRect(); const c = card.getBoundingClientRect(); const s = seat.getBoundingClientRect()
+    const cs = getComputedStyle(seat)
+    return {
+      scrollable: sc !== null && sc.scrollHeight - sc.clientHeight > 100,
+      scrollTop: Math.round(sc?.scrollTop ?? -1),
+      panelBottom: Math.round(p.bottom), cardTop: Math.round(c.top), seatTop: Math.round(s.top),
+      gap: Math.round(c.top - p.bottom), panelHeight: Math.round(p.height),
+      paddingTop: cs.paddingTop, bg: cs.backgroundColor,
+    }
+  })
+  check('scrolled-up panel leaves a gap above the composer', gap !== null
+    && gap.scrollable === true && gap.scrollTop === 0 && gap.panelHeight > 100
+    && gap.gap >= 10 && gap.panelBottom <= gap.cardTop - 10 && gap.paddingTop === '12px', gap)
+  await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-gap.png') })
+
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readHero()
   check('gemini switches glow/glass/art vars', gemini.glow1 === 'rgba(100, 75, 180, 0.22)' && gemini.glass === 'rgba(26, 22, 36, 0.72)'

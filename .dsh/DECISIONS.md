@@ -471,3 +471,11 @@
 - 理由: 原 mask 锚在 96% 底部，绝大部分落在底部输入框卡片后面；点色 alpha .08 + 1px 半径也过淡。点色 alpha 0.08→0.15、半径 1px→1.2px；active mask 改为 `radial-gradient(ellipse 80% 42% at 50% 68%, #000 12%, transparent 78%)` 落在面板与输入框之间的可见纯黑区域；hero 保持原遮罩。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 16/16；截图 dark-atmosphere-chat.png / dark-atmosphere-hero.png
 - 遗留风险: 0.15/1.2px 与 68% 位置为观感参数，可按用户反馈调。
+
+## [2026-12-25T18:12:20+08:00] 长会话上滚时对话面板与输入框留出 12px 间距
+- 状态: accepted
+- 上下文: 用户反馈会话往上滚动面板会和输入框贴在一起，要求中间有间距。
+- 备选: [给面板加 margin-bottom（面板为绝对定位 JS 尺寸，不生效）, 调 scroll 区 padding（内容仍可滚到输入框后）, 面板底边随 seat 顶部裁切 + seat 顶部 12px 不透明带（已采用）]
+- 理由: `installFlowPanel.place()` clamp 面板底边到 `seat.top - 1` 并在滚动时 rAF 重算；active 主会话 `[data-composer-seat]` 加 `padding-top:12px` 与不透明 `background: var(--dsw-alias-bg-base)`，形成黑色间距带并遮住带内滚动内容；hero/嵌入式不受影响。
+- 来源: 用户 2026-12-25 反馈；test/dark-theme.mjs 17/17；回归 composer 45/45、follow 7/7、question-card 20/20
+- 遗留风险: 多行草稿/底部间距组合的真实观感待用户确认；0.4 运行态未测。
