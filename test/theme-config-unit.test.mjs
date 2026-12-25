@@ -132,6 +132,12 @@ test('validation rejects short/long hex, missing names, encoded SVG scripts and 
   const badMask = structuredClone(themeConfig)
   badMask.themes[1].styles.runningIcon.mask = 'data:image/svg+xml,a") var(--x'
   assert.throws(() => validate(badMask), /forbidden CSS|SVG data URL/)
+  const badQuoted = structuredClone(themeConfig)
+  badQuoted.themes[1].styles.runningIcon.mask = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cscript%3Ealert(1)%3C/script%3E%3C/svg%3E"
+  assert.throws(() => validate(badQuoted), /SVG fragment/)
+  const badSecondUrl = structuredClone(themeConfig)
+  badSecondUrl.themes[0].styles.light['--x'] = 'url("data:image/svg+xml,%3Csvg/%3E"), url("data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E")'
+  assert.throws(() => validate(badSecondUrl), /SVG fragment/)
 })
 
 test('build-client script checks drift, preserves $& and escapes line separators', () => {

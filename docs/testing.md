@@ -896,6 +896,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 配置校验收紧：hex 仅 `#rgb`/`#rrggbb`；校验 theme/scheme 的 `name` 非空字符串或含非空 zh/en；禁止 CSS 换行/反斜杠/注释/@import/image-set/image/src 函数；对 `data:image/svg+xml,` 解码后扫描 script/foreignObject/iframe/object/embed/javascript:/on*/href 注入；runningIcon mask 禁止双引号/反斜杠/换行；单测补 hex 位数/缺 name/编码 SVG/CSS 转义/mask 逃逸负例。
   - `buildPaletteStyleCss` 浅色变量选择器改为 `body[data-oh-my-jing]:not([data-ds-dark-theme])`，避免新主题/外部主题的浅色通用变量泄漏到暗色；单测补选择器断言。
   - 测试补缺：`test/running-color.mjs` 增至 **28/28**（新增 kimi float mask、`prefers-reduced-motion: reduce` 动画 none）；`theme-config-unit` 增至 **8/8**（unknown palette/fontScheme 回退且不写 localStorage、校验负例、隔离构建脚本 `--check` 失步/重复锚点/`$&` 保留/U+2028 转义）；删除未使用 `PALETTES`、swatch key 改用 index:color、applyPalette 在 palette style 尚未挂载时不缓存早退；构建脚本按整行匹配锚点并归一化写入 LF、chmod +x。
+- 二轮 Post-flight 1 Nit：`checkDecodedSvg` 改为严格 mask 整段解码、普通 CSS 遍历所有 `url(data:image/svg+xml,...)` 段并解码；单测补单引号截断/第二段 url 隐藏 script 负例。
 - 回归：`node --test test/theme-config-unit.test.mjs test/system-monitor-unit.test.mjs test/session-activity-unit.test.mjs` **25/25**（8+5+12）；`test/running-color.mjs` 28/28；其余前轮 e2e（settings 245、fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、system-monitor 16、embedded 14、mascot 11）保持通过。`node scripts/build-client.mjs --check` 通过。
 
 ## 边界

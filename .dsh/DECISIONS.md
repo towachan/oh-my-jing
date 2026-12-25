@@ -1063,3 +1063,10 @@
 - 理由: 关闭真实缺陷与伪覆盖；保证 B 阶段复用同一校验/渲染时无注入/崩溃口子。
 - 来源: 洛漓 Post-flight `theme-central-postflight.md`；测试：theme-config-unit 8/8、running-color 28/28、单测合计 25/25，前轮 e2e 保持。
 - 遗留风险: DSH 0.4 运行态未实测；B 阶段外部主题异步加载/首屏/自定义 CSS 安全待设计；真实新增第四主题仅结构/负例验证。
+
+## [2026-12-26T03:18:00+08:00] 主题校验 SVG 多段扫描 Nit 修正
+- 状态: accepted
+- 上下文: 二轮 Post-flight 指出 `checkDecodedSvg` 正则遇单引号提前截断且只扫首段 `url()`，属 B 阶段复用前必修的 Nit。
+- 方案: strict mask 整段解码扫描；普通 CSS 用 `matchAll` 遍历所有 `url(data:image/svg+xml,...)` 并逐段解码扫描危险片段；补单引号截断与第二段隐藏 script 负例。
+- 理由: 防止外部主题/配置校验绕过；内置 A 阶段配置不受影响。
+- 来源: 洛漓二轮 Post-flight；`node --test test/theme-config-unit.test.mjs` 8/8、`node scripts/build-client.mjs --check` 通过。

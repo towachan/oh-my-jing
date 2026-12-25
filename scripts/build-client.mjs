@@ -16,13 +16,20 @@ const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 const fail = (message) => { throw new Error(`theme.config.js: ${message}`) }
 
-function checkDecodedSvg(value, where) {
-  const match = /data:image\/svg\+xml,([^"')]+)/i.exec(value)
-  if (match === null) return
-  let decoded = match[1]
-  try { decoded = decodeURIComponent(decoded) } catch { fail(`${where} has malformed percent-encoded SVG data`) }
-  if (/<\/?(?:script|foreignObject|iframe|object|embed)|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) {
-    fail(`${where} contains a forbidden SVG fragment`)
+function checkDecodedSvg(value, where, { strictUrl = false } = {}) {
+  const scan = (encoded) => {
+    let decoded = encoded
+    try { decoded = decodeURIComponent(encoded) } catch { fail(`${where} has malformed percent-encoded SVG data`) }
+    if (/<\/?(?:script|foreignObject|iframe|object|embed)|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) {
+      fail(`${where} contains a forbidden SVG fragment`)
+    }
+  }
+  if (strictUrl) {
+    if (value.startsWith('data:image/svg+xml,')) scan(value.slice('data:image/svg+xml,'.length))
+    return
+  }
+  for (const match of value.matchAll(/url\(\s*(?:"(data:image\/svg\+xml,[^"]*)"|'(data:image\/svg\+xml,[^']*)'|(data:image\/svg\+xml,[^)\s]+))\s*\)/gi)) {
+    scan(match[1] ?? match[2] ?? match[3])
   }
 }
 
@@ -33,7 +40,7 @@ function checkStyleValue(value, where, { strictUrl = false } = {}) {
   if (/<\/?(?:script|style)|<!--|javascript:|\bon[a-z]+\s*=|expression\s*\(/i.test(value)) fail(`${where} contains a forbidden CSS fragment`)
   if (/\b(?:image-set|-webkit-image-set|image|src)\s*\(/i.test(value)) fail(`${where} uses a forbidden CSS image function`)
   if (/url\(\s*(?!['"]?data:image\/svg\+xml,)/i.test(value)) fail(`${where} may only embed data:image/svg+xml URLs`)
-  checkDecodedSvg(value, where)
+  checkDecodedSvg(value, where, { strictUrl })
   if (strictUrl && /["\\\r\n]/.test(value)) fail(`${where} contains characters not allowed in an SVG data URL`)
 }
 
