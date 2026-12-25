@@ -597,6 +597,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：浅色 `[data-conversation-content][variant="main"]` 增加四层径向 wash（顶部 60%×48%、右上 42%×38%、右下 58%×54%、左下 52%×50%），root 仍平直 link 10/6/10% 轻染；暗色 root 恢复左侧微光（link 9% + glow1 50%），content 恢复顶部三团径向 glow；微光位于内容层（标题栏下方），header 仍为扁平纯色淡染+全局 2px 顶线，面板/卡片/代码块/输入区仍零阴影扁平；dots/线绘保留。
 - 验证：`test/dark-theme.mjs` 25/25（dark content 断言恢复 radial-gradient；light canvas 断言 linear+content radial+dot 通过）、`test/light-theme.mjs` 9/9；截图 dark-atmosphere-hero.png / dark-atmosphere-light-hero.png 显示层级恢复且 header 保持扁平。
 - 未验证：三套主题实际观感、手机端 wash 性能/观感、0.4 运行态。
+## 2026-12-25 第八十七轮：标题栏底缘顶部内容模糊渐隐
+
+- 反馈：用户「会话的上方跟顶部栏接触的地方能不能像底部一样有个模糊？」
+- 实现：浅/暗 `header[data-window-drag]::after` 恢复 24px 顶部接触区模糊：`position:absolute; top:100%; height:24px; pointer-events:none;` + `backdrop-filter: blur(12px) saturate(140%)` + `mask-image: linear-gradient(to bottom, #000, transparent)` + 渐变到 `bg-base`（与底部 seat 渐隐对称）；header 本身仍无 `box-shadow`/无径向 glow，全局 2px 顶线保留；滚动内容经过标题栏底缘时被模糊并渐隐。
+- 验证：`light-theme` 9/9、`dark-theme` 25/25（断言 header::after 非 none、backdrop 含 blur(12px)、mask 含 linear-gradient；header shadow 仍 none）、`mobile` 16/16；临时截图 `.dsh/tmp/mobile/top-blur-red.png` 验证 ::after 绘制覆盖内容，top-blur-dark/light 位置检查正常。
+- 未验证：真实连续滚动时的观感/性能、三套主题实际边缘效果、0.4 运行态。
 
 ## 边界
 

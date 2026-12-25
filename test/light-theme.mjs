@@ -50,6 +50,8 @@ const readSurfaces = (page) => page.evaluate(() => {
     headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null,
     headerShadow: hc?.boxShadow ?? null,
     headerAfterContent: headerAfter?.content ?? null,
+    headerAfterBackdrop: headerAfter?.backdropFilter ?? null,
+    headerAfterMask: headerAfter?.maskImage ?? headerAfter?.webkitMaskImage ?? null,
     rimH: bodyBefore?.height ?? null,
     rimBg: bodyBefore?.backgroundImage ?? null,
     rimPos: bodyBefore?.position ?? null,
@@ -100,7 +102,8 @@ try {
   check('light header uses flat glass + global 2px rim (no diffuse glow/shadow)', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
     && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
     && deepseek.headerShadow === 'none'
-    && deepseek.headerAfterContent === 'none'
+    && deepseek.headerAfterContent !== 'none' && (deepseek.headerAfterBackdrop ?? '').includes('blur(12px)')
+    && (deepseek.headerAfterMask ?? '').includes('linear-gradient')
     && deepseek.rimH === '2px' && (deepseek.rimBg ?? '').includes('linear-gradient') && deepseek.rimPos === 'fixed'
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1

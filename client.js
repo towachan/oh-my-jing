@@ -1853,6 +1853,20 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
   box-shadow: none;
 }
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) 0%, transparent 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
 /* Left sidebar dark glass: the outer column carries a faint palette aurora and
    dot field, and the sidebar root sits over it as frosted glass with a top
    highlight and a subtle right-edge stroke. */
@@ -2120,6 +2134,20 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="convers
   backdrop-filter: blur(24px) saturate(180%);
   border-bottom: 1px solid var(--dsh-jing-light-border);
   box-shadow: none;
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) 0%, transparent 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
 /* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
