@@ -11,13 +11,17 @@
  * Pack files live under $DSH_HOME/oh-my-jing/mascots/<id>/; no third-party
  * artwork is shipped by this package.
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   renameSync, rmSync, writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
+import { resolveConfig, resolveDataDir } from './src/session-activity/config.js'
+import { createRpcHandler, RPC_CHANNEL } from './src/session-activity/rpc.js'
+import { createSessionActivityStore } from './src/session-activity/store.js'
+import { createTurnEnricher } from './src/session-activity/turns.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
 const MAX_IMPORT = 256 * 1024 * 1024
@@ -541,6 +545,47 @@ function mascotRoutes(ctx) {
 }
 
 export function apply(ctx) {
+  // Session supplemental activity (integrated from dsh-session-activity):
+  // Host service + owner-only RPC + plugin-owned JSON store. If another plugin
+  // (the old standalone session-activity) already provides the service, stand
+  // down instead of registering a duplicate until the next host restart.
+  const existing = typeof ctx?.get === 'function' ? ctx.get('sessionActivity') : undefined
+  if (existing === undefined) {
+    try {
+      const config = resolveConfig(undefined)
+      const dir = resolveDataDir(ctx, config)
+      const warn = (message) => {
+        const line = String(message).replace(/\s+/g, ' ').trim().slice(0, 400)
+        try { ctx.logger?.warn?.(`oh-my-jing session-activity: ${line}`) } catch {}
+        console.error(`[oh-my-jing session-activity] ${line}`)
+      }
+      const store = createSessionActivityStore({
+        dir,
+        limits: config,
+        logger: { warn },
+        runId: randomUUID(),
+      })
+      const service = {
+        upsert: (sessionId, item) => store.upsert(sessionId, item),
+        list: (sessionId) => store.list(sessionId),
+      }
+      ctx.effect(function* () {
+        yield ctx.effect(() => () => store.close(), 'oh-my-jing: session-activity store')
+        yield ctx.provide('sessionActivity', service)
+      }, 'oh-my-jing: session-activity service')
+      const enrich = createTurnEnricher(ctx)
+      if (typeof ctx?.inject === 'function') {
+        ctx.inject(['connection', 'webServer'], (child) => {
+          child.connection.rpc.handle(RPC_CHANNEL, createRpcHandler(service, { enrich }))
+        })
+      }
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: session-activity unavailable: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    ctx?.logger?.warn?.('oh-my-jing: sessionActivity already provided; skipping integrated session-activity')
+  }
+
   const mount = (scope) => {
     const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
     if (!server || typeof server.register !== 'function') {

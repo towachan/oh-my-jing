@@ -752,6 +752,14 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：镜像运行行 `syncMirrorText` 增加 `formatMirrorParts`：把宿主后缀（如 `，用时 4秒 ···`）拆成时间片段 + 尾部 `···`，前置为 `用时 4秒，` 静态前缀，活动词 span 只保留活动词，尾部 `···` 静态后缀；宿主行结构与文本不变（保持原生兼容），仅镜像展示重排；时钟更新只改前缀文本不触发滚动；英文用 ` · ` 分隔。
 - 验证：实测探针输出 `用时 1秒，正在运行命令：... ···`；`test/running-roll.mjs` 6/6（新增断言：文本以 `用时` 开头、用时在活动词之前、包含活动词并仍跟随宿主）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
 - 未验证：分钟/小时跨档时前缀宽度跳变观感；英文/日文等其他 locale 的标点分隔（当前非中文用 ` · `）。
+## 2026-12-25 第一百零九轮：整合 session-activity 并改为过程区下方过程行样式、按轮归属
+
+- 用户要求：把 `dsh-session-activity` 整合进 `oh-my-jing`；修复「22:55 左右那几个条目在每一轮都出现」；位置改到过程区下面；样式改为与过程行相同、默认折叠。
+- 整合：Host 复制 `config/store/rpc/util` 到 `src/session-activity/`，新增 `turns.js`（Session `turn/start`/`turn/end` 时间轴→`item.turn` 增量映射，RPC `list` 前 enrich）；`index.js` 提供 `sessionActivity` 服务 + owner RPC `/session-activity`（已有服务时让位并日志）；`package.json.files` 加 `src`。Client 在 `oh-my-jing` `apply` 内创建 activity store/flow decoration、注册 `sessionPanelActivities` 源与 icon/content 槽（`connection` 加入 inject），样式独立 `<style id=session-activity-panel-style>`；旧独立 `dsh-session-activity` 在 profile 中禁用（原数据路径不变）。
+- 修复重复：`normalizeServerItem` 保留 `turn`；流程行只显示 `item.turn === data-chat-turn` 的条目；每个 Turn 挂在最后一个 `[data-step-process]` 的 `[data-step-process-content]` **末尾**（过程区下方）；无 turn 的旧/无归属条目只留在右侧面板，不进流程。
+- 样式：去掉卡片边框/标题/背景，改为与过程行一致的紧凑 disclosure 行（chevron+状态点+文本+右侧 statusText·HH:mm，`--dsh-content-font-size/-delta`，hover/focus 主文字色；process-column 下 12px 内边距/36px 行高/分隔线）；默认折叠，点击展开 source+lines/description；按 `sessionId|turn|itemId` 记忆展开态；`prefers-reduced-motion` 关闭过渡。
+- 验证：新增 `test/session-activity-unit.test.mjs` 3/3（时间→turn、增量事件读取、RPC enrich/owner-only/失败回退）；隔离真实 DSH + mock LLM + Playwright 8/8（块在 content 末尾、过程行结构、默认折叠/展开、Turn1/Turn2 条目互不混入、无 turn 不进流程、历史折叠隐藏、真实宿主 `/session-activity/list` RPC 200）；`oh-my-jing` 现有 `settings` 226 等回归另列。
+- 未验证：4 档过程展示模式全组合、历史分页 loadOlder、真实长流程生产方联动、右侧栏 embedded 实机隔离（只选 main）。
 
 ## 边界
 

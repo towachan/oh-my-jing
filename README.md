@@ -22,6 +22,7 @@
 | 主题与视觉 | 三套配色（深海蓝/星界紫/夜曲蓝）、暗色真黑+微光点阵线绘、浅色淡彩画布+白瓷玻璃、扁平化（2px 顶部光条/零模糊投影/1px 实线）、用户气泡暖金角标、Dark Hybrid 代码块、运行行/底栏动态配色 | [docs/features/theme.md](docs/features/theme.md)、[docs/palettes.md](docs/palettes.md) |
 | 聊天区动效 | chat-follow 滑入跟随、chat-fold/思考折叠、chat-wait 运行行、chat-send/reveal/anchor、过程组摘要、长消息折叠、提问卡片重绘、process-column | [docs/features/chat.md](docs/features/chat.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md) |
 | 输入框重绘 | 范围（首页/对话/全部）、底部间距、内联胶囊与双主按钮避让、工具栏与统计合并布局、底栏推理等级/上下文/缓存命中/tok/s 动态着色、**光标滑动动画**（跟随滑动/直接跳到、竖线/方块、原生/发送按钮/暖金/次文字颜色） | [docs/features/composer.md](docs/features/composer.md) |
+| 会话补充信息（已整合） | Host `sessionActivity` 服务 + 自有 JSON + owner RPC；右侧会话面板活动源 + **每轮过程区下方**的补充信息行（过程行样式、默认折叠、按 `turn` 归属，不再每轮重复旧条目） | [docs/features/session-activity.md](docs/features/session-activity.md) |
 | 桌面角色（M6 首版） | 本地目录/ZIP 导入（支持 aboutme-pets `pets/<name>` 与标准 manifest/actions 包）、大图集导入期转 160×200×10 列 WebP、宿主存储、输入卡上方 canvas 播放（idle/thinking/点击/拖拽）；**不内置素材、发现角色/Gemini 自动下载不做** | [docs/mascot-packs.md](docs/mascot-packs.md) |
 | 手机端适配 | 面板/输入卡对齐、安全区、32px 触控、过程条目紧凑、横屏紧凑、运行态面板贴运行行、390 设置页；角色在手机端隐藏 | [docs/features/mobile.md](docs/features/mobile.md) |
 | 字体与排版 | 字体风格（跟随 DSH/衬线/楷体）与正文/界面/代码自定义字体栈、白名单归一化、theme off 回退 | [docs/features/fonts.md](docs/features/fonts.md) |
@@ -30,7 +31,7 @@
 ## 工程结构
 
 - `client.js`：主题样式、聊天功能组、设置页、手机端与角色播放器（单文件 bundle，经 `window.__ModuleLoader__.load` 注册）。
-- `index.js`：宿主半边，提供本地角色包存储路由 `/oh-my-jing/mascots`（GET/POST/DELETE，owner 鉴权、白名单校验、`$DSH_HOME/oh-my-jing/mascots/<id>/`）。
+- `index.js` + `src/session-activity/`：宿主半边，提供本地角色包存储路由 `/oh-my-jing/mascots`（GET/POST/DELETE，owner 鉴权、白名单校验、`$DSH_HOME/oh-my-jing/mascots/<id>/`），以及整合的会话补充信息服务 / owner-only RPC `/session-activity` / 自有 JSON 存储与 Turn 归属计算（`$DSH_HOME/state/session-activity/`）。
 - `locale/`、`icon.webp`、`cordis.patch.yml`、`package.json`（`dsh.bundle.patch` + `dsh.client.platform: "web"`）。
 - `docs/`：功能文档、计划、测试、配色、DOM 契约；`test/`：隔离真实 DSH + mock LLM + Playwright e2e；`.dsh/`：决策与交接（不进公开包）。
 

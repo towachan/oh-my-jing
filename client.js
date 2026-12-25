@@ -7048,6 +7048,566 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       }
     }
 
+  const NS = 'sessionActivity'
+  const ACTIVITY_ID = 'session-activity'
+  const RPC_CHANNEL = '/session-activity'
+  const STYLE_ID = 'session-activity-panel-style'
+  const STATUSES = ['running', 'attention', 'waiting', 'done', 'failed', 'canceled', 'inactive']
+  const EMPTY_ITEMS = Object.freeze([])
+
+  const SESSION_ACTIVITY_ZH = {
+    'section.title': '补充信息',
+    'content.source': '来源',
+    'content.empty': '暂无详情',
+  }
+  const SESSION_ACTIVITY_EN = {
+    'section.title': 'Supplemental activity',
+    'content.source': 'Source',
+    'content.empty': 'No details',
+  }
+
+  const PANEL_CSS = `
+.session-activity-details { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 4px; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; }
+.session-activity-line { white-space: pre-wrap; }
+.session-activity-empty { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.session-activity-flow { display: flex; flex-direction: column; min-width: 0; }
+.session-activity-flow[hidden] { display: none !important; }
+.session-activity-flow-item { min-width: 0; }
+.session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: 28px; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
+.session-activity-flow-summary:hover, .session-activity-flow-summary:focus-visible { color: var(--dsw-alias-label-primary); }
+.session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
+.session-activity-flow-chevron { flex: none; width: 12px; line-height: 18px; text-align: center; color: var(--dsw-alias-label-tertiary); transition: transform 120ms ease; }
+.session-activity-flow-summary[aria-expanded="true"] .session-activity-flow-chevron { transform: rotate(90deg); }
+.session-activity-flow-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); }
+.session-activity-flow-dot[data-status="running"] { background: var(--dsw-alias-state-business-primary, var(--dsw-alias-link, currentColor)); }
+.session-activity-flow-dot[data-status="attention"] { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label, currentColor)); }
+.session-activity-flow-dot[data-status="waiting"] { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label, currentColor)); }
+.session-activity-flow-dot[data-status="done"] { background: var(--dsw-alias-state-success-primary, currentColor); }
+.session-activity-flow-dot[data-status="failed"] { background: var(--dsw-alias-state-error-primary, currentColor); }
+.session-activity-flow-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.session-activity-flow-meta { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+.session-activity-flow .session-activity-details { padding: 0 0 6px 24px; }
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow { padding-inline: 12px; }
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-summary { min-height: 36px; box-sizing: border-box; padding-block: 6px; }
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-item + .session-activity-flow-item { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .session-activity-flow-chevron { transition: none; }
+}
+`
+
+  function isRecord(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+  }
+
+  function cleanText(value, max) {
+    if (typeof value !== 'string') return undefined
+    const text = value.trim()
+    if (text === '') return undefined
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  }
+
+  /** Defensively normalize one Host-provided item; malformed entries are dropped. */
+  function normalizeServerItem(value) {
+    if (!isRecord(value)) return null
+    const id = cleanText(value.id, 200)
+    const source = cleanText(value.source, 64)
+    const text = cleanText(value.text, 300)
+    if (id === undefined || source === undefined || text === undefined) return null
+    if (typeof value.status !== 'string' || !STATUSES.includes(value.status)) return null
+    if (typeof value.time !== 'number' || !Number.isFinite(value.time) || value.time < 0) return null
+    const item = { id, source, status: value.status, text, time: Math.round(value.time) }
+    if (Number.isInteger(value.turn) && value.turn >= 0) item.turn = value.turn
+    const statusText = cleanText(value.statusText, 120)
+    if (statusText !== undefined) item.statusText = statusText
+    if (Array.isArray(value.description)) {
+      const description = value.description
+        .map(entry => cleanText(entry, 300))
+        .filter(entry => entry !== undefined)
+        .slice(0, 8)
+      if (description.length > 0) item.description = description
+    }
+    if (Array.isArray(value.lines)) {
+      const lines = value.lines
+        .map(entry => cleanText(entry, 500))
+        .filter(entry => entry !== undefined)
+        .slice(0, 30)
+      if (lines.length > 0) item.lines = lines
+    }
+    if (typeof value.durationMs === 'number' && Number.isFinite(value.durationMs) && value.durationMs >= 0) {
+      item.durationMs = Math.round(value.durationMs)
+    }
+    return item
+  }
+
+  /** Map the persisted item onto the SessionPanelActivityItem contract. */
+  function mapServerItem(item) {
+    const details = {}
+    if (item.statusText !== undefined) details.statusText = item.statusText
+    if (item.description !== undefined) details.description = item.description
+    if (item.durationMs !== undefined) details.usage = { durationMs: item.durationMs }
+    const mapped = {
+      id: item.id,
+      status: item.status,
+      text: item.text,
+      time: item.time,
+      action: { kind: 'expand' },
+    }
+    if (Object.keys(details).length > 0) mapped.details = details
+    return mapped
+  }
+
+  function installStyles() {
+    if (typeof document === 'undefined' || !document.head) return () => {}
+    if (document.getElementById(STYLE_ID)) return () => {}
+    const style = document.createElement('style')
+    style.id = STYLE_ID
+    style.textContent = PANEL_CSS
+    document.head.appendChild(style)
+    return () => {
+      if (style.parentNode) style.parentNode.removeChild(style)
+    }
+  }
+
+  function formatActivityTime(time) {
+    try {
+      return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    } catch {
+      return ''
+    }
+  }
+
+  function appendFlowDetails(container, item, sourceLabel) {
+    const lines = [`${sourceLabel}: ${item.source}`]
+    if (item.lines !== undefined) lines.push(...item.lines)
+    else if (item.description !== undefined) lines.push(...item.description)
+    for (const line of lines) {
+      const row = document.createElement('div')
+      row.className = 'session-activity-line'
+      row.textContent = line
+      container.appendChild(row)
+    }
+  }
+
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate) {
+    const fragment = document.createDocumentFragment()
+    const sourceLabel = translate('content.source')
+    const sectionTitle = translate('section.title')
+    for (const item of items) {
+      const key = `${sessionId}|${turnKey}|${item.id}`
+      const open = expanded.has(key)
+      const itemEl = document.createElement('div')
+      itemEl.className = 'session-activity-flow-item'
+      itemEl.setAttribute('data-session-activity-item', item.id)
+      const summary = document.createElement('button')
+      summary.type = 'button'
+      summary.className = 'session-activity-flow-summary'
+      summary.setAttribute('aria-expanded', open ? 'true' : 'false')
+      const chevron = document.createElement('span')
+      chevron.className = 'session-activity-flow-chevron'
+      chevron.setAttribute('aria-hidden', 'true')
+      chevron.textContent = '›'
+      const dot = document.createElement('span')
+      dot.className = 'session-activity-flow-dot'
+      dot.setAttribute('data-status', item.status)
+      dot.setAttribute('aria-hidden', 'true')
+      const text = document.createElement('span')
+      text.className = 'session-activity-flow-text'
+      text.textContent = `${sectionTitle} · ${item.text}`
+      const metaText = [item.statusText, formatActivityTime(item.time)].filter(Boolean).join(' · ')
+      const meta = document.createElement('span')
+      meta.className = 'session-activity-flow-meta'
+      if (metaText !== '') meta.textContent = metaText
+      else meta.hidden = true
+      summary.append(chevron, dot, text, meta)
+      const details = document.createElement('div')
+      details.className = 'session-activity-details'
+      details.hidden = !open
+      appendFlowDetails(details, item, sourceLabel)
+      summary.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        const nowOpen = !expanded.has(key)
+        if (nowOpen) expanded.add(key)
+        else expanded.delete(key)
+        summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
+        details.hidden = !nowOpen
+      })
+      itemEl.append(summary, details)
+      fragment.appendChild(itemEl)
+    }
+    block.replaceChildren(fragment)
+  }
+
+  /**
+   * Client-only decoration: mirror session activity items at the top of the
+   * process content of every Turn in the main conversation. No Session events
+   * are written; the block lives inside process content so host and theme fold
+   * animations hide it naturally with the process body.
+   */
+  function createFlowDecoration(store, translate) {
+    const hasDom = () => typeof document !== 'undefined' && document.body !== null
+    let started = false
+    let disposed = false
+    let observer = null
+    let frame = 0
+    let activeSession = null
+    let offSource = null
+    let offAggregate = null
+    const blocks = new Map()
+    const expanded = new Set()
+
+    const removeAllBlocks = () => {
+      for (const state of blocks.values()) state.block.remove()
+      blocks.clear()
+    }
+
+    const stopSession = () => {
+      if (offSource !== null) { offSource(); offSource = null }
+      if (offAggregate !== null) { offAggregate(); offAggregate = null }
+      activeSession = null
+      expanded.clear()
+      removeAllBlocks()
+    }
+
+    const schedule = () => {
+      if (!started || disposed || !hasDom() || frame !== 0) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        if (started && !disposed) sync()
+      })
+    }
+
+    const setSession = (sessionId) => {
+      if (sessionId === activeSession) return
+      stopSession()
+      if (sessionId === null || sessionId === undefined || sessionId === '') return
+      activeSession = sessionId
+      const source = store.observe(sessionId)
+      offSource = source.subscribe(schedule)
+      offAggregate = store.aggregate.subscribe(schedule)
+      schedule()
+    }
+
+    const onMutations = (records) => {
+      let relevant = false
+      for (const record of records) {
+        if (record.type === 'attributes') {
+          if (record.attributeName === 'data-conversation-session') { relevant = true; break }
+          continue
+        }
+        const target = record.target instanceof Element ? record.target : record.target.parentElement
+        if (target !== null && target.closest('.session-activity-flow') !== null) continue
+        const changed = [...record.addedNodes, ...record.removedNodes]
+        if (changed.length > 0 && changed.every(node => node instanceof Element && node.classList.contains('session-activity-flow'))) continue
+        relevant = true
+        break
+      }
+      if (relevant) schedule()
+    }
+
+    const sync = () => {
+      if (!hasDom()) return
+      const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+      const sessionId = main === null ? null : main.getAttribute('data-conversation-session')
+      if (sessionId !== activeSession) {
+        setSession(sessionId)
+        return
+      }
+      if (activeSession === null) {
+        removeAllBlocks()
+        return
+      }
+      const raw = store.aggregate.getSnapshot().get(activeSession)
+      const allItems = raw === undefined ? [] : Array.from(raw.values())
+      if (allItems.length === 0) {
+        removeAllBlocks()
+        return
+      }
+      const flow = main.querySelector('[data-slot="conversation.chat.flow"]')
+      const groups = flow === null ? [] : [...flow.querySelectorAll(':scope > [data-step-process]')]
+      // A Turn can have several process groups; put this Turn's rows below the
+      // whole process area by anchoring at the last group of the Turn.
+      const lastByTurn = new Map()
+      for (const group of groups) {
+        const turnKey = group.getAttribute('data-chat-turn') ?? group.getAttribute('data-chat-group-key') ?? group.getAttribute('data-chat-flow-key') ?? ''
+        lastByTurn.set(turnKey, group)
+      }
+      const wanted = new Map()
+      for (const [turnKey, group] of lastByTurn) {
+        const body = group.querySelector(':scope > [data-step-process-body]')
+        const content = body === null ? null : body.querySelector(':scope > [data-step-process-content]')
+        if (content === null) continue
+        const turnNumber = Number(turnKey)
+        if (!Number.isInteger(turnNumber)) continue
+        const items = allItems.filter((item) => item.turn === turnNumber)
+        if (items.length === 0) continue
+        wanted.set(content, { group, turnKey, items })
+      }
+      for (const [content, state] of [...blocks]) {
+        if (!content.isConnected || !wanted.has(content)) {
+          state.block.remove()
+          blocks.delete(content)
+        }
+      }
+      for (const [content, { turnKey, items }] of wanted) {
+        let state = blocks.get(content)
+        if (state === undefined) {
+          const block = document.createElement('div')
+          block.className = 'session-activity-flow'
+          block.setAttribute('data-session-activity-flow', '')
+          state = { block, turnKey, key: '' }
+          blocks.set(content, state)
+        }
+        if (content.lastElementChild !== state.block) content.appendChild(state.block)
+        const key = `${JSON.stringify({ title: translate('section.title'), items })}|${turnKey}`
+        if (state.key !== key) {
+          state.key = key
+          state.turnKey = turnKey
+          renderFlowBlock(state.block, items, activeSession, turnKey, expanded, translate)
+        }
+      }
+    }
+
+    const start = () => {
+      if (started || disposed || !hasDom()) return
+      started = true
+      observer = new MutationObserver(onMutations)
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-conversation-session'],
+      })
+      sync()
+    }
+
+    const dispose = () => {
+      if (disposed) return
+      disposed = true
+      started = false
+      if (frame !== 0) { cancelAnimationFrame(frame); frame = 0 }
+      if (observer !== null) { observer.disconnect(); observer = null }
+      stopSession()
+    }
+
+    return { start, dispose, refresh: schedule }
+  }
+
+  /**
+   * Client store + polling activity source. Polling runs only while the panel
+   * or header island subscribes to a session; hidden pages pause it.
+   */
+  function createActivityStore(connection, options = {}) {
+    const activeIntervalMs = options.activeIntervalMs ?? 1500
+    const idleIntervalMs = options.idleIntervalMs ?? 8000
+    const errorIntervalMs = options.errorIntervalMs ?? 15000
+    const requestTimeoutMs = options.requestTimeoutMs ?? 10000
+    const entries = new Map()
+    const aggregateListeners = new Set()
+    let published = new Map()
+    let disposed = false
+
+    const publish = (sessionId, rawMap) => {
+      published = new Map(published)
+      published.set(sessionId, rawMap)
+      for (const listener of [...aggregateListeners]) listener()
+    }
+
+    const ensureEntry = (sessionId) => {
+      let entry = entries.get(sessionId)
+      if (entry === undefined) {
+        entry = {
+          sessionId,
+          items: EMPTY_ITEMS,
+          raw: new Map(),
+          signature: '',
+          subscribers: new Set(),
+          timer: undefined,
+          controller: undefined,
+          visibilityHandler: undefined,
+          paused: false,
+          refresh: undefined,
+        }
+        entries.set(sessionId, entry)
+      }
+      return entry
+    }
+
+    const hasActive = (items) => items.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
+    const isHidden = () => typeof document !== 'undefined'
+      && (document.hidden === true || document.visibilityState === 'hidden')
+
+    const clearTimer = (entry) => {
+      if (entry.timer !== undefined) {
+        clearTimeout(entry.timer)
+        entry.timer = undefined
+      }
+    }
+
+    const schedule = (entry, delay) => {
+      clearTimer(entry)
+      if (disposed || entry.subscribers.size === 0 || entry.paused || isHidden()) return
+      entry.timer = setTimeout(() => {
+        entry.timer = undefined
+        refresh(entry)
+      }, delay)
+    }
+
+    const stop = (entry) => {
+      clearTimer(entry)
+      const controller = entry.controller
+      entry.controller = undefined
+      if (controller !== undefined) controller.abort()
+      if (entry.visibilityHandler !== undefined && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', entry.visibilityHandler)
+      }
+      entry.visibilityHandler = undefined
+    }
+
+    const start = (entry) => {
+      if (disposed || entry.subscribers.size === 0) return
+      if (entry.visibilityHandler === undefined && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        entry.visibilityHandler = () => {
+          if (isHidden()) {
+            clearTimer(entry)
+            const controller = entry.controller
+            entry.controller = undefined
+            if (controller !== undefined) controller.abort()
+          } else {
+            clearTimer(entry)
+            if (!entry.paused) refresh(entry)
+          }
+        }
+        document.addEventListener('visibilitychange', entry.visibilityHandler)
+      }
+      if (!entry.paused) refresh(entry)
+    }
+
+    const applyResult = (entry, result) => {
+      if (disposed) return
+      if (isRecord(result) && result.ok !== true && isRecord(result.error)
+        && result.error.code === 'session-activity/forbidden') {
+        entry.paused = true
+        clearTimer(entry)
+        return
+      }
+      if (!isRecord(result) || result.ok !== true || !isRecord(result.value) || !Array.isArray(result.value.items)) {
+        schedule(entry, errorIntervalMs)
+        return
+      }
+      const rawList = []
+      for (const candidate of result.value.items) {
+        const normalized = normalizeServerItem(candidate)
+        if (normalized !== null) rawList.push(normalized)
+      }
+      const signature = JSON.stringify(rawList)
+      if (signature !== entry.signature) {
+        const rawMap = new Map()
+        for (const item of rawList) rawMap.set(item.id, item)
+        entry.raw = rawMap
+        entry.signature = signature
+        entry.items = Object.freeze(rawList.map(mapServerItem))
+        for (const listener of [...entry.subscribers]) listener()
+        publish(entry.sessionId, rawMap)
+      }
+      schedule(entry, hasActive(entry.items) ? activeIntervalMs : idleIntervalMs)
+    }
+
+    const refresh = (entry) => {
+      if (disposed || entry.subscribers.size === 0 || entry.paused || isHidden() || entry.timer !== undefined) return
+      if (entry.controller !== undefined) return
+      const controller = new AbortController()
+      entry.controller = controller
+      let settled = false
+      const timeoutTimer = setTimeout(() => {
+        finish(() => schedule(entry, errorIntervalMs))
+        controller.abort()
+      }, requestTimeoutMs)
+      const finish = (callback) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timeoutTimer)
+        if (entry.controller !== controller) return
+        entry.controller = undefined
+        callback()
+      }
+      controller.signal.addEventListener('abort', () => clearTimeout(timeoutTimer), { once: true })
+      let pending
+      try {
+        pending = connection.rpc.call(RPC_CHANNEL, 'list', { sessionId: entry.sessionId }, controller.signal)
+      } catch (error) {
+        pending = Promise.reject(error)
+      }
+      Promise.resolve(pending).then((result) => {
+        finish(() => applyResult(entry, result))
+      }, (error) => {
+        if (controller.signal.aborted) {
+          finish(() => {})
+          return
+        }
+        const message = error instanceof Error ? error.message : String(error)
+        if (/HTTP 401|HTTP 403/.test(message)) {
+          finish(() => {
+            entry.paused = true
+            clearTimer(entry)
+          })
+        } else {
+          finish(() => schedule(entry, errorIntervalMs))
+        }
+      })
+    }
+
+    const resumeAll = () => {
+      for (const entry of entries.values()) {
+        if (entry.subscribers.size === 0) continue
+        entry.paused = false
+        clearTimer(entry)
+        const controller = entry.controller
+        entry.controller = undefined
+        if (controller !== undefined) controller.abort()
+        if (!isHidden()) refresh(entry)
+      }
+    }
+
+    const observe = (sessionId) => {
+      const entry = ensureEntry(sessionId)
+      return {
+        getSnapshot: () => entry.items,
+        subscribe: (listener) => {
+          if (disposed) return () => {}
+          entry.subscribers.add(listener)
+          if (entry.subscribers.size === 1) start(entry)
+          return () => {
+            if (!entry.subscribers.delete(listener)) return
+            if (entry.subscribers.size === 0) stop(entry)
+          }
+        },
+      }
+    }
+
+    const aggregate = {
+      getSnapshot: () => published,
+      subscribe: (listener) => {
+        aggregateListeners.add(listener)
+        return () => { aggregateListeners.delete(listener) }
+      },
+    }
+
+    function dispose() {
+      disposed = true
+      for (const entry of entries.values()) {
+        entry.subscribers.clear()
+        stop(entry)
+      }
+      aggregateListeners.clear()
+      entries.clear()
+      published = new Map()
+    }
+
+    return { observe, aggregate, dispose, resumeAll }
+  }
+
+
     const EFFORT_TIER_ATTR = 'data-dsh-jing-effort-tier'
     const CONTEXT_TIER_ATTR = 'data-dsh-jing-context-tier'
     const CONTEXT_STOPS = {
@@ -9025,8 +9585,37 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     }
 
     return {
-      inject: ['theme', 'slots', 'locale'],
+      inject: ['theme', 'slots', 'locale', 'connection'],
       apply(ctx) {
+        // Session supplemental activity (integrated from the standalone
+        // dsh-session-activity plugin): host-owned JSON + owner RPC + session
+        // panel source + per-Turn process-row block below the process area.
+        const activityStore = createActivityStore(ctx.connection)
+        const activityT = ctx.locale.bind(NS)
+        const activityFlow = createFlowDecoration(activityStore, activityT)
+        ctx.effect(() => installStyles(), 'oh-my-jing: session-activity styles')
+        ctx.effect(() => {
+          activityFlow.start()
+          return () => activityFlow.dispose()
+        }, 'oh-my-jing: session-activity flow')
+        if (typeof ctx.locale.subscribe === 'function') {
+          ctx.effect(() => ctx.locale.subscribe(() => activityFlow.refresh()), 'oh-my-jing: session-activity locale')
+        }
+        ctx.effect(() => ctx.locale.register(NS, { zh: SESSION_ACTIVITY_ZH, en: SESSION_ACTIVITY_EN }), 'oh-my-jing: session-activity dictionaries')
+        ctx.effect(() => () => activityStore.dispose(), 'oh-my-jing: session-activity pollers')
+        if (typeof ctx.on === 'function') {
+          ctx.effect(() => ctx.on('connection/reset', () => activityStore.resumeAll()), 'oh-my-jing: session-activity reset')
+        }
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['sessionPanelActivities'], (scope) => {
+            scope.effect(() => scope.sessionPanelActivities.register({
+              id: ACTIVITY_ID,
+              order: 210,
+              title: () => activityT('section.title'),
+              observe: (sessionId) => activityStore.observe(sessionId),
+            }), 'oh-my-jing: session-activity source')
+          })
+        }
         let paletteDispose = null
         let appliedPalette = null
         const applyPalette = (id) => {
@@ -9244,6 +9833,43 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         // renders both in the Settings dialog and on the Plugins detail page.
         ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
         if (h !== null) {
+          const SessionActivityIcon = () => h('svg', {
+            viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': true, fill: 'none',
+            stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
+          },
+            h('path', { d: 'M3 4h10M3 8h10M3 12h6' }),
+            h('circle', { cx: 12.5, cy: 12, r: 1.8, fill: 'currentColor', stroke: 'none' }))
+          const SessionActivityContent = (props) => {
+            const { sessionId, itemId, useActivity, t: translate } = props
+            const item = useActivity(state => state.get(sessionId)?.get(itemId))
+            if (item === undefined) {
+              return h('div', { className: 'session-activity-details' },
+                h('div', { className: 'session-activity-empty' }, translate('content.empty')))
+            }
+            const rows = [h('div', { key: 'source', className: 'session-activity-line' },
+              `${translate('content.source')}: ${item.source}`)]
+            if (item.lines !== undefined) {
+              for (const [index, line] of item.lines.entries()) {
+                rows.push(h('div', { key: `line-${index}`, className: 'session-activity-line' }, line))
+              }
+            } else if (item.description !== undefined) {
+              for (const [index, line] of item.description.entries()) {
+                rows.push(h('div', { key: `desc-${index}`, className: 'session-activity-line' }, line))
+              }
+            }
+            return h('div', { className: 'session-activity-details' }, rows)
+          }
+          ctx.slots.inject('conversation.session.panel.activity.icon', () => ctx.slots.register({
+            name: 'conversation.session.panel.activity.icon',
+            key: ACTIVITY_ID,
+          }, SessionActivityIcon))
+          ctx.slots.inject('conversation.session.panel.activity.item.content', () => ctx.slots.register({
+            name: 'conversation.session.panel.activity.item.content',
+            key: ACTIVITY_ID,
+            locale: NS,
+            inject: () => ({ hooks: { activity: activityStore.aggregate } }),
+          }, SessionActivityContent))
+
           const t = ctx.locale.bind(SETTINGS_NS)
           const SettingsNavIcon = ({ size = 16 }) => h('svg', {
             className: 'dsh-jing-settings-nav-icon',

@@ -895,3 +895,10 @@
 - 理由: 移除 `caretColor='link'` 选项，改为 `'brand'`（发送按钮色 `--dsw-alias-button-primary-fill` / `--dsw-alias-brand-primary`）；旧持久化 `link` 归一化为 `native`；tone CSS 属性从 link 改为 brand。选项为跟随原生/发送按钮色/暖金色/次文字。
 - 来源: `.dsh/tmp/caret-colors.mjs` 实测输出；test/caret 23/23（4 项标签、native/brand/warm/secondary 颜色互不相同）。
 - 遗留风险: 浅色下 brand 与 native 数值不同但视觉接近。
+
+## [2026-12-25T23:45:00+08:00] 整合 session-activity；按 Turn 归属并把补充信息改为过程区下方过程行样式
+- 状态: accepted
+- 上下文: 用户要求把独立 `dsh-session-activity` 整合进 `oh-my-jing`；修复 22:55 左右条目每轮重复出现；位置改到过程区下方；样式与过程行相同并默认折叠。
+- 理由/方案: Host 复制模块到 `src/session-activity/`，保持原 JSON 路径与服务名 `sessionActivity`、owner RPC `/session-activity`；RPC list 前用 Session `turn/start|end` 时间轴为条目动态附加 `turn`（含旧数据），解决每轮重复；客户端只显示 `item.turn === data-chat-turn`；每 Turn 在最后一个过程组 `[data-step-process-content]` 末尾挂块（继承折叠/动画）；块改为无卡片、紧凑 disclosure 行（chevron+状态点+文本+meta），默认折叠，点击展开 source/lines；只选 `main` variant，不使用 slot 替换/appendPluginRecord。
+- 来源: 用户 2026-12-25 23:30；`test/session-activity-unit.test.mjs` 3/3、隔离真实 DSH e2e 8/8；旧插件数据 `$DSH_HOME/state/session-activity/session-4c28...json` 中 22:55/57/58 条目实测存在。
+- 遗留风险: 依赖 Session 事件时间轴与 `[data-step-process-content]` DOM；4 档展示模式/loadOlder/真实生产方长流程未全面验证；旧独立插件禁用需宿主重载/重启后生效，禁用后若失败可在插件管理重新启用旧插件回退。

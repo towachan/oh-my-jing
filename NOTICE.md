@@ -48,6 +48,11 @@ projects as references; no non-MIT assets from them are bundled here.
   LICENSE/attribution and complying with the non-commercial and share-alike
   terms.
 
+## dsh-session-activity（已整合）
+
+- Source: 本项目自有独立插件（原仓库 `dsh-session-activity`，MIT）。
+- Use here: 2026-12-25 整合进 `oh-my-jing`（Host 服务/RPC/JSON 存储与客户端会话面板活动源、流程内补充信息行）；原仓库保留作历史参考，旧独立插件在 web profile 中禁用。补充信息条目由各生产方（如 `dsh-escalation-review`）在运行时写入，不随本包分发。
+
 ## dsh-chat-ux
 
 - License: MIT License, Copyright (c) 2026 Alm
