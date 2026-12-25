@@ -176,6 +176,37 @@ try {
     check(`${mode}: 92% context reaches hot red`, c92.ctx !== null && c92.ctx.tier === 'danger'
       && c92.ctx.color === hot && c92.ctx.stroke === hot, { c92: c92.ctx, hot })
     await setContextPct(page, 0)
+    await page.evaluate(async () => {
+      const input = document.querySelector('[data-composer-input]')
+      if (input) input.blur()
+      await new Promise((resolve) => setTimeout(resolve, 180))
+    })
+    await page.locator('[data-composer-input]').focus()
+    await page.waitForTimeout(200)
+    const focusInfo = await page.evaluate(() => {
+      const card = document.querySelector('[data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]')
+        ?? document.querySelector('[data-composer-card]')
+      if (!card) return null
+      const before = getComputedStyle(card, '::before')
+      const probe = document.createElement('span')
+      probe.style.backgroundImage = document.body.hasAttribute('data-ds-dark-theme')
+        ? 'linear-gradient(90deg, transparent, color-mix(in srgb, var(--dsh-jing-secondary-accent) 85%, #FFFFFF 15%), transparent)'
+        : 'linear-gradient(90deg, transparent, var(--dsh-jing-secondary-accent), transparent)'
+      document.body.appendChild(probe)
+      const expectedLine = getComputedStyle(probe).backgroundImage
+      probe.remove()
+      return {
+        border: getComputedStyle(card).borderTopColor,
+        lineOpacity: getComputedStyle(card, '::before').opacity,
+        lineBg: before.backgroundImage,
+        expectedLine,
+      }
+    })
+    check(`${mode}: composer focus border + top highlight use secondary accent`, focusInfo !== null
+      && focusInfo.border === secondaryAccent && focusInfo.lineOpacity === '1'
+      && focusInfo.lineBg === focusInfo.expectedLine
+      && (mode !== 'dark' || focusInfo.border !== link),
+      { focusInfo, secondaryAccent, link })
     await page.screenshot({ path: path.join(SHOTS, `dock-colors-${mode}.png`) })
     await context.close()
   }

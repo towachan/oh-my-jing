@@ -663,6 +663,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`[data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] [class*="_tabActive"]` 的文字色与 `::after` 2px 下划线从宿主 `state-business-primary`（link）改为 `--dsh-jing-secondary-accent`；`_viewsMoreActive` 同步。
 - 验证：`test/dock-colors.mjs` 30/30（新增激活标签文字与下划线颜色断言，浅/暗匹配 secondary accent，暗色 ≠ link）。
 - 未验证：三套配色激活标签实际观感、其他视图标签/更多菜单展开态、0.4 运行态。
+## 2026-12-25 第九十八轮：输入卡聚焦边框/顶部高光切到 secondary
+
+- 反馈：用户询问输入框激活边框是哪个颜色，确认仍为 link 后要求改。
+- 实现：所有 composer card（unmarked/hero/conversation pill）的 `:focus-within` 边框从 `border-selected/link` 改为 `--dsh-jing-secondary-accent`；聚焦顶部 1px `::before` 线性高光（浅色 `linear-gradient(transparent, secondary, transparent)`、暗色 color-mix(secondary 85%, white 15%)）同步；静态边框不变。
+- 验证：`test/dock-colors.mjs` 32/32（新增聚焦边框=secondary accent、顶部高光渐变匹配 secondary 派生，暗色下边框 ≠ link）；`composer` 45/45、`dark-theme` 25/25 通过。
+- 未验证：setPrefs 非默认 scope/hero 下聚焦实际观感、手机端、0.4 运行态。
 
 ## 边界
 

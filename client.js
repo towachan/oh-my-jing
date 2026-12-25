@@ -1253,7 +1253,7 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer]:focus-within {
-  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsw-shadow-lv2, none);
 }
 /* The no-workspace trigger draws its own dashed picker frame via ::after;
@@ -1340,7 +1340,7 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
-  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsw-shadow-lv1, none);
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] [data-composer-input] {
@@ -1967,7 +1967,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jin
   transition: border-color 160ms ease;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within {
-  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"])::before,
@@ -1982,7 +1982,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
   z-index: 3;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dsw-alias-link) 85%, #FFFFFF 15%), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dsh-jing-secondary-accent) 85%, #FFFFFF 15%), transparent);
   transition: opacity 160ms ease;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within::before,
@@ -1998,7 +1998,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
-  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
@@ -2008,7 +2008,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
-  border-color: var(--dsw-alias-link, var(--dsw-alias-border-selected));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 /* Dark code blocks: palette-tinted terminal modules (scheme A) with a lighter
@@ -2243,7 +2243,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-d
   transition: border-color 160ms ease;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within {
-  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"])::before,
@@ -2258,7 +2258,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
   z-index: 3;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, transparent, var(--dsw-alias-link), transparent);
+  background: linear-gradient(90deg, transparent, var(--dsh-jing-secondary-accent), transparent);
   transition: opacity 160ms ease;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]):focus-within::before,
@@ -2275,7 +2275,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
   box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
-  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
@@ -2286,7 +2286,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
   box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
-  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
   box-shadow: none;
 }
 /* Question surface: white porcelain with a tinted shadow in light mode. */
