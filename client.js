@@ -1982,52 +1982,54 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
    white porcelain/frosted acrylic cards, tinted diffused shadows and subtle
    white inset highlights. Uses the same palette hues in a light key. */
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"] {
-  --dsh-jing-light-wash-1: rgba(74, 179, 214, 0.14);
-  --dsh-jing-light-wash-2: rgba(52, 100, 164, 0.08);
-  --dsh-jing-light-dot: rgba(27, 39, 75, 0.09);
+  --dsh-jing-light-wash-1: rgba(74, 179, 214, 0.17);
+  --dsh-jing-light-wash-2: rgba(52, 100, 164, 0.10);
+  --dsh-jing-light-dot: rgba(27, 39, 75, 0.10);
   --dsh-jing-light-border: rgba(27, 39, 75, 0.08);
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(235, 241, 248, 0.72);
+  --dsh-jing-light-sidebar: rgba(214, 231, 246, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 8px 24px -6px rgba(27, 39, 75, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(27, 39, 75, 0.04), 0 12px 32px -8px rgba(27, 39, 75, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 10px 28px -8px rgba(27, 39, 75, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] {
-  --dsh-jing-light-wash-1: rgba(200, 70, 212, 0.10);
-  --dsh-jing-light-wash-2: rgba(100, 75, 180, 0.08);
-  --dsh-jing-light-dot: rgba(17, 11, 34, 0.09);
+  --dsh-jing-light-wash-1: rgba(200, 70, 212, 0.12);
+  --dsh-jing-light-wash-2: rgba(100, 75, 180, 0.10);
+  --dsh-jing-light-dot: rgba(17, 11, 34, 0.10);
   --dsh-jing-light-border: rgba(17, 11, 34, 0.08);
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(238, 232, 248, 0.72);
+  --dsh-jing-light-sidebar: rgba(236, 226, 250, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 8px 24px -6px rgba(17, 11, 34, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(17, 11, 34, 0.04), 0 12px 32px -8px rgba(17, 11, 34, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 10px 28px -8px rgba(17, 11, 34, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
-  --dsh-jing-light-wash-1: rgba(93, 156, 236, 0.12);
-  --dsh-jing-light-wash-2: rgba(122, 114, 184, 0.08);
-  --dsh-jing-light-dot: rgba(18, 20, 41, 0.09);
+  --dsh-jing-light-wash-1: rgba(93, 156, 236, 0.14);
+  --dsh-jing-light-wash-2: rgba(122, 114, 184, 0.10);
+  --dsh-jing-light-dot: rgba(18, 20, 41, 0.10);
   --dsh-jing-light-border: rgba(18, 20, 41, 0.08);
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(232, 236, 248, 0.72);
+  --dsh-jing-light-sidebar: rgba(222, 231, 250, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 8px 24px -6px rgba(18, 20, 41, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(18, 20, 41, 0.04), 0 12px 32px -8px rgba(18, 20, 41, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 10px 28px -8px rgba(18, 20, 41, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
 }
 /* Soft pastel wash at the top of the conversation root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
   background-image:
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 0%, transparent 55%),
     radial-gradient(55% 40% at 50% -10%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
-    radial-gradient(35% 30% at 88% 0%, var(--dsh-jing-light-wash-2) 0%, transparent 65%);
+    radial-gradient(35% 30% at 88% 0%, var(--dsh-jing-light-wash-2) 0%, transparent 65%),
+    radial-gradient(32% 32% at 6% 100%, var(--dsh-jing-light-wash-2) 0%, transparent 72%);
   background-repeat: no-repeat;
 }
 /* Etched micro-dot grid behind the hero and active main canvas. */
@@ -2044,6 +2046,23 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
   background-size: 20px 20px;
   -webkit-mask-image: radial-gradient(ellipse 72% 54% at 50% 32%, #000 10%, transparent 76%);
   mask-image: radial-gradient(ellipse 72% 54% at 50% 32%, #000 10%, transparent 76%);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-color: var(--dsw-alias-link);
+  opacity: 0.14;
+  -webkit-mask-image: var(--dsh-jing-light-art);
+  mask-image: var(--dsh-jing-light-art);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center 38%;
+  mask-position: center 38%;
+  -webkit-mask-size: min(900px, 86%) auto;
+  mask-size: min(900px, 86%) auto;
 }
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
@@ -2074,11 +2093,31 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"])
   background-repeat: no-repeat, no-repeat, repeat;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div {
+  position: relative;
   background-color: var(--dsh-jing-light-sidebar);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 18%);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 18%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 7%, transparent) 0%, transparent 52%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset -1px 0 0 0 var(--dsh-jing-light-border);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-color: var(--dsw-alias-link);
+  opacity: 0.16;
+  -webkit-mask-image: var(--dsh-jing-light-art);
+  mask-image: var(--dsh-jing-light-art);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: right -34px bottom 18px;
+  mask-position: right -34px bottom 18px;
+  -webkit-mask-size: 300px auto;
+  mask-size: 300px auto;
 }
 /* Light frosted composer surfaces (hero card, scope-off card and inline pill). */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
