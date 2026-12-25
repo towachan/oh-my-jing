@@ -17,6 +17,8 @@
     "cordis.patch.yml",
     "locale/*.json",
     "README.md",
+    "NOTICE.md",
+    "LICENSE",
     "icon.svg"
   ],
   "engines": {

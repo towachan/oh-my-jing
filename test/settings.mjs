@@ -250,7 +250,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('six groups', s?.groups === 6, s?.groups)
+  check('seven groups', s?.groups === 7, s?.groups)
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
@@ -332,7 +332,7 @@ try {
     && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 6, s?.title)
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 7, s?.title)
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
