@@ -109,6 +109,8 @@ const contrastReport = () => page.evaluate(() => {
     ['--dsw-alias-hovercard-label-secondary', '--dsw-alias-hovercard-bg', 4.5],
     ['--dsw-alias-toast-action', '--dsw-alias-toast-bg', 4.5],
     ['--dsw-alias-label-primary', '--dsw-specific-sidebar-fill', 4.5],
+    ['--dsw-alias-label-secondary', '--dsw-specific-sidebar-fill', 4.5],
+    ['--dsw-alias-link', '--dsw-specific-sidebar-fill', 4.5],
   ]
   return {
     dark: document.body.hasAttribute('data-ds-dark-theme'),
