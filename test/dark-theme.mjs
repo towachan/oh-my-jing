@@ -290,7 +290,7 @@ try {
   check('kimi switches glow/glass/art vars', kimi.glow1 === 'rgba(122, 114, 184, 0.22)' && kimi.glass === 'rgba(24, 28, 39, 0.72)'
     && kimi.art !== gemini.art && kimi.art !== hero.art, { glow1: kimi.glow1, glass: kimi.glass })
 
-  // Light mode: none of the dark-only layers should apply.
+  // Light mode: tinted wash + etched dots, frosted white glass, tinted shadows.
   const lightContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', colorScheme: 'light' })
   const lightPage = await lightContext.newPage()
   lightPage.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
@@ -298,22 +298,36 @@ try {
   await lightPage.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await lightPage.waitForTimeout(800)
   const light = await lightPage.evaluate(() => {
+    const root = document.querySelector('[data-phase]')
     const content = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const before = content ? getComputedStyle(content, '::before') : null
     const card = document.querySelector('[data-composer-card]')
-    const cs = card ? getComputedStyle(card) : null
-    const after = content ? getComputedStyle(content, '::after') : null
+    const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+    const slot = document.querySelector('[data-slot="sidebar"]')
+    const sidebar = slot?.querySelector(':scope > div')
+    const sidebarCol = slot?.parentElement
+    const cs = (el) => (el ? getComputedStyle(el) : null)
+    const cc = cs(card); const hc = cs(header); const sc = cs(sidebar); const colcs = cs(sidebarCol)
     return {
       dark: document.body.hasAttribute('data-ds-dark-theme'),
-      contentBg: content ? getComputedStyle(content).backgroundImage : null,
-      artMask: after?.maskImage ?? after?.webkitMaskImage ?? null,
-      cardBg: cs?.backgroundColor ?? null,
-      cardBackdrop: cs?.backdropFilter ?? null,
-      cardShadow: cs?.boxShadow ?? null,
+      rootWash: cs(root)?.backgroundImage ?? null,
+      dotBg: before?.backgroundImage ?? null,
+      dotMask: before?.maskImage ?? before?.webkitMaskImage ?? null,
+      cardBg: cc?.backgroundColor ?? null, cardBackdrop: cc?.backdropFilter ?? null, cardShadow: cc?.boxShadow ?? null,
+      headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null, headerShadow: hc?.boxShadow ?? null,
+      sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
+      sidebarColBg: colcs?.backgroundImage ?? null,
     }
   })
-  check('light mode keeps host surfaces untouched', light.dark === false && light.contentBg === 'none'
-    && (light.cardBg ?? '').startsWith('rgb(') && alphaOf(light.cardBg) === 1
-    && light.cardBackdrop === 'none' && !(light.cardShadow ?? '').includes('inset'), light)
+  check('light canvas has pastel wash + etched dot grid', light.dark === false
+    && (light.rootWash ?? '').includes('radial-gradient')
+    && (light.dotBg ?? '').includes('radial-gradient') && (light.dotMask ?? '').includes('72%'), light)
+  check('light cards, header and sidebar use frosted white glass', light.dark === false
+    && (light.cardBg ?? '').startsWith('rgba(') && alphaOf(light.cardBg) < 1 && alphaOf(light.cardBg) > 0.4
+    && (light.cardBackdrop ?? '').includes('blur(20px)') && (light.cardShadow ?? '').includes('inset')
+    && (light.headerBg ?? '').startsWith('rgba(') && (light.headerBackdrop ?? '').includes('blur(20px)')
+    && (light.sidebarBg ?? '').startsWith('rgba(') && (light.sidebarBackdrop ?? '').includes('blur(20px)')
+    && (light.sidebarColBg ?? '').includes('radial-gradient'), light)
   await lightPage.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-light-hero.png') })
   await lightContext.close()
 
