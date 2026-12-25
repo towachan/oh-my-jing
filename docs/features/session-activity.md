@@ -47,12 +47,13 @@ ctx.get('sessionActivity')?.upsert(sessionId, {
 ### 1. 每轮过程区下方（流程内行）
 
 - **主位置**：该轮最后一个过程组 `[data-step-process]` → `[data-step-process-body]` → `[data-step-process-content]` 的**末尾**（思考/工具/运行命令行下方、回答上方），随过程组折叠/展开自然隐藏。
-- **无过程组兜底**：某轮没有 `[data-step-process]`（例如 ACP 纯工具轮次没有 reasoning/context 过程组）时，在该轮首条 `[data-chat-flow-kind="assistant-step"]` 前挂一个直接属于对话流的 `.session-activity-flow`（带 `data-session-activity-standalone`）；该轮后续出现过程组时自动迁回过程内容末尾。块标注 `data-session-activity-turn="<turn>"`。
+- **无过程组兜底**：某轮没有 `[data-step-process]`（例如 ACP 纯工具轮次没有 reasoning/context 过程组）时，在该轮首条 `[data-chat-flow-kind="assistant-step"]` 前挂一个直接属于对话流的 `.session-activity-flow`（带 `data-session-activity-standalone`）；该轮后续出现过程组时自动迁回过程内容末尾；主会话与 embedded 各自在自己的 flow 内查找锚点。块标注 `data-session-activity-turn="<turn>"`。
 - **分组防刷屏**：同一 Turn 内 `source === 'gemini-acp'` 的条目折成一个默认折叠的「**ACP 工具调用（N）**」分组行（`data-session-activity-group="gemini-acp"`；按 locale 显示 ZH/EN 文案）；组状态点按 `attention > running > waiting > failed > canceled > done > inactive` 取最高优先级；展开组后才懒创建子行，子行每条默认折叠；其他 source（如提权自检）每条一行，排在同 Turn 的 ACP 分组上方，行文本直接用 `item.text`（不再加「补充信息 ·」前缀）。
 - **样式**：与过程行一致的紧凑全宽 disclosure 行（无卡片边框/背景；`chevron + 状态点 + 文本 + statusText·HH:mm`；字号/行高跟随 `--dsh-content-font-size` 与 `--dsh-content-font-delta`；`process-column` 下单列 12px 内边距、36px 行高、行间分隔线，并补齐过程行与本块之间的首条分隔线）。
 - **默认折叠与详情**：分组/单条/子行默认折叠；详情首次展开时才填充（懒渲染）；展开态 key 带类型前缀（`group|…` / `item|…`）互不碰撞；重绘时按条目保存并恢复 `.session-activity-lines` 的 `scrollTop`，不重置用户阅读位置。
 - **详情排版**：显示 `来源: <source>` + `description`（过滤掉与 `lines` 逐字相同的行，避免存量提权自检重复 `模式:`）+ `lines`。`source==='gemini-acp'` 或存在多行/超长行时，`lines` 放进 `.session-activity-lines` 等宽块（`--ds-font-family-code`/`--dsw-font-mono` 回退、`white-space:pre-wrap`、`overflow-wrap:anywhere`、`max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto`，窄屏高度 200px）；短元信息保持普通行。`.session-activity-details` 有 `min-width:0; max-width:100%; box-sizing:border-box`，窄屏/右侧面板不横向撑爆。
-- **交互**：点击处理 `preventDefault/stopPropagation`，不触发展开过程组；全部 `textContent` 构建防 XSS；`prefers-reduced-motion` 关闭 chevron 过渡；只用 `[data-conversation-content][data-conversation-variant="main"]` 及其 `data-conversation-session`，不触碰右侧栏 embedded 子代理会话；locale 变化重绘；无条目清理块与订阅；MutationObserver 忽略自有 `.session-activity-flow` 节点。
+- **多会话**：流程块同时作用于 `variant="main"` 的主会话与右侧栏 `variant="embedded"` 的子代理会话（如派洛漓/Gemini 复核产生的 `gemini-acp` 工具日志），每个 `[data-conversation-content]` 按自己的 `data-conversation-session` 独立订阅 store、独立管理块/折叠态/scrollTop/兜底锚点；embedded 只订阅子会话自己的 RPC，不会把主会话条目混进来；其他 variant 不处理。
+- **交互**：点击处理 `preventDefault/stopPropagation`，不触发展开过程组；全部 `textContent` 构建防 XSS；`prefers-reduced-motion` 关闭 chevron 过渡；locale 变化重绘；无条目清理块与订阅；MutationObserver 忽略自有 `.session-activity-flow` 节点；会话切换/侧栏关闭时清理订阅与块。
 - **性能**：store 内容变化递增 `aggregate.version()`，流程块用 `version|localeEpoch|turnKey` 做 O(1) 重绘判定，不再每帧对全部 items 做 `JSON.stringify`；折叠详情不预生成。
 
 ### 2. 右侧会话面板活动源
@@ -99,9 +100,9 @@ sessionActivity?.upsert(dshSessionId, {
 ## 测试与限制
 
 - 单测：`node --test test/session-activity-unit.test.mjs`（10 项：时间→Turn 映射/增量事件与瞬时失败传播、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、转义密集/代理对截断、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、LRU 保活+规范化 id no-op+落盘字节上限、RPC since 游标与 turnKey 失效、enrich 抛错不返回 turnKey）。
-- 端到端：隔离真实 DSH + mock LLM + Playwright（`.dsh/tmp/session-activity-acp-e2e.mjs`，本地临时验证）：10 项通过——过程区末尾、提权自检在 ACP 分组上方且无前缀、ACP 分组默认折叠与懒子行、聚合状态优先级、子行默认折叠、展开命令详情（description + 等宽 pre-wrap 滚动块 + 完整输出）、description/lines 去重、since 游标与 unchanged 短包、多轮归属隔离、无过程组兜底独立块、`themeEnabled=false` 保留功能与样式；真实宿主 RPC 链路另探针验证全量→`turnKey` 变化→`unchanged` 短包正常。
+- 端到端：① `.dsh/tmp/session-activity-acp-e2e.mjs`（隔离真实 DSH + mock LLM + Playwright，临时）：10 项通过——过程区末尾、提权自检在 ACP 分组上方且无前缀、ACP 分组默认折叠与懒子行、聚合状态优先级、子行默认折叠、展开命令详情（description + 等宽 pre-wrap 滚动块 + 完整输出）、description/lines 去重、since 游标与 unchanged 短包、多轮归属隔离、无过程组兜底独立块、`themeEnabled=false` 保留功能与样式；② `test/embedded.mjs`（提交内，真实子代理嵌入窗口）：6 项通过，其中包含 embedded 子代理自己的 `session-activity` ACP 分组按子会话 ID 生成、展开后条目文本/ID 属于子会话、主会话只显示自己的条目互不串台；真实宿主 RPC 链路探针另验证全量→`turnKey` 变化→`unchanged` 短包正常。
 - Post-flight（洛漓冷启动）发现并已修 4 Major + 5 Nit：`createTurnEnricher` 瞬时错误传播/无 sessions 返回 `null` turnKey、`scrollMemory` 改为 DOM 挂载后再恢复（离屏 fragment 不再夹紧为 0）、`trimStringList` 改按 JSON 转义字节二分截断（密集转义不再整行丢弃）、store 缓存命中刷新 LRU；另修 unchanged 无基线紧循环、兜底跳过 `reasoning` 分片、规范化 id 查重、落盘 wrapper 字节余量、代理对安全截断与文档漂移。复核探针：scrollBefore=200→scrollAfter=200、tightLoopCallsIn150ms=0、转义密集输出保持 3 行且用满预算、LRU 热会话保留。
-- 未验证：4 档过程展示模式全组合、历史分页 `loadOlder`、真实 `running→attention→done` 生产方长流程、手机 320–390px 触控滚动实机观感、旧 `dsh-gemini-acp` 接入后的清理与旧数据。
+- 未验证：4 档过程展示模式全组合、历史分页 `loadOlder`、真实 `running→attention→done` 生产方长流程、手机 320–390px 触控滚动实机观感、旧 `dsh-gemini-acp` 接入后的清理与旧数据（ACP 侧正在接入；本仓测试用 mock RPC 模拟子会话日志）。
 
 ## 排障与迁移
 

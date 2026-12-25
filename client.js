@@ -7440,26 +7440,26 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     let disposed = false
     let observer = null
     let frame = 0
-    let activeSession = null
-    let offSource = null
-    let offAggregate = null
     let renderEpoch = 0
-    const blocks = new Map()
-    const expanded = new Set()
-    const scrollMemory = new Map()
+    const roots = new Map()
 
-    const removeAllBlocks = () => {
-      for (const state of blocks.values()) state.block.remove()
-      blocks.clear()
+    const cleanupRoot = (root) => {
+      if (root.offSource !== null) { root.offSource(); root.offSource = null }
+      if (root.offAggregate !== null) { root.offAggregate(); root.offAggregate = null }
+      for (const state of root.blocks.values()) state.block.remove()
+      root.blocks.clear()
+      root.expanded.clear()
+      root.scrollMemory.clear()
+      root.sessionId = null
     }
 
-    const stopSession = () => {
-      if (offSource !== null) { offSource(); offSource = null }
-      if (offAggregate !== null) { offAggregate(); offAggregate = null }
-      activeSession = null
-      expanded.clear()
-      scrollMemory.clear()
-      removeAllBlocks()
+    const bindRoot = (root, sessionId) => {
+      root.sessionId = sessionId
+      if (sessionId === null || sessionId === undefined || sessionId === '') return
+      const source = store.observe(sessionId)
+      root.offSource = source.subscribe(schedule)
+      root.offAggregate = store.aggregate.subscribe(schedule)
+      schedule()
     }
 
     const schedule = () => {
@@ -7472,17 +7472,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
     const refresh = () => {
       renderEpoch += 1
-      schedule()
-    }
-
-    const setSession = (sessionId) => {
-      if (sessionId === activeSession) return
-      stopSession()
-      if (sessionId === null || sessionId === undefined || sessionId === '') return
-      activeSession = sessionId
-      const source = store.observe(sessionId)
-      offSource = source.subscribe(schedule)
-      offAggregate = store.aggregate.subscribe(schedule)
       schedule()
     }
 
@@ -7503,27 +7492,19 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       if (relevant) schedule()
     }
 
-    const sync = () => {
-      if (!hasDom()) return
-      const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
-      const sessionId = main === null ? null : main.getAttribute('data-conversation-session')
-      if (sessionId !== activeSession) {
-        setSession(sessionId)
-        return
-      }
-      if (activeSession === null) {
-        removeAllBlocks()
-        return
-      }
-      const raw = store.aggregate.getSnapshot().get(activeSession)
-      const allItems = raw === undefined ? [] : Array.from(raw.values())
+    const syncRoot = (content, root) => {
+      if (root.sessionId === null) return
+      const allRaw = store.aggregate.getSnapshot().get(root.sessionId)
+      const allItems = allRaw === undefined ? [] : Array.from(allRaw.values())
       if (allItems.length === 0) {
-        removeAllBlocks()
+        for (const state of root.blocks.values()) state.block.remove()
+        root.blocks.clear()
         return
       }
-      const flow = main.querySelector('[data-slot="conversation.chat.flow"]')
+      const flow = content.querySelector('[data-slot="conversation.chat.flow"]')
       if (flow === null) {
-        removeAllBlocks()
+        for (const state of root.blocks.values()) state.block.remove()
+        root.blocks.clear()
         return
       }
       const structural = [...flow.children].filter(el => !(el instanceof Element && el.classList.contains('session-activity-flow')))
@@ -7548,8 +7529,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         let placement = null
         if (group !== undefined) {
           const body = group.querySelector(':scope > [data-step-process-body]')
-          const content = body === null ? null : body.querySelector(':scope > [data-step-process-content]')
-          if (content !== null) placement = { mode: 'process', anchor: content }
+          const contentEl = body === null ? null : body.querySelector(':scope > [data-step-process-content]')
+          if (contentEl !== null) placement = { mode: 'process', anchor: contentEl }
         }
         if (placement === null) {
           const turnElements = structural.filter(el => el.getAttribute('data-chat-turn') === turnKey)
@@ -7567,22 +7548,22 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         }
         wanted.set(turnKey, { turnKey, items, ...placement })
       }
-      for (const [turnKey, state] of [...blocks]) {
+      for (const [turnKey, state] of [...root.blocks]) {
         if (!wanted.has(turnKey) || !state.block.isConnected) {
           state.block.remove()
-          blocks.delete(turnKey)
+          root.blocks.delete(turnKey)
         }
       }
-      const aggregateVersion = typeof store.aggregate.version === 'function' ? store.aggregate.version() : 0
+      const aggregateVersion = typeof store.aggregate.version === 'function' ? store.aggregate.version(root.sessionId) : 0
       const t = translate
       for (const [turnKey, want] of wanted) {
-        let state = blocks.get(turnKey)
+        let state = root.blocks.get(turnKey)
         if (state === undefined) {
           const block = document.createElement('div')
           block.className = 'session-activity-flow'
           block.setAttribute('data-session-activity-flow', '')
           state = { block, turnKey, key: '' }
-          blocks.set(turnKey, state)
+          root.blocks.set(turnKey, state)
         }
         state.block.setAttribute('data-session-activity-turn', turnKey)
         if (want.mode === 'process') {
@@ -7603,8 +7584,39 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
-          renderFlowBlock(state.block, want.items, activeSession, turnKey, expanded, t, scrollMemory)
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory)
         }
+      }
+    }
+
+    const sync = () => {
+      if (!hasDom()) return
+      const contents = [...document.querySelectorAll('[data-conversation-content]')].filter((content) => {
+        const variant = content.getAttribute('data-conversation-variant')
+        return variant === 'main' || variant === 'embedded'
+      })
+      const seen = new Set(contents)
+      for (const [content, root] of [...roots]) {
+        if (!seen.has(content) || !content.isConnected) {
+          cleanupRoot(root)
+          roots.delete(content)
+        }
+      }
+      for (const content of contents) {
+        let root = roots.get(content)
+        if (root === undefined) {
+          root = {
+            content, sessionId: null, offSource: null, offAggregate: null,
+            blocks: new Map(), expanded: new Set(), scrollMemory: new Map(),
+          }
+          roots.set(content, root)
+        }
+        const sessionId = content.getAttribute('data-conversation-session')
+        if (root.sessionId !== sessionId) {
+          cleanupRoot(root)
+          bindRoot(root, sessionId)
+        }
+        syncRoot(content, root)
       }
     }
 
@@ -7627,7 +7639,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       started = false
       if (frame !== 0) { cancelAnimationFrame(frame); frame = 0 }
       if (observer !== null) { observer.disconnect(); observer = null }
-      stopSession()
+      for (const root of roots.values()) cleanupRoot(root)
+      roots.clear()
     }
 
     return { start, dispose, refresh }
@@ -7646,12 +7659,14 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const aggregateListeners = new Set()
     let published = new Map()
     let publishVersion = 0
+    const publishVersions = new Map()
     let disposed = false
 
     const publish = (sessionId, rawMap) => {
       published = new Map(published)
       published.set(sessionId, rawMap)
       publishVersion += 1
+      publishVersions.set(sessionId, (publishVersions.get(sessionId) ?? 0) + 1)
       for (const listener of [...aggregateListeners]) listener()
     }
 
@@ -7868,7 +7883,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
     const aggregate = {
       getSnapshot: () => published,
-      version: () => publishVersion,
+      version: (sessionId) => sessionId === undefined ? publishVersion : publishVersions.get(sessionId) ?? 0,
       subscribe: (listener) => {
         aggregateListeners.add(listener)
         return () => { aggregateListeners.delete(listener) }

@@ -138,6 +138,18 @@ try {
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
   const page = await context.newPage()
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  let rpcSeq = 0
+  await page.route('**/session-activity/list', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    const payload = body.payload ?? {}
+    const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : 'unknown'
+    const items = [{ id: `acp-${sessionId}-1`, source: 'gemini-acp', status: 'done', text: `ACP 测试 · ${sessionId.slice(0, 12)}`, time: Date.now(), turn: 1 }]
+    rpcSeq += 1
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      type: 'server-response', rpcId: body.rpcId,
+      result: { ok: true, value: { sessionId, revision: 1, runId: 'embedded-e2e', turnKey: '1:1000', items } },
+    }) })
+  })
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)
@@ -213,6 +225,48 @@ try {
     && embedded.embRootMark === 'conversation' && embedded.embCapsuleStyled && embedded.embSeatPadding === '8px', embedded)
   check('desktop mascot opens on the embedded subagent composer', embedded.mascotReady && embedded.mascotNearEmbedded, embedded)
   await page.screenshot({ path: path.join(SHOTS, 'embedded-subagent.png') })
+
+  // Session activity must also decorate the embedded conversation, scoped to its own session.
+  await page.waitForSelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow', { timeout: 10000 })
+  await page.waitForTimeout(200)
+  await page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group .session-activity-flow-summary').first().click()
+  await page.locator('[data-conversation-content][data-conversation-variant="main"] .session-activity-flow-group .session-activity-flow-summary').first().click()
+  await page.waitForTimeout(150)
+  const activity = await page.evaluate(() => {
+    const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
+    const mainSession = main?.getAttribute('data-conversation-session') ?? ''
+    const embSession = emb?.getAttribute('data-conversation-session') ?? ''
+    const embBlock = emb?.querySelector('.session-activity-flow')
+    const mainBlock = main?.querySelector('.session-activity-flow')
+    const group = embBlock?.querySelector('.session-activity-flow-group')
+    const embChild = embBlock?.querySelector('[data-session-activity-item]')
+    const mainGroup = mainBlock?.querySelector('.session-activity-flow-group')
+    return {
+      embSession, mainSession,
+      embHasBlock: Boolean(embBlock), embTurn: embBlock?.getAttribute('data-session-activity-turn') ?? null,
+      embItemId: embChild?.getAttribute('data-session-activity-item') ?? null,
+      embChildText: embChild?.querySelector('.session-activity-flow-text')?.textContent ?? null,
+      embBlockInsideProcess: embBlock?.parentElement?.hasAttribute('data-step-process-content') ?? false,
+      embGroupText: group?.querySelector('.session-activity-flow-text')?.textContent ?? null,
+      embGroupExpanded: group?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+      embChildren: embBlock?.querySelectorAll('[data-session-activity-item]').length ?? 0,
+      mainHasBlock: Boolean(mainBlock),
+      mainItemId: mainBlock?.querySelector('[data-session-activity-item]')?.getAttribute('data-session-activity-item') ?? null,
+      mainGroupText: mainGroup?.querySelector('.session-activity-flow-text')?.textContent ?? null,
+      mainContainsEmb: mainBlock?.querySelector('[data-session-activity-item]')?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
+      embContainsMain: embChild?.getAttribute('data-session-activity-item')?.includes(mainSession) ?? false,
+      embContainsOwn: embChild?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
+    }
+  })
+  check('embedded subagent conversation also renders its own session-activity ACP group', activity.embHasBlock
+    && activity.embTurn === '1' && activity.embItemId === `acp-${activity.embSession}-1`
+    && activity.embGroupText === 'ACP 工具调用（1）' && activity.embGroupExpanded === 'true'
+    && activity.embChildren === 1 && activity.embContainsOwn && !activity.embContainsMain
+    && activity.embChildText?.includes(activity.embSession.slice(0, 12)), activity)
+  check('main conversation keeps only its own session-activity items', activity.mainHasBlock
+    && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（1）'
+    && activity.mainContainsEmb === false && activity.mainSession !== activity.embSession, activity)
 
   const mainInput = await page.locator('[data-conversation-content][data-conversation-variant="main"] [data-composer-input]').boundingBox()
   if (mainInput) await page.mouse.click(mainInput.x + mainInput.width / 2, mainInput.y + mainInput.height / 2)

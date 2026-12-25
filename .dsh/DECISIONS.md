@@ -918,3 +918,11 @@
 - 备选: 每个输入卡各复制一只吉祥物（多实例 canvas/独立解码缓存，资源翻倍且桌面上出现多只，不采用）；仅改 CSS 不镜像 embedded 运行行（会保留宿主原生运行行，不采用）；吉祥物固定最大输入卡（embedded 窄时仍停在主会话，不采用）。
 - 来源: 用户 2026-12-26 观察；`test/embedded.mjs` 4/4、running-roll 7/7、running-color 18/18、mascot 11/11、settings 226/226；探针截图为临时验证。
 - 遗留风险: 多 embedded 窗口并存时当前只自动跟随 DOM 中第一个 embedded composer（之后可用用户聚焦切换）；只读 one-shot 子会话没有输入卡，仅运行行/座位样式生效；手机 embedded 侧栏触控未实机验证。
+
+## [2026-12-26T00:55:00+08:00] 补充信息流程行扩展到 embedded 子代理会话（覆盖此前只挂 main 的限制）
+- 状态: accepted
+- 上下文: 用户指出派洛漓（Gemini）等子代理复核会在子会话产生 ACP 工具日志，embedded 子代理窗口也应显示过程区下方的补充信息；此前为避免污染 embedded，`createFlowDecoration` 只选择 `variant="main"`。
+- 理由/方案: 将 `createFlowDecoration` 改为按 `[data-conversation-content]` 多 root：main 与 embedded 各用自身 `data-conversation-session` 订阅 store、管理 blocks/expanded/scrollMemory，在各自 `[data-slot="conversation.chat.flow"]` 查找过程组与无过程组兜底；会话变化/侧栏关闭清理；`aggregate.version(sessionId)` 改为按会话版本；同一套 `renderFlowBlock`（ACP 分组、懒子行、等宽滚动块、按轮过滤）在 embedded 内复用。
+- 备选: 仅主会话显示（原状，用户要求覆盖）；为 embedded 另写独立渲染（重复代码，不采用）；通过右侧面板查看（用户要在过程区下方看）。
+- 来源: 用户 2026-12-26；`test/embedded.mjs` 6/6（含 embedded 子会话分组与主/子互不串台）、session-activity 单测 10/10、主会话 e2e 10/10；文档同步。
+- 遗留风险: 真实 ACP 生产方写入子会话日志尚未落双方联调（当前 mock RPC 验证）；多个 embedded 窗口同时打开与手机窄屏 embedded 补充信息排版未实机验证。

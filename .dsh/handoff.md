@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 收尾（M6 首版 / 图标 / 光标 / 运行行滚动）
-> 更新于 2026-12-26 00:40
+> 更新于 2026-12-26 00:55
 
 ## 现状
 
@@ -11,13 +11,14 @@
   - 运行行残影修复（2026-12-25 晚）：父 `.dsh-jing-composer-status-text` 的 background-clip:text 会重绘已验证：改子字形在未变换位置产生上下残影；渐变/流光移到叶子 span `.dsh-jing-composer-status-part` 与 `.dsh-jing-composer-status-word`，outAnim 改文本前 cancel；test/running-roll 7/7、running-color 18/18、dark-theme 25/25。
   - 运行行用时前置（2026-12-25 晚）：镜像行把 `用时 X分Y秒` 拆到活动词前面显示为「用时 4秒，活动词 ···」，时钟持续更新只改静态前缀，活动词仍在后面滚动；宿主行文本保持原样；test/running-roll 6/6、running-color 18/18、dark-theme 25/25。
   - 运行行滚动修复（`fe56a78` + `5e5926e`）：镜像运行行拆前缀/活动词/后缀，词变化时旧词上移淡出 120ms + 新词自下而上进入 150ms，时钟后缀静止，reduced-motion 直接换词；2026-12-25 追加修复：宿主行切换前写 `data-dsh-jing-status-target`，镜像 observer 监听并同帧起滚，消除旧词多滞留 120ms（短→长更明显）；`test/running-roll` 6/6。
+  - embedded 补充信息（2026-12-26）：派洛漓/Gemini 复核等子代理会话的 `gemini-acp` 日志现在也会在 embedded 子代理窗口的过程区下方显示：`createFlowDecoration` 改为按 `[data-conversation-content]` 多 root（main+embedded 各按自身 `data-conversation-session` 订阅/渲染/展开态/兜底锚点，关窗清理；`aggregate.version(sessionId)` 按会话）；`test/embedded.mjs` 6/6，session-activity 单测 10/10、主会话 e2e 10/10 回归；文档去掉「只挂 main」限制；仍待真实 ACP 侧接入后用真实子会话数据验收。
   - embedded 子代理窗口主题化（2026-12-26）：右侧栏 `variant="embedded"` 子代理聊天此前缺运行行/输入框/吉祥物——seat 规则、`installComposerMarks`、`installComposerRunningStatus`、宿主 `installRunningStatus`（活动词/等待徽标）全部改为按会话多实例；吉祥物单只跟随活动输入卡（打开即跟到 embedded 输入卡，点击/聚焦可切回）；新增 `test/embedded.mjs` 4/4；回归 running-roll 7/7、running-color 18/18、mascot 11/11、settings 226/226；限制：多 embedded 窗同时打开取首个、只读 one-shot 无输入卡不显示吉祥物。
   - session-activity 承接 ACP 单轨（2026-12-26 凌晨）：按最终 handoff 适配 oh-my-jing——容量 32KiB/500 条/1MiB、lines 64×16384 保换行、预算内截断、按 source 维度公平淘汰、单调 revision + 内存 LRU、RPC sinceRevision/RunId/TurnKey + enrich 成功才 unchanged、客户端 ACP 每轮分组「ACP 工具调用（N）」默认折叠/懒子行、详情去重+等宽滚动块、无过程组轮次兜底 flow、O(1) version 重绘/scrollTop 记忆、themeEnabled=false 保留。契约见 docs/features/session-activity.md「生产方写入契约」。测试：单测 10/10、隔离真实 DSH e2e 10/10、真实宿主 RPC 探针、settings 226/226；洛漓 Pre-flight 2B/6M/4N 与 Post-flight 4M/5N 已处理。下一步：把契约回传并改 dsh-gemini-acp（删 tool-log.js/client.js//gemini-acp-activity，动态 upsert、状态归一化、time 固定 startedAt、在途排空、节流/剥 ANSI；旧 ~59MiB 目录由用户拍板处理）。
   - session-activity 整合（2026-12-25 晚）：将独立 dsh-session-activity 整合入 oh-my-jing（Host `src/session-activity/` 服务/JSON/owner RPC + Turn 时间轴映射；Client 面板活动源 + 过程区下方补充信息行）；修复旧条目每轮重复（只显示归属当前 `data-chat-turn` 的条目）；位置改到最后一个过程组 `[data-step-process-content]` 末尾；样式改为过程行同款 disclosure 行、默认折叠、点击展开详情；`test/session-activity-unit.test.mjs` 3/3 + 隔离 e2e 8/8；旧独立插件需在 web profile 禁用（已处理/待重启生效）；旧数据路径不变。详见 docs/features/session-activity.md。
   - UI 术语表（2026-12-25 晚）：新增 `docs/ui-glossary.md`（运行行/过程区/输入框/底栏/会话面板等规范名、别名、DOM 锚点与歧义速查）与项目根 `AGENTS.md`（指向该表并要求改 UI 前先映射术语、新增锚点/别名回写）；README 文档索引加入术语表。
-  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百一十三轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
+  - 文档：README 精简为功能索引；新增 `docs/features/{theme,chat,composer,mobile,fonts,settings}.md`，角色包见 `docs/mascot-packs.md`；docs/testing.md 至第一百一十四轮；归档 `docs/sessions/2026-12-25-m6-icon-caret.md`。
 - 更早已完成：三套配色/扁平玻璃/画布微光/浅色 Dark Hybrid/手机端三批/输入框 v1.1/字体/过程单列/提问卡/运行行镜像/主题总开关与设置热更。当前状态以 `docs/features/`、`docs/palettes.md`、`docs/chat-dom-contract.md` 为准。
-- 当前测试基线（本轮已跑）：`settings` 226、`embedded` 4、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 7；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
+- 当前测试基线（本轮已跑）：`settings` 226、`embedded` 6、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`mascot` 11、`caret` 23、`running-roll` 7；其余历史基线：`process-column` 7、`dark-code` 8、`light-theme` 9、`light-code` 7、`bubble` 18、`dock-colors` 32、`fonts` 17、`follow` 7、`steer` 6。
 - **卡点/待处理**：`index.js`/`src/session-activity/*` 改动需重启 DSH 宿主才生效（`dsh-hmr` 只刷新 `client.js`）；当前实时会话尚未重启验证新宿主与 ACP 生产方写入。下一步是回传契约并在 `dsh-gemini-acp` 接入（删本地 toolLog/独立面板，改动态 upsert、状态归一化、time 固定 startedAt、in-flight 排空、节流/剥 ANSI；旧 ~59MiB 目录由用户 C 类拍板处理）。
 - 未完成/暂缓：M6 工坊（场景勾选/裁剪）、跟随模型路由；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；0.4 运行态未复核；QueueDock textarea 未单独 e2e；真实长 IME、Firefox/Safari 未测。
 

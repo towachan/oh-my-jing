@@ -792,6 +792,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修复：① seat 8 处 active 规则扩展到 `main | embedded`；`installComposerMarks` 将 embedded（settling 除外）视为 conversation 并打根标记；② `installComposerRunningStatus` 改为按 `[data-conversation-content]` 的 Map 多实例（每会话独立 mirror/icon/badge/动画，seat 变更重建）；③ `installRunningStatus` 改为多 running row：`activityNow(flow)` 按各自 flow 查活动、`lastWords` 按会话隔离、徽标/超时状态存入各自 state、超时定时器遍历全部行；embedded 宿主行也获得活动词替换/目标词/等待徽标；④ 吉祥物改为跟随活动输入卡：`focusin`/`pointerdown` 更新 activeCard，embedded 子代理聊天出现时自动成为活动卡，关闭后回退；单只角色不复制；⑤ 新增 `test/embedded.mjs`（自包含测试包 + mock 子代理场景）4 项断言。
 - 验证：`test/embedded.mjs` 4/4（embedded 独立运行行+宿主行隐藏、composer/座位标记与胶囊、吉祥物在 embedded 输入卡上方、点击主输入卡切回主）；`test/running-roll.mjs` 7/7、`test/running-color.mjs` 18/18、`test/mascot.mjs` 11/11、`test/settings.mjs` 226/226 回归通过；探针截图 `.dsh/tmp/e2e/shots/embedded-theme-probe.png`（临时）。
 - 未验证：手机窄屏 embedded 侧栏布局/触控；多个右侧栏 embedded 聊天同时打开时的活动卡选择顺序（当前取 DOM 中第一个 embedded composer）；只读 one-shot 子会话无 `[data-composer-card]` 时仅运行行/座位样式生效，无输入框/吉祥物；主题关闭状态下的 embedded（按全局 themeEnabled=false 回退宿主）。
+## 2026-12-26 第一百一十四轮：补充信息流程行扩展到 embedded 子代理会话
+
+- 需求：派洛漓（Gemini）等子代理复核会在子会话产生 `gemini-acp` 工具日志，embedded 子代理窗口也显示过程区下方补充信息。
+- 改动：`createFlowDecoration` 由单 main 会话改为按 `[data-conversation-content]` 的 `roots` Map：main 与 embedded 各按自己的 `data-conversation-session` 订阅 `store.observe`、维护 blocks/expanded/scrollMemory、在各自的 `[data-slot="conversation.chat.flow"]` 查找过程组/兜底锚点；会话切换或侧栏关闭清理订阅与块；`createActivityStore.aggregate.version(sessionId)` 改为按会话版本，避免多会话互相触发整块重绘；`renderFlowBlock` 使用各 root 的 sessionId/展开态。
+- 验证：`test/embedded.mjs` 扩到 6/6（新增 embedded 子代理自己的 `session-activity` ACP 分组配置/展开条目属于子会话、主会话只显示自己的条目互不串台）；`node --test test/session-activity-unit.test.mjs` 10/10；临时 `session-activity-acp-e2e.mjs` 10/10 回归通过（主会话原行为不变）；`docs/features/session-activity.md`、`docs/ui-glossary.md`、`docs/chat-dom-contract.md` 同步去掉「只挂 main」限制。
+- 未验证：真实 ACP 生产方把子会话日志写入 `sessionActivity`（ACP 侧接入中，本轮用 mock RPC 验证渲染/隔离）；多个 embedded 窗口同时打开、手机窄屏 embedded 补充信息排版；4 档过程展示模式下的 embedded。
 
 ## 边界
 

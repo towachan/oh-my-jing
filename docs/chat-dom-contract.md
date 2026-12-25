@@ -138,7 +138,7 @@
 
 | 宿主标记 / 自有标记 | 用途 | 备注 |
 | --- | --- | --- |
-| `[data-slot="conversation.chat.flow"]` 直接子级 `[data-step-process][data-chat-turn]` | 过程组所在的轮次 | 每个 Turn 取最后一个过程组；块插入其 `[data-step-process-content]` 末尾 |
+| `[data-slot="conversation.chat.flow"]` 直接子级 `[data-step-process][data-chat-turn]` | 过程组所在的轮次 | 每个 Turn 取最后一个过程组；块插入其 `[data-step-process-content]` 末尾；每个 main/embedded `[data-conversation-content]` 内各自查找自己的 flow |
 | `[data-slot="conversation.chat.flow"]` 直接子级 `[data-chat-turn]` 与 `[data-chat-flow-kind="assistant-step"]`（排除 `data-chat-group-part="reasoning"` 的分片） | 无过程组轮次的兜底挂载点 | 块直接插入 flow，位于该轮首条非 reasoning 的 assistant-step 前；该轮后续出现过程组时自动迁回内容末尾；优先跳过 reasoning 分片 |
 | `[data-session-activity-flow]`、`data-session-activity-turn`、`data-session-activity-standalone` | 流程内补充信息块与轮次/兜底定位 | 自有标记；MutationObserver 忽略自有块增删，避免自触发 |
 | `[data-session-activity-item]`、`[data-session-activity-group="gemini-acp"]`、`.session-activity-flow-group-items` | 条目/ACP 分组/懒子行容器 | 分组行默认折叠，子行打开时才创建；默认展开态按 `group|sessionId|turn|source` 与 `item|sessionId|turn|itemId` 记忆 |
@@ -152,5 +152,5 @@
 | `[data-conversation-content][data-conversation-variant="embedded"][data-content-phase="active"]` | 右侧栏子代理聊天根 | 在 `[data-sidebar-chat]` 内，由 `ConversationSlotPanel` 渲染；有自己的 `data-conversation-session`、composer seat、`[data-chat-running]`、`[data-composer-card]` |
 | `[data-chat-running]` / `[data-dsh-jing-status-word]` / `data-dsh-jing-status-target` / `[data-dsh-jing-wait-badge]` | embedded 运行行增强与镜像数据源 | 宿主词增强与镜像行改为按 `[data-conversation-content]` 多实例；embedded 宿主行也注入词 span/目标词/等待徽标，随后镜像到自己的 seat 并隐藏宿主行 |
 | `[data-composer-card]` / `[data-composer-seat]` / `[data-input-scroll]` | embedded 输入卡重绘 | `installComposerMarks.kindOf` 把 embedded 视为 `conversation`（`settling` 除外）；seat 的底色/淡出/`padding-top:16px`（有状态行 8px）扩展到 main/embedded active |
-| 我们的 `[data-composer-card][data-dsh-jing-composer="conversation"]`、`[data-dsh-jing-composer-root="conversation"]`、`[data-dsh-jing-composer-running]` | embedded 标记 | 与主会话同套样式；`session-activity` 流程行仍只选 `variant="main"`，不注入 embedded |
+| 我们的 `[data-composer-card][data-dsh-jing-composer="conversation"]`、`[data-dsh-jing-composer-root="conversation"]`、`[data-dsh-jing-composer-running]` | embedded 标记 | 与主会话同套样式；`session-activity` 流程行也按每个 `[data-conversation-content]`（main 或 embedded）自己的 `data-conversation-session` 注入，块位于各自 flow 内 |
 | `.dsh-jing-mascot` 定位 | 桌面角色跟随 | 单实例：`focusin`/`pointerdown` 在任何 `[data-composer-card]` 上设活动卡；embedded 聊天卡片出现时自动设为活动卡，关闭后回退；`findCard` 优先活动卡，否则最大可见显示卡 |
