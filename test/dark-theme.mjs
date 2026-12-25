@@ -150,7 +150,7 @@ try {
   check('conversation pill uses dark glass + top highlight', (chat.pillBg ?? '').startsWith('rgba(')
     && alphaOf(chat.pillBg) < 1 && (chat.pillBackdrop ?? '').includes('blur(20px)') && (chat.pillShadow ?? '').includes('inset'), chat)
   check('transparent conversation card does not blur the whole card', chat.cardBackdrop === 'none', chat.cardBackdrop)
-  check('active main background dots fade from the bottom edge', (chat.contentDotMask ?? '').includes('at 50% 96%'), chat.contentDotMask)
+  check('active main background dots fade from the bottom edge', (chat.contentDotMask ?? '').includes('at 50% 68%'), chat.contentDotMask)
   check('flow panel carries glow, glass and top highlight', (chat.panelBg ?? '').includes('radial-gradient')
     && (chat.panelShadow ?? '').includes('inset') && alphaOf(chat.panelColor) !== null
     && alphaOf(chat.panelColor) < 1 && alphaOf(chat.panelColor) > 0.4

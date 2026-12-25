@@ -1677,7 +1677,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="deepseek"] {
   --dsh-jing-dark-glow-1: rgba(52, 100, 164, 0.22);
   --dsh-jing-dark-glow-2: rgba(74, 179, 214, 0.14);
   --dsh-jing-dark-glass: rgba(21, 24, 30, 0.72);
-  --dsh-jing-dark-dot: rgba(244, 247, 252, 0.08);
+  --dsh-jing-dark-dot: rgba(244, 247, 252, 0.15);
   --dsh-jing-top-highlight: rgba(244, 247, 252, 0.12);
   --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22170%22%20ry%3D%2238%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22280%22%20ry%3D%2262%22%20opacity%3D%22.6%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22400%22%20ry%3D%2290%22%20opacity%3D%22.35%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22530%22%20ry%3D%22122%22%20opacity%3D%22.18%22%2F%3E%3Cpath%20d%3D%22M265%20190c30-14%2060-14%2090%200s60%2014%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M770%20175c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.4%22%2F%3E%3Ccircle%20cx%3D%22820%22%20cy%3D%22225%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22365%22%20cy%3D%22255%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22930%22%20cy%3D%22410%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
 }
@@ -1685,7 +1685,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="gemini"] {
   --dsh-jing-dark-glow-1: rgba(100, 75, 180, 0.22);
   --dsh-jing-dark-glow-2: rgba(200, 70, 212, 0.14);
   --dsh-jing-dark-glass: rgba(26, 22, 36, 0.72);
-  --dsh-jing-dark-dot: rgba(244, 240, 255, 0.08);
+  --dsh-jing-dark-dot: rgba(244, 240, 255, 0.15);
   --dsh-jing-top-highlight: rgba(244, 240, 255, 0.12);
   --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
 }
@@ -1693,7 +1693,7 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
   --dsh-jing-dark-glow-1: rgba(122, 114, 184, 0.22);
   --dsh-jing-dark-glow-2: rgba(93, 156, 236, 0.14);
   --dsh-jing-dark-glass: rgba(24, 28, 39, 0.72);
-  --dsh-jing-dark-dot: rgba(240, 244, 255, 0.08);
+  --dsh-jing-dark-dot: rgba(240, 244, 255, 0.15);
   --dsh-jing-top-highlight: rgba(240, 244, 255, 0.12);
   --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
 }
@@ -1725,7 +1725,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background-image: radial-gradient(var(--dsh-jing-dark-dot) 1px, transparent 1px);
+  background-image: radial-gradient(var(--dsh-jing-dark-dot) 1.2px, transparent 1.2px);
   background-size: 20px 20px;
   -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
   mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
@@ -1733,8 +1733,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 /* Active conversation: anchor the fading dot grid at the bottom of the pure
    black main canvas (outside/below the glass conversation panel). */
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::before {
-  -webkit-mask-image: radial-gradient(ellipse 82% 46% at 50% 96%, #000 6%, transparent 76%);
-  mask-image: radial-gradient(ellipse 82% 46% at 50% 96%, #000 6%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 42% at 50% 68%, #000 12%, transparent 78%);
+  mask-image: radial-gradient(ellipse 80% 42% at 50% 68%, #000 12%, transparent 78%);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="hero"]::after {
   content: "";
