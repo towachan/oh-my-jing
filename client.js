@@ -751,7 +751,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
   background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base));
 }
-body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin]::after {
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin][data-dsh-jing-tail]::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -2451,6 +2451,7 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
     function installRunningPin() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const PIN = 'data-dsh-jing-pin'
+      const TAIL = 'data-dsh-jing-tail'
       const BOTTOM = '--dsh-jing-running-bottom'
       let queued = false
       let frame = 0
@@ -2461,6 +2462,7 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
       const clearMark = (row) => {
         if (row === null) return
         row.removeAttribute(PIN)
+        row.removeAttribute(TAIL)
         row.style.removeProperty(BOTTOM)
       }
       const update = () => {
@@ -2495,6 +2497,20 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         const bottom = Math.round(Math.max(0, scRect.bottom - cardRect.top + 12))
         row.setAttribute(PIN, '')
         row.style.setProperty(BOTTOM, `${bottom}px`)
+        // The seam cover below the row must not paint over rows that follow it
+        // (for example a steering message sent during the turn).
+        let hasFollowing = false
+        const rowRect = row.getBoundingClientRect()
+        for (const element of flow.querySelectorAll('[data-chat-flow-key], [data-message-bubble], [data-pending-steering], [data-submission-echo]')) {
+          if (row.contains(element)) continue
+          const r = element.getBoundingClientRect()
+          if (r.height > 0 && r.top >= rowRect.bottom - 1) {
+            hasFollowing = true
+            break
+          }
+        }
+        if (hasFollowing) row.removeAttribute(TAIL)
+        else row.setAttribute(TAIL, '')
         marked = row
         if (watchedScroller !== scroller) {
           if (watchedScroller !== null) sizeObserver.unobserve(watchedScroller)

@@ -235,6 +235,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - ②③：`--dsh-jing-flow-bg` 回中性色——暗色 `mix(background, surface, 0.45)`：#0F1115 / #0F0C15 / #0E1017（浅一档黑），亮色 `mix(background, surface, 0.75)`：#FCFDFE / #FDFCFE / #FDFDFE；暗色主文字再降为 `#B6BECC` / `#C1BBD2` / `#BBC2D2`（对比约 10–11），次文 `#98A1AF` / `#9F97B6` / `#9BA3B7`（约 7–8）；次要文字/链接/金色警示改为 `ensureOnBoth` 同时满足底色与面板对比。
 - 验证：test/settings.mjs 164/164；DOM 实测面板与列 layout rect 完全一致（bg rgb(15, 17, 21)）、面板位于列前、内容在面板上方；无 console 错误。截图 panel-layer.png。
 - 未验证：真实用户页面观感；DSH 0.4 运行态。
+## 2026-12-25 第三十一轮：插话消息顶部被运行行遮罩盖住
+
+- 现象（用户截图）：运行中插话发送后，插话气泡顶部被盖住一截。复现（`wait-long` 场景 + 排队行「插话发送」按钮）：插话气泡 rect top=353 与运行行 bottom=353 相接，运行行 `::after`（17px 缝隙遮罩，背景 flow-bg、所在行 z-index 1）盖住了气泡顶部 17px；气泡本身 42px 高正常。
+- 修复：`installRunningPin` 新增 `data-dsh-jing-tail`——只有运行行下方没有可见的后续行（`[data-chat-flow-key] / [data-message-bubble] / [data-pending-steering] / [data-submission-echo]` 且 rect.top >= row.bottom-1）时才标记；CSS 的 `::after` 改为仅 `[data-dsh-jing-pin][data-dsh-jing-tail]::after` 生效。插话行存在时不再画遮罩，气泡完整显示。
+- 新增 `test/steer.mjs`：6/6 通过（插话按钮存在、气泡高度 ≥40、运行行无 tail 标记、`::after` content none、气泡顶部命中元素为 bubble、无 console 错误）；test/settings.mjs 164/164 通过；截图 steer-bubble.png。
 
 ## 边界
 

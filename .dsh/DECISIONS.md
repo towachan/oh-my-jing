@@ -177,3 +177,11 @@
 - 理由: `installFlowPanel` 新增 `.dsh-jing-flow-panel` 绝对定位兄弟层，画在列前（内容在下层之上），用列的 layout box（减去当前 translateY）定位并由 ResizeObserver 同帧跟高；列保留 padding/margin/透明边框。颜色回中性：暗色 flow `mix(bg, surface, .45)`（#0F1115/#0F0C15/#0E1017），亮色 `mix(bg, surface, .75)`（#FCFDFE/#FDFCFE/#FDFDFE）；暗色主文字降到 #B6BECC/#C1BBD2/#BBC2D2、次文 #98A1AF/#9F97B6/#9BA3B7，并用 ensureOnBoth 同时满足底色与面板对比。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；DOM 采样（变换帧中列底 515→494、运行行底 472、面板底 493 恒定）与 panel-layer.png
 - 遗留风险: 面板通过 JS 注入兄弟层并临时把列父级设为 position:relative，若宿主改 DOM 结构需复核；面板更新依赖 RO/采样式位置计算；0.4 运行态与真实观感待验证。
+
+## [2026-12-25T14:24:32+08:00] 运行行缝隙遮罩仅在运行行为流末尾可见行时绘制
+- 状态: accepted
+- 上下文: 用户反馈运行中插话发送时，插话消息（`[data-pending-steering]` 气泡）顶部被遮住；复现显示运行行 `::after`（17px、flow-bg、z-index 1）盖住了紧随其后的插话气泡顶部 17px。
+- 备选: [直接删除 `::after`（运行行贴底时 12px 到输入框的缝隙会露内容）, 把 `::after` 高度改小（仍会盖住后续行顶部）, 插话时隐藏（无法覆盖所有后续行类型）]
+- 理由: `installRunningPin` 每次更新时检查运行行下方是否存在可见的后续行（`[data-chat-flow-key] / [data-message-bubble] / [data-pending-steering] / [data-submission-echo]` 中 rect.top ≥ row.bottom-1 且不在运行行子树内）；有则移除 `data-dsh-jing-tail`，否则设置；CSS 把 `::after` 限制在 `[data-dsh-jing-tail]`，运行行末尾时保留原缝隙遮罩行为。
+- 来源: 用户 2026-12-25 截图反馈；新增 test/steer.mjs 6/6；test/settings.mjs 164/164；steer-bubble.png
+- 遗留风险: 后续新增的非上述选择器行类型若出现在运行行下方需补选择器；真实页面观感与 0.4 运行态未验证。
