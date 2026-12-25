@@ -456,6 +456,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：暗色下 `[data-phase]:has(> [data-slot="conversation.header"])` 顶部叠主题微光（link 16% + glow1）；`[data-slot="conversation.header"] header[data-window-drag]` 用 `color-mix(bg-layer-2 56%, transparent)` + `backdrop-filter: blur(20px) saturate(150%)` + 顶部 sheen/主题色微调 1px 底边 + inset 顶光；浅色不变。
 - 验证：`test/dark-theme.mjs` 24/24（新增断言：header 背景 alpha 0.4–1、backdrop blur(20px)、inset 阴影、1px 底边、linear-gradient 背景）；截图 dark-atmosphere-hero.png。
 - 调整（用户要求会话根区域微光改铺到左边）：root background-image 从顶部横向光改为左侧纵向椭圆光（`radial-gradient(240px 64% at 0% 46%, link 15%)`、`radial-gradient(190px 50% at 0% 30%, glow1)`）；`test/dark-theme.mjs` 24/24 通过。
+- 调整二（用户反馈左侧微光再弱一点）：link 15%→9%、glow1 100%→50%，半径 240/190→220/170px；`test/dark-theme.mjs` 24/24。
 - 未验证：活跃会话 76px 标题栏与标签下的观感、窗口拖拽区交互、侧栏折叠时的对齐、0.4 运行态。
 
 ## 边界
