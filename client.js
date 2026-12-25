@@ -2396,7 +2396,7 @@ body[data-oh-my-jing] {
 body[data-oh-my-jing][data-ds-dark-theme] {
   --dsh-jing-bubble-bg: #131e36;
   --dsh-jing-bubble-border: #284575;
-  --dsh-jing-bubble-text: #d3deef;
+  --dsh-jing-bubble-text: #b6becc;
   --dsh-jing-bubble-code-bg: #0b1222;
   --dsh-jing-bubble-accent: #D0A150;
 }
@@ -2410,7 +2410,7 @@ body[data-oh-my-jing][data-dsh-jing-palette="gemini"] {
 body[data-oh-my-jing][data-dsh-jing-palette="gemini"][data-ds-dark-theme] {
   --dsh-jing-bubble-bg: #1b1333;
   --dsh-jing-bubble-border: #3f2e73;
-  --dsh-jing-bubble-text: #e0d9f2;
+  --dsh-jing-bubble-text: #c1bbd2;
   --dsh-jing-bubble-code-bg: #100a20;
   --dsh-jing-bubble-accent: #ECA938;
 }
@@ -2424,7 +2424,7 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] {
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"][data-ds-dark-theme] {
   --dsh-jing-bubble-bg: #161b38;
   --dsh-jing-bubble-border: #3a3f73;
-  --dsh-jing-bubble-text: #d9dff1;
+  --dsh-jing-bubble-text: #bbc2d2;
   --dsh-jing-bubble-code-bg: #0d1024;
   --dsh-jing-bubble-accent: #D9BE7A;
 }

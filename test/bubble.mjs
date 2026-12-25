@@ -19,15 +19,15 @@ const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(o
 const EXPECT = {
   deepseek: {
     light: { bg: 'rgb(225, 236, 249)', border: 'rgb(189, 212, 238)', text: 'rgb(18, 23, 38)', code: 'rgba(27, 39, 75, 0.08)', gold: 'rgb(208, 161, 80)' },
-    dark: { bg: 'rgb(19, 30, 54)', border: 'rgb(40, 69, 117)', text: 'rgb(211, 222, 239)', code: 'rgb(11, 18, 34)', gold: 'rgb(208, 161, 80)' },
+    dark: { bg: 'rgb(19, 30, 54)', border: 'rgb(40, 69, 117)', text: 'rgb(182, 190, 204)', code: 'rgb(11, 18, 34)', gold: 'rgb(208, 161, 80)' },
   },
   gemini: {
     light: { bg: 'rgb(234, 227, 250)', border: 'rgb(208, 194, 240)', text: 'rgb(17, 11, 34)', code: 'rgba(30, 20, 56, 0.08)', gold: 'rgb(236, 169, 56)' },
-    dark: { bg: 'rgb(27, 19, 51)', border: 'rgb(63, 46, 115)', text: 'rgb(224, 217, 242)', code: 'rgb(16, 10, 32)', gold: 'rgb(236, 169, 56)' },
+    dark: { bg: 'rgb(27, 19, 51)', border: 'rgb(63, 46, 115)', text: 'rgb(193, 187, 210)', code: 'rgb(16, 10, 32)', gold: 'rgb(236, 169, 56)' },
   },
   kimi: {
     light: { bg: 'rgb(228, 232, 250)', border: 'rgb(197, 204, 232)', text: 'rgb(18, 20, 41)', code: 'rgba(31, 36, 77, 0.08)', gold: 'rgb(217, 190, 122)' },
-    dark: { bg: 'rgb(22, 27, 56)', border: 'rgb(58, 63, 115)', text: 'rgb(217, 223, 241)', code: 'rgb(13, 16, 36)', gold: 'rgb(217, 190, 122)' },
+    dark: { bg: 'rgb(22, 27, 56)', border: 'rgb(58, 63, 115)', text: 'rgb(187, 194, 210)', code: 'rgb(13, 16, 36)', gold: 'rgb(217, 190, 122)' },
   },
 }
 

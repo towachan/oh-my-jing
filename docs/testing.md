@@ -615,6 +615,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：暗色 `--dsh-jing-bubble-text` 从近白 `#f4f7fc/#f6f3fc/#f6f7fc` 压成 `#d3deef`（deepseek）/ `#e0d9f2`（gemini）/ `#d9dff1`（kimi），浅色不变；`::after` 改 `left:-1px; top:-1px`，只画 2px 金色 top/left，`border-top-left-radius:10px` 贴合气泡左上圆角（12×12px），右侧/底部留空。
 - 验证：`test/bubble.mjs` 18/18（断言更新为左上角 borderLeft/borderTop 金色与 10px 圆角、深色文字新 rgb）；截图 bubble-dark.png 确认文字不刺眼、金色弧线贴左上角。
 - 未验证：三套主题实际观感、手机端气泡角标、0.4 运行态。
+## 2026-12-25 第九十轮：深色气泡文字再压到主题主文字亮度
+
+- 反馈：用户「用户消息字体还是有点亮」。
+- 实现：暗色气泡文字从 `#d3deef/#e0d9f2/#d9dff1` 进一步调为各主题暗色 `primaryText`：deepseek `#b6becc`、gemini `#c1bbd2`、kimi `#bbc2d2`，与回答正文主文字亮度一致；浅色不动。
+- 验证：`test/bubble.mjs` 18/18（更新暗色 text rgb 期望）；截图 bubble-dark.png。
+- 未验证：三套主题实际观感；0.4 未测。
 
 ## 边界
 

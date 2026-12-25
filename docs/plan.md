@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-25 晚收尾）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新 + 应用主题总开关，默认深海蓝）。2026-12-25 主题细调已完成并收尾：暗色氛围（左侧微光/点阵/线绘/毛玻璃侧栏/标题栏/输入/主题色代码块）、运行状态行移到输入卡左上方；浅色淡彩画布+微点阵+主题色+右下角面板外线绘、白瓷玻璃面板/标题栏/侧栏/输入卡、混合深色代码块与思考区高对比代码；测试 `settings` 218、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 6、`bubble` 18、`mobile` 16、`fonts` 17、`follow` 7、`steer` 6 通过。详见 README、docs/palettes.md、docs/testing.md（至第八十九轮）与 `.dsh/DECISIONS.md`。
+> 状态（2026-12-25 晚收尾）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新 + 应用主题总开关，默认深海蓝）。2026-12-25 主题细调已完成并收尾：暗色氛围（左侧微光/点阵/线绘/毛玻璃侧栏/标题栏/输入/主题色代码块）、运行状态行移到输入卡左上方；浅色淡彩画布+微点阵+主题色+右下角面板外线绘、白瓷玻璃面板/标题栏/侧栏/输入卡、混合深色代码块与思考区高对比代码；测试 `settings` 218、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 6、`bubble` 18、`mobile` 16、`fonts` 17、`follow` 7、`steer` 6 通过。详见 README、docs/palettes.md、docs/testing.md（至第九十轮）与 `.dsh/DECISIONS.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
