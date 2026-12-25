@@ -1,0 +1,240 @@
+/**
+ * Embedded subagent-theme e2e: the right-sidebar subagent chat (Conversation
+ * variant="embedded") gets the same mirrored running line, restyled composer
+ * and desktop mascot (follows the newly opened/focused composer) as the main
+ * conversation. Does not modify the parent session or persisted app data.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { deflateRawSync } from 'node:zlib'
+import { chromium } from './node_modules/playwright/index.mjs'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
+const FIX = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'mascot-fixtures')
+fs.mkdirSync(SHOTS, { recursive: true })
+fs.mkdirSync(FIX, { recursive: true })
+const checks = []
+const consoleErrors = []
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
+
+const SHEET = Buffer.from('UklGRlYAAABXRUJQVlA4IEoAAADwAwCdASogABAAPpE8mEelo6KhMAgAsBIJagCdMoRwN4B+IHCAAcdQAP7gJX60wcuu/+PrkZivowQbk2U49ZgltcX5PDWfvmIAAA==', 'base64')
+const BIG = Buffer.from('UklGRmgAAABXRUJQVlA4IFwAAACQBACdASpAARAAPpFIoEwlpCMiI0gAsBIJZwB5A/AN4AALW085cTfO6WjDQAAA/uAlf/yO/x8h//8gxMPBokYzCM6ZIMyegDwNnp+ekJwsCJVPgsoEZrqzQgAAAA==', 'base64')
+
+function crc32(buffer) {
+  let crc = 0xffffffff
+  for (const byte of buffer) {
+    crc ^= byte
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1))
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+function makeZip(entries) {
+  const locals = []
+  const centrals = []
+  let offset = 0
+  for (const [name, value] of Object.entries(entries)) {
+    const nameBuf = Buffer.from(name, 'utf8')
+    const data = Buffer.isBuffer(value) ? value : Buffer.from(value)
+    const comp = deflateRawSync(data)
+    const crc = crc32(data)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0)
+    local.writeUInt16LE(20, 4)
+    local.writeUInt16LE(0x800, 6)
+    local.writeUInt16LE(8, 8)
+    local.writeUInt32LE(crc, 14)
+    local.writeUInt32LE(comp.length, 18)
+    local.writeUInt32LE(data.length, 22)
+    local.writeUInt16LE(nameBuf.length, 26)
+    local.writeUInt16LE(0, 28)
+    locals.push(local, nameBuf, comp)
+    const central = Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50, 0)
+    central.writeUInt16LE(20, 4)
+    central.writeUInt16LE(20, 6)
+    central.writeUInt16LE(0x800, 8)
+    central.writeUInt16LE(8, 10)
+    central.writeUInt32LE(crc, 16)
+    central.writeUInt32LE(comp.length, 20)
+    central.writeUInt32LE(data.length, 24)
+    central.writeUInt16LE(nameBuf.length, 28)
+    central.writeUInt16LE(0, 30)
+    central.writeUInt16LE(0, 32)
+    central.writeUInt16LE(0, 34)
+    central.writeUInt16LE(0, 36)
+    central.writeUInt32LE(0, 38)
+    central.writeUInt32LE(offset, 42)
+    centrals.push(central, nameBuf)
+    offset += 30 + nameBuf.length + comp.length
+  }
+  const cd = Buffer.concat(centrals)
+  const eocd = Buffer.alloc(22)
+  eocd.writeUInt32LE(0x06054b50, 0)
+  eocd.writeUInt16LE(0, 4)
+  eocd.writeUInt16LE(0, 6)
+  eocd.writeUInt16LE(Object.keys(entries).length, 8)
+  eocd.writeUInt16LE(Object.keys(entries).length, 10)
+  eocd.writeUInt32LE(cd.length, 12)
+  eocd.writeUInt32LE(offset, 16)
+  eocd.writeUInt16LE(0, 20)
+  return Buffer.concat([...locals, cd, eocd])
+}
+
+const action = (id, category, extra = {}) => ({
+  id, name: id, category, mode: 'loop',
+  sources: { webp: 'spritesheet/待机.webp' },
+  spritesheet: { frameWidth: 16, frameHeight: 16, columns: 2, rows: 1, frameCount: 2, fps: 1 },
+  ...extra,
+})
+const testPackZip = makeZip({
+  'test-pack/manifest.json': JSON.stringify({
+    schemaVersion: 1, id: 'test-pack', name: 'Test Pack', idleAnimationId: '待机',
+    movement: { dragAnimationId: '拖拽', speed: 40 },
+    animations: [action('待机', '待机')],
+  }),
+  'test-pack/actions.json': JSON.stringify({
+    schemaVersion: 1, petId: 'test-pack', animations: [
+      action('待机', '待机'),
+      action('工作', '工作状态'),
+      action('挥手', '点击回应', { audio: 'audio/挥手.m4a' }),
+      action('拖拽', '拖拽'),
+    ],
+  }),
+  'test-pack/avatar.webp': SHEET,
+  'test-pack/LICENSE': 'Synthetic test fixture license\n',
+  'test-pack/spritesheet/待机.webp': SHEET,
+  'test-pack/audio/挥手.m4a': Buffer.from('\x00\x00\x00\x18ftypM4A \x00\x00\x00\x00', 'binary'),
+  'test-pack/README.md': 'ignored\n',
+  'test-pack/spritesheet/待机.json': '{"ignored": true}',
+})
+
+fs.writeFileSync(path.join(FIX, 'test-pack.zip'), testPackZip)
+
+const openSettings = async (page) => {
+  if (await page.locator('.dsh-jing-settings').count() > 0) return
+  if (await page.locator('nav button', { hasText: 'Oh My Jing' }).count() === 0) {
+    if (await page.locator('button[aria-label="设置"]').count() > 0) {
+      await page.locator('button[aria-label="设置"]').first().click()
+    } else {
+      await page.locator('button[aria-label="账号菜单"]').click()
+      await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    }
+  }
+  await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click()
+  await page.waitForSelector('.dsh-jing-settings', { timeout: 10000 })
+  await page.waitForTimeout(200)
+}
+
+const mock = await startMockLlm()
+let host
+let browser
+try {
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
+  const page = await context.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', mascotEnabled: false })) })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(500)
+  await openSettings(page)
+  await page.locator('input[data-mascot-import="zip"]').setInputFiles(path.join(FIX, 'test-pack.zip'))
+  await page.waitForSelector('.dsh-jing-mascot-item[data-mascot-pack="test-pack"]', { timeout: 30000 })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+
+  await fetch(`${mock.url}/__scenario`, {
+    method: 'POST',
+    body: JSON.stringify({
+      scenario: {
+        steps: [
+          { thinking: ['先派一个子代理。'], toolUse: [{ name: 'subagent', input: { prompt: '子代理测试任务', description: '测试子代理' } }], pieceDelayMs: 10 },
+          { thinking: ['子代理开始思考。'], text: ['子代理回答完成。'], pieceDelayMs: 80, holdMs: 12000 },
+          { thinking: ['第二个请求思考。'], text: ['另一个回答。'], pieceDelayMs: 80, holdMs: 12000 },
+          { thinking: ['第三个请求思考。'], text: ['第三个回答。'], pieceDelayMs: 80, holdMs: 12000 },
+        ],
+      },
+    }),
+  })
+  await page.locator('[data-composer-input]').click()
+  await page.keyboard.type('请派子代理')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-subagent-open-aside]', { timeout: 10000 })
+  await page.locator('[data-subagent-open-aside]').first().click()
+  await page.waitForSelector('[data-conversation-content][data-conversation-variant="embedded"]', { timeout: 10000 })
+  await page.waitForSelector('[data-conversation-content][data-conversation-variant="embedded"] [data-dsh-jing-composer-status]', { timeout: 10000 })
+  await page.waitForSelector('.dsh-jing-mascot[data-ready]', { timeout: 15000 })
+  await page.waitForTimeout(800)
+
+  const embedded = await page.evaluate(() => {
+    const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+    const emb = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"]')
+    const hostRow = emb?.querySelector('[data-chat-running]')
+    const status = emb?.querySelector('[data-dsh-jing-composer-status]')
+    const card = emb?.querySelector('[data-composer-card]')
+    const capsule = emb?.querySelector('[data-input-scroll]')
+    const mascot = document.querySelector('.dsh-jing-mascot')
+    const near = (cardEl) => {
+      if (!mascot || !cardEl) return false
+      const mr = mascot.getBoundingClientRect()
+      const cr = cardEl.getBoundingClientRect()
+      return Math.abs(mr.right - (cr.right - 12)) < 40 && mr.bottom <= cr.top + 4 && cr.top - mr.bottom < 140
+    }
+    return {
+      mainStatus: Boolean(main?.querySelector('[data-dsh-jing-composer-status]')),
+      mainHostHidden: main?.querySelector('[data-chat-running]') ? getComputedStyle(main.querySelector('[data-chat-running]')).display : null,
+      embStatus: Boolean(status),
+      embStatusText: status?.textContent ?? '',
+      embStatusHasWord: status?.querySelector('.dsh-jing-composer-status-word') !== null,
+      embHostHidden: hostRow ? getComputedStyle(hostRow).display : null,
+      embHostValue: hostRow?.getAttribute('data-dsh-jing-status-target') ?? null,
+      embRunningAttr: emb?.hasAttribute('data-dsh-jing-composer-running') ?? false,
+      embCardMark: card?.getAttribute('data-dsh-jing-composer') ?? null,
+      embRootMark: card?.parentElement?.getAttribute('data-dsh-jing-composer-root') ?? null,
+      embCapsuleStyled: capsule ? getComputedStyle(capsule).borderTopLeftRadius !== '0px' && getComputedStyle(capsule).display !== 'none' : false,
+      embSeatPadding: emb?.querySelector('[data-composer-seat]') ? getComputedStyle(emb.querySelector('[data-composer-seat]')).paddingTop : null,
+      mascotReady: mascot?.hasAttribute('data-ready') ?? false,
+      mascotNearEmbedded: near(card),
+      mascotCard: card?.getBoundingClientRect ? { x: Math.round(card.getBoundingClientRect().x), y: Math.round(card.getBoundingClientRect().y), w: Math.round(card.getBoundingClientRect().width) } : null,
+    }
+  })
+  check('embedded subagent conversation mirrors its own running line and hides the host row', embedded.mainStatus && embedded.mainHostHidden === 'none'
+    && embedded.embStatus && embedded.embRunningAttr && embedded.embHostHidden === 'none'
+    && embedded.embStatusText.includes('用时') && embedded.embStatusHasWord, embedded)
+  check('embedded composer receives conversation marks, root marker and seat padding', embedded.embCardMark === 'conversation'
+    && embedded.embRootMark === 'conversation' && embedded.embCapsuleStyled && embedded.embSeatPadding === '8px', embedded)
+  check('desktop mascot opens on the embedded subagent composer', embedded.mascotReady && embedded.mascotNearEmbedded, embedded)
+  await page.screenshot({ path: path.join(SHOTS, 'embedded-subagent.png') })
+
+  const mainInput = await page.locator('[data-conversation-content][data-conversation-variant="main"] [data-composer-input]').boundingBox()
+  if (mainInput) await page.mouse.click(mainInput.x + mainInput.width / 2, mainInput.y + mainInput.height / 2)
+  await page.waitForTimeout(500)
+  const moved = await page.evaluate(() => {
+    const mainCard = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-card]')
+    const mascot = document.querySelector('.dsh-jing-mascot')
+    if (!mascot || !mainCard) return { nearMain: false, missing: true }
+    const mr = mascot.getBoundingClientRect()
+    const cr = mainCard.getBoundingClientRect()
+    return { nearMain: Math.abs(mr.right - (cr.right - 12)) < 40 && mr.bottom <= cr.top + 4 && cr.top - mr.bottom < 140 }
+  })
+  check('clicking/focusing the main composer moves mascot back to main', moved.nearMain === true, moved)
+  await context.close()
+} catch (error) {
+  console.error('ERROR', error.message)
+  checks.push({ name: 'run', ok: false, detail: error.message })
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  mock.stop?.()
+}
+const failed = checks.filter(c => !c.ok)
+console.log(JSON.stringify({ ok: failed.length === 0 && consoleErrors.length === 0, total: checks.length, failed, consoleErrors }, null, 1))
+process.exit(failed.length === 0 && consoleErrors.length === 0 ? 0 : 1)

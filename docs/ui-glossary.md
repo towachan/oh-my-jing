@@ -8,7 +8,7 @@
 
 | 规范名称 | 常见说法 / 别名 | 指什么 | DOM / 代码锚点 |
 | --- | --- | --- | --- |
-| **镜像运行行** | 运行行、运行状态行、输入框上面那行、输入卡上方状态行 | 主题把宿主运行行镜像到**输入卡上方左侧**的可见一行：图标 + 用时前缀 + 活动词 + 尾部 `···` + 超时徽标。**默认说「运行行」时指它**，除非明确说「宿主运行行」 | `[data-dsh-jing-composer-status]`；文字 `.dsh-jing-composer-status-text`；图标 `.dsh-jing-composer-status-icon`；活动词 `.dsh-jing-composer-status-word` |
+| **镜像运行行** | 运行行、运行状态行、输入框上面那行、输入卡上方状态行 | 主题把**本会话**的宿主运行行镜像到本会话**输入卡上方左侧**的可见一行：图标 + 用时前缀 + 活动词 + 尾部 `···` + 超时徽标。主会话与右侧栏 embedded 子代理会话各自一份、互不共享状态；**默认说「运行行」时指可见这份**，除非明确说「宿主运行行」 | `[data-dsh-jing-composer-status]`（主/嵌入会话各自 seat 首行）；文字 `.dsh-jing-composer-status-text`；图标 `.dsh-jing-composer-status-icon`；活动词 `.dsh-jing-composer-status-word`；隐藏宿主行 `[data-dsh-jing-composer-running]` |
 | **运行行图标** | 运行图标、运行行图标、状态图标、鲸尾图标、星芒/星星图标、月亮/弦月图标 | 镜像运行行最左侧的 24px 图标（从宿主运行行 `[class*="_runningIcon"]` 克隆到 `.dsh-jing-composer-status-icon`）。**按配色三选一**：深海蓝=宿主鲸尾（`RunningWhaleTail`）；星界紫=四角星/星芒线条（`::before` mask，2.2s 微闪）；夜曲蓝=凸月/弦月线条（`::before` mask，2.6s 轻浮）。颜色跟随「运行状态颜色」`runningColor` 的 `--dsh-jing-running-color`（发送按钮色/链接色/暖金色/次文字）；`prefers-reduced-motion` 关闭微动。宿主行隐藏但图标节点仍会被克隆。**不是**设置导航图标/插件图标/右下角线绘 | 镜像容器 `.dsh-jing-composer-status-icon`；克隆的宿主图标 `[class*="_runningIcon"]`；宿主原图标 `[data-chat-running] [class*="_runningIcon"]`；mask 变量 `--dsh-jing-running-mask`；动画 `dsh-jing-icon-twinkle` / `dsh-jing-icon-float`；颜色 `--dsh-jing-running-color` |
 | **宿主运行行** | DSH 运行行、原运行行、隐藏宿主行 | DSH 自己的 `[data-chat-running]` 节点。主题启用时它在对话流内被隐藏，但继续计时/轮换/更新，是镜像行的数据源 | `[data-chat-running]`（`[data-dsh-jing-composer-running]` 内容上隐藏）；图标 `[class*="_runningIcon"]`；文字 `[class*="_runningText"]`；活动词 span `[data-dsh-jing-status-word]`；目标词属性 `data-dsh-jing-status-target` |
 | **活动词** | 行动词、当前行动、运行文案、深度求索中/正在运行命令… | 运行行里随当前动作变化的文字（`深度求索中`、`正在运行命令：…`、`正在读取…` 等）。镜像行只让**活动词**上下滚动；用时与尾部 `···` 保持静态 | `.dsh-jing-composer-status-word`（镜像）；`[data-dsh-jing-status-word]`（宿主）；目标词 `data-dsh-jing-status-target`（宿主行属性） |
@@ -48,7 +48,7 @@
 | **对话流面板** | 面板、对话面板、视觉面板、玻璃面板 | 主题在会话列外画的背景/边框/圆角/玻璃层（与消息列同高、bottom clamp 到输入卡座位上方）；纯视觉层 | `.dsh-jing-flow-panel`（`installFlowPanel` 注入的列外兄弟层） |
 | **右侧栏** | 右栏、右侧面板、文件预览栏、右侧边栏 | DSH 右侧整块侧栏容器；可显示文件预览或会话信息面板 | `[data-sidebar-right-panel]`；文件预览根 `[data-document-preview]` |
 | **右侧会话面板 / session panel** | 会话面板、信息面板、右栏里的「环境/上下文/统计」面板 | 右侧栏内的会话信息面板（含环境、上下文、会话统计、Token 用量、插件活动源等）；**不要简称「会话面板」**以免和对话流面板混淆 | DSH `conversation.session.panel.*` 槽；活动源由 `sessionPanelActivities` 注册（如 `补充信息`） |
-| **嵌入式子代理聊天** | 子agent那里、右侧子代理会话、子会话、embedded chat | 右侧栏中嵌入的子代理/子会话聊天视图，使用单独会话 ID，与主会话隔离；主题的 DOM 注入不得污染它 | `[data-conversation-content][data-conversation-variant="embedded"]`；带自己的 `data-conversation-session` |
+| **嵌入式子代理聊天** | 子agent那里、右侧子代理会话、子会话、embedded chat | 右侧栏中嵌入的子代理/子会话聊天视图，使用单独会话 ID，与主会话隔离。**主题会为它应用自己的运行行镜像、输入框重绘与桌面角色跟随**（与主会话独立实例）；但流程内补充信息行（session-activity）仍只挂主会话，不注入 embedded；右侧面板活动源仍可观察该会话 | `[data-conversation-content][data-conversation-variant="embedded"][data-content-phase="active"]`；`[data-sidebar-chat]`；带自己的 `data-conversation-session` |
 | **用户气泡 / 用户消息** | 用户消息、我的消息、发送的灰色气泡、提问气泡 | 用户发出的消息行里的气泡（78% 右对齐、主题配色平涂、左上暖金 L 角标）；不是助手回答 | `[data-message-bubble]`（用户消息行内）；样式变量 `--dsh-jing-bubble-*` |
 | **助手回答 / 正文** | 回复、回答、正文、Markdown 正文、流式回答 | 模型输出正文（Markdown）；流式期间带 `[data-streaming]`，`chat-reveal` 对其中新文字做淡入；不是思考正文 | 助手消息 row 内的 Markdown 正文；流式根 `[data-streaming]` |
 | **消息操作行 / 回合尾部** | 复制/重试那一排、回答下面的按钮、回合操作 | 助手回答/回合结束后的操作按钮或尾部卡片 | `[data-chat-flow-kind="turn-tail"]`；`conversation.chat.turnTail` / `conversation.chat.assistant-actions` 槽 |
@@ -81,7 +81,7 @@
 | **主题设置页 / Oh My Jing 设置** | 设置页、主题设置、插件设置、Oh My Jing 设置 | DSH 设置弹窗里 `settings.section` id `oh-my-jing` 的整页内容（也在插件详情页内联显示）；包含主题外观/配色方案/字体/输入框/聊天区动效/阅读与滚动/桌面角色 7 组 | `.dsh-jing-settings`；分组 `.dsh-jing-settings-group`；导航图标 `.dsh-jing-settings-nav-icon`；详见 docs/features/settings.md |
 | **设置导航图标** | 设置里的小图标、导航图标、鲸尾图标 | Oh My Jing 在设置左侧导航里的鲸尾/水波/水滴线条图标（自定义 `settings.section.icon` 槽） | `.dsh-jing-settings-nav-icon`；`settings.section.icon` id `oh-my-jing` |
 | **插件图标 / 包图标** | 插件页图标、包图标、鲸尾水花图、icon | 插件列表/详情页的包图标（`exports["./icon"]`）；当前主文件 `icon.webp`，`icon.svg` 只是旧进程兼容包装；**不是**设置导航图标 | `icon.webp`（主导出）、`icon.svg`（兼容包装）；`package.json` `exports["./icon"]` |
-| **桌面角色 / 吉祥物** | 角色、宠物、宠物角色、mascot、桌面宠物、小人 | 输入卡上方右侧的 canvas 角色播放器（idle/thinking/点击/拖拽）；加载自用户导入的角色包；手机/短横屏隐藏 | 容器 `.dsh-jing-mascot` / `[data-dsh-jing-mascot-root]`；canvas `.dsh-jing-mascot-canvas`；body 显示标记 `data-dsh-jing-mascot`；设置第 7 组「桌面角色」 |
+| **桌面角色 / 吉祥物** | 角色、宠物、宠物角色、mascot、桌面宠物、小人 | 活动输入卡上方右侧的 canvas 角色播放器（idle/thinking/点击/拖拽）；单实例跟随当前活动输入卡（打开 embedded 子代理窗口时自动跟到其输入卡，点击/聚焦主或子输入卡可切换，关闭后回退可见输入卡）；加载自用户导入的角色包；手机/短横屏隐藏 | 容器 `.dsh-jing-mascot` / `[data-dsh-jing-mascot-root]`；canvas `.dsh-jing-mascot-canvas`；body 显示标记 `data-dsh-jing-mascot`；设置第 7 组「桌面角色」 |
 | **角色包** | 包、pack、角色素材包、aboutme 包、宠物包 | 用户本地导入的素材包（aboutme-pets 目录/ZIP 或标准 manifest/actions 包）；存储在宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`；**不是**代码包 `oh-my-jing` | 设置页 `.dsh-jing-mascot-panel`、`.dsh-jing-mascot-item`；详见 docs/mascot-packs.md |
 | **线绘** | 右下角线绘、插画、鲸尾水波、星轨星芒、弦月五线谱 | 浅色内容区右下角/侧栏右下角/暗色内容区的主题线稿装饰（三套配色各一）；纯 CSS mask/SVG，非语义内容 | 主内容 `[data-conversation-content][data-conversation-variant="main"]::after`；侧栏 `[data-slot="sidebar"] > div::after`；`--dsh-jing-light-art` 等 |
 | **点阵** | 微点阵、dots、20px 点阵、网格点 | 画布上的 20px 点阵纹理背景（浅色蚀刻微点，暗色低对比点） | 画布/内容背景渐变与点阵层；见 docs/features/theme.md / palettes.md |
@@ -97,13 +97,14 @@
 | 运行行那个图标 / 运行图标 | 运行行图标 | 三套配色分别是鲸尾（深海蓝）/四角星（星界紫）/凸月（夜曲蓝），不是插件图标也不是设置导航图标 |
 | 补充信息 / 附加信息 / 提权自检那几个 | 补充信息行（流程内） | 每轮过程区下方、过程行样式、默认折叠；右侧会话面板的「补充信息」分区仍显示全部条目（含无 turn 的旧条目） |
 | ACP 工具 / ACP 工具调用 / ACP 那一组 | ACP 工具调用分组 | 每轮过程区下方折成一个默认折叠的「ACP 工具调用（N）」分组；提权自检等同轮其他条目在该分组上方；子行展开后才出现 |
+| 桌面角色 / 吉祥物在子agent窗口 | 桌面角色跟随活动输入卡（embedded） | 单只角色自动跟到新打开的 embedded 子代理输入卡，点击主输入卡后切回；不会同时出现两只 |
 | 图标 | 需按位置说全：运行行图标 / 设置导航图标 / 插件图标 / 桌面角色 | 术语表 / README / 文档里的「图标」经常指不同对象；写需求或排查时请带限定词 |
 | 思考/运行命令那一块 | 过程组 | 整个可折叠组；单个行说「过程成员行」/「思考行」/「命令行」 |
 | 过程行 | 过程成员行 或 过程组？（需结合上下文） | 建议直接说「过程组（整块）」或「过程成员行」；「过程区上方」= 过程组内容首部 |
 | 输入框 | 输入卡（整张）/ 输入区（编辑区）/ 输入胶囊（外壳） | 见第 4 节；提光标动画时目标通常是输入区 |
 | 底栏 | 输入卡工具行 或 dock 统计栏 | 卡片内按钮行 vs 卡片下一行统计；不要混用 |
 | 对话面板 / 会话面板 | 对话流面板（视觉层）或 右侧会话面板（DSH 信息面板） | 前者是主题画的容器外观，后者在右侧栏；说「右侧栏」指整个右侧区域 |
-| 子agent那里 | 嵌入式子代理聊天（右侧栏） | 与主会话 `variant="main"` 隔离；主题/插件 DOM 注入不得碰到 |
+| 子agent那里 | 嵌入式子代理聊天（右侧栏） | 与主会话 `variant="main"` 隔离；运行行/输入框/吉祥物按独立实例主题化，但流程内补充信息行仍只挂 main |
 | 角色 / 宠物 | 桌面角色（mascot） | 「角色包」是导入素材包；「角色」不要与人格/会话角色混用 |
 | 用时 | 用时前缀 | 镜像运行行开头的 `用时 X分Y秒，`；不带动画 |
 | 光标 | 输入光标 / 光标层 | 不是鼠标指针；设置里的「光标动画 / 光标形状 / 光标颜色」指它 |

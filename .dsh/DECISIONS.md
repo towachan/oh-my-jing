@@ -910,3 +910,11 @@
 - 备选: 本地 toolLog + 摘要双轨（用户最终否决，改为单轨不保留本地）；每条调用一屏行（刷屏，改按 source 分组折叠）；24KiB 上限（JSON 转义/密集控制符下不足，取 32KiB）；仅靠 ACP 侧节流不做 store 公平淘汰（会挤掉 escalation-review）。
 - 来源: 2026-12-25 晚 ACP handoff 第二版与用户拍板；洛漓 Pre-flight 2 Blocker/6 Major/4 Nit 全部处理；`test/session-activity-unit.test.mjs` 7/7、隔离真实 DSH e2e 10/10、真实 RPC 探针、settings 226/226；约定 ACP 侧接入时映射状态、time 固定 startedAt、动态取服务、in-flight 排空、中间更新节流 250–500ms、剥离 ANSI、旧目录手动清理（C 类）。
 - 遗留风险: 单会话超出 500/1MiB 会按 source 公平淘汰旧条目且无本地备份；历史分页/4 档过程展示模式/真实长流程/手机触控未全面验证；dsh-gemini-acp 侧尚未改代码与清理旧数据。
+
+## [2026-12-26T00:40:00+08:00] embedded 子代理窗口应用主题；运行行与吉祥物按会话多实例/活动输入卡跟随
+- 状态: accepted
+- 上下文: 用户观察到右侧栏子代理窗口（`Conversation variant="embedded"`）的运行行、输入框、吉祥物都没有应用主题；核对发现 seat CSS、composer marks、镜像运行行、宿主运行行动词/等待徽标均只认 `variant="main"`，吉祥物 `findCard` 只选最大输入卡。
+- 理由/方案: seat active 规则与 composer marks 扩展到 embedded（settling 除外）；`installComposerRunningStatus` 与 `installRunningStatus` 改为按 `[data-conversation-content]` 多实例（活动词/计时/等待徽标/目标词按会话隔离）；吉祥物保持**单只**，`focusin`/`pointerdown` 选择活动输入卡，embedded 聊天窗口出现时自动跟到其输入卡，关闭后回退最大可见卡；新增 `test/embedded.mjs` 4 项，回归 running-roll/running-color/mascot/settings。
+- 备选: 每个输入卡各复制一只吉祥物（多实例 canvas/独立解码缓存，资源翻倍且桌面上出现多只，不采用）；仅改 CSS 不镜像 embedded 运行行（会保留宿主原生运行行，不采用）；吉祥物固定最大输入卡（embedded 窄时仍停在主会话，不采用）。
+- 来源: 用户 2026-12-26 观察；`test/embedded.mjs` 4/4、running-roll 7/7、running-color 18/18、mascot 11/11、settings 226/226；探针截图为临时验证。
+- 遗留风险: 多 embedded 窗口并存时当前只自动跟随 DOM 中第一个 embedded composer（之后可用用户聚焦切换）；只读 one-shot 子会话没有输入卡，仅运行行/座位样式生效；手机 embedded 侧栏触控未实机验证。

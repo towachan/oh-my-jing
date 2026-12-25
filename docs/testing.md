@@ -785,6 +785,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   4. `store.js`：`loadSession` 缓存命中刷新 Map 顺序（真正 LRU）；探针热会话驱逐前后 revision 不变。
 - Nit 修复：`singleLine/multiLine` 与客户端 `cleanSingleLine/cleanMultiLine` 截断避免劈裂 UTF-16 代理对；客户端无基线收到 unchanged 改走 errorIntervalMs 退避（探针 150ms 紧循环 0 次）；无过程组兜底优先跳过 `reasoning` 分片；`upsertNow` 规范化 id 查重（带空白 id 命中 no-op）；`trimItems` 精确字节检查计入落盘 wrapper（探针 1000 限制落盘 693B）；更新 `createFlowDecoration` JSDoc、`chat-dom-contract.md`、`plan.md`/handoff 轮次；`session-activity.md` 澄清 `dsh-escalation-review` 未追踪 upsert Promise。
 - 验证：`node --test test/session-activity-unit.test.mjs` 10/10；`.dsh/tmp/session-activity-acp-e2e.mjs` 10/10；真实宿主 RPC 探针 4 项 checks；`.dsh/tmp/verify-postflight-host.mjs` 与 `.dsh/tmp/verify-postflight-client.mjs` 复跑通过（fuzzViolations 0、lru evictedHotSession false、tightLoopCallsIn150ms 0、scrollAfterRebuild 200、t2PlacedBeforePart response）。
+## 2026-12-26 第一百一十三轮：embedded 子代理窗口补全主题（运行行/输入框/吉祥物）
+
+- 现象：右侧栏 embedded 子代理聊天（`[data-conversation-content][data-conversation-variant="embedded"]`）里运行行仍是宿主原生样式、输入卡未重绘、吉祥物不在该窗口。
+- 根因：seat 底色/淡出/padding CSS、`installComposerMarks.kindOf`、`installComposerRunningStatus`、宿主运行行活动词增强（`installRunningStatus`）+ 等待徽标、吉祥物 `findCard` 都是单实例且只认 `variant="main"`；embedded 的 `[data-chat-running]` 未注入词 span/目标词，镜像行也未创建。
+- 修复：① seat 8 处 active 规则扩展到 `main | embedded`；`installComposerMarks` 将 embedded（settling 除外）视为 conversation 并打根标记；② `installComposerRunningStatus` 改为按 `[data-conversation-content]` 的 Map 多实例（每会话独立 mirror/icon/badge/动画，seat 变更重建）；③ `installRunningStatus` 改为多 running row：`activityNow(flow)` 按各自 flow 查活动、`lastWords` 按会话隔离、徽标/超时状态存入各自 state、超时定时器遍历全部行；embedded 宿主行也获得活动词替换/目标词/等待徽标；④ 吉祥物改为跟随活动输入卡：`focusin`/`pointerdown` 更新 activeCard，embedded 子代理聊天出现时自动成为活动卡，关闭后回退；单只角色不复制；⑤ 新增 `test/embedded.mjs`（自包含测试包 + mock 子代理场景）4 项断言。
+- 验证：`test/embedded.mjs` 4/4（embedded 独立运行行+宿主行隐藏、composer/座位标记与胶囊、吉祥物在 embedded 输入卡上方、点击主输入卡切回主）；`test/running-roll.mjs` 7/7、`test/running-color.mjs` 18/18、`test/mascot.mjs` 11/11、`test/settings.mjs` 226/226 回归通过；探针截图 `.dsh/tmp/e2e/shots/embedded-theme-probe.png`（临时）。
+- 未验证：手机窄屏 embedded 侧栏布局/触控；多个右侧栏 embedded 聊天同时打开时的活动卡选择顺序（当前取 DOM 中第一个 embedded composer）；只读 one-shot 子会话无 `[data-composer-card]` 时仅运行行/座位样式生效，无输入框/吉祥物；主题关闭状态下的 embedded（按全局 themeEnabled=false 回退宿主）。
 
 ## 边界
 

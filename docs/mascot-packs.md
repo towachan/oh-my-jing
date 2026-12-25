@@ -40,6 +40,7 @@ aboutme-pets 的动作通常是 `640×360 × 8 列 × 15 行`（`5120×5400`，�
 ## 播放与默认场景映射
 
 - 桌面端（>768px 且非横屏短屏）在输入卡上方右侧显示角色，默认中等高度 150px；状态文字行右侧预留空间避免重叠；手机端/横屏 ≤480 高隐藏（`display:none`），角色仍保留在存储中。
+- 多输入框单体跟随：桌面角色仍只有一只，跟随**当前活动输入卡**——打开右侧栏的子代理聊天（`variant="embedded"`）时自动以其实例为活动目标；点击/聚焦主会话或子代理输入卡（`focusin`/`pointerdown`）会把角色移到对应输入卡上方；子代理窗口关闭后回到剩余可见输入卡（无活动目标时取面积最大的可见输入卡）。
 - 运行时状态：无运行行 → `idle`；有 `[data-chat-running]:not([data-holding])` 或 `[data-dsh-jing-composer-status]` → `thinking`；点击 → 从 `poke-left/poke-right/tickle/happy` 中随机播一次后回到基础场景；拖拽（>4px）→ `drag` 循环，松手回位并回到基础场景。
 - aboutme-pets 默认映射：`idle=[idleAnimationId]`；`thinking/writing` = 分类含「工作状态/工作/职业/办公」的动作（最多 6 个）；`poke-left/poke-right/tickle/happy` = 分类含「点击回应/点击/情绪反应/情绪/玩耍/互动」的动作（最多 8 个）；`drag` = `movement.dragAnimationId` 或「拖拽」分类；标准包以自带 `mappings.json` 为准，缺少的场景回退 `idle`。
 - 动效：`requestAnimationFrame` 驱动，尊重 `prefers-reduced-motion`（定格 `still` 帧）、页面隐藏暂停；解码图集 LRU 缓存 ≤128 MiB（单张超出时只保留当前）；`mascotSound=true` 且动作有音轨时以 0.35 音量播放（浏览器自动播放限制可能要求先点击页面）；暂不裁剪音轨。

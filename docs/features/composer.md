@@ -5,6 +5,7 @@
 ## 范围与布局
 
 - 设置项 `composerScope`：`off`（默认）/ `hero` / `conversation` / `all`；`composerBottomGap`：`compact` / `theme` / `roomy`（仅对话页）。
+- 适用范围：`conversation` / `all` 同时覆盖主会话与右侧栏 **embedded 子代理聊天**（`[data-conversation-content][data-conversation-variant="embedded"]`，`settling` 阶段除外；narrow 侧栏下 dock 保持独立行，只有宽度足够时才合并到工具条）；`hero` 仍只作用于主会话首页。
 - 首页：卡片式（18px 圆角、1px 边框、输入框加高 86px、字号 +1）。
 - 对话页内联：输入区独立胶囊（14px 圆角、1px 边框、focus 边框 + 顶部 1px 高光）、发送/停止按钮内嵌胶囊右下；双主按钮并存时左移避让、胶囊右侧留白；工具栏（+ / 权限 / 模型选择器）留在胶囊下方画布；无工作区触发态虚线框迁移到胶囊；附件栏/空 activity 槽处理。
 - 按钮：添加/发送/停止 28px 圆角方形（圆角 8px）；停止提示重复 Esc 折叠为 `Esc ×2`（`test/steer` 覆盖）。
@@ -34,5 +35,6 @@
 
 ## 运行状态行
 
-- 镜像宿主 `[data-chat-running]` 到输入卡上方左侧 `[data-dsh-jing-composer-status]`；字号 14px、行高 22px、文字流光、图标与文字同色（可选发送按钮色/链接色/暖金/次文字）。
-- 有状态行时 seat padding-top 8px；浅色标题栏下的面板底部/运行行间距等细节见 mobile 与 palettes 文档。
+- 按会话实例化：主会话与每个 embedded 子代理会话各自把本会话的 `[data-chat-running]` 镜像到本会话 `[data-composer-seat]` 首行 `[data-dsh-jing-composer-status]`，各自的宿主行隐藏但继续更新；活动词/计时/等待徽标不跨会话共享。`closest('[data-conversation-content]')` 区分会话，`data-conversation-session` 切换时自动清理。
+- 字号 14px、行高 22px、文字流光、图标与文字同色（可选发送按钮色/链接色/暖金/次文字）。
+- 有状态行时 seat padding-top 8px（主会话与 embedded active 同一规则）；seat 底色/淡出渐变同样扩展到 `variant="main" | "embedded"` 的 active 阶段；浅色标题栏下的面板底部/运行行间距等细节见 mobile 与 palettes 文档。
