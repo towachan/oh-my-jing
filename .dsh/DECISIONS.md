@@ -967,3 +967,11 @@
 - 理由: 满足开关语义与即时生效；监控是只读仪表盘不需要输入卡；主题字体/配色/背景与卡片 token 显式绑定，亮暗/三配色/自定义字体及 themeEnabled=false 均可用。
 - 来源: 用户 2026-12-26 反馈；`test/system-monitor.mjs` 12/12、`test/system-monitor-unit.test.mjs` 3/3、`test/settings.mjs` 232/232、`test/mascot.mjs` 11/11；手动探针验证监控 tab 激活时关闭/重开总开关即时移除/恢复 view/tab/mini。
 - 遗留风险: 本机 `/etc/group` 已加用户到 systemd-journal:x:999，但当前 `systemd --user` 管理器仍是旧进程（2026-12-19 启动），重启 dsh-web 后宿主进程仍未继承 gid 999，运行态仍为 `journalctl --user`；需重新登录或重启用户管理器后再重启 DSH 宿主，才能验证 system scope。旧 Flask systemd 服务/9091/UFW 仍运行，旧历史库未迁移；手机窄屏与多 embedded 监控负载未验证。
+
+## [2026-12-26T01:55:00+08:00] 系统监控详情页字号统一为会话正文 token
+- 状态: accepted
+- 上下文: 用户要求「系统监控详情页的字体调成和会话正文一样大小」。
+- 方案: 详情页根与所有标题/卡片/表格/传感器/日志/按钮/输入框改用共享 `var(--dsh-content-font-size, 14px)`（与 chat 正文同源）；侧栏迷你条不在此列保持紧凑；Canvas 标签取正文计算字号减 2px 并随主题字体重绘；传感器格子 minmax 提到 140px 防换行。
+- 备选: 仅把根字号从 14px 改大/固定 px（其他元素仍 11–12px 不一致，否决）；把迷你条也改成正文大小（侧栏会溢出，否决）。
+- 来源: 用户 2026-12-26 要求；`test/system-monitor.mjs` 13/13（10 类元素 computed fontSize 等于正文 token）、`test/system-monitor-unit.test.mjs` 3/3。
+- 遗留风险: e2e 只验证桌面默认视口下 10 类元素；手机窄屏与用户自定义不同 `--dsh-content-font-size` 数值未逐一截图验证（规则依赖 token，理论随宿主变化）。

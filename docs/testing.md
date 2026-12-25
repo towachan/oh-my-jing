@@ -835,6 +835,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 验证：`node --test test/system-monitor-unit.test.mjs` 3/3；`test/system-monitor.mjs` 12/12（新增隐藏输入卡+切回恢复、根主题背景/字体/颜色、浅色 gemini+自定义 Georgia 字体、journal 开关关闭无请求/无日志卡/7 卡片/进程保留；既有 mini/tab/API/themeEnabled=false 全保留）；`test/settings.mjs` 232/232（8 组、两个开关默认/关闭禁用日志开关并隐藏 mini/恢复、权限文案）；`test/mascot.mjs` 11/11；手动探针验证监控 tab 激活时切换总开关即时移除/恢复 tab、mini、view，无 console error。
 - 权限实测：`/etc/group` 已包含运行用户于 `systemd-journal` 组，但重启后的 DSH 宿主进程 `Groups:` 仍未包含该组 gid（`systemd --user` 管理器仍是加组前启动的旧进程），因此运行态仍走 `journalctl --user`；需重新登录/重启用户 systemd manager 后再重启 DSH 宿主。
 - 未验证：重新登录后的 `scope:'system'` 实际响应与 UI 无降级提示；手机窄屏/多 embedded 并发监控；旧 Flask 服务/9091/UFW 停用；旧历史库迁移。
+## 2026-12-26 第一百二十轮：系统监控详情页字号对齐会话正文
+
+- 按用户要求把系统监控详情页文字统一为会话正文大小：`.dsh-jing-mon-scroll` 及标题、卡片、表格、传感器、日志、按钮、输入框等全部使用 `var(--dsh-content-font-size, 14px)`（与 chat `AssistantMarkdown` 相同 token）；侧栏迷你条保持紧凑字号；Canvas 图表标签取正文计算字号减 2px（随主题字体变化重绘）；传感器格子 `minmax(140px,1fr)` 防字号增大后标签换行。
+- e2e `test/system-monitor.mjs` 增 1 项：10 类详情页元素的 computed fontSize 均等于 `--dsh-content-font-size`（13/13 通过）。`test/system-monitor-unit.test.mjs` 3/3 保持。
 
 ## 边界
 

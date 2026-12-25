@@ -10,8 +10,8 @@
 - 纯 React 视图（无 iframe）：复用原 Flask 页面功能并以 React/Canvas 重写——主机信息、1h/6h/24h 历史范围、温度/风扇、CPU 当前/每核/历史、内存/交换/磁盘/历史、网络实时/历史、systemd 服务（系统/用户、过滤、显示全部开关）、进程 Top、journal 30 行、容器表。
 - 布局与主题：
   - 根 `.dsh-jing-mon-view` 带 `data-conversation-composer-overlay=""` 与 `data-dsh-jing-monitor-view=""`；`height:100%; min-height:0; isolation:isolate`。`data-conversation-composer-overlay` 让宿主把 `.viewArea` 变成满高独立区域并隐藏 Chat 宽度手柄；`data-dsh-jing-monitor-view` 配合独立样式 `[data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat] { display:none !important; }` **在系统监控 tab 下完全隐藏底部输入卡**（切回对话立即恢复）；内层 `.dsh-jing-mon-scroll` 独立滚动，`padding-bottom:24px`（不再为输入卡预留大块留白），表头 sticky 不越过 tab 激活线。
-  - 颜色/字体显式跟随主题：根背景取 `--dsh-jing-flow-bg`（回退到宿主 document preview/base），正文颜色 `--dsw-alias-label-primary`，内容字体 `--dsh-jing-font-prose`（回退 `--dsw-font-family`），侧栏 mini 用 UI 字体 `--dsh-jing-font-ui`/`--dsw-font-family`，日志用 `--dsh-jing-font-code`；卡片/边框/状态色全部用 `--dsw-alias-*`、`--dsw-specific-input-major`、`--dsh-jing-secondary-accent` 等 token，与主题扁平风格一致（1px 边框、12px 圆角、零投影）；暗/亮/三套配色与自定义字体（含衬线/楷体、正文/UI/代码字体）自动跟随；`themeEnabled=false` 时基础样式仍工作（独立 `<style id="oh-my-jing-monitor-style">`，不挂 `body[data-oh-my-jing]`）。
-  - Canvas 颜色与字体通过临时探针/计算样式读取主题 token（不再写死 `sans-serif`），并在主题/配色/字体变化（MutationObserver `data-ds-dark-theme`/`data-dsh-jing-palette`/`data-oh-my-jing`/class/style）时重绘；DPR + ResizeObserver 适配窗口变化。
+  - 颜色/字体显式跟随主题：根背景取 `--dsh-jing-flow-bg`（回退到宿主 document preview/base），正文颜色 `--dsw-alias-label-primary`，内容字体 `--dsh-jing-font-prose`（回退 `--dsw-font-family`），侧栏 mini 用 UI 字体 `--dsh-jing-font-ui`/`--dsw-font-family`，日志用 `--dsh-jing-font-code`；**详情页所有文字（标题、卡片、表格、传感器、日志、按钮、输入框）字号统一为会话正文的 `var(--dsh-content-font-size, 14px)`**；卡片/边框/状态色全部用 `--dsw-alias-*`、`--dsw-specific-input-major`、`--dsh-jing-secondary-accent` 等 token，与主题扁平风格一致（1px 边框、12px 圆角、零投影）；暗/亮/三套配色与自定义字体（含衬线/楷体、正文/UI/代码字体）自动跟随；`themeEnabled=false` 时基础样式仍工作（独立 `<style id="oh-my-jing-monitor-style">`，不挂 `body[data-oh-my-jing]`）。
+  - Canvas 颜色与字体通过临时探针/计算样式读取主题 token（不再写死 `sans-serif`，标签字号取正文计算字号减 2px），并在主题/配色/字体变化（MutationObserver `data-ds-dark-theme`/`data-dsh-jing-palette`/`data-oh-my-jing`/class/style）时重绘；DPR + ResizeObserver 适配窗口变化。
   - 轮询：共享 store 每 2.5s 拉 snapshot（后台页暂停、恢复立即刷新、AbortController 取消在途），历史 15s、进程 5s、日志 15s；tab 关闭后额外轮询停止，snapshot 仍由侧栏 mini 共享订阅；日志滚动保留在底部。`journalctl` 开关关闭时不发起 `/api/journal` 请求、不渲染日志卡片，进程卡片改为单列。
 - 插件设置开关（设置页第 8 组「系统监控」）：
   - **启用系统监控**（`monitorEnabled`，默认开）：动态注册/注销 `conversation.view` 与 `sidebar.footer.action` 两个 slot；关闭后 tab 入口、侧栏迷你条同时消失，共享 store 因无订阅停止轮询；Host 后台采集在首个授权 API 请求才激活，空闲 30s 自动暂停，重新打开后下一次请求恢复（不依赖重启）。
@@ -59,6 +59,6 @@
 ## 测试
 
 - 单测：`node --test test/system-monitor-unit.test.mjs`（3/3：snapshot 路由契约/owner 鉴权/HEAD/405/404、history/processes/journal 数据形状与参数校验、后台启停幂等且不阻塞）。
-- e2e：`node test/system-monitor.mjs`（12/12：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示）。
+- e2e：`node test/system-monitor.mjs`（13/13：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示）。
 - 回归：`test/settings.mjs` 232/232（含第 8 组与两个开关默认值/关闭后隐藏迷你条并禁用日志开关/重开恢复、日志权限文案）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 13/13 通过。
 - 对照：开发期用运行中的旧 Flask `/api/snapshot` 核对 host/memory/disks/services/containers/sensors；`services` 系统 130/user 11、磁盘与传感器数值一致；容器/历史/日志/进程形状验证。
