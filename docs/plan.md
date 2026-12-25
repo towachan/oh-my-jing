@@ -82,7 +82,7 @@
 
 用户要求先记下、明天再做；未选定做哪个之前不要动手。
 
-1. **chat-send 消息气泡入场**（参考 `features/chat-send`，MIT 部分）：发送后用户气泡「原地长出来」/「从输入框飞上来」两种入场；我们目前 user 行在行入场动画里被跳过、直接出现。需处理 composer 快照、飞行动画与提交 hold 的协调。
+1. **chat-send 消息气泡入场**（已完成 2026-12-25，`installChatSend`）：flight（默认）/ grow 两种入场，偏好 `chatSend` / `messageEnter`；实测见 docs/testing.md 第二十轮。
 2. **chat-anchor 回答首行定位**（参考 `features/chat-anchor`）：回答开始生成时，跟随尾部的读者被带到回答第一行并停在那里阅读，而不是一路追尾；需与 chat-follow / 滚动归属协调。
 3. **chat-wait 剩余件**：超时「暂未响应」徽标、精确 detail（工具/文件/命令细节）、等待词轮换等（参考 `features/chat-wait`）；当前已做活动词映射 + 上下切换 + 重建行延续 + 吸附 + 小鲸尾 24px/文字下移 2px。
    - 小尾巴（用户 2026-12-24 晚提出）：状态切换动画只动活动词，不让「，用时 X 分 Y 秒 ···」后缀跟着滚动/淡入淡出；现状 `beginSwap` 动的是整个 `[data-shimmer]` 根。

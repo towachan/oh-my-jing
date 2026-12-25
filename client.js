@@ -25,6 +25,8 @@ window.__ModuleLoader__.load({
           ? stored.reasoningDisplay
           : 'stepped',
         chatReveal: stored.chatReveal === 'off' ? 'off' : 'on',
+        chatSend: stored.chatSend !== false,
+        messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
       }
     }
 
@@ -431,6 +433,8 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
   }
 }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-sending] { visibility: hidden !important; }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
 body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
@@ -1269,6 +1273,245 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           try { anim.cancel() } catch {}
         }
         running.clear()
+      }
+    }
+
+    /**
+     * Sent-message entrances (chat-send): the reader's message either grows in
+     * place from its bubble corner ("grow") or flies up from the composer input
+     * as a ghost copy of the bubble ("flight", default; after dsh-claude-style
+     * chat-send, MIT). The provisional submission echo and its replacement user
+     * row keep their layout box (visibility: hidden) while the entrance plays.
+     */
+    function installChatSend(prefs) {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs === undefined || prefs.chatSend === false) return () => {}
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const HIDDEN = 'data-dsh-cetacean-sending'
+      const GHOST = 'data-dsh-cetacean-ghost'
+      const FLOW = '[data-chat-flow]'
+      const ECHO = '[data-submission-echo]'
+      const USER_ROW = '[data-chat-flow-kind="user"]'
+      const mode = prefs.messageEnter === 'grow' ? 'grow' : 'flight'
+      const handled = new WeakSet()
+      for (const echo of document.querySelectorAll(ECHO)) handled.add(echo)
+      let active = null
+      let rescue = 0
+      const clearRescue = () => {
+        if (rescue !== 0) {
+          clearTimeout(rescue)
+          rescue = 0
+        }
+      }
+      const hide = (state, element) => {
+        if (!(element instanceof HTMLElement)) return
+        if (!element.hasAttribute(HIDDEN)) {
+          element.setAttribute(HIDDEN, '')
+          state.hidden.add(element)
+        }
+      }
+      const reveal = (state) => {
+        for (const element of state.hidden) element.removeAttribute(HIDDEN)
+        state.hidden.clear()
+      }
+      const cleanup = (state) => {
+        for (const anim of state.anims) {
+          try { anim.cancel() } catch {}
+        }
+        state.anims.length = 0
+        if (state.ghost !== null) {
+          state.ghost.remove()
+          state.ghost = null
+        }
+        reveal(state)
+      }
+      const finish = (state) => {
+        if (active !== state) return
+        active = null
+        clearRescue()
+        cleanup(state)
+      }
+      const rectOf = (element) => {
+        if (!(element instanceof Element)) return null
+        const rect = element.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0
+          ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+          : null
+      }
+      const bubbleOf = (row) => (row instanceof Element ? row.querySelector('[data-message-bubble]') : null)
+      const composerOrigin = () => {
+        const card = document.querySelector('[data-composer-card]') ?? document.querySelector('[data-composer-seat]')
+        if (!(card instanceof HTMLElement)) return null
+        const rect = card.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return null
+        return {
+          left: rect.left + 14,
+          top: rect.top + 10,
+          width: Math.max(80, rect.width - 28),
+          height: 38,
+        }
+      }
+      const growBubble = (state, row) => {
+        if (active !== state) return
+        reveal(state)
+        const target = bubbleOf(row) ?? (row instanceof HTMLElement ? row : null)
+        if (target === null || reduceMotion.matches) {
+          finish(state)
+          return
+        }
+        const anim = target.animate(
+          [{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
+          { duration: 320, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)', transformOrigin: '100% 100%' },
+        )
+        state.anims.push(anim)
+        anim.onfinish = () => finish(state)
+        anim.oncancel = () => finish(state)
+      }
+      const startGrow = (echo) => {
+        const state = { mode: 'grow', echo, row: null, hidden: new Set(), anims: [], ghost: null }
+        active = state
+        const bubble = bubbleOf(echo)
+        if (bubble === null || reduceMotion.matches) {
+          active = null
+          return
+        }
+        hide(state, echo)
+        rescue = setTimeout(() => finish(state), 1500)
+        state.growInto = (row) => growBubble(state, row)
+      }
+      const startFlight = (echo) => {
+        const bubble = bubbleOf(echo)
+        const destination = rectOf(bubble)
+        const origin = composerOrigin()
+        if (bubble === null || destination === null || origin === null || reduceMotion.matches) return false
+        const state = {
+          mode: 'flight', echo, row: null, hidden: new Set(), anims: [], ghost: null,
+          destination, flightEnded: false, landed: false,
+        }
+        active = state
+        hide(state, echo)
+        const ghost = bubble.cloneNode(true)
+        ghost.setAttribute(GHOST, '')
+        ghost.removeAttribute('id')
+        for (const child of ghost.querySelectorAll('[id]')) child.removeAttribute('id')
+        Object.assign(ghost.style, {
+          position: 'fixed',
+          left: `${origin.left}px`,
+          top: `${origin.top}px`,
+          width: `${origin.width}px`,
+          height: `${origin.height}px`,
+          margin: '0',
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          zIndex: '9999',
+        })
+        document.body.appendChild(ghost)
+        state.ghost = ghost
+        const flight = ghost.animate(
+          [
+            { left: `${origin.left}px`, top: `${origin.top}px`, width: `${origin.width}px`, height: `${origin.height}px`, opacity: 0.65 },
+            { left: `${destination.left}px`, top: `${destination.top}px`, width: `${destination.width}px`, height: `${destination.height}px`, opacity: 1 },
+          ],
+          { duration: 400, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+        )
+        state.anims.push(flight)
+        rescue = setTimeout(() => finish(state), 2200)
+        const land = () => {
+          if (active !== state || state.landed) return
+          state.landed = true
+          const row = state.row ?? (state.echo.isConnected ? state.echo : null)
+          const target = rectOf(bubbleOf(row))
+          const aligned = target !== null
+            && Math.abs(target.left - destination.left) < 1
+            && Math.abs(target.top - destination.top) < 1
+            && Math.abs(target.width - destination.width) < 1
+            && Math.abs(target.height - destination.height) < 1
+          if (target === null || aligned || reduceMotion.matches) {
+            finish(state)
+            return
+          }
+          const landing = ghost.animate(
+            [
+              { left: `${destination.left}px`, top: `${destination.top}px`, width: `${destination.width}px`, height: `${destination.height}px`, opacity: 1 },
+              { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, opacity: 1 },
+            ],
+            { duration: 150, easing: 'ease-out', fill: 'forwards' },
+          )
+          state.anims.push(landing)
+          landing.onfinish = () => finish(state)
+          landing.oncancel = () => finish(state)
+        }
+        flight.onfinish = () => {
+          if (active === state) land()
+        }
+        flight.oncancel = () => {
+          if (active === state) finish(state)
+        }
+        return true
+      }
+      const start = (echo) => {
+        if (reduceMotion.matches) {
+          handled.add(echo)
+          return
+        }
+        if (active !== null) finish(active)
+        handled.add(echo)
+        if (mode === 'grow') {
+          startGrow(echo)
+          return
+        }
+        if (!startFlight(echo)) startGrow(echo)
+      }
+      const noticeUserRow = (row) => {
+        if (active === null || active.row === row) return
+        active.row = row
+        if (active.mode === 'grow') {
+          if (typeof active.growInto === 'function') active.growInto(row)
+        } else if (active.mode === 'flight') {
+          if (!active.flightEnded) hide(active, row)
+        }
+      }
+      const scan = () => {
+        for (const echo of document.querySelectorAll('[data-chat-flow] [data-submission-echo]')) {
+          if (!handled.has(echo)) start(echo)
+        }
+        if (active === null) return
+        const rows = document.querySelectorAll('[data-chat-flow] [data-chat-flow-kind="user"]')
+        const row = rows.length === 0 ? null : rows[rows.length - 1]
+        if (row !== null) noticeUserRow(row)
+      }
+      const observer = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          const target = record.target
+          if (record.type === 'childList') {
+            if (target instanceof Element && target.closest(FLOW) !== null) {
+              relevant = true
+              break
+            }
+          } else if (record.type === 'attributes' && record.attributeName === 'data-chat-flow-kind'
+            && target instanceof Element && target.closest(FLOW) !== null) {
+            relevant = true
+            break
+          }
+        }
+        if (relevant) scan()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-chat-flow-kind'],
+      })
+      return () => {
+        observer.disconnect()
+        clearRescue()
+        if (active !== null) {
+          const state = active
+          active = null
+          cleanup(state)
+        }
       }
     }
 
@@ -2269,6 +2512,7 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           ctx.effect(() => installMessageFold())
           ctx.effect(() => installProcessSummary())
           ctx.effect(() => installRowEnter())
+          ctx.effect(() => installChatSend(prefs))
         }
         if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
           ctx.effect(() => installChatReveal())
