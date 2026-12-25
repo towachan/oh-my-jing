@@ -252,9 +252,9 @@ window.__ModuleLoader__.load({
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
       // Shared surfaces.
-      const dCode = mix(dFlow, p.secondary, 0.12)
-      const dCodeBanner = mix(dFlow, p.secondary, 0.18)
-      const dInlineCode = mix(dFlow, p.secondary, 0.10)
+      const dCode = mix(D.background, D.primaryText, 0.18)
+      const dCodeBanner = mix(D.background, D.primaryText, 0.24)
+      const dInlineCode = mix(D.background, D.primaryText, 0.14)
       return {
         '--dsw-alias-bg-base': pair(lCanvas, D.background),
         '--dsw-alias-bg-document-preview': pair(lFlow, dFlow),
