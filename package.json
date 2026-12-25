@@ -14,6 +14,7 @@
   "files": [
     "index.js",
     "client.js",
+    "theme.config.js",
     "src",
     "cordis.patch.yml",
     "locale/*.json",
@@ -33,5 +34,9 @@
     "client": {
       "platform": "web"
     }
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "check:client": "node scripts/build-client.mjs --check"
   }
 }

@@ -6,71 +6,389 @@ window.__ModuleLoader__.load({
       if (typeof require === 'function') React = require('react')
     } catch {}
     const h = React !== null && typeof React.createElement === 'function' ? React.createElement : null
-    // Colour palettes: three schemes derived from character palettes (see
-    // docs/palettes.md). Each seed set is turned into DSH alias tokens below;
-    // values that fail text contrast are adjusted by ensureContrast instead of
-    // being used verbatim.
-    const PALETTE_IDS = ['deepseek', 'gemini', 'kimi']
-    const PALETTES = {
-      deepseek: {
-        name: { zh: '深海蓝', en: 'Deep Sapphire' },
-        swatch: ['#1B274B', '#3464A4', '#4AB3D6', '#D0A150'],
-        primary: '#1B274B',
-        secondary: '#3464A4',
-        accent: '#4AB3D6',
-        warm: '#D0A150',
-        darkSurface: '#15181E',
-        darkText: '#B6BECC',
-        darkFilled: true,
-        light: {
-          background: '#DDE3EE', surface: '#ECF0F7', primaryText: '#121726', secondaryText: '#6E82A5',
-          primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
+    // @theme-config:start
+    const THEME_CONFIG = {
+  "schemaVersion": 1,
+  "defaultTheme": "deepseek",
+  "fonts": {
+    "defaultScheme": "host",
+    "schemes": [
+      {
+        "id": "host",
+        "name": {
+          "zh": "跟随 DSH",
+          "en": "Follow DSH"
         },
-        dark: {
-          background: '#07080B', surface: '#181B22', primaryText: '#B6BECC', secondaryText: '#98A1AF',
-          primaryButton: '#3464A4', secondaryButton: '#181B22', accent: '#4AB3D6', divider: '#23262E',
-        },
+        "isHostDefault": true,
+        "prose": "var(--dsw-font-family)"
       },
-      gemini: {
-        name: { zh: '星界紫', en: 'Celestial Violet' },
-        swatch: ['#1E1438', '#644BB4', '#C846D4', '#ECA938'],
-        primary: '#1E1438',
-        secondary: '#644BB4',
-        accent: '#C846D4',
-        warm: '#ECA938',
-        darkSurface: '#1A1624',
-        darkText: '#C1BBD2',
-        darkFilled: true,
-        light: {
-          background: '#E1DCEC', surface: '#EEECF6', primaryText: '#110B22', secondaryText: '#7B7099',
-          primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
+      {
+        "id": "serif",
+        "name": {
+          "zh": "衬线正文",
+          "en": "Serif prose"
         },
-        dark: {
-          background: '#08060C', surface: '#181420', primaryText: '#C1BBD2', secondaryText: '#9F97B6',
-          primaryButton: '#644BB4', secondaryButton: '#181420', accent: '#C846D4', divider: '#241F31',
-        },
+        "prose": "Georgia, 'Times New Roman', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', STSong, 'PingFang SC', 'Microsoft YaHei', SimSun, serif"
       },
-      kimi: {
-        name: { zh: '夜曲蓝', en: 'Nocturne Blue' },
-        swatch: ['#1F244D', '#7A72B8', '#5D9CEC', '#D9BE7A'],
-        primary: '#1F244D',
-        secondary: '#7A72B8',
-        accent: '#5D9CEC',
-        warm: '#D9BE7A',
-        darkSurface: '#181C27',
-        darkText: '#BBC2D2',
-        darkFilled: true,
-        light: {
-          background: '#E0E2EC', surface: '#EDEEF7', primaryText: '#121429', secondaryText: '#7E84A3',
-          primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
+      {
+        "id": "kai",
+        "name": {
+          "zh": "楷体正文",
+          "en": "Kaiti prose"
         },
-        dark: {
-          background: '#07080C', surface: '#161A24', primaryText: '#BBC2D2', secondaryText: '#9BA3B7',
-          primaryButton: '#7A72B8', secondaryButton: '#161A24', accent: '#5D9CEC', divider: '#222736',
-        },
-      },
+        "prose": "'LXGW WenKai', 'LXGW WenKai Screen', 'Kaiti SC', KaiTi, STKaiti, 'AR PL UKai CN', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif"
+      }
+    ],
+    "fallbacks": {
+      "ui": "var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)",
+      "code": "var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)"
     }
-
+  },
+  "themes": [
+    {
+      "id": "deepseek",
+      "name": {
+        "zh": "深海蓝",
+        "en": "Deep Sapphire"
+      },
+      "swatch": [
+        "#1B274B",
+        "#3464A4",
+        "#4AB3D6",
+        "#D0A150"
+      ],
+      "primary": "#1B274B",
+      "secondary": "#3464A4",
+      "accent": "#4AB3D6",
+      "warm": "#D0A150",
+      "darkSurface": "#15181E",
+      "darkText": "#B6BECC",
+      "darkFilled": true,
+      "light": {
+        "background": "#DDE3EE",
+        "surface": "#ECF0F7",
+        "primaryText": "#121726",
+        "secondaryText": "#6E82A5",
+        "primaryButton": "#1B274B",
+        "secondaryButton": "#3464A4",
+        "accent": "#4AB3D6",
+        "divider": "#E2E8F0"
+      },
+      "dark": {
+        "background": "#07080B",
+        "surface": "#181B22",
+        "primaryText": "#B6BECC",
+        "secondaryText": "#98A1AF",
+        "primaryButton": "#3464A4",
+        "secondaryButton": "#181B22",
+        "accent": "#4AB3D6",
+        "divider": "#23262E"
+      },
+      "styles": {
+        "light": {
+          "--dsh-jing-light-wash-1": "rgba(74, 179, 214, 0.17)",
+          "--dsh-jing-light-wash-2": "rgba(52, 100, 164, 0.10)",
+          "--dsh-jing-light-dot": "rgba(27, 39, 75, 0.10)",
+          "--dsh-jing-light-border": "rgba(27, 39, 75, 0.08)",
+          "--dsh-jing-light-highlight": "rgba(255, 255, 255, 0.90)",
+          "--dsh-jing-light-glass": "rgba(255, 255, 255, 0.76)",
+          "--dsh-jing-light-sidebar": "rgba(196, 221, 243, 0.62)",
+          "--dsh-jing-light-panel-solid": "color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg))",
+          "--dsh-jing-light-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "dark": {
+          "--dsh-jing-dark-glow-1": "rgba(52, 100, 164, 0.22)",
+          "--dsh-jing-dark-glow-2": "rgba(74, 179, 214, 0.14)",
+          "--dsh-jing-dark-glass": "rgba(21, 24, 30, 0.72)",
+          "--dsh-jing-dark-dot": "rgba(244, 247, 252, 0.15)",
+          "--dsh-jing-top-highlight": "rgba(244, 247, 252, 0.12)",
+          "--dsh-jing-code-border": "rgba(74, 179, 214, 0.32)",
+          "--dsh-jing-code-header-text": "#8AA0C2",
+          "--shiki-foreground": "#DCE6F5",
+          "--shiki-token-constant": "#EBCB96",
+          "--shiki-token-string": "#D9B06A",
+          "--shiki-token-string-expression": "#E2BC7F",
+          "--shiki-token-comment": "#7E90AD",
+          "--shiki-token-keyword": "#93C7FF",
+          "--shiki-token-parameter": "#F0A98C",
+          "--shiki-token-function": "#7FD2EC",
+          "--shiki-token-punctuation": "#9AA9C4",
+          "--shiki-token-link": "#7FD0F0",
+          "--dsh-jing-hero-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22170%22%20ry%3D%2238%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22280%22%20ry%3D%2262%22%20opacity%3D%22.6%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22400%22%20ry%3D%2290%22%20opacity%3D%22.35%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22530%22%20ry%3D%22122%22%20opacity%3D%22.18%22%2F%3E%3Cpath%20d%3D%22M265%20190c30-14%2060-14%2090%200s60%2014%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M770%20175c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.4%22%2F%3E%3Ccircle%20cx%3D%22820%22%20cy%3D%22225%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22365%22%20cy%3D%22255%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22930%22%20cy%3D%22410%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "lightCode": {
+          "--dsw-alias-markdown-code-block": "#0D111D",
+          "--dsw-alias-markdown-code-block-banner": "#132130",
+          "--dsh-jing-code-border": "rgba(74, 179, 214, 0.32)",
+          "--dsh-jing-code-header-text": "#8AA0C2",
+          "--shiki-foreground": "#DCE6F5",
+          "--shiki-token-constant": "#EBCB96",
+          "--shiki-token-string": "#D9B06A",
+          "--shiki-token-string-expression": "#E2BC7F",
+          "--shiki-token-comment": "#7E90AD",
+          "--shiki-token-keyword": "#93C7FF",
+          "--shiki-token-parameter": "#F0A98C",
+          "--shiki-token-function": "#7FD2EC",
+          "--shiki-token-punctuation": "#9AA9C4",
+          "--shiki-token-link": "#7FD0F0"
+        },
+        "bubble": {
+          "light": {
+            "--dsh-jing-bubble-bg": "#e1ecf9",
+            "--dsh-jing-bubble-border": "#bdd4ee",
+            "--dsh-jing-bubble-text": "#121726",
+            "--dsh-jing-bubble-code-bg": "rgba(27, 39, 75, 0.08)",
+            "--dsh-jing-bubble-accent": "#D0A150"
+          },
+          "dark": {
+            "--dsh-jing-bubble-bg": "#131e36",
+            "--dsh-jing-bubble-border": "#284575",
+            "--dsh-jing-bubble-text": "#b6becc",
+            "--dsh-jing-bubble-code-bg": "#0b1222",
+            "--dsh-jing-bubble-accent": "#D0A150"
+          }
+        },
+        "runningIcon": {
+          "kind": "host"
+        }
+      }
+    },
+    {
+      "id": "gemini",
+      "name": {
+        "zh": "星界紫",
+        "en": "Celestial Violet"
+      },
+      "swatch": [
+        "#1E1438",
+        "#644BB4",
+        "#C846D4",
+        "#ECA938"
+      ],
+      "primary": "#1E1438",
+      "secondary": "#644BB4",
+      "accent": "#C846D4",
+      "warm": "#ECA938",
+      "darkSurface": "#1A1624",
+      "darkText": "#C1BBD2",
+      "darkFilled": true,
+      "light": {
+        "background": "#E1DCEC",
+        "surface": "#EEECF6",
+        "primaryText": "#110B22",
+        "secondaryText": "#7B7099",
+        "primaryButton": "#1E1438",
+        "secondaryButton": "#644BB4",
+        "accent": "#C846D4",
+        "divider": "#E6E1F2"
+      },
+      "dark": {
+        "background": "#08060C",
+        "surface": "#181420",
+        "primaryText": "#C1BBD2",
+        "secondaryText": "#9F97B6",
+        "primaryButton": "#644BB4",
+        "secondaryButton": "#181420",
+        "accent": "#C846D4",
+        "divider": "#241F31"
+      },
+      "styles": {
+        "light": {
+          "--dsh-jing-light-wash-1": "rgba(200, 70, 212, 0.12)",
+          "--dsh-jing-light-wash-2": "rgba(100, 75, 180, 0.10)",
+          "--dsh-jing-light-dot": "rgba(17, 11, 34, 0.10)",
+          "--dsh-jing-light-border": "rgba(17, 11, 34, 0.08)",
+          "--dsh-jing-light-highlight": "rgba(255, 255, 255, 0.90)",
+          "--dsh-jing-light-glass": "rgba(255, 255, 255, 0.76)",
+          "--dsh-jing-light-sidebar": "rgba(223, 207, 246, 0.62)",
+          "--dsh-jing-light-panel-solid": "color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg))",
+          "--dsh-jing-light-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "dark": {
+          "--dsh-jing-dark-glow-1": "rgba(100, 75, 180, 0.22)",
+          "--dsh-jing-dark-glow-2": "rgba(200, 70, 212, 0.14)",
+          "--dsh-jing-dark-glass": "rgba(26, 22, 36, 0.72)",
+          "--dsh-jing-dark-dot": "rgba(244, 240, 255, 0.15)",
+          "--dsh-jing-top-highlight": "rgba(244, 240, 255, 0.12)",
+          "--dsh-jing-code-border": "rgba(200, 70, 212, 0.32)",
+          "--dsh-jing-code-header-text": "#9E92B8",
+          "--shiki-foreground": "#E7E0F5",
+          "--shiki-token-constant": "#EBC890",
+          "--shiki-token-string": "#D9B67A",
+          "--shiki-token-string-expression": "#E6C289",
+          "--shiki-token-comment": "#9186A8",
+          "--shiki-token-keyword": "#D6B4FF",
+          "--shiki-token-parameter": "#F2A69E",
+          "--shiki-token-function": "#E7A6EE",
+          "--shiki-token-punctuation": "#B5AAC6",
+          "--shiki-token-link": "#DDA6F2",
+          "--dsh-jing-hero-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "lightCode": {
+          "--dsw-alias-markdown-code-block": "#0D0915",
+          "--dsw-alias-markdown-code-block-banner": "#1D0C21",
+          "--dsh-jing-code-border": "rgba(200, 70, 212, 0.32)",
+          "--dsh-jing-code-header-text": "#9E92B8",
+          "--shiki-foreground": "#E7E0F5",
+          "--shiki-token-constant": "#EBC890",
+          "--shiki-token-string": "#D9B67A",
+          "--shiki-token-string-expression": "#E6C289",
+          "--shiki-token-comment": "#9186A8",
+          "--shiki-token-keyword": "#D6B4FF",
+          "--shiki-token-parameter": "#F2A69E",
+          "--shiki-token-function": "#E7A6EE",
+          "--shiki-token-punctuation": "#B5AAC6",
+          "--shiki-token-link": "#DDA6F2"
+        },
+        "bubble": {
+          "light": {
+            "--dsh-jing-bubble-bg": "#eae3fa",
+            "--dsh-jing-bubble-border": "#d0c2f0",
+            "--dsh-jing-bubble-text": "#110b22",
+            "--dsh-jing-bubble-code-bg": "rgba(30, 20, 56, 0.08)",
+            "--dsh-jing-bubble-accent": "#ECA938"
+          },
+          "dark": {
+            "--dsh-jing-bubble-bg": "#1b1333",
+            "--dsh-jing-bubble-border": "#3f2e73",
+            "--dsh-jing-bubble-text": "#c1bbd2",
+            "--dsh-jing-bubble-code-bg": "#100a20",
+            "--dsh-jing-bubble-accent": "#ECA938"
+          }
+        },
+        "runningIcon": {
+          "kind": "mask",
+          "mask": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M8 1.8 9.7 6.3 14.2 8 9.7 9.7 8 14.2 6.3 9.7 1.8 8 6.3 6.3Z'/%3E%3C/svg%3E",
+          "animation": "dsh-jing-icon-twinkle 2.2s ease-in-out infinite"
+        }
+      }
+    },
+    {
+      "id": "kimi",
+      "name": {
+        "zh": "夜曲蓝",
+        "en": "Nocturne Blue"
+      },
+      "swatch": [
+        "#1F244D",
+        "#7A72B8",
+        "#5D9CEC",
+        "#D9BE7A"
+      ],
+      "primary": "#1F244D",
+      "secondary": "#7A72B8",
+      "accent": "#5D9CEC",
+      "warm": "#D9BE7A",
+      "darkSurface": "#181C27",
+      "darkText": "#BBC2D2",
+      "darkFilled": true,
+      "light": {
+        "background": "#E0E2EC",
+        "surface": "#EDEEF7",
+        "primaryText": "#121429",
+        "secondaryText": "#7E84A3",
+        "primaryButton": "#1F244D",
+        "secondaryButton": "#7A72B8",
+        "accent": "#5D9CEC",
+        "divider": "#E4E7F2"
+      },
+      "dark": {
+        "background": "#07080C",
+        "surface": "#161A24",
+        "primaryText": "#BBC2D2",
+        "secondaryText": "#9BA3B7",
+        "primaryButton": "#7A72B8",
+        "secondaryButton": "#161A24",
+        "accent": "#5D9CEC",
+        "divider": "#222736"
+      },
+      "styles": {
+        "light": {
+          "--dsh-jing-light-wash-1": "rgba(93, 156, 236, 0.14)",
+          "--dsh-jing-light-wash-2": "rgba(122, 114, 184, 0.10)",
+          "--dsh-jing-light-dot": "rgba(18, 20, 41, 0.10)",
+          "--dsh-jing-light-border": "rgba(18, 20, 41, 0.08)",
+          "--dsh-jing-light-highlight": "rgba(255, 255, 255, 0.90)",
+          "--dsh-jing-light-glass": "rgba(255, 255, 255, 0.76)",
+          "--dsh-jing-light-sidebar": "rgba(204, 218, 246, 0.62)",
+          "--dsh-jing-light-panel-solid": "color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg))",
+          "--dsh-jing-light-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "dark": {
+          "--dsh-jing-dark-glow-1": "rgba(122, 114, 184, 0.22)",
+          "--dsh-jing-dark-glow-2": "rgba(93, 156, 236, 0.14)",
+          "--dsh-jing-dark-glass": "rgba(24, 28, 39, 0.72)",
+          "--dsh-jing-dark-dot": "rgba(240, 244, 255, 0.15)",
+          "--dsh-jing-top-highlight": "rgba(240, 244, 255, 0.12)",
+          "--dsh-jing-code-border": "rgba(93, 156, 236, 0.32)",
+          "--dsh-jing-code-header-text": "#8D9BB8",
+          "--shiki-foreground": "#DFE7F5",
+          "--shiki-token-constant": "#E8CE9A",
+          "--shiki-token-string": "#D9BF8A",
+          "--shiki-token-string-expression": "#E4CD9A",
+          "--shiki-token-comment": "#8090AC",
+          "--shiki-token-keyword": "#A8B9FF",
+          "--shiki-token-parameter": "#F0AD91",
+          "--shiki-token-function": "#9BC8F5",
+          "--shiki-token-punctuation": "#A6B0C8",
+          "--shiki-token-link": "#8DC4F2",
+          "--dsh-jing-hero-art": "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E\")"
+        },
+        "lightCode": {
+          "--dsw-alias-markdown-code-block": "#0E0F1F",
+          "--dsw-alias-markdown-code-block-banner": "#18192D",
+          "--dsh-jing-code-border": "rgba(93, 156, 236, 0.32)",
+          "--dsh-jing-code-header-text": "#8D9BB8",
+          "--shiki-foreground": "#DFE7F5",
+          "--shiki-token-constant": "#E8CE9A",
+          "--shiki-token-string": "#D9BF8A",
+          "--shiki-token-string-expression": "#E4CD9A",
+          "--shiki-token-comment": "#8090AC",
+          "--shiki-token-keyword": "#A8B9FF",
+          "--shiki-token-parameter": "#F0AD91",
+          "--shiki-token-function": "#9BC8F5",
+          "--shiki-token-punctuation": "#A6B0C8",
+          "--shiki-token-link": "#8DC4F2"
+        },
+        "bubble": {
+          "light": {
+            "--dsh-jing-bubble-bg": "#e4e8fa",
+            "--dsh-jing-bubble-border": "#c5cce8",
+            "--dsh-jing-bubble-text": "#121429",
+            "--dsh-jing-bubble-code-bg": "rgba(31, 36, 77, 0.08)",
+            "--dsh-jing-bubble-accent": "#D9BE7A"
+          },
+          "dark": {
+            "--dsh-jing-bubble-bg": "#161b38",
+            "--dsh-jing-bubble-border": "#3a3f73",
+            "--dsh-jing-bubble-text": "#bbc2d2",
+            "--dsh-jing-bubble-code-bg": "#0d1024",
+            "--dsh-jing-bubble-accent": "#D9BE7A"
+          }
+        },
+        "runningIcon": {
+          "kind": "mask",
+          "mask": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z'/%3E%3C/svg%3E",
+          "animation": "dsh-jing-icon-float 2.6s ease-in-out infinite"
+        }
+      }
+    }
+  ]
+};
+    // @theme-config:end
+    // Central theme registry lives in theme.config.js and is inlined by
+    // scripts/build-client.mjs. Each seed set is turned into DSH alias tokens
+    // below; values that fail text contrast are adjusted by ensureContrast.
+    const THEME_LIST = Array.isArray(THEME_CONFIG.themes) ? THEME_CONFIG.themes : []
+    const PALETTE_IDS = THEME_LIST.map((theme) => theme.id)
+    const THEME_BY_ID = new Map(THEME_LIST.map((theme) => [theme.id, theme]))
+    const DEFAULT_THEME_ID = THEME_BY_ID.has(THEME_CONFIG.defaultTheme) ? THEME_CONFIG.defaultTheme : (PALETTE_IDS[0] ?? 'deepseek')
+    const PALETTES = Object.fromEntries(THEME_LIST.map((theme) => [theme.id, theme]))
+    const resolveTheme = (id) => THEME_BY_ID.get(id) ?? THEME_BY_ID.get(DEFAULT_THEME_ID)
+    const FONT_CONFIG = THEME_CONFIG.fonts ?? {}
+    const FONT_SCHEMES = Array.isArray(FONT_CONFIG.schemes) ? FONT_CONFIG.schemes : []
+    const FONT_SCHEME_BY_ID = new Map(FONT_SCHEMES.map((scheme) => [scheme.id, scheme]))
+    const FONT_DEFAULT_SCHEME = FONT_SCHEME_BY_ID.has(FONT_CONFIG.defaultScheme) ? FONT_CONFIG.defaultScheme : (FONT_SCHEMES[0]?.id ?? 'host')
     const hexToRgb = (hex) => {
       const value = String(hex).replace('#', '')
       const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value
@@ -144,15 +462,10 @@ window.__ModuleLoader__.load({
     }
     const formatFontFamily = (name) => FONT_GENERIC_FAMILIES.has(name.toLowerCase()) ? name : `'${name.replace(/'/g, "")}'`
     const formatFontStack = (list) => list.map(formatFontFamily).join(', ')
-    const FONT_PROSE_BASE = {
-      host: 'var(--dsw-font-family)',
-      serif: "Georgia, 'Times New Roman', 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Songti SC', STSong, 'PingFang SC', 'Microsoft YaHei', SimSun, serif",
-      kai: "'LXGW WenKai', 'LXGW WenKai Screen', 'Kaiti SC', KaiTi, STKaiti, 'AR PL UKai CN', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif",
-    }
     // Mirror the host body declarations exactly: the user list leads, then the
     // built-in stack repeats so CJK fallbacks survive a Latin-only user list.
-    const FONT_UI_FALLBACK = 'var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)'
-    const FONT_CODE_FALLBACK = 'var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)'
+    const FONT_UI_FALLBACK = FONT_CONFIG.fallbacks?.ui ?? 'var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)'
+    const FONT_CODE_FALLBACK = FONT_CONFIG.fallbacks?.code ?? 'var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)'
     const clearTypography = () => {
       if (typeof document === 'undefined' || document.body === null) return
       const body = document.body
@@ -185,9 +498,11 @@ window.__ModuleLoader__.load({
       const proseCustom = parseFontStackText(prefs.fontProse)
       const uiCustom = parseFontStackText(prefs.fontUi)
       const codeCustom = parseFontStackText(prefs.fontCode)
-      const scheme = prefs.fontScheme === 'serif' || prefs.fontScheme === 'kai' ? prefs.fontScheme : 'host'
-      const proseBase = FONT_PROSE_BASE[scheme]
-      if (proseCustom.length > 0 || scheme !== 'host') {
+      const schemeEntry = FONT_SCHEME_BY_ID.get(prefs.fontScheme) ?? FONT_SCHEME_BY_ID.get(FONT_DEFAULT_SCHEME) ?? FONT_SCHEMES[0]
+      const scheme = schemeEntry?.id ?? FONT_DEFAULT_SCHEME
+      const proseBase = schemeEntry?.prose ?? 'var(--dsw-font-family)'
+      const hostDefault = schemeEntry?.isHostDefault === true
+      if (proseCustom.length > 0 || !hostDefault) {
         const stack = `${proseCustom.length > 0 ? `${formatFontStack(proseCustom)}, ` : ''}${proseBase}`
         body.setAttribute('data-dsh-jing-font-prose', '')
         body.style.setProperty('--dsh-jing-font-prose', stack)
@@ -212,7 +527,7 @@ window.__ModuleLoader__.load({
     }
 
     function buildThemeTokens(id) {
-      const p = PALETTES[id] ?? PALETTES.deepseek
+      const p = resolveTheme(id) ?? THEME_LIST[0]
       const L = p.light
       const D = p.dark
       const white = '#FFFFFF'
@@ -351,6 +666,37 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // Build the theme-scoped palette stylesheet from the central theme config.
+    // Rules are scoped to the active theme only (no per-palette CSS selectors) and
+    // respond to [data-ds-dark-theme] without re-running JS when the host toggles
+    // light/dark; light Dark-Hybrid code overrides stay local to [data-code-wrap].
+    function buildPaletteStyleCss(theme) {
+      if (theme === null || typeof theme !== 'object') return ''
+      const styles = theme.styles ?? {}
+      const rules = []
+      const declarations = (selector, vars) => {
+        if (vars === null || typeof vars !== 'object' || Array.isArray(vars)) return
+        const entries = Object.entries(vars).filter(([key, value]) => /^--[a-zA-Z0-9_-]+$/.test(key) && typeof value === 'string' && value !== '')
+        if (entries.length === 0) return
+        rules.push(`${selector} {\n${entries.map(([key, value]) => `  ${key}: ${value};`).join('\n')}\n}`)
+      }
+      declarations('body[data-oh-my-jing]', styles.light)
+      declarations('body[data-oh-my-jing][data-ds-dark-theme]', styles.dark)
+      declarations('body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap]', styles.lightCode)
+      declarations('body[data-oh-my-jing]', styles.bubble?.light)
+      declarations('body[data-oh-my-jing][data-ds-dark-theme]', styles.bubble?.dark)
+      const running = styles.runningIcon
+      if (running !== null && typeof running === 'object' && running.kind === 'mask' && typeof running.mask === 'string' && running.mask.startsWith('data:image/svg+xml,')) {
+        const icon = ':is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]'
+        const animation = typeof running.animation === 'string' && /^[a-zA-Z0-9_-]+\s+\d+(?:\.\d+)?s\s+ease-in-out\s+infinite$/.test(running.animation) ? running.animation : 'none'
+        rules.push(`body[data-oh-my-jing] ${icon} > * { display: none !important; }`)
+        rules.push(`body[data-oh-my-jing] ${icon} { --dsh-jing-running-mask: url("${running.mask}"); }`)
+        rules.push(`body[data-oh-my-jing] ${icon}::before { content: ''; position: absolute; inset: 0; display: block; background-color: var(--dsh-jing-running-color, var(--dsw-alias-link, currentColor)); -webkit-mask: center / contain no-repeat var(--dsh-jing-running-mask); mask: center / contain no-repeat var(--dsh-jing-running-mask); animation: ${animation}; }`)
+        rules.push(`@media (prefers-reduced-motion: reduce) { body[data-oh-my-jing] ${icon}::before { animation: none; } }`)
+      }
+      return rules.join('\n')
+    }
+
     // A fold is rolling: the stream window holds its height and the stream slide stays off.
     let foldBusyUntil = 0
     const markFoldBusy = (ms) => {
@@ -432,9 +778,9 @@ window.__ModuleLoader__.load({
       chatSend: stored.chatSend !== false,
       messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
       answerAnchor: stored.answerAnchor === true,
-      palette: stored.palette === 'gemini' || stored.palette === 'kimi' ? stored.palette : 'deepseek',
+      palette: THEME_BY_ID.has(stored.palette) ? stored.palette : DEFAULT_THEME_ID,
       themeEnabled: stored.themeEnabled !== false,
-      fontScheme: stored.fontScheme === 'serif' || stored.fontScheme === 'kai' ? stored.fontScheme : 'host',
+      fontScheme: FONT_SCHEME_BY_ID.has(stored.fontScheme) ? stored.fontScheme : FONT_DEFAULT_SCHEME,
       fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.slice(0, 400) : '',
       fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.slice(0, 400) : '',
       fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.slice(0, 400) : '',
@@ -979,36 +1325,6 @@ body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
   position: relative;
   top: 2px;
 }
-/* Per-palette running icon, unified as hollow line art: Deep Sapphire keeps
-   the host whale tail, Celestial Violet draws a four-point sparkle outline and
-   Nocturne Blue a crescent moon outline. All use the palette link colour and a
-   matching 1-unit stroke in the 16-unit viewBox. */
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] > *,
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] > * {
-  display: none !important;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before,
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  display: block;
-  background-color: var(--dsh-jing-running-color, var(--dsw-alias-link, currentColor));
-  -webkit-mask: center / contain no-repeat var(--dsh-jing-running-mask);
-  mask: center / contain no-repeat var(--dsh-jing-running-mask);
-}
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
-  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M8 1.8 9.7 6.3 14.2 8 9.7 9.7 8 14.2 6.3 9.7 1.8 8 6.3 6.3Z'/%3E%3C/svg%3E");
-}
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
-  animation: dsh-jing-icon-twinkle 2.2s ease-in-out infinite;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
-  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z'/%3E%3C/svg%3E");
-}
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
-  animation: dsh-jing-icon-float 2.6s ease-in-out infinite;
-}
 @keyframes dsh-jing-icon-twinkle {
   0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.78; }
   50% { transform: scale(1.06) rotate(10deg); opacity: 1; }
@@ -1016,12 +1332,6 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [da
 @keyframes dsh-jing-icon-float {
   0%, 100% { transform: translateY(0) rotate(-6deg); }
   50% { transform: translateY(-1.5px) rotate(4deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before,
-  body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
-    animation: none;
-  }
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin] {
   position: sticky;
@@ -1914,69 +2224,6 @@ body[data-oh-my-jing][data-ds-dark-theme] {
      used by sticky rows that must hide scrolling transcript beneath them. */
   --dsh-jing-panel-surface: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, var(--dsw-alias-bg-base));
 }
-body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="deepseek"] {
-  --dsh-jing-dark-glow-1: rgba(52, 100, 164, 0.22);
-  --dsh-jing-dark-glow-2: rgba(74, 179, 214, 0.14);
-  --dsh-jing-dark-glass: rgba(21, 24, 30, 0.72);
-  --dsh-jing-dark-dot: rgba(244, 247, 252, 0.15);
-  --dsh-jing-top-highlight: rgba(244, 247, 252, 0.12);
-  --dsh-jing-code-border: rgba(74, 179, 214, 0.32);
-  --dsh-jing-code-top-glow: rgba(244, 247, 252, 0.12);
-  --dsh-jing-code-header-text: #8AA0C2;
-  --shiki-foreground: #DCE6F5;
-  --shiki-token-constant: #EBCB96;
-  --shiki-token-string: #D9B06A;
-  --shiki-token-string-expression: #E2BC7F;
-  --shiki-token-comment: #7E90AD;
-  --shiki-token-keyword: #93C7FF;
-  --shiki-token-parameter: #F0A98C;
-  --shiki-token-function: #7FD2EC;
-  --shiki-token-punctuation: #9AA9C4;
-  --shiki-token-link: #7FD0F0;
-  --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22170%22%20ry%3D%2238%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22280%22%20ry%3D%2262%22%20opacity%3D%22.6%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22400%22%20ry%3D%2290%22%20opacity%3D%22.35%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22330%22%20rx%3D%22530%22%20ry%3D%22122%22%20opacity%3D%22.18%22%2F%3E%3Cpath%20d%3D%22M265%20190c30-14%2060-14%2090%200s60%2014%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M770%20175c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.4%22%2F%3E%3Ccircle%20cx%3D%22820%22%20cy%3D%22225%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22365%22%20cy%3D%22255%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22930%22%20cy%3D%22410%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
-}
-body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="gemini"] {
-  --dsh-jing-dark-glow-1: rgba(100, 75, 180, 0.22);
-  --dsh-jing-dark-glow-2: rgba(200, 70, 212, 0.14);
-  --dsh-jing-dark-glass: rgba(26, 22, 36, 0.72);
-  --dsh-jing-dark-dot: rgba(244, 240, 255, 0.15);
-  --dsh-jing-top-highlight: rgba(244, 240, 255, 0.12);
-  --dsh-jing-code-border: rgba(200, 70, 212, 0.32);
-  --dsh-jing-code-top-glow: rgba(244, 240, 255, 0.12);
-  --dsh-jing-code-header-text: #9E92B8;
-  --shiki-foreground: #E7E0F5;
-  --shiki-token-constant: #EBC890;
-  --shiki-token-string: #D9B67A;
-  --shiki-token-string-expression: #E6C289;
-  --shiki-token-comment: #9186A8;
-  --shiki-token-keyword: #D6B4FF;
-  --shiki-token-parameter: #F2A69E;
-  --shiki-token-function: #E7A6EE;
-  --shiki-token-punctuation: #B5AAC6;
-  --shiki-token-link: #DDA6F2;
-  --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
-}
-body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
-  --dsh-jing-dark-glow-1: rgba(122, 114, 184, 0.22);
-  --dsh-jing-dark-glow-2: rgba(93, 156, 236, 0.14);
-  --dsh-jing-dark-glass: rgba(24, 28, 39, 0.72);
-  --dsh-jing-dark-dot: rgba(240, 244, 255, 0.15);
-  --dsh-jing-top-highlight: rgba(240, 244, 255, 0.12);
-  --dsh-jing-code-border: rgba(93, 156, 236, 0.32);
-  --dsh-jing-code-top-glow: rgba(240, 244, 255, 0.12);
-  --dsh-jing-code-header-text: #8D9BB8;
-  --shiki-foreground: #DFE7F5;
-  --shiki-token-constant: #E8CE9A;
-  --shiki-token-string: #D9BF8A;
-  --shiki-token-string-expression: #E4CD9A;
-  --shiki-token-comment: #8090AC;
-  --shiki-token-keyword: #A8B9FF;
-  --shiki-token-parameter: #F0AD91;
-  --shiki-token-function: #9BC8F5;
-  --shiki-token-punctuation: #A6B0C8;
-  --shiki-token-link: #8DC4F2;
-  --dsh-jing-hero-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
-}
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"] {
   isolation: isolate;
   background-image:
@@ -2188,51 +2435,6 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
     background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base)));
   }
 }
-/* Light atmosphere: tinted canvas + pastel wash, etched micro-dot grid,
-   white porcelain/frosted acrylic cards, tinted diffused shadows and subtle
-   white inset highlights. Uses the same palette hues in a light key. */
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"] {
-  --dsh-jing-light-wash-1: rgba(74, 179, 214, 0.17);
-  --dsh-jing-light-wash-2: rgba(52, 100, 164, 0.10);
-  --dsh-jing-light-dot: rgba(27, 39, 75, 0.10);
-  --dsh-jing-light-border: rgba(27, 39, 75, 0.08);
-  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
-  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
-  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(196, 221, 243, 0.62);
-  --dsh-jing-light-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 8px 24px -6px rgba(27, 39, 75, 0.08);
-  --dsh-jing-light-shadow-card: 0 1px 2px rgba(27, 39, 75, 0.04), 0 12px 32px -8px rgba(27, 39, 75, 0.10);
-  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 10px 28px -8px rgba(27, 39, 75, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%233464A4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
-}
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] {
-  --dsh-jing-light-wash-1: rgba(200, 70, 212, 0.12);
-  --dsh-jing-light-wash-2: rgba(100, 75, 180, 0.10);
-  --dsh-jing-light-dot: rgba(17, 11, 34, 0.10);
-  --dsh-jing-light-border: rgba(17, 11, 34, 0.08);
-  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
-  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
-  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(223, 207, 246, 0.62);
-  --dsh-jing-light-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 8px 24px -6px rgba(17, 11, 34, 0.08);
-  --dsh-jing-light-shadow-card: 0 1px 2px rgba(17, 11, 34, 0.04), 0 12px 32px -8px rgba(17, 11, 34, 0.10);
-  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 10px 28px -8px rgba(17, 11, 34, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23644BB4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
-}
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
-  --dsh-jing-light-wash-1: rgba(93, 156, 236, 0.14);
-  --dsh-jing-light-wash-2: rgba(122, 114, 184, 0.10);
-  --dsh-jing-light-dot: rgba(18, 20, 41, 0.10);
-  --dsh-jing-light-border: rgba(18, 20, 41, 0.08);
-  --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
-  --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
-  --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(204, 218, 246, 0.62);
-  --dsh-jing-light-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 8px 24px -6px rgba(18, 20, 41, 0.08);
-  --dsh-jing-light-shadow-card: 0 1px 2px rgba(18, 20, 41, 0.04), 0 12px 32px -8px rgba(18, 20, 41, 0.10);
-  --dsh-jing-light-composer-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 10px 28px -8px rgba(18, 20, 41, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23746CAF%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
-}
 /* Soft pastel wash at the top of the conversation root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
   background-color: var(--dsw-alias-bg-base);
@@ -2438,62 +2640,6 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-menu-material="translucent"] > div[aria-hidden="true"]:first-child {
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight);
 }
-/* Hybrid light code blocks: the UI stays bright, but fenced code blocks become
-   dark palette-tinted terminal modules (with pastel dark syntax colours) so
-   code reads as a clear visual anchor; thinking compact markdown inherits the
-   same module (with explicit colour restoration because compact markdown
-   otherwise forces color: inherit !important). */
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"] [data-code-wrap] {
-  --dsw-alias-markdown-code-block: #0D111D;
-  --dsw-alias-markdown-code-block-banner: #132130;
-  --dsh-jing-code-border: rgba(74, 179, 214, 0.32);
-  --dsh-jing-code-top-glow: rgba(244, 247, 252, 0.12);
-  --dsh-jing-code-header-text: #8AA0C2;
-  --shiki-foreground: #DCE6F5;
-  --shiki-token-constant: #EBCB96;
-  --shiki-token-string: #D9B06A;
-  --shiki-token-string-expression: #E2BC7F;
-  --shiki-token-comment: #7E90AD;
-  --shiki-token-keyword: #93C7FF;
-  --shiki-token-parameter: #F0A98C;
-  --shiki-token-function: #7FD2EC;
-  --shiki-token-punctuation: #9AA9C4;
-  --shiki-token-link: #7FD0F0;
-}
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] [data-code-wrap] {
-  --dsw-alias-markdown-code-block: #0D0915;
-  --dsw-alias-markdown-code-block-banner: #1D0C21;
-  --dsh-jing-code-border: rgba(200, 70, 212, 0.32);
-  --dsh-jing-code-top-glow: rgba(244, 240, 255, 0.12);
-  --dsh-jing-code-header-text: #9E92B8;
-  --shiki-foreground: #E7E0F5;
-  --shiki-token-constant: #EBC890;
-  --shiki-token-string: #D9B67A;
-  --shiki-token-string-expression: #E6C289;
-  --shiki-token-comment: #9186A8;
-  --shiki-token-keyword: #D6B4FF;
-  --shiki-token-parameter: #F2A69E;
-  --shiki-token-function: #E7A6EE;
-  --shiki-token-punctuation: #B5AAC6;
-  --shiki-token-link: #DDA6F2;
-}
-body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] [data-code-wrap] {
-  --dsw-alias-markdown-code-block: #0E0F1F;
-  --dsw-alias-markdown-code-block-banner: #18192D;
-  --dsh-jing-code-border: rgba(93, 156, 236, 0.32);
-  --dsh-jing-code-top-glow: rgba(240, 244, 255, 0.12);
-  --dsh-jing-code-header-text: #8D9BB8;
-  --shiki-foreground: #DFE7F5;
-  --shiki-token-constant: #E8CE9A;
-  --shiki-token-string: #D9BF8A;
-  --shiki-token-string-expression: #E4CD9A;
-  --shiki-token-comment: #8090AC;
-  --shiki-token-keyword: #A8B9FF;
-  --shiki-token-parameter: #F0AD91;
-  --shiki-token-function: #9BC8F5;
-  --shiki-token-punctuation: #A6B0C8;
-  --shiki-token-link: #8DC4F2;
-}
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content] [data-code-wrap],
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] {
   --dsl-code-block-border-radius: 8px;
@@ -2559,51 +2705,6 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
   background-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 9%, #FFFFFF);
   border-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 26%, transparent);
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
-}
-
-/* Flat user message bubble: palette-tinted 1px border, zero shadow, cut
-   bottom-right corner with a localized warm-gold L accent; inline code chip. */
-body[data-oh-my-jing] {
-  --dsh-jing-bubble-bg: #e1ecf9;
-  --dsh-jing-bubble-border: #bdd4ee;
-  --dsh-jing-bubble-text: #121726;
-  --dsh-jing-bubble-code-bg: rgba(27, 39, 75, 0.08);
-  --dsh-jing-bubble-accent: #D0A150;
-}
-body[data-oh-my-jing][data-ds-dark-theme] {
-  --dsh-jing-bubble-bg: #131e36;
-  --dsh-jing-bubble-border: #284575;
-  --dsh-jing-bubble-text: #b6becc;
-  --dsh-jing-bubble-code-bg: #0b1222;
-  --dsh-jing-bubble-accent: #D0A150;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] {
-  --dsh-jing-bubble-bg: #eae3fa;
-  --dsh-jing-bubble-border: #d0c2f0;
-  --dsh-jing-bubble-text: #110b22;
-  --dsh-jing-bubble-code-bg: rgba(30, 20, 56, 0.08);
-  --dsh-jing-bubble-accent: #ECA938;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"][data-ds-dark-theme] {
-  --dsh-jing-bubble-bg: #1b1333;
-  --dsh-jing-bubble-border: #3f2e73;
-  --dsh-jing-bubble-text: #c1bbd2;
-  --dsh-jing-bubble-code-bg: #100a20;
-  --dsh-jing-bubble-accent: #ECA938;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] {
-  --dsh-jing-bubble-bg: #e4e8fa;
-  --dsh-jing-bubble-border: #c5cce8;
-  --dsh-jing-bubble-text: #121429;
-  --dsh-jing-bubble-code-bg: rgba(31, 36, 77, 0.08);
-  --dsh-jing-bubble-accent: #D9BE7A;
-}
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"][data-ds-dark-theme] {
-  --dsh-jing-bubble-bg: #161b38;
-  --dsh-jing-bubble-border: #3a3f73;
-  --dsh-jing-bubble-text: #bbc2d2;
-  --dsh-jing-bubble-code-bg: #0d1024;
-  --dsh-jing-bubble-accent: #D9BE7A;
 }
 body[data-oh-my-jing] div:has(> [data-message-bubble]) {
   max-width: 78%;
@@ -3182,9 +3283,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         fontGroupDesc: '正文、界面与代码的字体选择；自定义字体名用逗号分隔，优先于字体方案。',
         fontSchemeTitle: '字体风格',
         fontSchemeDesc: '正文与标题的字体方案；界面和代码保持各自字体栈，可用下方自定义覆盖。',
-        fontSchemeHost: '跟随 DSH',
-        fontSchemeSerif: '衬线正文',
-        fontSchemeKai: '楷体正文',
         fontProseTitle: '正文字体',
         fontProseDesc: '回答与思考正文优先使用的字体，留空跟随字体风格。',
         fontUiTitle: '界面字体',
@@ -3207,9 +3305,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapCompact: '紧凑',
         composerGapTheme: '默认',
         composerGapRoomy: '宽松',
-        paletteDeepseek: '深海蓝',
-        paletteGemini: '星界紫',
-        paletteKimi: '夜曲蓝',
       },
       en: {
         nav: 'Oh My Jing',
@@ -3338,9 +3433,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         fontGroupDesc: 'Fonts for prose, interface and code; comma-separated family names take priority over the font scheme.',
         fontSchemeTitle: 'Font scheme',
         fontSchemeDesc: 'Font scheme for prose and headings; interface and code keep their own stacks unless overridden below.',
-        fontSchemeHost: 'Follow DSH',
-        fontSchemeSerif: 'Serif prose',
-        fontSchemeKai: 'Kaiti prose',
         fontProseTitle: 'Prose font',
         fontProseDesc: 'Families preferred for answers and reasoning prose; empty follows the font scheme.',
         fontUiTitle: 'Interface font',
@@ -3363,11 +3455,25 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapCompact: 'Compact',
         composerGapTheme: 'Default',
         composerGapRoomy: 'Roomy',
-        paletteDeepseek: 'Deep Sapphire',
-        paletteGemini: 'Celestial Violet',
-        paletteKimi: 'Nocturne Blue',
       },
     }
+
+    const THEME_SETTINGS_TEXT = (() => {
+      const localizedName = (entry, lang) => {
+        const name = entry?.name
+        if (typeof name === 'string') return name
+        if (name !== null && typeof name === 'object') return name[lang] ?? name.en ?? name.zh ?? entry?.id ?? ''
+        return entry?.id ?? ''
+      }
+      const out = {}
+      for (const lang of Object.keys(SETTINGS_TEXT)) {
+        const entries = { ...(SETTINGS_TEXT[lang] ?? {}) }
+        for (const theme of THEME_LIST) entries[`palette.${theme.id}`] = localizedName(theme, lang)
+        for (const scheme of FONT_SCHEMES) entries[`fontScheme.${scheme.id}`] = localizedName(scheme, lang)
+        out[lang] = entries
+      }
+      return out
+    })()
 
     const MASCOT_PACK_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/
     const MASCOT_MAX_TOTAL = 448 * 1024 * 1024
@@ -3948,7 +4054,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     }
 
     function makeSettingsSection() {
-      const PALETTE_LABEL_KEYS = { deepseek: 'paletteDeepseek', gemini: 'paletteGemini', kimi: 'paletteKimi' }
       const PaletteOption = ({ palette, active, onPick, t, disabled }) => h('button', {
         type: 'button',
         className: 'dsh-jing-palette',
@@ -3959,12 +4064,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         onClick: () => { if (disabled !== true) onPick(palette) },
       },
         h('span', { className: 'dsh-jing-palette-swatches', 'aria-hidden': 'true' },
-          PALETTES[palette].swatch.map((color) => h('span', {
+          (resolveTheme(palette)?.swatch ?? []).map((color) => h('span', {
             key: color,
             className: 'dsh-jing-palette-swatch',
             style: { background: color },
           }))),
-        h('span', { className: 'dsh-jing-palette-name' }, t(PALETTE_LABEL_KEYS[palette])))
+        h('span', { className: 'dsh-jing-palette-name' }, t(`palette.${palette}`)))
 
       const Row = ({ title, desc, sub, disabled, control }) => h('div', {
         className: 'dsh-jing-settings-row' + (sub === true ? ' dsh-jing-settings-row-sub' : ''),
@@ -4231,7 +4336,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       }
 
       return function SettingsSection(props) {
-        const fallbackT = (key) => SETTINGS_TEXT.zh[key] ?? key
+        const fallbackT = (key) => THEME_SETTINGS_TEXT.zh[key] ?? key
         const t = props !== null && typeof props.t === 'function' ? props.t : fallbackT
         const [prefs, setPrefs] = React.useState(() => getPrefs())
         const [peer] = React.useState(() => hasChatUxPeer())
@@ -4351,11 +4456,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   value: prefs.fontScheme,
                   label: t('fontSchemeTitle'),
                   disabled: themeOff,
-                  options: [
-                    { value: 'host', label: t('fontSchemeHost') },
-                    { value: 'serif', label: t('fontSchemeSerif') },
-                    { value: 'kai', label: t('fontSchemeKai') },
-                  ],
+                  options: FONT_SCHEMES.map((scheme) => ({ value: scheme.id, label: t(`fontScheme.${scheme.id}`) })),
                   onChange: (value) => writePrefs({ fontScheme: value }),
                 }),
               }),
@@ -11264,6 +11365,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         }
         let paletteDispose = null
         let appliedPalette = null
+        let paletteStyleElement = null
         const applyPalette = (id) => {
           if (id === null) {
             if (paletteDispose !== null) {
@@ -11271,16 +11373,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               paletteDispose = null
             }
             appliedPalette = null
+            if (paletteStyleElement !== null) paletteStyleElement.textContent = ''
             return
           }
-          if (id === appliedPalette && paletteDispose !== null) return
-          if (paletteDispose !== null) {
-            paletteDispose()
-            paletteDispose = null
-            appliedPalette = null
-          }
-          paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))
-          appliedPalette = id
+          const theme = resolveTheme(id)
+          const resolvedId = theme?.id ?? id
+          if (resolvedId === appliedPalette && paletteDispose !== null) return
+          if (paletteStyleElement !== null) paletteStyleElement.textContent = buildPaletteStyleCss(theme)
+          // overrideTokens replaces the previous same-source layer atomically, so
+          // there is no intermediate host-token frame while switching themes.
+          paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(resolvedId))
+          appliedPalette = resolvedId
         }
         ctx.effect(() => {
           const style = document.createElement('style')
@@ -11293,9 +11396,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           settingsStyle.setAttribute('data-plugin', 'oh-my-jing')
           settingsStyle.textContent = SETTINGS_STYLE + MASCOT_SETTINGS_STYLE
           document.head.appendChild(settingsStyle)
+          const paletteStyle = document.createElement('style')
+          paletteStyle.id = 'oh-my-jing-palette-style'
+          paletteStyle.setAttribute('data-plugin', 'oh-my-jing')
+          paletteStyle.textContent = ''
+          document.head.appendChild(paletteStyle)
+          paletteStyleElement = paletteStyle
           return () => {
             style.remove()
             settingsStyle.remove()
+            paletteStyle.remove()
+            paletteStyleElement = null
             clearTypography()
             clearComposerRestyle()
             document.body.removeAttribute('data-oh-my-jing')
@@ -11333,7 +11444,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             return
           }
           document.body.setAttribute('data-oh-my-jing', '')
-          document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
+          document.body.setAttribute('data-dsh-jing-palette', resolveTheme(prefs.palette)?.id ?? prefs.palette)
           document.body.setAttribute('data-dsh-jing-running-color', prefs.runningColor || 'brand')
           applyTypography(prefs)
           if (prefs.composerScope !== 'off') {
@@ -11477,7 +11588,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
         // Settings page: registered once under settings.section, which the host
         // renders both in the Settings dialog and on the Plugins detail page.
-        ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
+        ctx.effect(() => ctx.locale.register(SETTINGS_NS, THEME_SETTINGS_TEXT))
         if (h !== null) {
           const useMonitorPrefs = () => {
             const [prefs, setPrefs] = React.useState(() => getPrefs())

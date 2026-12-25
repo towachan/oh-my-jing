@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import themeConfig from '../theme.config.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -69,6 +70,35 @@ try {
     && normal.string === 'rgb(226, 188, 127)'
     && normal.comment === 'rgb(126, 144, 173)', normal)
   await page.screenshot({ path: path.join(SHOTS, 'light-code-normal.png') })
+  const rgbFromHex = (hex) => {
+    const full = String(hex).replace('#', '')
+    const value = full.length === 3 ? full.split('').map((c) => c + c).join('') : full
+    return `rgb(${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)})`
+  }
+  for (const theme of themeConfig.themes) {
+    await page.evaluate((id) => {
+      const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+      prefs.palette = id
+      const raw = JSON.stringify(prefs)
+      localStorage.setItem('oh-my-jing:prefs', raw)
+      window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: raw }))
+    }, theme.id)
+    await page.waitForTimeout(350)
+    const block = await readBlock('[data-code-wrap]')
+    const expectedBg = theme.styles.lightCode['--dsw-alias-markdown-code-block']
+    const expectedBanner = theme.styles.lightCode['--dsw-alias-markdown-code-block-banner']
+    check(`${theme.id}: light code block uses its configured Dark-Hybrid background`, block !== null
+      && block.wrap.bg === rgbFromHex(expectedBg) && block.banner.bg === rgbFromHex(expectedBanner), { theme: theme.id, block, expectedBg, expectedBanner })
+  }
+  // Return to the default theme for the thinking-block checks below.
+  await page.evaluate((defaultTheme) => {
+    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    prefs.palette = defaultTheme
+    const raw = JSON.stringify(prefs)
+    localStorage.setItem('oh-my-jing:prefs', raw)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: raw }))
+  }, themeConfig.defaultTheme)
+  await page.waitForTimeout(300)
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 }).catch(() => {})
   await page.waitForTimeout(400)
 
