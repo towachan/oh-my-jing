@@ -159,9 +159,9 @@ window.__ModuleLoader__.load({
       const lSidebar = mix(L.background, p.secondary, 0.06)
       const dSidebar = p.darkSidebar ?? mix(D.background, D.surface, 0.45)
       const lCode = mix(L.surface, L.background, 0.55)
-      const dCode = mix(D.surface, p.secondary, 0.18)
-      const dCodeBanner = mix(D.surface, p.secondary, 0.25)
-      const dInlineCode = mix(D.surface, p.secondary, 0.14)
+      const dCode = mix(dFlow, p.secondary, 0.12)
+      const dCodeBanner = mix(dFlow, p.secondary, 0.18)
+      const dInlineCode = mix(dFlow, p.secondary, 0.10)
       return {
         '--dsw-alias-bg-base': pair(L.background, D.background),
         '--dsh-jing-flow-bg': pair(lFlow, dFlow),
