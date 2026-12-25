@@ -433,6 +433,7 @@ body[data-dsh-cetacean-ui] [data-dsh-cetacean-reason-window][data-dsh-cetacean-r
   }
 }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-summary-replaced] { display: none; }
+body[data-dsh-cetacean-ui] [data-dsh-cetacean-status-word] { display: inline-block; white-space: pre; }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-sending] { visibility: hidden !important; }
 body[data-dsh-cetacean-ui] [data-dsh-cetacean-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
 body[data-dsh-cetacean-ui] [data-chat-running] [class*="_runningIcon"] {
@@ -2255,67 +2256,75 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         return null
       }
-      const raws = new WeakMap()
       const states = new WeakMap()
       // Carried across rebuilt running rows inside a turn: the host builds a
       // fresh row at a step boundary (thinking ends, a tool starts), and the
       // new row should still swap from the previous wording.
       let lastWord
-      const replacePhrase = (raw, word) => {
-        if (word === null) return raw
-        for (const phrase of PHRASES) {
-          const at = raw.indexOf(phrase)
-          if (at >= 0) return raw.slice(0, at) + word + raw.slice(at + phrase.length)
-        }
-        return raw
-      }
-      const writeTexts = (running, word) => {
+      const baseTextNode = (running) => {
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
-        let textNode = walker.nextNode()
-        while (textNode !== null) {
-          if (textNode.parentElement !== null && textNode.parentElement.closest('[role="status"]') !== null) {
-            textNode = walker.nextNode()
-            continue
-          }
-          const value = textNode.data
-          let raw = raws.get(textNode)
-          if (PHRASES.some((phrase) => value.includes(phrase))) {
-            raw = value
-            raws.set(textNode, raw)
-          }
-          if (raw !== undefined) {
-            const desired = replacePhrase(raw, word)
-            if (value !== desired) textNode.data = desired
-          }
-          textNode = walker.nextNode()
+        let node = walker.nextNode()
+        while (node !== null) {
+          const parent = node.parentElement
+          if (parent !== null
+            && parent.closest('[role="status"]') === null
+            && parent.closest('[aria-hidden="true"]') === null) return node
+          node = walker.nextNode()
         }
+        return null
+      }
+      // Split the host label into an animatable wording span and a static
+      // remainder (the ", 用时 X 分 Y 秒 ···" clock suffix), so a wording swap
+      // never moves the elapsed time.
+      const setupState = (running, state) => {
+        const node = baseTextNode(running)
+        if (node === null || node.parentElement === null) return false
+        const raw = node.data
+        const phrase = PHRASES.find((item) => raw.includes(item))
+        if (phrase === undefined) return false
+        const at = raw.indexOf(phrase)
+        const span = document.createElement('span')
+        span.setAttribute('data-dsh-cetacean-status-word', '')
+        if (at === 0) node.parentElement.insertBefore(span, node)
+        else node.parentElement.insertBefore(span, node.nextSibling)
+        state.raw = raw
+        state.phrase = phrase
+        state.prefix = at === 0
+        state.suffixText = at === 0 ? raw.slice(phrase.length) : raw.slice(0, at)
+        state.textNode = node
+        state.wordSpan = span
+        return true
+      }
+      const sync = (running, state, word) => {
+        if (state.textNode === null || state.wordSpan === null) return
+        const value = state.textNode.data
+        const phrase = PHRASES.find((item) => value.includes(item))
+        if (phrase !== undefined) {
+          state.raw = value
+          state.phrase = phrase
+          state.suffixText = state.prefix ? value.slice(phrase.length) : value.slice(0, value.indexOf(phrase))
+        }
+        const shown = word === null ? state.phrase : word
+        if (state.textNode.data !== state.suffixText) state.textNode.data = state.suffixText
+        if (state.wordSpan.textContent !== shown) state.wordSpan.textContent = shown
+        const full = state.prefix ? shown + state.suffixText : state.suffixText + shown
         for (const element of running.querySelectorAll('[data-shimmer-text]')) {
-          const value = element.getAttribute('data-shimmer-text') ?? ''
-          let raw = raws.get(element)
-          if (PHRASES.some((phrase) => value.includes(phrase))) {
-            raw = value
-            raws.set(element, raw)
-          }
-          if (raw !== undefined) {
-            const desired = replacePhrase(raw, word)
-            if (value !== desired) element.setAttribute('data-shimmer-text', desired)
-          }
+          if (element.getAttribute('data-shimmer-text') !== full) element.setAttribute('data-shimmer-text', full)
         }
       }
-      const labelOf = (running) => running.querySelector('[data-shimmer]')
-      const beginSwap = (running, from, to, state) => {
-        const label = labelOf(running)
-        if (label === null || reduceMotion.matches) {
+      const beginSwap = (running, state, from, to) => {
+        const span = state.wordSpan
+        if (span === null || reduceMotion.matches) {
           state.applied = to
           state.swap = null
-          writeTexts(running, to)
+          sync(running, state, to)
           return
         }
         const swap = {
           from,
           to,
           phase: 'out',
-          outAnim: label.animate(
+          outAnim: span.animate(
             [
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
               { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
@@ -2325,15 +2334,13 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           inAnim: null,
         }
         state.swap = swap
-        writeTexts(running, from)
+        sync(running, state, from)
         swap.outAnim.finished.then(() => {
           if (state.swap !== swap || !running.isConnected) return undefined
-          // The arriving wording starts from below its place, like the
-          // reference waiting line's text-state swap.
           swap.phase = 'in'
           state.applied = to
-          writeTexts(running, to)
-          swap.inAnim = label.animate(
+          sync(running, state, to)
+          swap.inAnim = span.animate(
             [
               { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
@@ -2353,9 +2360,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
           if (running.isConnected && next !== undefined && next !== state.applied) {
             const previous = state.applied
             state.applied = next
-            beginSwap(running, previous, next, state)
+            beginSwap(running, state, previous, next)
           } else {
-            writeTexts(running, state.applied)
+            sync(running, state, state.applied)
           }
         }).catch(() => {
           if (state.swap !== swap) return
@@ -2369,7 +2376,10 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
       const stateOf = (running) => {
         let state = states.get(running)
         if (state === undefined) {
-          state = { applied: undefined, swap: null, pending: undefined }
+          state = {
+            applied: undefined, swap: null, pending: undefined,
+            wordSpan: null, textNode: null, raw: '', phrase: '', prefix: true, suffixText: '',
+          }
           states.set(running, state)
         }
         return state
@@ -2385,38 +2395,48 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         const word = act === null ? null
           : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
         const state = stateOf(running)
+        if (state.wordSpan !== null && !state.wordSpan.isConnected) {
+          // The host re-rendered its label and dropped the injected span.
+          state.wordSpan = null
+          if (state.textNode !== null && state.textNode.isConnected && state.textNode.parentElement !== null) {
+            const span = document.createElement('span')
+            span.setAttribute('data-dsh-cetacean-status-word', '')
+            if (state.prefix) state.textNode.parentElement.insertBefore(span, state.textNode)
+            else state.textNode.parentElement.insertBefore(span, state.textNode.nextSibling)
+            state.wordSpan = span
+          } else {
+            state.textNode = null
+          }
+        }
+        if (state.textNode === null && !setupState(running, state)) return
         if (state.applied === undefined && lastWord !== undefined && lastWord !== word) {
-          // Fresh row at a step boundary: begin from the wording that was
-          // standing before it replaced the old row.
           const previousWord = lastWord
           state.applied = word
           lastWord = word
           state.pending = undefined
-          beginSwap(running, previousWord, word, state)
+          beginSwap(running, state, previousWord, word)
           return
         }
         lastWord = word
         if (state.swap !== null) {
-          // Hold the visible half's wording against the host's once-a-second
-          // re-render while the swap is in flight.
-          writeTexts(running, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
+          sync(running, state, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
           if (word !== state.swap.to) state.pending = word
           return
         }
         if (state.applied === undefined) {
           state.applied = word
-          writeTexts(running, word)
+          sync(running, state, word)
           return
         }
         if (state.applied === word) {
           state.pending = undefined
-          writeTexts(running, word)
+          sync(running, state, word)
           return
         }
         const from = state.applied
         state.applied = word
         state.pending = undefined
-        beginSwap(running, from, word, state)
+        beginSwap(running, state, from, word)
       }
       const observer = new MutationObserver((records) => {
         let relevant = false
@@ -2462,23 +2482,18 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         const running = document.querySelector(RUNNING)
         if (running === null) return
         const state = states.get(running)
-        if (state !== undefined && state.swap !== null) {
+        if (state === undefined) return
+        if (state.swap !== null) {
           try { state.swap.outAnim.cancel() } catch {}
           if (state.swap.inAnim !== null) {
             try { state.swap.inAnim.cancel() } catch {}
           }
           state.swap = null
         }
-        const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
-        let textNode = walker.nextNode()
-        while (textNode !== null) {
-          const raw = raws.get(textNode)
-          if (raw !== undefined && textNode.data !== raw) textNode.data = raw
-          textNode = walker.nextNode()
-        }
+        if (state.wordSpan !== null) state.wordSpan.remove()
+        if (state.textNode !== null && state.raw !== '') state.textNode.data = state.raw
         for (const element of running.querySelectorAll('[data-shimmer-text]')) {
-          const raw = raws.get(element)
-          if (raw !== undefined && element.getAttribute('data-shimmer-text') !== raw) element.setAttribute('data-shimmer-text', raw)
+          if (state.raw !== '') element.setAttribute('data-shimmer-text', state.raw)
         }
       }
     }

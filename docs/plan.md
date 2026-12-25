@@ -85,7 +85,7 @@
 1. **chat-send 消息气泡入场**（已完成 2026-12-25，`installChatSend`）：flight（默认）/ grow 两种入场，偏好 `chatSend` / `messageEnter`；实测见 docs/testing.md 第二十轮。
 2. **chat-anchor 回答首行定位**（参考 `features/chat-anchor`）：回答开始生成时，跟随尾部的读者被带到回答第一行并停在那里阅读，而不是一路追尾；需与 chat-follow / 滚动归属协调。
 3. **chat-wait 剩余件**：超时「暂未响应」徽标、精确 detail（工具/文件/命令细节）、等待词轮换等（参考 `features/chat-wait`）；当前已做活动词映射 + 上下切换 + 重建行延续 + 吸附 + 小鲸尾 24px/文字下移 2px。
-   - 小尾巴（用户 2026-12-24 晚提出）：状态切换动画只动活动词，不让「，用时 X 分 Y 秒 ···」后缀跟着滚动/淡入淡出；现状 `beginSwap` 动的是整个 `[data-shimmer]` 根。
+   - ~~小尾巴（状态切换只动活动词、不动用时后缀）~~ 已完成 2026-12-25。
 4. **过程摘要数字滚动 + 计数口径**：参考 `chat-fold` 计数按语义节点统计（mock 场景参考 1 条 vs 我们按 DOM 行 4 条）且数字有滚动动画；我们目前直接换数字且按行计数。
 5. **M2 设置界面 + 配色**：prefs 目前只有 localStorage（`chatAnimations`/`reasoningDisplay`/`chatReveal`）；需设置页开关/预览 + 主题配色（四候选：深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c，未拍板）。
 6. **其它非动画**：process-column 过程行单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip 离屏行跳过排版。

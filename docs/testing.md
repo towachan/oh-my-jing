@@ -167,6 +167,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求（handoff 下一步 1）：发送后用户气泡从输入框飞入（默认 flight）或原地长出（grow）；参考 `dsh-claude-style` chat-send（MIT，flight 400ms + landing 150ms，grow scale(0)→1 320ms cubic-bezier(0.34,1.3,0.64,1) 原点 100% 100%）。
 - 实现：`installChatSend(prefs)`；偏好 `chatSend`（默认 true）、`messageEnter`（`flight` 默认 / `grow`）。新提交回声 `[data-chat-flow] [data-submission-echo]` 出现时：flight 隐藏 echo 与替身用户行（`data-dsh-cetacean-sending` 保留布局），克隆气泡为 fixed ghost 从 composer 卡片输入区（left+14/top+10/width-28/高 38）动画到气泡目标位置（WAAPI left/top/width/height 400ms），结束后若真实行位置已对齐直接显示，否则 150ms 微调落地；grow 隐藏 echo，用户行替换后对气泡做 scale 0→1 320ms 回弹。回声节点先在 body 外挂再移入 flow，因此用 body 级 MutationObserver + 按 `[data-chat-flow]` 扫描，而非只看新增节点 closest。
 - 实测（.dsh/tmp/chat-send-check.mjs，text-slow）：flight：echo 75ms 出现→隐藏；ghost 从 (341,780,746×38) 逐帧飞到 (969,92,116×42)，约 505ms 时行显示、ghost 移除；grow：气泡 transform scale 0→0.18→…→1（带 overshoot），约 320ms。text-slow/message-long 回归无 console 错误，message-long 折叠仍正常（scrollH 724/h 320）。
+## 2026-12-25 第二十一轮：状态切换动画只动活动词（不动用时后缀）
+
+- 需求（用户小尾巴）：状态切换时「，用时 X 分 Y 秒 ···」后缀不要跟着滚动/淡入淡出。
+- 实现：installRunningStatus 不再对 `[data-shimmer]` 根做 WAAPI，改为把宿主标签文本拆成两个部分：注入的 `[data-dsh-cetacean-status-word]`（活动词 span，inline-block）+ 宿主文本节点保留「，用时 …」后缀；切换只动画活动词 span（旧词上移淡出 120ms / 新词下方淡入 150ms），后缀保持静止；宿主每秒重渲染会丢掉注入 span/重写文本节点，观察器在微任务内重建 span 并恢复后缀（`state.wordSpan.isConnected` 检查）。
+- 验证（.dsh/tmp/swap-check2.mjs / tick-check.mjs）：切到 bash/read 时只有活动词 opacity 0→1、transform 8px；suffix 始终「，用时 1秒 ···」；跨秒刷新时 suffix 变「，用时 2秒 ···」且 0 帧活动词动画（opacity 1、transform none）。rebuild-check 重建行仍切换词；截图 status-swap2.png 版式正常。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
