@@ -603,6 +603,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：浅/暗 `header[data-window-drag]::after` 恢复 24px 顶部接触区模糊：`position:absolute; top:100%; height:24px; pointer-events:none;` + `backdrop-filter: blur(12px) saturate(140%)` + `mask-image: linear-gradient(to bottom, #000, transparent)` + 渐变到 `bg-base`（与底部 seat 渐隐对称）；header 本身仍无 `box-shadow`/无径向 glow，全局 2px 顶线保留；滚动内容经过标题栏底缘时被模糊并渐隐。
 - 验证：`light-theme` 9/9、`dark-theme` 25/25（断言 header::after 非 none、backdrop 含 blur(12px)、mask 含 linear-gradient；header shadow 仍 none）、`mobile` 16/16；临时截图 `.dsh/tmp/mobile/top-blur-red.png` 验证 ::after 绘制覆盖内容，top-blur-dark/light 位置检查正常。
 - 未验证：真实连续滚动时的观感/性能、三套主题实际边缘效果、0.4 运行态。
+## 2026-12-25 第八十八轮：用户气泡扁平化 + 暖金角标（浅/暗 × 三配色）
+
+- 需求：按哈基米 CSS 给用户气泡套主题变量（bg/border/text/code-bg），并看看能否用上之前未用的金色。
+- 实现：6 套（三配色×明暗）`--dsh-jing-bubble-*` 变量；`[data-message-bubble]` 78% 宽右对齐、padding 10/14、1px 边、圆角 10/10/2/10、1.6 行高、无阴影；`::after` 右下角 12×12、2px 暖金 L 形角标（deepseek #D0A150 / gemini #ECA938 / kimi #D9BE7A）；`code` 行内码底用 `--dsh-jing-bubble-code-bg`（背景 `!important` 压过宿主/全局样式），`pre code` 回退透明；字体大小沿用 `--dsh-content-font-size` 保留字体设置有效。
+- 验证：新增 `test/bubble.mjs` 18/18（6 组合的 bg/border/text/code/金角、圆角/padding/无阴影/宽度 ≤80%；截图 bubble-light.png / bubble-dark.png）；`mobile` 16/16、`fonts` 17/17 通过。
+- 未发现/未验证：宿主用户消息当前是纯文本，反引号不渲染成 `<code>`（行内码样式用合成 code 节点验证）；若需真实显示行内代码 chip 需另加用户文本解析渲染；手机端长气泡 78% 宽度观感待实机看；0.4 未测。
 
 ## 边界
 

@@ -2384,6 +2384,93 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
 }
 
+/* Flat user message bubble: palette-tinted 1px border, zero shadow, cut
+   bottom-right corner with a localized warm-gold L accent; inline code chip. */
+body[data-oh-my-jing] {
+  --dsh-jing-bubble-bg: #e1ecf9;
+  --dsh-jing-bubble-border: #bdd4ee;
+  --dsh-jing-bubble-text: #121726;
+  --dsh-jing-bubble-code-bg: rgba(27, 39, 75, 0.08);
+  --dsh-jing-bubble-accent: #D0A150;
+}
+body[data-oh-my-jing][data-ds-dark-theme] {
+  --dsh-jing-bubble-bg: #131e36;
+  --dsh-jing-bubble-border: #284575;
+  --dsh-jing-bubble-text: #f4f7fc;
+  --dsh-jing-bubble-code-bg: #0b1222;
+  --dsh-jing-bubble-accent: #D0A150;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] {
+  --dsh-jing-bubble-bg: #eae3fa;
+  --dsh-jing-bubble-border: #d0c2f0;
+  --dsh-jing-bubble-text: #110b22;
+  --dsh-jing-bubble-code-bg: rgba(30, 20, 56, 0.08);
+  --dsh-jing-bubble-accent: #ECA938;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"][data-ds-dark-theme] {
+  --dsh-jing-bubble-bg: #1b1333;
+  --dsh-jing-bubble-border: #3f2e73;
+  --dsh-jing-bubble-text: #f6f3fc;
+  --dsh-jing-bubble-code-bg: #100a20;
+  --dsh-jing-bubble-accent: #ECA938;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] {
+  --dsh-jing-bubble-bg: #e4e8fa;
+  --dsh-jing-bubble-border: #c5cce8;
+  --dsh-jing-bubble-text: #121429;
+  --dsh-jing-bubble-code-bg: rgba(31, 36, 77, 0.08);
+  --dsh-jing-bubble-accent: #D9BE7A;
+}
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"][data-ds-dark-theme] {
+  --dsh-jing-bubble-bg: #161b38;
+  --dsh-jing-bubble-border: #3a3f73;
+  --dsh-jing-bubble-text: #f6f7fc;
+  --dsh-jing-bubble-code-bg: #0d1024;
+  --dsh-jing-bubble-accent: #D9BE7A;
+}
+body[data-oh-my-jing] div:has(> [data-message-bubble]) {
+  max-width: 78%;
+}
+body[data-oh-my-jing] [data-message-bubble] {
+  position: relative;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 10px 14px;
+  background-color: var(--dsh-jing-bubble-bg);
+  color: var(--dsh-jing-bubble-text);
+  border: 1px solid var(--dsh-jing-bubble-border);
+  border-radius: 10px 10px 2px 10px;
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.6;
+  box-shadow: none;
+}
+body[data-oh-my-jing] [data-message-bubble]::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  pointer-events: none;
+  border-right: 2px solid var(--dsh-jing-bubble-accent);
+  border-bottom: 2px solid var(--dsh-jing-bubble-accent);
+  border-bottom-right-radius: 2px;
+}
+body[data-oh-my-jing] [data-message-bubble] code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background-color: var(--dsh-jing-bubble-code-bg) !important;
+  font-size: 0.9em;
+  box-shadow: none;
+}
+body[data-oh-my-jing] [data-message-bubble] pre code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
+  font-size: inherit;
+  box-shadow: none;
+}
 /* Flat window top rim (1.5-2px linear light strip across the whole shell). */
 body[data-oh-my-jing]::before {
   content: "";

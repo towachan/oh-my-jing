@@ -30,6 +30,15 @@
 
 - 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（用户反馈偏蓝后压暗到仅与主画布略微分隔）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.06)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。
 
+**用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
+
+- 变量按调色板与明暗分别定义在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-dsh-jing-palette="gemini"|"kimi"]` 选择器上（`--dsh-jing-bubble-bg/border/text/code-bg/accent`）：
+  - deepseek 暗色 `#131e36` / 边 `#284575` / 字 `#f4f7fc` / 行内码底 `#0b1222`；浅色 `#e1ecf9` / `#bdd4ee` / `#121726` / `rgba(27,39,75,.08)`；金 `#D0A150`。
+  - gemini 暗色 `#1b1333` / `#3f2e73` / `#f6f3fc` / `#100a20`；浅色 `#eae3fa` / `#d0c2f0` / `#110b22` / `rgba(30,20,56,.08)`；金 `#ECA938`。
+  - kimi 暗色 `#161b38` / `#3a3f73` / `#f6f7fc` / `#0d1024`；浅色 `#e4e8fa` / `#c5cce8` / `#121429` / `rgba(31,36,77,.08)`；金 `#D9BE7A`。
+- 样式：`[data-message-bubble]` `max-width` 由父栈 `div:has(> [data-message-bubble])` 限 78%（与宿主 `userStack` 70.2% 兼容），右对齐；`padding:10px 14px`、1px 边框、圆角 `10px 10px 2px 10px`、`font-size: var(--dsh-content-font-size, 14px)`、`line-height: 1.6`、`box-shadow:none`；右下角切角处叠加 12×12px、2px 暖金 L 形角标（`::after`，取该主题调色板 `warm` 金色），作为气泡内的唯一金色亮点。
+- 行内代码：`[data-message-bubble] code` padding 1px 5px、圆角 4px、底色 `--dsh-jing-bubble-code-bg`；`pre code` 回退透明/无内边距。注意：当前宿主 `conversation.user.text` 是纯文本渲染（反引号原样显示，不生成 `<code>`），该规则在宿主渲染 code 节点时生效；测试里用合成 code 节点校验样式。
+
 **浅色过程行文字**：浅色模式下 `[data-chat-flow]` 内的 `[data-disclosure-row]`、`[data-turn-process]`、`[data-process-activity]` 前景色从 `label-tertiary` 提到 `label-secondary`（思考/运行命令/读取图片等行文字更深，深色模式不变）。
 
 **浅色氛围（2026-12-25 按哈基米建议加入）**：不再只有平铺浅底，改为「带色温画布 + 白瓷/磨砂玻璃 + 淡彩留白」：

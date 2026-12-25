@@ -738,3 +738,10 @@
 - 理由: 浅/暗 header `::after` 24px、backdrop blur(12px)、mask 渐隐并渐变到 bg-base；仅作用于标题栏下方内容边缘，header 本体仍无阴影/径向，保留全局 2px 顶线和扁平边框。
 - 来源: 用户 2026-12-25；light-theme 9/9、dark-theme 25/25、mobile 16/16
 - 遗留风险: 连续滚动观感/性能、三套主题实际效果、0.4 未测。
+
+## [2026-12-25T20:35:50+08:00] 用户气泡扁平化与暖金角标
+- 状态: accepted
+- 上下文: 用户提供哈基米气泡 CSS，并要求尝试用上之前未用的金色。
+- 理由: 6 组合主题变量落到 `body[data-oh-my-jing]`；气泡 78% 右对齐、1px 边、10/10/2/10 圆角、无阴影、1.6 行高、字体沿用 `--dsh-content-font-size`；右下切角加 12px 2px 暖金 L 角标（各主题 palette warm）；inline code 用 `--dsh-jing-bubble-code-bg`，`pre code` 回退；金色只做局部角标不改变文字对比度。
+- 来源: 用户 2026-12-25；test/bubble.mjs 18/18、mobile 16/16、fonts 17/17
+- 遗留风险: 宿主用户消息纯文本，反引号不生成 code（行内码规则已就绪但当前无真实节点）；手机端长气泡 78% 观感待实机；0.4 未测。
