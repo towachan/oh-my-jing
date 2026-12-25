@@ -131,8 +131,6 @@
 
 - 已完成并推送：系统监控整合（`071783c` 起）、设置第 8 组两个开关默认关与 focus 前缀、监控主题/字号/布局修复；补充信息泛化（`7764d5c`、`b7027b0`、`0a82c27`）——按 source 通用分组、来源配置 `activitySources`、工具图标规则 `activityIconRules`、`item.icon` 可选字段、280px 父分组高度；`f83165a` 增加 AGENTS 设计原则（泛化/通用/配置化）；`f6bdc9d` 清除私有仓库名引用。
 - 当前测试基线：settings 245、system-monitor 16、embedded 14、session-activity-groups 7、session-activity-unit 12、system-monitor-unit 5、mascot 11；历史基线见 docs/testing.md。
-- 下一步（按优先级）：
-  1. 用户按需在设置页验证「补充信息 → 来源显示配置 / 工具图标规则」与本机监控（默认关闭，需手动启用；关注服务前缀默认空=全部系统服务）。
-  2. 到 dev-server-setup 收尾旧 Flask 监控服务：停旧 systemd、清理 9091/UFW（见会话 handoff；本仓代码已不依赖）。
-  3. 未验证项：Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器长列表/配置编辑器、旧历史库迁移。
-  4. 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
+- 已完成确认（2026-12-26）：设置页「补充信息 → 来源显示配置 / 工具图标规则」与本机监控已刷新验证；dev-server-setup 已停用旧 Flask 监控服务（`shorekeeper` inactive/disabled、9091 无监听）并清理 UFW。
+- 未验证项：Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器长列表/配置编辑器、旧历史库迁移。
+- 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。

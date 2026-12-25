@@ -1,5 +1,5 @@
 # 接续：oh-my-jing（系统监控 + 通用补充信息 + 泛化配置化收尾）
-> 更新于 2026-12-26 04:40
+> 更新于 2026-12-26 04:55
 
 ## 现状
 
@@ -9,16 +9,16 @@
   - **补充信息 session-activity**（`src/session-activity/*`）：Host 服务/RPC/JSON + Turn 映射；按 `source` 通用分组（单条也成组、运行活跃自动展开/结束折叠、子行懒创建、父分组 280px 内部滚动）；设置第 9 组「补充信息」——「来源显示配置」`activitySources`（≤16，label/icon）与「工具图标规则」`activityIconRules`（≤32，精确或尾 `*` 前缀，先匹配先生效）；子行图标解析 `item.icon` → 规则 → `bolt`；分组 icon 取来源配置，auto 用首条同链路解析；`item.icon` host/client 校验与预算回退；旧独立插件和旧来源特指已清（历史 docs/testing 旧轮次与旧 DECISIONS 保留）。
   - **泛化/配置化/清理**：按 `AGENTS.md` 新增设计原则，移除服务白名单、硬件传感器白名单、工具名图标硬编码、旧错误前缀 `dsh-session-activity:`（现 `session-activity:`）；当前 handoff/plan/功能文档/测试无 ACP/escalation 特指；私有仓库名已从全部跟踪文件移除（NOTICE 删节）。
   - **其它既有功能**：主题三套配色/扁平玻璃/微光/线绘/字体/输入框 v1.1/光标滑动/问题卡/过程单列/运行行镜像与滚动/嵌入式子代理主题/角色包首版（本地目录/ZIP 导入、canvas 播放、不内置素材）均保留；docs/features 已拆分索引。
-- 当前未完成/待处理：无阻塞。旧 Flask 监控 systemd 服务/9091/UFW 由 `dev-server-setup` 收尾（已给 handoff，本仓代码不依赖）；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器/规则编辑器未实机验证；M6 工坊/跟随模型、M4 chat-files/row-skip/message-actions、`composer-markdown`、手机端遗留仍暂缓。
+- 已完成确认（2026-12-26）：用户已刷新验证补充信息来源/工具图标规则与系统监控设置；`dev-server-setup` 已完成旧 Flask 监控服务收尾（`shorekeeper.service` inactive/disabled、9091 无监听、UFW 已清理由用户确认）；本仓代码不依赖旧服务。
+- 当前未完成/待处理：无阻塞。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器/规则编辑器未实机验证；M6 工坊/跟随模型、M4 chat-files/row-skip/message-actions、`composer-markdown`、手机端遗留仍暂缓。
 - 本轮测试基线：`settings` 245、`system-monitor` 16、`embedded` 14、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 18、`mobile` 16、`caret` 23、`running-roll` 7；其余历史基线见 `docs/testing.md`。
 - 关键提交：`f6bdc9d`（私有名清理）、`0a82c27`（工具图标规则）、`b7027b0`（Post-flight 修正）、`7764d5c`（泛化收尾）、`f83165a`（AGENTS 原则）、`071783c`/`a73f00f`/`1fd9d66`/`db34474`（监控整合与后续）。
 
 ## 下一步
 
-1. 用户按需刷新页面检查设置页：补充信息来源配置/工具图标规则（`run_*`→终端、`read_file`→文件、`memory-*`→记忆、`search_web`/`web_*`→网页可按需加）；监控默认关闭需手动启用，关注服务前缀默认空=全部系统服务。
-2. 到 `dev-server-setup` 完成旧监控服务收尾：停旧 Flask/gunicorn systemd、删 9091/对应 UFW 规则、保留仓库/数据/回滚；按该仓既有规则更新 handoff/docs。
-3. 可选后续：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea/真实长 IME/Firefox/Safari。
-4. 升级 DSH 后做 0.4 运行态复核（含 `apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证和手机窄屏验证。
+1. 已完成（用户确认）：设置页补充信息来源/工具图标规则与系统监控已刷新验证；`dev-server-setup` 已停旧 Flask systemd、清 9091/UFW（`shorekeeper` inactive/disabled、9091 无监听）。
+2. 可选后续：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea/真实长 IME/Firefox/Safari。
+3. 升级 DSH 后做 0.4 运行态复核（含 `apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证和手机窄屏验证；如需保留旧监控历史可单独规划旧 `history.sqlite3` 迁移。
 
 ## 关键约束
 
