@@ -209,14 +209,14 @@ try {
     return {
       scrollTop: Math.round(sc.scrollTop), pin: row.hasAttribute('data-dsh-jing-pin'),
       rowTop: Math.round(r.top), rowBottom: Math.round(r.bottom), panelBottom: Math.round(p.bottom),
-      cardTop: Math.round(c.top), paddingBottom: cs.paddingBottom,
+      cardTop: Math.round(c.top), paddingBottom: cs.paddingBottom, paddingLeft: cs.paddingLeft,
     }
   })
   check('running row stays pinned above the panel edge when scrolled up', pinned !== null
     && pinned.pin === true && pinned.scrollTop === 0
     && Math.abs(pinned.rowBottom - pinned.panelBottom) <= 2
     && pinned.rowBottom <= pinned.cardTop - 14
-    && pinned.paddingBottom === '12px', pinned)
+    && pinned.paddingBottom === '4px' && pinned.paddingLeft === '12px', pinned)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-running-scroll.png') })
   await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 15000 })
   await page.waitForTimeout(300)
