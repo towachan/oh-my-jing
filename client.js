@@ -1846,27 +1846,28 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   position: relative;
   z-index: 6;
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 56%, transparent);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 60%),
-    radial-gradient(60% 100% at 25% 0%, color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%, transparent 75%);
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-link) 3%, transparent) 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), 0 12px 28px -16px rgba(0, 0, 0, 0.55);
+  box-shadow: none;
 }
-body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 100%;
-  height: 16px;
+  top: 0;
+  height: 2px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(244, 247, 252, 0.05) 0%, rgba(244, 247, 252, 0) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 34%, transparent) 24%,
+    color-mix(in srgb, #FFFFFF 30%, transparent) 50%,
+    color-mix(in srgb, var(--dsw-alias-link) 34%, transparent) 76%,
+    transparent 100%);
 }
 /* Left sidebar dark glass: the outer column carries a faint palette aurora and
    dot field, and the sidebar root sits over it as frosted glass with a top
@@ -2047,8 +2048,6 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="c
       color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%,
       color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 50%,
       color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 100%),
-    radial-gradient(78% 62% at 50% -12%, var(--dsh-jing-light-wash-1) 0%, transparent 78%),
-    radial-gradient(54% 48% at 92% -2%, var(--dsh-jing-light-wash-2) 0%, transparent 75%),
     radial-gradient(64% 62% at 96% 84%, var(--dsh-jing-light-wash-1) 0%, transparent 80%),
     radial-gradient(58% 56% at 2% 96%, var(--dsh-jing-light-wash-2) 0%, transparent 80%);
   background-repeat: no-repeat;
@@ -2114,28 +2113,29 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="convers
   position: relative;
   z-index: 6;
   background-color: rgba(255, 255, 255, 0.54);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0) 65%);
+  background-image: linear-gradient(180deg,
+    color-mix(in srgb, var(--dsw-alias-link) 3%, transparent) 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   border-bottom: 1px solid var(--dsh-jing-light-border);
-  box-shadow:
-    inset 0 1px 0 0 var(--dsh-jing-light-highlight),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
-    0 12px 26px -16px color-mix(in srgb, var(--dsw-alias-label-primary) 32%, transparent);
+  box-shadow: none;
 }
-body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+/* Flat top rim: 2px linear highlight instead of a diffuse radial glow. */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 100%;
-  height: 16px;
+  top: 0;
+  height: 2px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--dsw-alias-link) 26%, transparent) 24%,
+    color-mix(in srgb, #FFFFFF 55%, transparent) 50%,
+    color-mix(in srgb, var(--dsw-alias-link) 26%, transparent) 76%,
+    transparent 100%);
 }
 /* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {

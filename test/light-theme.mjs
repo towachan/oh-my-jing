@@ -39,6 +39,7 @@ const readSurfaces = (page) => page.evaluate(() => {
   const columnCs = column ? getComputedStyle(column) : null
   const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
   const headerAfter = header ? getComputedStyle(header, '::after') : null
+  const headerBefore = header ? getComputedStyle(header, '::before') : null
   const seat = document.querySelector('[data-composer-seat]')
   const seatCs = seat ? getComputedStyle(seat) : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
@@ -47,8 +48,9 @@ const readSurfaces = (page) => page.evaluate(() => {
     pillBg: qc?.backgroundColor ?? null, pillBackdrop: qc?.backdropFilter ?? null, pillShadow: qc?.boxShadow ?? null,
     headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null,
     headerShadow: hc?.boxShadow ?? null,
-    headerAfterBackdrop: headerAfter?.backdropFilter ?? null,
-    headerAfterMask: headerAfter?.maskImage ?? headerAfter?.webkitMaskImage ?? null,
+    headerAfterContent: headerAfter?.content ?? null,
+    headerRimH: headerBefore?.height ?? null,
+    headerRimBg: headerBefore?.backgroundImage ?? null,
     seatBg: seatCs?.backgroundColor ?? null,
     seatBackdrop: seatCs?.backdropFilter ?? null,
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
@@ -95,11 +97,11 @@ try {
     && alphaOf(deepseek.pillBg) < 1 && alphaOf(deepseek.pillBg) > 0.4
     && (deepseek.pillBackdrop ?? '').includes('blur(20px)')
     && (deepseek.pillShadow ?? '').includes('rgba(255, 255, 255') && deepseek.pillShadow.includes('inset'), deepseek)
-  check('light header and sidebar are frosted glass', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
+  check('light header uses flat glass + 2px rim (no diffuse glow/shadow)', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
     && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
-    && (deepseek.headerShadow ?? '').includes('inset') && (deepseek.headerShadow ?? '').includes('26px')
-    && (deepseek.headerAfterBackdrop ?? '').includes('blur(12px)')
-    && (deepseek.headerAfterMask ?? '').includes('linear-gradient')
+    && deepseek.headerShadow === 'none'
+    && deepseek.headerAfterContent === 'none'
+    && deepseek.headerRimH === '2px' && (deepseek.headerRimBg ?? '').includes('linear-gradient')
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
     && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
