@@ -596,3 +596,10 @@
 - 理由: 侧栏玻璃换更明显的主题色（#D6E7F6 / #ECE2FA / #DEE7FA 系列 .72）、侧栏根加纵向 link 轻染；root 增主题色 linear-gradient 与左下淡彩；新增 `--dsh-jing-light-art`（deepseek 自绘鲸尾+水波，gemini/kimi 复用星轨/弦月线绘）；主内容 ::after opacity .14、侧栏 ::after opacity .16 放在玻璃与内容之间。
 - 来源: 用户 2026-12-25 设计图；test/light-theme.mjs 7/7、test/dark-theme.mjs 25/25
 - 遗留风险: 线绘位置/大小按 1440×1000 截图验收，其他尺寸与侧栏折叠下可能裁切；亮色代码块仍为浅色（可选深色混合代码卡未做）。
+
+## [2026-12-25T19:04:57+08:00] 主会话对话列背景线绘（补活跃会话可见层）
+- 状态: accepted
+- 上下文: 用户澄清「我是指在主会话的背景里加线绘」；上一轮线绘在白色玻璃面板后面，活跃会话看不到。
+- 理由: 给浅色对话列加 `--dsh-jing-light-art-color` 彩色 SVG 背景（link 色、14% 透明度），`background-attachment: fixed`、`center 44%`、`min(820px,92%)`，位于面板玻璃之上、消息文字之下；hero/侧栏线绘保留。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
+- 遗留风险: 旧版浏览器可能不支持 fixed background 在滚动容器内固定；线稿与长文本重叠观感按截图验收，可调透明度/位置。

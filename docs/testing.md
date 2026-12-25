@@ -470,6 +470,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：浅色三套主题 `--dsh-jing-light-sidebar` 改更明显的主题色玻璃（deepseek `rgba(214,231,246,.72)` / gemini `rgba(236,226,250,.72)` / kimi `rgba(222,231,250,.72)`），侧栏根加纵向 link 轻染；`--dsh-jing-light-wash-*` 略增强（deepseek `.17/.10`、gemini `.12/.10`、kimi `.14/.10`）；root 加 `linear-gradient` 主题轻染 + 左下淡彩；新增 `--dsh-jing-light-art` 三套 SVG 线绘（deepseek 新自绘鲸尾+水波；gemini/kimi 复用暗色星轨/弦月五线谱），主内容 `::after` opacity .14 居中 38%、侧栏根 `::after` opacity .16 右下 300px；侧栏根 `position: relative`（backdrop-filter 已建 stacking context，`z-index:-1` 在玻璃底与内容之间）。
 - 验证：`test/light-theme.mjs` 7/7（新增线绘 mask/opacity 断言；gemini/kimi 线绘随主题切换）；`test/dark-theme.mjs` 25/25；截图 dark-atmosphere-light-hero.png、light-atmosphere-chat.png、light-atmosphere-gemini.png。
 - 未验证：线绘在不同窗口比例/侧栏宽度下的裁切位置、浅色主题切换时线绘 mask 重绘性能、侧栏折叠/抽屉态、0.4 运行态。
+## 2026-12-25 第六十八轮：主会话对话列背景线绘（澄清「主会话的背景」）
+
+- 反馈：用户指出线绘要加在**主会话**背景里；上一轮线绘位于白色玻璃面板之后，活跃会话基本被面板遮住。
+- 实现：三套浅色新增 `--dsh-jing-light-art-color`（同线稿改为 link 色 + stroke-opacity .14 的彩色 SVG）；活跃会话对话列 `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])` 增加背景线绘，`background-attachment: fixed`、位置 `center 44%`、尺寸 `min(820px,92%)`；该层画在面板玻璃之上、消息行之下，滚动时保持固定；hero/侧栏线绘保留。
+- 验证：`test/light-theme.mjs` 8/8（新增对话列线绘背景 + fixed 断言；gemini/kimi 线绘随主题切换）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png。
+- 未验证：`background-attachment: fixed` 在其他浏览器/缩放下的表现、对话列线条与较长消息重叠的观感、折叠侧栏态、0.4 运行态。
 
 ## 边界
 
