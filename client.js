@@ -795,13 +795,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-6) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 97.96%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-7) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 100%, transparent); }
 
-/* Conversation flow panel: a slightly raised column over the base canvas. */
-body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] {
+/* Conversation flow panel: a slightly raised column over the base canvas.
+   Only the top-level chat column carries data-chat-flow; process-group content
+   rows also use data-chat-flow and must stay plain. */
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
   background: var(--dsh-jing-flow-bg, transparent);
-  border-radius: 16px;
-  box-shadow:
-    0 0 0 12px var(--dsh-jing-flow-bg, transparent),
-    0 0 0 13px var(--dsw-alias-border-l1, transparent);
+  border: 1px solid var(--dsw-alias-border-l2, transparent);
+  border-radius: 18px;
+  box-sizing: border-box;
+  padding: 16px 18px 20px;
+  margin-bottom: 24px;
 }
 
 /* Settings page: rendered in Settings and on the Plugins detail page. */

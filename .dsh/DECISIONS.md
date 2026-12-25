@@ -145,3 +145,11 @@
 - 理由: 主会话 `bg-base` 回到近黑（#07080B / #08060C / #07080C），侧栏纯黑；新增自定义 token `--dsh-jing-flow-bg`（明暗对，由 overrideTokens 提供，宿主题层按明暗取值）画在 `[data-conversation-scroll] [data-chat-flow]` 上：深色面板 #0F1115 / #0F0C15 / #0E1017，亮色 #FCFDFE / #FDFCFE / #FDFDFE；用 `border-radius:16px` + `box-shadow` 12px 外扩 + 1px 边框做视觉留白与描边，不改元素尺寸/布局（避免影响 chat-follow 高度补偿、chat-anchor 与折叠测量）。
 - 来源: 用户 2026-12-25 澄清；DOM 实测（check-flow）与 test/settings.mjs 134/134；截图 chat-deepseek-dark/light、chat-gemini-dark。
 - 遗留风险: `[data-chat-flow]` 高度随内容（不是整屏），内容少时是包住消息的卡片；若想要整屏高的面板需改宿主滚动容器样式。0.4 运行态未验证。
+
+## [2026-12-25T13:59:34+08:00] 对话列面板修正：排除过程组嵌套 data-chat-flow，改真实 padding 与底部间距
+- 状态: accepted
+- 上下文: 用户反馈第一版 flow 面板的边框也框到了「思考」过程组内容、需要多一些 padding、底部与输入框贴住。
+- 备选: [继续用 box-shadow 外扩做视觉 padding（顶部受滚动区 16px padding 限制，无法再加），只放大外扩阴影（不能解决底部与输入框距离）]
+- 理由: 根因是宿主 `ChatGroupSeat` 在 `[data-step-process-content]` 上也带 `data-chat-flow`（ChatView 的顶层列在 `.column` 上），选择器改为 `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])`，只匹配对话列；面板用真实 `padding:16px 18px 20px`、`border:1px solid var(--dsw-alias-border-l2)`、`border-radius:18px`、`margin-bottom:24px`、`box-sizing:border-box`。代价：列内容宽度收窄 38px（换行略增），chat-follow/折叠测量按列高增量工作不受常量 padding/margin 影响。
+- 来源: 用户 2026-12-25 反馈；宿主源码 dsh-client-ui-chat ChatView.tsx:260 / ChatGroupSeat.tsx:206；e2e 134/134 与 message-long/spanner-session/thinking-long 回归
+- 遗留风险: 过程组若以后新增其他 `data-chat-flow` 用途需同步排除；1900 宽列下 flowFrames 增至 171（可接受）；真实页面观感待确认。
