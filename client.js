@@ -1802,6 +1802,11 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="kimi"] {
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"] {
   isolation: isolate;
+  background-image:
+    radial-gradient(42% 36% at 34% 16%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(46% 38% at 68% 10%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
+    radial-gradient(32% 28% at 88% 2%, var(--dsh-jing-dark-glow-2) 0%, transparent 65%);
+  background-repeat: no-repeat;
 }
 /* The frosted conversation panel: lower opacity + stronger blur so the palette
    aurora and faint dot grid behind it actually read as glass. */
@@ -1830,6 +1835,12 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 /* Conversation top header glass: a faint palette wash sits behind the header
    strip and the header itself is tinted frosted glass with a top highlight and
    tinted bottom hairline. */
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase]:has(> [data-slot="conversation.header"]) {
+  background-image:
+    radial-gradient(220px 60% at 0% 46%, color-mix(in srgb, var(--dsw-alias-link) 9%, transparent) 0%, transparent 72%),
+    radial-gradient(170px 46% at 0% 30%, color-mix(in srgb, var(--dsh-jing-dark-glow-1) 50%, transparent) 0%, transparent 72%);
+  background-repeat: no-repeat;
+}
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
   position: relative;
   z-index: 6;
@@ -2043,6 +2054,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="c
 /* Etched micro-dot grid behind the hero and active main canvas. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"] {
   isolation: isolate;
+  background-image:
+    radial-gradient(60% 48% at 50% 0%, var(--dsh-jing-light-wash-1) 0%, transparent 74%),
+    radial-gradient(42% 38% at 88% 8%, var(--dsh-jing-light-wash-2) 0%, transparent 72%),
+    radial-gradient(58% 54% at 94% 82%, var(--dsh-jing-light-wash-1) 0%, transparent 80%),
+    radial-gradient(52% 50% at 4% 94%, var(--dsh-jing-light-wash-2) 0%, transparent 80%);
+  background-repeat: no-repeat;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"]::before {
   content: "";
