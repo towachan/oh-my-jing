@@ -441,3 +441,11 @@
 - 理由: 线稿原透明度仅 .055 几乎不可见（实测提到 .35 才看清波纹），提到 .16 后可见但仍淡；主对话面板玻璃底改用比画布亮一档的 bg-layer-2 58%，与画布形成稳定明度差，同时保留极光/点阵模糊与边框光。canvas 种子色暂不改，避免牵动三套配色对比度体系。
 - 来源: 用户 2026-12-25 反馈；test/dark-theme.mjs 14/14
 - 遗留风险: .16 与 58% 仍为观感参数，可按用户反馈继续调；若用户希望把画布底色本身调深/偏蓝，再改调色板种子并同步对比度测试与调色板文档。
+
+## [2026-12-25T17:57:16+08:00] 修复暗色玻璃面板下运行行与展开思考表头背景不一致
+- 状态: accepted
+- 上下文: 用户截图反馈「深度求索中」与展开「思考」背景色和面板不一致又出现；根因是面板改半透明玻璃后，运行行 pin 与 expanded thinking sticky header 仍用旧的不透明 `--dsh-jing-flow-bg`，与玻璃面板实际颜色不一致。
+- 备选: [继续用新实色近似填充（顶部极光处仍不一致）, 两者改透明 + backdrop-filter 模糊（已采用，静止时精确等于当前面板，滚动时模糊下方内容）, 移除面板玻璃（回退用户已要求的效果）]
+- 理由: 暗色下运行行 `[data-dsh-jing-pin]` 与展开思考表头（`[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]`）背景改 transparent + `backdrop-filter: blur(18px) saturate(150%)`；`@supports not` 回退到 `--dsh-jing-panel-surface`；浅色仍走 flow-bg，不变。
+- 来源: 用户 2026-12-25 截图反馈；test/dark-theme.mjs 15/15；探针截图 panel-glass-header.png / panel-glass-scrolled.png
+- 遗留风险: 滚动时透明模糊表头下方的文字呈模糊残影（实测观感可接受）；backdrop-filter 多层叠加性能未在低端设备验证。

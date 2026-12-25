@@ -105,9 +105,22 @@ try {
   check('marked hero card also glass', markedHero.cardBg.startsWith('rgba(') && alphaOf(markedHero.cardBg) < 1
     && markedHero.cardBackdrop.includes('blur(20px)'), { bg: markedHero.cardBg, backdrop: markedHero.cardBackdrop })
 
+  mock.setScenario('thinking-long')
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('暗色氛围测试')
   await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForSelector('[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]', { timeout: 15000 })
+  await page.waitForTimeout(500)
+  const runningLayers = await page.evaluate(() => {
+    const pin = document.querySelector('[data-chat-running][data-dsh-jing-pin]')
+    const header = document.querySelector('[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]')
+    const cs = (el) => { if (!el) return null; const c = getComputedStyle(el); return { bg: c.backgroundColor, backdrop: c.backdropFilter } }
+    return { pin: cs(pin), header: cs(header) }
+  })
+  check('running pin and thinking header use transparent blur in dark glass', runningLayers.pin !== null && runningLayers.header !== null
+    && runningLayers.pin.bg === 'rgba(0, 0, 0, 0)' && runningLayers.header.bg === 'rgba(0, 0, 0, 0)'
+    && runningLayers.pin.backdrop.includes('blur(18px)') && runningLayers.header.backdrop.includes('blur(18px)'), runningLayers)
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
   await page.waitForTimeout(800)
   const chat = await page.evaluate(() => {

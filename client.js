@@ -921,10 +921,10 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
   z-index: 1;
-  background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base, #ffffff));
+  background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base, #ffffff)));
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
-  background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base));
+  background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base)));
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin][data-dsh-jing-tail]::after {
   content: "";
@@ -1668,6 +1668,11 @@ body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surfa
    a 1px top highlight on cards, dot-grid + palette line art on the empty hero,
    and glass composer/input surfaces with an accent focus glow. Light mode and
    theme-off keep the host look untouched. */
+body[data-oh-my-jing][data-ds-dark-theme] {
+  /* Opaque approximation of the frosted conversation panel over the canvas,
+     used by sticky rows that must hide scrolling transcript beneath them. */
+  --dsh-jing-panel-surface: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, var(--dsw-alias-bg-base));
+}
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-palette="deepseek"] {
   --dsh-jing-dark-glow-1: rgba(52, 100, 164, 0.22);
   --dsh-jing-dark-glow-2: rgba(74, 179, 214, 0.14);
@@ -1773,6 +1778,22 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-menu-material="translucent"] > div[aria-hidden="true"]:first-child {
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
+}
+/* With a translucent glass panel, the sticky running row and expanded-thinking
+   header cannot use an opaque flat fill (it no longer matches the panel).
+   Keep them transparent and blur what scrolls underneath so they take the
+   panel's own colour; unsupported browsers fall back to the panel surface. */
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+  background: transparent;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
+  body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+    background: var(--dsh-jing-panel-surface, var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base)));
+  }
 }
 
 `
