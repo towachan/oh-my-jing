@@ -225,3 +225,11 @@
 - 理由: 浅色 `lFlow = L.background`（#F4F7FC/#F6F3FC/#F6F7FC，更柔和的淡蓝灰做主面板与预览底），`--dsw-alias-bg-base = lCanvas = mix(L.background, L.surface, 0.75)`（#FCFDFE/#FDFCFE/#FDFDFE，近白外圈画布）；`ensureOnAll` 的文字/链接/警示对比改按新画布、新面板、侧栏校验；暗色不动。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
 - 遗留风险: 画布外圈比原来略亮（仅边距可见）；真实页面观感与 0.4 运行态待验证。
+
+## [2026-12-25T14:47:43+08:00] 浅色主题整体压暗（背景与表面种子下调）
+- 状态: accepted
+- 上下文: 用户反馈交换画布/面板后浅色仍太亮，要求整体亮度压一压。
+- 备选: [只调画布或面板一个 token（整体白感来自 surface 纯白，压不动）, 全局加暗色滤镜（影响文字与图片，不可取）, 下调浅色种子 background/surface（所有派生层同源变柔）]
+- 理由: 浅色 `background` 改为 #E6EBF3/#EAE5F2/#E9EBF3，`surface` 改为 #F3F5FA/#F5F2FA/#F4F5FA；画布变为 #F0F3F8/#F2EFF8/#F1F3F8，面板/预览为 background，侧栏约 #DBE3EE，卡片/输入/气泡/代码块等全部由新种子派生；文字对比仍由 ensureOnAll 保证。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
+- 遗留风险: 浅色整体更灰，若用户要更暖/更蓝可继续微调种子；真实页面观感与 0.4 运行态待验证。

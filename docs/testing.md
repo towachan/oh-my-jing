@@ -260,6 +260,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「浅色主题太亮了 把画布和data-chat-flow的背景调换一下？」。
 - 改动：浅色把 `L.background` 设为 flow/预览色（`#F4F7FC` / `#F6F3FC` / `#F6F7FC`），`--dsw-alias-bg-base` 改为原 flow 的 `mix(background, surface, 0.75)`（`#FCFDFE` / `#FDFCFE` / `#FDFDFE`）；暗色不变。文字/链接/警示对比的 ensure 目标按新画布 `lCanvas`、新面板 `lFlow`、侧栏三者更新。
 - 验证：test/settings.mjs 176/176 通过（更新 point-color 期望的 bg 值）；截图 panel-layer-light.png（主面板为更柔和的淡蓝灰、外圈画布近白）。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十六轮：浅色主题整体压暗
+
+- 反馈：「还是好亮 整体的亮度能压一压吗」。
+- 改动：三套浅色种子压暗——`background` #E6EBF3/#EAE5F2/#E9EBF3、`surface` #F3F5FA/#F5F2FA/#F4F5FA（原 #FFF/近白）；由此派生的画布 #F0F3F8/#F2EFF8/#F1F3F8、面板/预览 background、侧栏 #DBE3EE（deepseek，mix bg+secondary .06）、卡片/输入/代码块/气泡等整体随之变柔；暗色不变。文字/链接/警示对比 ensure 仍按新画布/面板/侧栏自动压深。
+- 验证：test/settings.mjs 176/176 通过（更新浅色 flow/bg 期望）；截图 panel-layer-light.png。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
