@@ -572,6 +572,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`@media (max-width:560px)` 增加 `[data-conversation-scroll] [data-chat-flow] [data-variant="think"]:not([data-expanded]) { height: calc(20px + var(--dsh-content-font-delta, 0px)); min-height:0; line-height:20px; }`；折叠思考行与命令/上下文行同为 20px 高 + 2px 间距。
 - 验证：`test/mobile.mjs` 15/15（过程断言新增思考行 flowItem 高度全部 =20）；截图 `.dsh/tmp/mobile/think-row-expanded.png` 复测。
 - 未验证：桌面未动（规则仅在 ≤560px）；0.4 运行态。
+## 2026-12-25 第八十三轮：手机端运行态面板贴近运行行
+
+- 反馈：用户「手机端会话面板以下、运行行以上可以不用那么高」。
+- 实测：390×844 运行态短内容时面板只在内容底部结束（panel bottom 298，running status 682 → 空白 **384px**）；长内容滚到底部时 panel bottom 597、status 645 → **48px**（列 margin-bottom 24 + scroll padding 16 + status offset 8）；滚到顶部时 clamp 后仅 9px。
+- 实现：`installFlowPanel.place()` 在 `(max-width: 560px)` 且 seat 内存在 `[data-dsh-jing-composer-status]` 时，把 panel bottom 直接设为 `seatRect.top - 1`（不再 `min(column.bottom, limit)`）；同时手机媒体查询给 `[data-conversation-scroll] [data-chat-following-tail]` 设 `overflow-y: visible`，让扩展后的面板能画到宿主 scroll content 的裁剪边界之外（宿主 `.root` 默认 `overflow-y: clip`）。实测短内容/长内容底部/长内容顶部三种状态 gap 均为 **9px**（面板底 673 vs 状态顶 682 等）；面板填满到运行行上方，圆角/玻璃背景正常，滚动与线绘不受影响。
+- 验证：`test/mobile.mjs` 16/16（运行态新增 `status.y - panel.bottom` 在 4–14px 断言）；截图 `.dsh/tmp/mobile/run-short.png`、`run-long.png`。
+- 未验证：桌面未动（条件仅 ≤560px 且有运行状态行）；非运行态短对话面板仍按内容高度；0.4 运行态。
 
 ## 边界
 

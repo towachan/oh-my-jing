@@ -703,3 +703,10 @@
 - 理由: 手机媒体查询覆盖思考折叠根高度为 `calc(20px + delta)`、`line-height:20px`，与命令/上下文行统一 20px + 2px 间距；不再改字体/透明度。
 - 来源: 用户 2026-12-25；test/mobile.mjs 15/15
 - 遗留风险: 仅影响 ≤560px；0.4 未测。
+
+## [2026-12-25T20:07:06+08:00] 手机端运行态面板向下延伸到运行行上方
+- 状态: accepted
+- 上下文: 用户反馈手机端会话面板以下/运行行以上太高；实测短内容空白 384px、长内容底部 48px。
+- 理由: `installFlowPanel.place()` 在手机宽且有 `[data-dsh-jing-composer-status]` 时 panel bottom 固定 `seat.top - 1`；手机 CSS 给 `[data-conversation-scroll] [data-chat-following-tail]` `overflow-y: visible` 解除宿主内容根裁剪；实测三种状态 gap 均 9px，运行行贴面板下方且不重叠。
+- 来源: 用户 2026-12-25；test/mobile.mjs 16/16
+- 遗留风险: 扩展面板依赖手机媒体查询与运行状态行同时存在；非运行态短对话保持原内容高度；桌面未改；0.4 未测。

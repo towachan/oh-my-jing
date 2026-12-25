@@ -129,6 +129,8 @@ try {
     check('390: running status aligns with input card and stays above it', r.status !== null && r.card !== null
       && Math.abs(r.status.x - r.card.x) <= 1 && Math.abs(r.status.right - r.card.right) <= 1
       && r.status.bottom <= r.card.y - 4, r)
+    check('390: running panel ends close above the running status row', r.panel !== null && r.status !== null
+      && r.status.y - r.panel.bottom >= 4 && r.status.y - r.panel.bottom <= 14, { panelBottom: r.panel?.bottom, statusTop: r.status?.y })
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-running.png') })
     await context.close()
   }
