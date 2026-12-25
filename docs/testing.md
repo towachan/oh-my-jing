@@ -464,6 +464,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：见 docs/palettes.md「浅色氛围」：三套浅色 palette 变量（wash/dot/border/highlight/glass/panel/sidebar/tinted shadows）；root 顶部淡彩 wash；主内容微点阵 mask；面板/标题栏/侧栏/输入卡/内联胶囊/问题卡白色磨砂 + 主题色阴影 + 白色内高光；侧栏外层底部淡彩+点阵；菜单浅色 token 改 `rgba(255,255,255,.78)`；浅色 sticky 思考表头/运行行透明 blur 回退；修复自测中浅色 seat::before 渐隐在无夹取时显示白色横条的问题（沿用暗色 canvas 渐隐，不覆写浅色）。
 - 验证：新增 `test/light-theme.mjs` 6/6（面板/胶囊/标题栏/侧栏玻璃与主题色阴影、gemini/kimi 切换）；`test/dark-theme.mjs` 25/25（浅色断言改为 wash+dot+玻璃，暗色粘性表头规则保留）；`test/settings.mjs` 218/218；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png / dark-atmosphere-light-hero.png。
 - 未验证：浅色代码块（未改）与可选深色混合代码卡、浅色弹窗真实观感、侧栏折叠/抽屉浅色态、不同屏幕色温、0.4 运行态。
+## 2026-12-25 第六十七轮：浅色主题色加强 + 主背景/侧栏线绘
+
+- 需求：用户给哈基米浅色设计图，要求把主题色加进会话背景和左侧栏背景，并加上线绘（鲸尾/水波、星轨/星芒、弦月/五线谱）。
+- 实现：浅色三套主题 `--dsh-jing-light-sidebar` 改更明显的主题色玻璃（deepseek `rgba(214,231,246,.72)` / gemini `rgba(236,226,250,.72)` / kimi `rgba(222,231,250,.72)`），侧栏根加纵向 link 轻染；`--dsh-jing-light-wash-*` 略增强（deepseek `.17/.10`、gemini `.12/.10`、kimi `.14/.10`）；root 加 `linear-gradient` 主题轻染 + 左下淡彩；新增 `--dsh-jing-light-art` 三套 SVG 线绘（deepseek 新自绘鲸尾+水波；gemini/kimi 复用暗色星轨/弦月五线谱），主内容 `::after` opacity .14 居中 38%、侧栏根 `::after` opacity .16 右下 300px；侧栏根 `position: relative`（backdrop-filter 已建 stacking context，`z-index:-1` 在玻璃底与内容之间）。
+- 验证：`test/light-theme.mjs` 7/7（新增线绘 mask/opacity 断言；gemini/kimi 线绘随主题切换）；`test/dark-theme.mjs` 25/25；截图 dark-atmosphere-light-hero.png、light-atmosphere-chat.png、light-atmosphere-gemini.png。
+- 未验证：线绘在不同窗口比例/侧栏宽度下的裁切位置、浅色主题切换时线绘 mask 重绘性能、侧栏折叠/抽屉态、0.4 运行态。
 
 ## 边界
 

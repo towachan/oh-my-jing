@@ -589,3 +589,10 @@
 - 理由: 三套浅色 palette 增加 light wash/dot/border/highlight/glass/panel/sidebar/tinted shadow 变量；root 顶部淡彩 wash + 主内容微点阵；面板/标题栏/侧栏/输入卡/胶囊/问题卡白色磨砂（blur 20 saturate 180，白色内高光，主题色阴影）；浅色菜单 surface 改 rgba(255,255,255,.78)；浅色粘性表头/运行行透明 blur；浅色代码块与可选混合深色代码卡未改。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 6/6、test/dark-theme.mjs 25/25、test/settings.mjs 218/218
 - 遗留风险: 浅色面板改为白玻璃后亮度高于此前调暗的 flow-bg，可能需按用户观感回调透明度/种子；浅色弹窗/抽屉/0.4 未实测。
+
+## [2026-12-25T19:01:53+08:00] 浅色主题加强主题色背景并在主背景/侧栏添加线绘
+- 状态: accepted
+- 上下文: 用户给出哈基米浅色设计板（三套主题：鲸尾水波/星轨星芒/弦月五线谱），要求主题色进入会话背景与侧栏背景并加线绘。
+- 理由: 侧栏玻璃换更明显的主题色（#D6E7F6 / #ECE2FA / #DEE7FA 系列 .72）、侧栏根加纵向 link 轻染；root 增主题色 linear-gradient 与左下淡彩；新增 `--dsh-jing-light-art`（deepseek 自绘鲸尾+水波，gemini/kimi 复用星轨/弦月线绘）；主内容 ::after opacity .14、侧栏 ::after opacity .16 放在玻璃与内容之间。
+- 来源: 用户 2026-12-25 设计图；test/light-theme.mjs 7/7、test/dark-theme.mjs 25/25
+- 遗留风险: 线绘位置/大小按 1440×1000 截图验收，其他尺寸与侧栏折叠下可能裁切；亮色代码块仍为浅色（可选深色混合代码卡未做）。

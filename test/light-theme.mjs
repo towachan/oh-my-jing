@@ -33,12 +33,19 @@ const readSurfaces = (page) => page.evaluate(() => {
   const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
   const slot = document.querySelector('[data-slot="sidebar"]')
   const sidebar = slot?.querySelector(':scope > div')
+  const content = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+  const contentAfter = content ? getComputedStyle(content, '::after') : null
+  const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
   return {
     panelBg: pc?.backgroundColor ?? null, panelBackdrop: pc?.backdropFilter ?? null, panelShadow: pc?.boxShadow ?? null,
     pillBg: qc?.backgroundColor ?? null, pillBackdrop: qc?.backdropFilter ?? null, pillShadow: qc?.boxShadow ?? null,
     headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null,
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
+    contentLineMask: contentAfter?.maskImage ?? contentAfter?.webkitMaskImage ?? null,
+    contentLineOpacity: contentAfter?.opacity ?? null,
+    sidebarLineMask: sidebarAfter?.maskImage ?? sidebarAfter?.webkitMaskImage ?? null,
+    sidebarLineOpacity: sidebarAfter?.opacity ?? null,
   }
 })
 
@@ -78,19 +85,24 @@ try {
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
     && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
+  check('light conversation background and sidebar carry palette line art', (deepseek.contentLineMask ?? '').includes('url(')
+    && deepseek.contentLineOpacity === '0.14'
+    && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.16', deepseek)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readSurfaces(page)
   check('gemini light sidebar/panel shadows switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
-    && (gemini.panelShadow ?? '').includes('rgba(17, 11, 34') && (gemini.panelShadow ?? '').includes('inset'), gemini)
+    && (gemini.panelShadow ?? '').includes('rgba(17, 11, 34') && (gemini.panelShadow ?? '').includes('inset')
+    && gemini.contentLineMask !== deepseek.contentLineMask, gemini)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-gemini.png') })
 
   await setPrefs(page, { palette: 'kimi' })
   const kimi = await readSurfaces(page)
   check('kimi light sidebar/panel shadows switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
     && kimi.sidebarBg !== gemini.sidebarBg
-    && (kimi.panelShadow ?? '').includes('rgba(18, 20, 41') && (kimi.panelShadow ?? '').includes('inset'), kimi)
+    && (kimi.panelShadow ?? '').includes('rgba(18, 20, 41') && (kimi.panelShadow ?? '').includes('inset')
+    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask, kimi)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
