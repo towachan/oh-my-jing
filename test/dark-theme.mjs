@@ -196,6 +196,14 @@ try {
   await page.keyboard.press('Enter')
   await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
   await page.waitForTimeout(500)
+  const tailEdge = await page.evaluate(() => {
+    const row = document.querySelector('[data-chat-running]')
+    const panel = document.querySelector('.dsh-jing-flow-panel')
+    if (!row || !panel) return null
+    const r = row.getBoundingClientRect(); const p = panel.getBoundingClientRect()
+    return { rowBottom: Math.round(r.bottom), panelBottom: Math.round(p.bottom), gap: Math.round(p.bottom - r.bottom) }
+  })
+  check('running row meets the panel edge at the tail too', tailEdge !== null && Math.abs(tailEdge.gap) <= 2, tailEdge)
   await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
   await page.waitForTimeout(450)
   const pinned = await page.evaluate(() => {
