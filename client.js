@@ -777,7 +777,7 @@ body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class
   animation: dsh-jing-icon-twinkle 2.2s ease-in-out infinite;
 }
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] {
-  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M10.3 2.1a6 6 0 1 0 3.7 10.9 4.9 4.9 0 0 1-3.7-10.9Z'/%3E%3C/svg%3E");
+  --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M12.6 4.8A5.6 5.6 0 1 0 12.6 11.2A3.25 3.25 0 0 1 12.6 4.8Z'/%3E%3C/svg%3E");
 }
 body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
   animation: dsh-jing-icon-float 2.6s ease-in-out infinite;

@@ -14,7 +14,7 @@
 
 **暗色：真黑底 + 主题点缀（2026-12-25，参考用户提供的 Gemini「True Black / OLED」设计稿）**
 
-- 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（用户反馈偏蓝后压暗到仅与主画布略微分隔）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.06)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。
+- 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（用户反馈偏蓝后压暗到仅与主画布略微分隔）：deepseek `#0D111E` / gemini `#0F0A19` / kimi `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.06)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。
 
 **浅色过程行文字**：浅色模式下 `[data-chat-flow]` 内的 `[data-disclosure-row]`、`[data-turn-process]`、`[data-process-activity]` 前景色从 `label-tertiary` 提到 `label-secondary`（思考/运行命令/读取图片等行文字更深，深色模式不变）。
 

@@ -308,6 +308,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：星界紫四角星、夜曲蓝月牙从实心填充改为 `fill='none' stroke='black' stroke-width='1'` 空心线稿（16 viewBox 与宿主鲸尾同为 1 单位线宽）；`_runningIcon` 统一取 `--dsw-alias-link` 作为颜色（深海蓝鲸尾也随 link 变青色）；保留 twinkle/float 动画与 reduced-motion 抑制。
 - 验证：check-running-icon 三套重新截图，三枚均为空心线稿且同色源（深海蓝鲸尾青、星界紫星芒紫、夜曲蓝月牙蓝）；test/settings.mjs 184/184 通过；无 console 错误。
 - 未验证：浅色/真实页面观感、0.4 运行态。
+## 2026-12-25 第四十五轮：月牙调整为更接近满月
+
+- 反馈：「月牙可以更接近满月一点」。
+- 改动：夜曲蓝月牙 mask path 改为凸月轮廓 `M12.6 4.8A5.6 5.6 0 1 0 12.6 11.2A3.25 3.25 0 0 1 12.6 4.8Z`（外圆 r5.6，右侧只凹进较浅一小口），仍保持空心线稿、1 单位线宽、link 色与 float 动画。
+- 验证：check-running-icon 重截图（running-icon-kimi.png 为接近满月的月相）；test/settings.mjs 184/184 通过；无 console 错误。
+- 未验证：浅色/真实页面观感、0.4 运行态。
 
 ## 边界
 
