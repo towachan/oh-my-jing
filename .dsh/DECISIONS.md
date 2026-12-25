@@ -843,3 +843,10 @@
 - 理由: M6 范围固定为本地目录/ZIP 导入 + 桌面播放；不实现发现角色/Gemini 预览与自动下载，仓库不打包任何 aboutme-pets 素材。许可记录写入 NOTICE.md 新章节与 docs/mascot-packs.md：aboutme-pets 无根 LICENSE（GitHub license: null），README 声明 pets/dsh 禁止商用、公开二创须署名上游（上游 LICENSE 是代码 MIT 不覆盖素材）；其余包立绘来自 lokicorvus/crosspet 按 CC BY-NC-SA 4.0，仓库作者生成动作/音轨并重申 CC BY-NC-SA 4.0；用户本地导入自用并自行遵守。
 - 来源: 用户 2026-12-25；hunmer/aboutme-pets README 与 GitHub API（2026-12-25 核对）
 - 遗留风险: 许可为来源 README 声明，若上游后续变更需复核；不再实现发现角色下载，无新增许可面。
+
+## [2026-12-25T21:48:55+08:00] 更换插件图标为鲸尾水花图 + 设置导航自定义图标
+- 状态: accepted
+- 上下文: 用户提供新的 `oh-my-jing.svg`（鲸尾水花蓝色插图）并要求设置页图标也可更换。
+- 理由: `icon.svg` 替换为用户提供的新图标（XML 校验通过，无 script/外链/foreignObject/图片引用）；设置导航新增 `settings.section.icon`（id `oh-my-jing`）注册，使用与鲸尾水花同主题的 currentColor 线条图标（尾鳍+水波+水滴），随设置导航激活态着色；`test/settings.mjs` 增加导航图标断言。
+- 来源: 用户 2026-12-25 提供图标；test/settings.mjs 222/222
+- 遗留风险: 新图标 471KB 较大（插件列表 base64 元数据约 +0.6MB，一次加载）；设置导航图标为独立线条化版本而非直接缩略插图；未检查插件管理页/详情页实际渲染截图。

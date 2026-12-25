@@ -1,6 +1,6 @@
 # 设置与偏好
 
-> 设置页通过 `ctx.slots` 注册 `settings.section`（id `oh-my-jing`，order 35，locale `oh-my-jing`）；页面样式在 `SETTINGS_STYLE` / `MASCOT_SETTINGS_STYLE`。
+> 设置页通过 `ctx.slots` 注册 `settings.section`（id `oh-my-jing`，order 35，locale `oh-my-jing`）；设置导航图标通过 `settings.section.icon`（同一 id）注册为鲸尾水花线条图标；页面样式在 `SETTINGS_STYLE` / `MASCOT_SETTINGS_STYLE`。插件包图标为仓库根 `icon.svg`（`exports["./icon"]`，宿主插件列表/详情页读取）。
 
 ## 分组
 
