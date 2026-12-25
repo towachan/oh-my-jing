@@ -89,6 +89,12 @@
 | **窗口顶部光条 / 顶部光条** | 顶部 2px 线、顶线、光条 | 窗口最顶部固定 2px 线性高光条，不是 header 内的条 | `body::before` |
 | **玻璃 / 扁平化** | 毛玻璃、玻璃、玻璃面板、扁平、零阴影 | 主题视觉约束：侧栏/面板保留玻璃模糊，面板/卡片/输入卡零模糊投影、1px 实线边框，focus 仅边框+顶部 1px 高光 | 见 docs/features/theme.md；样式在 `client.js` `CHAT_STYLE` |
 
+| 规范名称 | 常见口语/别名 | 指代 | 锚点 |
+| --- | --- | --- | --- |
+| **系统监控（tab）** | 监控、系统监控、System Monitor、Monitor | 对话视图标签栏中的只读主机监控页（React 原生，无 iframe）；位于「对话」「轨迹」之后（order 20）；含主机/传感器/CPU/内存/磁盘/网络/systemd 服务/进程 Top/journal/容器；`themeEnabled=false` 仍可用；空白/Hero 会话不显示 tab 条 | `conversation.view` slot id `oh-my-jing-monitor`；根 `.dsh-jing-mon-view`（`data-conversation-composer-overlay`），内层 `.dsh-jing-mon-scroll`；locale ns `systemMonitor` |
+| **监控侧栏迷你条** | 侧栏监控、迷你状态、sidebar mini | 左侧栏底部不可点击的监控状态行（CPU/TEMP/MEM/DISK/NET），与监控 tab 共用 snapshot 轮询；窄侧栏不显示 | `sidebar.footer.action` slot id `oh-my-jing-monitor-mini`；`.dsh-jing-mon-mini`（无 button/role/tabIndex） |
+| **系统监控后端** | monitor API、只读监控服务、host monitor | Node Host 内置采集器与 owner-only 只读 API；不监听独立端口；历史 SQLite 在 `$DSH_HOME/oh-my-jing/monitor/history.sqlite3`；journal 权限不足时降级为 `scope:'user'` | Host `src/system-monitor/*`；路由前缀 `/oh-my-jing/monitor`（`api/snapshot|history|processes|journal`） |
+
 ## 6. 常见歧义速查
 
 | 用户说 | 首选规范名称 | 备注 |

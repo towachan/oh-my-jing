@@ -817,6 +817,14 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：`client.js` 移除 `sessionPanelActivities` 的 `session-activity` 活动源注册、`conversation.session.panel.activity.icon` / `...item.content` 槽；主会话会话面板不再有「补充信息」分区、头部岛不再统计 session-activity；数据/存储/流程区（main+embedded）保留；无 `turn` 条目仅存储不显示。`session-activity` store/observe 仍供流程区使用。
 - 验证：`test/embedded.mjs` 13/13 回归（流程区主/子会话条目仍正常，无报错）；`grep` 确认客户端无 `sessionPanelActivities`/`SessionActivityIcon`/`SessionActivityContent` 注册；主会话临时 e2e 10/10 回归此前通过；会话面板不再出现 `session-activity` 活动源。
 - 未验证：真实面板视觉（测试环境面板开关探测未能打开面板，按代码移除与活动源不注册判断）；旧的无 `turn` 条目此后无 UI 入口。
+## 2026-12-26 第一百一十八轮：整合通用系统监控（Node Host + React tab + 侧栏迷你条）
+
+- 需求/拍板：整合原独立只读监控面板进 oh-my-jing；Node 重写后台；直接 React 视图（非 iframe）；左侧栏迷你条保留但不可点击；视图与迷你条保持主题风格；tab 使用通用名字（中文「系统监控」/英文 `Monitor`，页面标题 `System Monitor`），不沿用内部/机名代号；路由/目录/存储/slot 统一 `/oh-my-jing/monitor`、`src/system-monitor/`、`$DSH_HOME/oh-my-jing/monitor/`、`.dsh-jing-mon-*`、`oh-my-jing-monitor(-mini)`。
+- 洛漓 Pre-flight：3 Blocker/9 Major/4 Nit；落实：journal 权限不足降级 `journalctl --user` 并在响应/UI 标注 `scope:'user'`；全异步 `execFile`+超时+SIGKILL+AbortSignal、串行 `setTimeout`/单飞/stop 清理；新路由与新 slot ID 避免与旧插件冲突；空白页 tab 约束记录；`data-conversation-composer-overlay` + `isolation:isolate` + bottom padding；磁盘 `/proc/filesystems` 白名单与 `used/(used+bavail*frsize)`；`/proc/<pid>/stat` 差值 + `starttime` 去重 + CLK_TCK；owner 鉴权、unit 白名单、异常 JSON；Canvas 动态读 token 并在主题/配色变化时重绘；独立 `<style id=oh-my-jing-monitor-style>`、共享 snapshot store/netLive；`node:sqlite` WAL + 24h；服务白名单去私有服务名。
+- Host：新增 `src/system-monitor/{exec,system,sensors,services,containers,history,processes,journal,service}.js`；`index.js` 注册 `/oh-my-jing/monitor` owner-only 路由并管理后台启停；`snapshot` 2s 缓存、history 10s/24h、containers 5s、processes 2.5s；`OH_MY_JING_MONITOR_DISABLE_BG=1` 可关后台。对照旧 Flask：host/memory/disks/services/sensors/containers 口径一致（sensors 修复 symlink 读取）。
+- Client：`client.js` 新增 `MONITOR_NS` 双语字典、`SYSTEM_MONITOR_STYLE`、Canvas 绘制/主题重绘、共享 `createMonitorStore`、`MonitorView`（React 完整移植旧页：host/范围/传感器/CPU/内存/磁盘/网络/服务/进程/journal/容器）、不可点击 `MonitorMini`；注册 `conversation.view` id `oh-my-jing-monitor` order 20 与 `sidebar.footer.action` id `oh-my-jing-monitor-mini`。
+- 验证：`node --test test/system-monitor-unit.test.mjs` 3/3；`test/system-monitor.mjs` 9/9（侧栏 mini 不可点击、tab 顺序 对话/轨迹/系统监控、8 卡片/5 Canvas/4 表格、主题 token 卡片、overlay 底部留白 190px/独立滚动、4 API 200、snapshot 字段、切回对话、themeEnabled=false 仍可用）；`test/settings.mjs` 226/226、`test/embedded.mjs` 13/13 回归；临时探针截图（不提交）。
+- 未验证：手机窄屏 tab / 多 embedded 子代理同时监控的负载；真实旧 Flask 服务停用与 UFW 9091 关闭（B 类，待用户确认后处理）；旧历史 SQLite 未自动迁移；真实系统 journal 全量看不到（当前降级 user scope）。
 
 ## 边界
 

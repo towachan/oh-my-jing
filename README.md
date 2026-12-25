@@ -24,14 +24,15 @@
 | 输入框重绘 | 范围（首页/对话/全部，对话范围含右侧栏 embedded 子代理窗口）、底部间距、内联胶囊与双主按钮避让、工具栏与统计合并布局、底栏推理等级/上下文/缓存命中/tok/s 动态着色、**光标滑动动画**（跟随滑动/直接跳到、竖线/方块、原生/发送按钮/暖金/次文字颜色） | [docs/features/composer.md](docs/features/composer.md) |
 | 会话补充信息（已整合，承载 ACP 工具调用） | Host `sessionActivity` 服务 + 自有 JSON + owner RPC（32KiB/条、500条/1MiB、按 source 公平淘汰、单调 revision + `unchanged` 短包）；主会话/embedded 子代理会话每轮过程区下方补充信息行（主会话右上角会话面板不再重复显示）（过程行样式、默认折叠、按 `turn` 归属；`gemini-acp` 按轮折成「ACP 工具调用（N）」分组，运行中自动展开/完成折叠、子行展开与等宽输出滚动块，无过程组轮次有兜底）；`dsh-gemini-acp` 精简后单轨直发，不再本地存 toolLog | [docs/features/session-activity.md](docs/features/session-activity.md) |
 | 桌面角色（M6 首版） | 本地目录/ZIP 导入（支持 aboutme-pets `pets/<name>` 与标准 manifest/actions 包）、大图集导入期转 160×200×10 列 WebP、宿主存储、输入卡上方 canvas 播放（idle/thinking/点击/拖拽；单只跟随活动输入卡，含右侧栏 embedded 子代理输入卡）；**不内置素材、发现角色/Gemini 自动下载不做** | [docs/mascot-packs.md](docs/mascot-packs.md) |
+| 系统监控（通用 System Monitor） | Node Host 采集器（`/oh-my-jing/monitor/api/{snapshot,history,processes,journal}`，owner 鉴权、只读、无第三方依赖、`node:sqlite` 历史）；「对话 / 轨迹」旁新增「系统监控」React tab（主机/传感器/CPU/内存/磁盘/网络/服务/进程/日志/容器，主题 token + Canvas 亮暗重绘，composer overlay 布局）；左侧栏不可点击迷你状态条；`themeEnabled=false` 仍可用；通用命名，不依赖主机名 | [docs/features/system-monitor.md](docs/features/system-monitor.md) |
 | 手机端适配 | 面板/输入卡对齐、安全区、32px 触控、过程条目紧凑、横屏紧凑、运行态面板贴运行行、390 设置页；角色在手机端隐藏 | [docs/features/mobile.md](docs/features/mobile.md) |
 | 字体与排版 | 字体风格（跟随 DSH/衬线/楷体）与正文/界面/代码自定义字体栈、白名单归一化、theme off 回退 | [docs/features/fonts.md](docs/features/fonts.md) |
 | 设置与偏好 | 7 个设置分组、localStorage 偏好键、差量热更新、主题总开关回退 | [docs/features/settings.md](docs/features/settings.md) |
 
 ## 工程结构
 
-- `client.js`：主题样式、聊天功能组、设置页、手机端与角色播放器（单文件 bundle，经 `window.__ModuleLoader__.load` 注册）。
-- `index.js` + `src/session-activity/`：宿主半边，提供本地角色包存储路由 `/oh-my-jing/mascots`（GET/POST/DELETE，owner 鉴权、白名单校验、`$DSH_HOME/oh-my-jing/mascots/<id>/`），以及整合的会话补充信息服务 / owner-only RPC `/session-activity` / 自有 JSON 存储与 Turn 归属计算（`$DSH_HOME/state/session-activity/`）。
+- `client.js`：主题样式、聊天功能组、设置页、手机端、角色播放器、系统监控 React 视图与侧栏迷你条（单文件 bundle，经 `window.__ModuleLoader__.load` 注册）。
+- `index.js` + `src/session-activity/`：宿主半边，提供本地角色包存储路由 `/oh-my-jing/mascots`（GET/POST/DELETE，owner 鉴权、白名单校验、`$DSH_HOME/oh-my-jing/mascots/<id>/`），整合的会话补充信息服务 / owner-only RPC `/session-activity` / 自有 JSON 存储与 Turn 归属计算（`$DSH_HOME/state/session-activity/`），以及系统监控 Node 采集器与 `/oh-my-jing/monitor` owner-only 只读路由（历史 DB：`$DSH_HOME/oh-my-jing/monitor/history.sqlite3`）。
 - `locale/`、`icon.webp`、`cordis.patch.yml`、`package.json`（`dsh.bundle.patch` + `dsh.client.platform: "web"`）。
 - `docs/`：功能文档、计划、测试、配色、DOM 契约；`test/`：隔离真实 DSH + mock LLM + Playwright e2e；`.dsh/`：决策与交接（不进公开包）。
 

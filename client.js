@@ -9975,6 +9975,766 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
     }
 
+  const MONITOR_NS = 'systemMonitor'
+  const MONITOR_API = '/oh-my-jing/monitor/api'
+  const MONITOR_ZH = {
+    'view.label': '系统监控',
+    'view.heading': '系统监控',
+    'monitor.loading': '加载中…',
+    'monitor.error': '连接失败，重试中…',
+    'monitor.updated': '更新于',
+    'monitor.ranges': '历史范围',
+    'monitor.range.1h': '1 小时',
+    'monitor.range.6h': '6 小时',
+    'monitor.range.24h': '24 小时',
+    'monitor.sensors': '温度 / 风扇',
+    'monitor.cpu': 'CPU',
+    'monitor.memory': '内存',
+    'monitor.swap': '交换',
+    'monitor.disks': '磁盘',
+    'monitor.noDisks': '无挂载点',
+    'monitor.history': '历史',
+    'monitor.network': '网络',
+    'monitor.netLive': '实时（最近 60 个采样）',
+    'monitor.netDown': '↓ 下行',
+    'monitor.netUp': '↑ 上行',
+    'monitor.peak': '峰值',
+    'monitor.services': 'systemd 服务',
+    'monitor.system': '系统',
+    'monitor.user': '用户',
+    'monitor.showAll': '显示系统服务',
+    'monitor.filter': '过滤服务名…',
+    'monitor.noServices': '没有匹配的服务',
+    'monitor.processes': '进程 Top',
+    'monitor.byCpu': '按 CPU',
+    'monitor.journal': '日志',
+    'monitor.journalSub': 'journal 最近 30 行',
+    'monitor.journalUserOnly': '仅当前用户日志（运行用户加入 systemd-journal 组后可查看系统日志）',
+    'monitor.noJournal': '（无日志）',
+    'monitor.containers': '容器',
+    'monitor.noContainers': '没有容器',
+    'monitor.containersLoading': '正在采集容器…',
+    'monitor.name': '名称',
+    'monitor.state': '状态',
+    'monitor.cpuShort': 'CPU%',
+    'monitor.memShort': '内存',
+    'monitor.image': '镜像',
+    'monitor.ports': '端口',
+    'monitor.pid': 'PID',
+    'monitor.command': '命令',
+    'monitor.memPct': '内存%',
+    'monitor.service': '服务',
+    'monitor.status': '状态',
+    'monitor.description': '描述',
+    'monitor.sensor.cpu': 'CPU',
+    'monitor.sensor.gpu': 'GPU',
+    'monitor.sensor.board': '主板',
+    'monitor.sensor.mem': '内存',
+    'monitor.sensor.nvme': 'SSD',
+    'monitor.fanRpm': 'RPM',
+    'monitor.cpuLegend': 'CPU %',
+    'monitor.memLegend': '内存 %',
+    'monitor.netLegend': '↓ 下行 · ↑ 上行',
+    'monitor.noHistory': '暂无历史数据（采样中…）',
+    'monitor.loadFailed': '连接失败（监控服务未响应）',
+  }
+  const MONITOR_EN = {
+    'view.label': 'Monitor',
+    'view.heading': 'System Monitor',
+    'monitor.loading': 'Loading…',
+    'monitor.error': 'Connection failed, retrying…',
+    'monitor.updated': 'Updated',
+    'monitor.ranges': 'History range',
+    'monitor.range.1h': '1 hour',
+    'monitor.range.6h': '6 hours',
+    'monitor.range.24h': '24 hours',
+    'monitor.sensors': 'Temperature / fans',
+    'monitor.cpu': 'CPU',
+    'monitor.memory': 'Memory',
+    'monitor.swap': 'Swap',
+    'monitor.disks': 'Disks',
+    'monitor.noDisks': 'No mount points',
+    'monitor.history': 'History',
+    'monitor.network': 'Network',
+    'monitor.netLive': 'Live (last 60 samples)',
+    'monitor.netDown': '↓ Down',
+    'monitor.netUp': '↑ Up',
+    'monitor.peak': 'Peak',
+    'monitor.services': 'systemd services',
+    'monitor.system': 'System',
+    'monitor.user': 'User',
+    'monitor.showAll': 'Show system services',
+    'monitor.filter': 'Filter service…',
+    'monitor.noServices': 'No matching services',
+    'monitor.processes': 'Top processes',
+    'monitor.byCpu': 'By CPU',
+    'monitor.journal': 'Journal',
+    'monitor.journalSub': 'Last 30 lines',
+    'monitor.journalUserOnly': 'Current user journal only (add the runtime user to systemd-journal to see the system journal)',
+    'monitor.noJournal': '(no logs)',
+    'monitor.containers': 'Containers',
+    'monitor.noContainers': 'No containers',
+    'monitor.containersLoading': 'Collecting containers…',
+    'monitor.name': 'Name',
+    'monitor.state': 'State',
+    'monitor.cpuShort': 'CPU%',
+    'monitor.memShort': 'Memory',
+    'monitor.image': 'Image',
+    'monitor.ports': 'Ports',
+    'monitor.pid': 'PID',
+    'monitor.command': 'Command',
+    'monitor.memPct': 'Mem%',
+    'monitor.service': 'Service',
+    'monitor.status': 'Status',
+    'monitor.description': 'Description',
+    'monitor.sensor.cpu': 'CPU',
+    'monitor.sensor.gpu': 'GPU',
+    'monitor.sensor.board': 'Board',
+    'monitor.sensor.mem': 'Memory',
+    'monitor.sensor.nvme': 'SSD',
+    'monitor.fanRpm': 'RPM',
+    'monitor.cpuLegend': 'CPU %',
+    'monitor.memLegend': 'Memory %',
+    'monitor.netLegend': '↓ Down · ↑ Up',
+    'monitor.noHistory': 'No history yet (sampling…)',
+    'monitor.loadFailed': 'Connection failed (monitor unavailable)',
+  }
+  const SYSTEM_MONITOR_STYLE = `
+.dsh-jing-mon-view { display: flex; flex-direction: column; height: 100%; min-height: 0; isolation: isolate; }
+.dsh-jing-mon-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 22px calc(var(--dsh-composer-height, 152px) + 44px); color: var(--dsw-alias-label-primary); font-size: 14px; }
+.dsh-jing-mon-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.dsh-jing-mon-head h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.dsh-jing-mon-host { min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.dsh-jing-mon-host b { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.dsh-jing-mon-muted { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-jing-mon-hint { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.dsh-jing-mon-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); font-size: 12px; }
+.dsh-jing-mon-ranges { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.dsh-jing-mon-range { height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.dsh-jing-mon-range[aria-pressed="true"] { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
+.dsh-jing-mon-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.dsh-jing-mon-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dsh-jing-mon-card { min-width: 0; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 12px; padding: 14px 16px; background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1)); }
+.dsh-jing-mon-card h3 { margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.dsh-jing-mon-card h4 { margin: 12px 0 8px; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-mon-num { color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); font-variant-numeric: tabular-nums; }
+.dsh-jing-mon-bar { height: 8px; border-radius: 4px; margin: 7px 0 5px; overflow: hidden; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 16%, transparent); }
+.dsh-jing-mon-fill { height: 100%; border-radius: inherit; background: var(--dsw-alias-state-business-primary, var(--dsw-alias-link)); transition: width 240ms ease; }
+.dsh-jing-mon-fill.is-warn { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-mon-fill.is-crit { background: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label)); }
+.dsh-jing-mon-fill.is-swap { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-mon-canvas { width: 100%; display: block; height: 90px; }
+.dsh-jing-mon-canvas.is-history { height: 56px; }
+.dsh-jing-mon-canvas.is-live { height: 90px; }
+.dsh-jing-mon-disks { display: flex; flex-direction: column; gap: 9px; }
+.dsh-jing-mon-disk-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.dsh-jing-mon-sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.dsh-jing-mon-sensor { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 7px; font-size: 12px; min-width: 0; }
+.dsh-jing-mon-sensor span:last-child { font-variant-numeric: tabular-nums; }
+.dsh-jing-mon-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dsh-jing-mon-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+.dsh-jing-mon-card-head h3 { margin: 0; }
+.dsh-jing-mon-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
+.dsh-jing-mon-input { margin-left: auto; width: 170px; max-width: 100%; height: 26px; padding: 0 8px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
+.dsh-jing-mon-table-wrap { min-width: 0; max-height: 300px; overflow: auto; }
+.dsh-jing-mon-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dsh-jing-mon-table th, .dsh-jing-mon-table td { padding: 4px 7px; text-align: left; border-bottom: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.dsh-jing-mon-table th { position: sticky; top: 0; z-index: 1; color: var(--dsw-alias-label-secondary); font-weight: 500; background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1)); }
+.dsh-jing-mon-table td.is-desc { color: var(--dsw-alias-label-secondary); }
+.dsh-jing-mon-table tr.is-stopped td { color: var(--dsw-alias-label-tertiary); }
+.dsh-jing-mon-ok { color: var(--dsw-alias-state-success-primary, var(--dsw-alias-state-business-primary, var(--dsw-alias-link))); }
+.dsh-jing-mon-warn { color: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-mon-bad { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label)); }
+.dsh-jing-mon-empty { color: var(--dsw-alias-label-tertiary); font-size: 12px; padding: 8px 0; }
+.dsh-jing-mon-journal { margin: 0; max-height: 320px; overflow: auto; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 11px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dsh-jing-mon-mini { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); user-select: none; }
+.dsh-jing-mon-mini-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dsh-jing-mon-mini-label { flex: none; width: 30px; }
+.dsh-jing-mon-mini-bar { flex: 1 1 auto; height: 4px; min-width: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent); }
+.dsh-jing-mon-mini-fill { height: 100%; border-radius: inherit; background: var(--dsw-alias-state-business-primary, var(--dsw-alias-link)); }
+.dsh-jing-mon-mini-fill.is-warn { background: var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-mon-mini-fill.is-crit { background: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label)); }
+.dsh-jing-mon-mini-val { flex: none; width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+.dsh-jing-mon-mini-net { flex: 1 1 auto; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 980px) {
+  .dsh-jing-mon-grid3, .dsh-jing-mon-grid2, .dsh-jing-mon-tables { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .dsh-jing-mon-scroll { padding: 12px 12px calc(var(--dsh-composer-height, 152px) + 36px); gap: 12px; }
+  .dsh-jing-mon-card { padding: 12px; }
+  .dsh-jing-mon-ranges { margin-left: 0; }
+  .dsh-jing-mon-input { width: 100%; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-jing-mon-fill { transition: none; }
+}
+`
+
+  function monFmtBytes(value) {
+    if (!Number.isFinite(value) || value < 0) return '–'
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
+    let index = 0
+    let number = value
+    while (number >= 1024 && index < units.length - 1) { number /= 1024; index += 1 }
+    return `${number.toFixed(number >= 100 ? 0 : 1)} ${units[index]}`
+  }
+  function monFmtRate(value) { return `${monFmtBytes(value)}/s` }
+  function monFmtUptime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '–'
+    const days = Math.floor(seconds / 86400)
+    const hours = Math.floor((seconds % 86400) / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    return days > 0 ? `${days}d ${hours}h ${minutes}m` : (hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`)
+  }
+  function monPctClass(value) { return value >= 90 ? 'is-crit' : (value >= 75 ? 'is-warn' : '') }
+
+  function monCssColor(expression, fallback) {
+    if (typeof document === 'undefined' || document.body === null) return fallback
+    const probe = document.createElement('span')
+    probe.style.cssText = 'position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;'
+    document.body.appendChild(probe)
+    let value = ''
+    try {
+      probe.style.color = ''
+      probe.style.color = expression
+      value = getComputedStyle(probe).color
+    } catch {}
+    probe.remove()
+    if (!value || value === 'rgba(0, 0, 0, 0)' || value === 'transparent') return fallback
+    return value
+  }
+  function monColors(canvas) {
+    const link = monCssColor('var(--dsw-alias-link)', '#58a6ff')
+    return {
+      primary: monCssColor('var(--dsw-alias-label-primary)', '#e6edf3'),
+      secondary: monCssColor('var(--dsw-alias-label-secondary)', '#8b949e'),
+      tertiary: monCssColor('var(--dsw-alias-label-tertiary)', '#8b949e'),
+      accent: monCssColor('var(--dsh-jing-secondary-accent, var(--dsw-alias-link))', link),
+      link,
+      success: monCssColor('var(--dsw-alias-state-success-primary, var(--dsw-alias-state-business-primary, var(--dsw-alias-link)))', '#3fb950'),
+      warn: monCssColor('var(--dsw-alias-state-warn-primary, var(--dsw-alias-state-warn-label))', '#d29922'),
+      error: monCssColor('var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label))', '#f85149'),
+    }
+  }
+  function monSetupCanvas(canvas, fallbackHeight = 80) {
+    const dpr = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight || canvas.height || fallbackHeight
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr)
+      canvas.height = Math.round(height * dpr)
+    }
+    const ctx = canvas.getContext('2d')
+    if (ctx === null) return null
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    return { ctx, w: width, h: height }
+  }
+  function monDrawCpuCores(canvas, values) {
+    const size = monSetupCanvas(canvas, 90)
+    if (size === null) return
+    const { ctx, w, h } = size
+    const colors = monColors(canvas)
+    ctx.clearRect(0, 0, w, h)
+    if (!Array.isArray(values) || values.length === 0) return
+    const gap = 2
+    const barWidth = Math.max(2, (w - gap * (values.length - 1)) / values.length)
+    values.forEach((value, index) => {
+      const barHeight = Math.max(2, (h - 4) * Math.min(Math.max(value, 0), 100) / 100)
+      const x = index * (barWidth + gap)
+      ctx.fillStyle = value >= 90 ? colors.error : (value >= 75 ? colors.warn : colors.success)
+      ctx.fillRect(x, h - barHeight, barWidth, barHeight)
+    })
+  }
+  function monDrawHistory(canvas, points, seriesList, opts = {}) {
+    const size = monSetupCanvas(canvas, 56)
+    if (size === null) return
+    const { ctx, w, h } = size
+    const colors = monColors(canvas)
+    ctx.clearRect(0, 0, w, h)
+    const list = Array.isArray(points) ? points : []
+    if (list.length === 0) {
+      ctx.fillStyle = colors.tertiary
+      ctx.font = '11px sans-serif'
+      ctx.fillText(opts.empty ?? '', 4, h / 2)
+      return
+    }
+    const unit = opts.unit ?? 'bytes'
+    const useLog = opts.log === true
+    const minMax = opts.minMax ?? 1024
+    const values = list.flatMap((point) => seriesList.map((series) => point[series.field] || 0))
+    const max = opts.fixedMax ?? Math.max(...values, minMax)
+    const first = list[0].ts
+    const last = list[list.length - 1].ts || first + 1
+    const norm = (value) => {
+      const clamped = Math.max(value || 0, 0)
+      if (!useLog) return Math.min(clamped / max, 1)
+      return Math.log1p(clamped) / Math.log1p(Math.max(max, 1))
+    }
+    for (const series of seriesList) {
+      const color = series.color === 'success' ? colors.success : (series.color === 'accent' ? colors.accent : colors.link)
+      ctx.beginPath()
+      list.forEach((point, index) => {
+        const x = last === first ? 0 : ((point.ts - first) / (last - first)) * (w - 2) + 1
+        const y = h - 3 - ((h - 8) * norm(point[series.field]))
+        if (index === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+    }
+    ctx.fillStyle = colors.secondary
+    ctx.font = '10px sans-serif'
+    ctx.fillText(unit === 'percent' ? `${max.toFixed(0)}%` : monFmtBytes(max), 2, 10)
+    if (opts.legend) {
+      ctx.textAlign = 'right'
+      ctx.fillText(opts.legend, w - 4, 10)
+      ctx.textAlign = 'left'
+    }
+  }
+  function monDrawNetLive(canvas, live, labels) {
+    const size = monSetupCanvas(canvas, 90)
+    if (size === null) return
+    const { ctx, w, h } = size
+    const colors = monColors(canvas)
+    ctx.clearRect(0, 0, w, h)
+    const rx = live?.rx ?? []
+    const tx = live?.tx ?? []
+    const count = Math.max(rx.length, tx.length)
+    if (count === 0) return
+    const max = Math.max(live?.max ?? 0, 1024)
+    const step = count > 1 ? w / (count - 1) : w
+    const line = (array, color) => {
+      ctx.beginPath()
+      array.forEach((value, index) => {
+        const x = index * step
+        const y = h - 3 - ((h - 8) * Math.min(value / max, 1))
+        if (index === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+    }
+    line(rx, colors.success)
+    line(tx, colors.link)
+    ctx.fillStyle = colors.secondary
+    ctx.font = '10px sans-serif'
+    ctx.fillText(`${labels.peak} ${monFmtRate(max)}`, 2, 10)
+    ctx.textAlign = 'right'
+    ctx.fillText(labels.legend, w - 4, 10)
+    ctx.textAlign = 'left'
+  }
+
+  function createMonitorStore() {
+    const listeners = new Set()
+    let state = { data: null, error: false, netLive: { rx: [], tx: [], max: 0 } }
+    let disposed = false
+    let timer = null
+    let controller = null
+    let inFlight = null
+    let visibilityBound = false
+    const notify = () => { for (const listener of [...listeners]) listener() }
+    const clearTimer = () => { if (timer !== null) { clearTimeout(timer); timer = null } }
+    const abort = () => { if (controller !== null) { controller.abort(); controller = null } }
+    const schedule = () => {
+      clearTimer()
+      if (disposed || listeners.size === 0 || document.hidden) return
+      timer = setTimeout(() => { timer = null; void tick().finally(schedule) }, 2500)
+    }
+    const tick = () => {
+      if (disposed || inFlight !== null) return inFlight ?? Promise.resolve()
+      abort()
+      const local = new AbortController()
+      controller = local
+      inFlight = (async () => {
+        try {
+          const response = await fetch(`${MONITOR_API}/snapshot`, { cache: 'no-store', signal: local.signal })
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          const data = await response.json()
+          if (disposed || local.signal.aborted) return
+          const rx = [...state.netLive.rx, Number(data.network?.rx_rate ?? 0) / 1].slice(-60)
+          const tx = [...state.netLive.tx, Number(data.network?.tx_rate ?? 0) / 1].slice(-60)
+          state = { data, error: false, netLive: { rx, tx, max: Math.max(...rx, ...tx, 1024) } }
+          notify()
+        } catch (error) {
+          if (disposed || local.signal.aborted) return
+          state = { ...state, error: true }
+          notify()
+        } finally {
+          if (controller === local) controller = null
+          inFlight = null
+        }
+      })()
+      return inFlight
+    }
+    const onVisibility = () => {
+      if (document.hidden) { clearTimer(); abort() }
+      else if (listeners.size > 0) { void tick().finally(schedule) }
+    }
+    return {
+      getSnapshot: () => state,
+      subscribe(listener) {
+        if (disposed) return () => {}
+        listeners.add(listener)
+        if (!visibilityBound) {
+          document.addEventListener('visibilitychange', onVisibility)
+          visibilityBound = true
+        }
+        if (listeners.size === 1) { void tick().finally(schedule) }
+        return () => {
+          if (!listeners.delete(listener)) return
+          if (listeners.size === 0) { clearTimer(); abort() }
+        }
+      },
+      dispose() {
+        disposed = true
+        clearTimer()
+        abort()
+        listeners.clear()
+        if (visibilityBound) {
+          document.removeEventListener('visibilitychange', onVisibility)
+          visibilityBound = false
+        }
+      },
+    }
+  }
+
+  function useMonitorStore(store) {
+    const [state, setState] = React.useState(() => store.getSnapshot())
+    React.useEffect(() => {
+      const update = () => setState(store.getSnapshot())
+      update()
+      return store.subscribe(update)
+    }, [store])
+    return state
+  }
+
+  function useMonitorThemeTick() {
+    const [tick, setTick] = React.useState(0)
+    React.useEffect(() => {
+      let raf = 0
+      const bump = () => {
+        if (raf !== 0) return
+        raf = requestAnimationFrame(() => { raf = 0; setTick((value) => value + 1) })
+      }
+      const observer = new MutationObserver(bump)
+      for (const element of [document.documentElement, document.body]) {
+        if (element !== null) observer.observe(element, {
+          attributes: true,
+          attributeFilter: ['class', 'style', 'data-ds-dark-theme', 'data-dsh-jing-palette', 'data-oh-my-jing'],
+        })
+      }
+      const media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+      media?.addEventListener?.('change', bump)
+      return () => {
+        if (raf !== 0) cancelAnimationFrame(raf)
+        observer.disconnect()
+        media?.removeEventListener?.('change', bump)
+      }
+    }, [])
+    return tick
+  }
+
+  function useMonitorCanvas(ref, draw, deps) {
+    React.useEffect(() => {
+      const canvas = ref.current
+      if (!canvas) return undefined
+      const run = () => { try { draw(canvas) } catch {} }
+      run()
+      let observer = null
+      if (typeof ResizeObserver === 'function') {
+        observer = new ResizeObserver(run)
+        observer.observe(canvas)
+      }
+      window.addEventListener('resize', run)
+      return () => {
+        observer?.disconnect()
+        window.removeEventListener('resize', run)
+      }
+    }, deps)
+  }
+
+  function useMonitorPoll(load, intervalMs, deps) {
+    React.useEffect(() => {
+      let stopped = false
+      let timer = null
+      let controller = null
+      const run = async () => {
+        if (stopped) return
+        if (!document.hidden) {
+          controller?.abort()
+          controller = new AbortController()
+          try { await load(controller.signal) } catch {}
+        }
+        if (!stopped) timer = setTimeout(run, intervalMs)
+      }
+      const onVisibility = () => {
+        if (document.hidden || stopped) return
+        if (timer !== null) { clearTimeout(timer); timer = null }
+        void run()
+      }
+      document.addEventListener('visibilitychange', onVisibility)
+      void run()
+      return () => {
+        stopped = true
+        if (timer !== null) clearTimeout(timer)
+        controller?.abort()
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
+    }, deps)
+  }
+
+  function MonitorMini({ wide, store, t: translate }) {
+    const state = useMonitorStore(store)
+    if (!wide || !state.data) return null
+    const data = state.data
+    const rows = [
+      ['CPU', data.cpu?.percent, '%'],
+      ['TEMP', data.sensors?.temps?.cpu, '°C'],
+      ['MEM', data.memory?.percent, '%'],
+      ['DISK', Array.isArray(data.disks) && data.disks.length > 0 ? data.disks[0].percent : undefined, '%'],
+    ]
+    return h('div', { className: 'dsh-jing-mon-mini' },
+      rows.map(([label, value, unit]) => {
+        const text = typeof value !== 'number' || !Number.isFinite(value)
+          ? '–'
+          : `${value.toFixed(0)}${unit ?? ''}`
+        return h('div', { key: label, className: 'dsh-jing-mon-mini-row' },
+          h('span', { className: 'dsh-jing-mon-mini-label' }, label),
+          unit === '%'
+            ? h('div', { className: 'dsh-jing-mon-mini-bar' },
+                h('div', { className: `dsh-jing-mon-mini-fill ${monPctClass(Number(value) || 0)}`, style: { width: `${Math.min(Number(value) || 0, 100)}%` } }))
+            : h('div', { className: 'dsh-jing-mon-mini-bar' }),
+          h('span', { className: 'dsh-jing-mon-mini-val' }, text))
+      }),
+      h('div', { className: 'dsh-jing-mon-mini-row' },
+        h('span', { className: 'dsh-jing-mon-mini-label' }, 'NET'),
+        h('span', { className: 'dsh-jing-mon-mini-net' },
+          `${monFmtRate(data.network?.rx_rate ?? 0)} / ${monFmtRate(data.network?.tx_rate ?? 0)}`)))
+  }
+
+  function MonitorView({ store, t: translate }) {
+    const t = typeof translate === 'function' ? translate : (key) => MONITOR_ZH[key] ?? key
+    const state = useMonitorStore(store)
+    const themeTick = useMonitorThemeTick()
+    const data = state.data
+    const [range, setRange] = React.useState('1h')
+    const [history, setHistory] = React.useState([])
+    const [processes, setProcesses] = React.useState([])
+    const [journal, setJournal] = React.useState({ lines: [], scope: null })
+    const [filter, setFilter] = React.useState('')
+    const [showAllSystem, setShowAllSystem] = React.useState(false)
+    const cpuCanvas = React.useRef(null)
+    const memCanvas = React.useRef(null)
+    const cpuHistoryCanvas = React.useRef(null)
+    const memHistoryCanvas = React.useRef(null)
+    const netLiveCanvas = React.useRef(null)
+    const netHistoryCanvas = React.useRef(null)
+    const journalRef = React.useRef(null)
+
+    useMonitorPoll(async (signal) => {
+      const response = await fetch(`${MONITOR_API}/history?range=${range}`, { cache: 'no-store', signal })
+      if (!response.ok) return
+      const value = await response.json()
+      if (Array.isArray(value)) setHistory(value)
+    }, 15000, [range])
+
+    useMonitorPoll(async (signal) => {
+      const response = await fetch(`${MONITOR_API}/processes`, { cache: 'no-store', signal })
+      if (!response.ok) return
+      const value = await response.json()
+      if (Array.isArray(value)) setProcesses(value)
+    }, 5000, [])
+
+    useMonitorPoll(async (signal) => {
+      const response = await fetch(`${MONITOR_API}/journal?lines=30`, { cache: 'no-store', signal })
+      if (!response.ok) return
+      const value = await response.json()
+      const pre = journalRef.current
+      const atBottom = pre === null || pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20
+      setJournal({ lines: Array.isArray(value.lines) ? value.lines : [], scope: value.scope ?? 'system' })
+      requestAnimationFrame(() => {
+        const element = journalRef.current
+        if (element !== null && atBottom) element.scrollTop = element.scrollHeight
+      })
+    }, 15000, [])
+
+    useMonitorCanvas(cpuCanvas, (canvas) => {
+      if (data?.cpu) monDrawCpuCores(canvas, data.cpu.per_core)
+    }, [data?.cpu, themeTick])
+    useMonitorCanvas(memHistoryCanvas, (canvas) => {
+      monDrawHistory(canvas, history, [{ field: 'mem', color: 'success' }], {
+        unit: 'percent', minMax: 10, legend: t('monitor.memLegend'), empty: t('monitor.noHistory'),
+      })
+    }, [history, themeTick, t])
+    useMonitorCanvas(cpuHistoryCanvas, (canvas) => {
+      monDrawHistory(canvas, history, [{ field: 'cpu', color: 'accent' }], {
+        unit: 'percent', minMax: 10, legend: t('monitor.cpuLegend'), empty: t('monitor.noHistory'),
+      })
+    }, [history, themeTick, t])
+    useMonitorCanvas(netHistoryCanvas, (canvas) => {
+      monDrawHistory(canvas, history, [{ field: 'rx', color: 'success' }, { field: 'tx', color: 'link' }], {
+        unit: 'bytes', log: true, legend: t('monitor.netLegend'), empty: t('monitor.noHistory'),
+      })
+    }, [history, themeTick, t])
+    useMonitorCanvas(netLiveCanvas, (canvas) => {
+      monDrawNetLive(canvas, state.netLive, {
+        peak: t('monitor.peak'),
+        legend: t('monitor.netLegend'),
+      })
+    }, [state.netLive, themeTick, t])
+
+    const host = data?.host
+    const rangeButtons = ['1h', '6h', '24h']
+    const sensorItems = []
+    if (data?.sensors) {
+      const temps = data.sensors.temps ?? {}
+      const push = (label, value) => {
+        if (value === undefined || value === null) return
+        if (Array.isArray(value)) {
+          if (value.length > 0) sensorItems.push([label, `${value.map((item) => Number(item).toFixed(1)).join(' / ')} °C`])
+        } else {
+          sensorItems.push([label, `${Number(value).toFixed(1)} °C`])
+        }
+      }
+      push(t('monitor.sensor.cpu'), temps.cpu)
+      push(t('monitor.sensor.gpu'), temps.gpu)
+      push(t('monitor.sensor.board'), temps.board)
+      push(t('monitor.sensor.mem'), temps.mem)
+      push(t('monitor.sensor.nvme'), temps.nvme)
+      for (const fan of data.sensors.fans ?? []) sensorItems.push([fan.channel, `${fan.rpm} ${t('monitor.fanRpm')}`])
+    }
+    const filterText = filter.trim().toLowerCase()
+    const isFocusService = (name) => ['docker', 'containerd', 'ssh', 'sshd', 'tailscaled', 'ufw', 'systemd-networkd', 'NetworkManager', 'dsh-web'].some((prefix) => String(name).startsWith(prefix))
+    const buildServiceRows = (rows, system) => (rows ?? [])
+      .filter((row) => row.active === 'active' || row.active === 'failed')
+      .filter((row) => !system || showAllSystem || isFocusService(row.name))
+      .filter((row) => !filterText || String(row.name).toLowerCase().includes(filterText) || String(row.description ?? '').toLowerCase().includes(filterText))
+    const systemRows = data ? buildServiceRows(data.services_system, true) : []
+    const userRows = data ? buildServiceRows(data.services_user, false) : []
+    const containerRows = data?.containers ?? []
+    const updated = typeof data?.updated_at === 'number'
+      ? new Date(data.updated_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : ''
+    const serviceTable = (rows, emptyText) => h('div', { className: 'dsh-jing-mon-table-wrap' },
+      h('table', { className: 'dsh-jing-mon-table' },
+        h('thead', null, h('tr', null,
+          h('th', null, t('monitor.service')), h('th', null, t('monitor.status')), h('th', null, t('monitor.description')))),
+        h('tbody', null,
+          rows.length === 0
+            ? h('tr', null, h('td', { colSpan: 3, className: 'dsh-jing-mon-empty' }, emptyText))
+            : rows.map((row) => h('tr', { key: row.name },
+                h('td', { title: row.name }, row.name),
+                h('td', { className: row.active === 'active' ? 'dsh-jing-mon-ok' : (row.active === 'failed' ? 'dsh-jing-mon-bad' : 'dsh-jing-mon-warn') }, `${row.active}/${row.sub}`),
+                h('td', { className: 'is-desc', title: row.description ?? '' }, row.description ?? ''))))))
+
+    return h('div', { className: 'dsh-jing-mon-view', 'data-conversation-composer-overlay': '' },
+      h('div', { className: 'dsh-jing-mon-scroll' },
+        h('div', { className: 'dsh-jing-mon-head' },
+          h('h2', null, t('view.heading')),
+          host !== undefined
+            ? h('div', { className: 'dsh-jing-mon-host' },
+                h('b', null, host.hostname), ` · ${host.os} · ${host.kernel} · up ${monFmtUptime(host.uptime_seconds)} · load ${(host.load ?? []).join(' / ')}`)
+            : null,
+          state.error ? h('span', { className: 'dsh-jing-mon-error' }, t('monitor.error')) : null,
+          updated !== '' ? h('span', { className: 'dsh-jing-mon-hint' }, `${t('monitor.updated')} ${updated}`) : null,
+          h('div', { className: 'dsh-jing-mon-ranges', role: 'group', 'aria-label': t('monitor.ranges') },
+            rangeButtons.map((item) => h('button', {
+              key: item, type: 'button', className: 'dsh-jing-mon-range', 'aria-pressed': range === item ? 'true' : 'false',
+              onClick: () => setRange(item),
+            }, t(`monitor.range.${item}`))))),
+        !data
+          ? h('div', { className: 'dsh-jing-mon-card' },
+              h('div', { className: 'dsh-jing-mon-muted' }, state.error ? t('monitor.loadFailed') : t('monitor.loading')))
+          : h(React.Fragment, null,
+            h('div', { className: 'dsh-jing-mon-card' },
+              h('h3', null, t('monitor.sensors')),
+              sensorItems.length === 0
+                ? h('div', { className: 'dsh-jing-mon-empty' }, '–')
+                : h('div', { className: 'dsh-jing-mon-sensors' },
+                    sensorItems.map(([label, value], index) => h('div', { key: `${label}-${index}`, className: 'dsh-jing-mon-sensor' },
+                      h('span', null, label), h('span', null, value))))),
+            h('div', { className: 'dsh-jing-mon-grid3' },
+              h('div', { className: 'dsh-jing-mon-card' },
+                h('h3', null, t('monitor.cpu'), h('span', { className: 'dsh-jing-mon-num' }, `${data.cpu?.percent ?? '–'}%`)),
+                h('canvas', { ref: cpuCanvas, className: 'dsh-jing-mon-canvas', height: 90 }),
+                h('div', { className: 'dsh-jing-mon-muted' }, (data.cpu?.per_core ?? []).map((value) => Number(value).toFixed(0)).join('  ')),
+                h('h4', null, t('monitor.history')),
+                h('canvas', { ref: cpuHistoryCanvas, className: 'dsh-jing-mon-canvas is-history', height: 56 })),
+              h('div', { className: 'dsh-jing-mon-card' },
+                h('h3', null, t('monitor.memory'), h('span', { className: 'dsh-jing-mon-num' }, `${Number(data.memory?.percent ?? 0).toFixed(0)}%`)),
+                h('div', { className: 'dsh-jing-mon-bar' }, h('div', { className: `dsh-jing-mon-fill ${monPctClass(data.memory?.percent ?? 0)}`, style: { width: `${Math.min(data.memory?.percent ?? 0, 100)}%` } })),
+                h('div', { className: 'dsh-jing-mon-muted' }, `${monFmtBytes(data.memory?.used)} / ${monFmtBytes(data.memory?.total)}`),
+                h('div', { className: 'dsh-jing-mon-bar' }, h('div', { className: 'dsh-jing-mon-fill is-swap', style: { width: `${Math.min(data.memory?.swap_total ? data.memory.swap_percent : 0, 100)}%` } })),
+                h('div', { className: 'dsh-jing-mon-muted' }, data.memory?.swap_total ? `swap ${monFmtBytes(data.memory.swap_used)} / ${monFmtBytes(data.memory.swap_total)}` : t('monitor.swap')),
+                h('h4', null, t('monitor.history')),
+                h('canvas', { ref: memHistoryCanvas, className: 'dsh-jing-mon-canvas is-history', height: 56 }),
+                h('h4', null, t('monitor.disks')),
+                (data.disks ?? []).length === 0
+                  ? h('div', { className: 'dsh-jing-mon-empty' }, t('monitor.noDisks'))
+                  : h('div', { className: 'dsh-jing-mon-disks' },
+                      data.disks.map((disk) => h('div', { key: disk.mount },
+                        h('div', { className: 'dsh-jing-mon-disk-head' },
+                          h('span', null, disk.mount, ' ', h('span', { className: 'dsh-jing-mon-hint' }, `(${disk.fstype})`)),
+                          h('span', { className: 'dsh-jing-mon-muted' }, `${monFmtBytes(disk.used)} / ${monFmtBytes(disk.total)} · ${Number(disk.percent).toFixed(0)}%`)),
+                        h('div', { className: 'dsh-jing-mon-bar' }, h('div', { className: `dsh-jing-mon-fill ${monPctClass(disk.percent)}`, style: { width: `${Math.min(disk.percent, 100)}%` } })))))),
+              h('div', { className: 'dsh-jing-mon-card' },
+                h('h3', null, t('monitor.network'),
+                  h('span', { className: 'dsh-jing-mon-muted' }, `${t('monitor.netDown')} ${monFmtRate(data.network?.rx_rate)} · ${t('monitor.netUp')} ${monFmtRate(data.network?.tx_rate)}`)),
+                h('canvas', { ref: netLiveCanvas, className: 'dsh-jing-mon-canvas is-live', height: 90 }),
+                h('div', { className: 'dsh-jing-mon-hint' }, t('monitor.netLive')),
+                h('h4', null, t('monitor.history')),
+                h('canvas', { ref: netHistoryCanvas, className: 'dsh-jing-mon-canvas is-history', height: 56 }))),
+            h('div', { className: 'dsh-jing-mon-card' },
+              h('div', { className: 'dsh-jing-mon-card-head' },
+                h('h3', null, t('monitor.services')),
+                h('label', { className: 'dsh-jing-mon-toggle' },
+                  h('input', { type: 'checkbox', checked: showAllSystem, onChange: (event) => setShowAllSystem(event.target.checked) }),
+                  t('monitor.showAll')),
+                h('input', { className: 'dsh-jing-mon-input', type: 'text', value: filter, placeholder: t('monitor.filter'), onChange: (event) => setFilter(event.target.value) })),
+              h('div', { className: 'dsh-jing-mon-tables' },
+                h('div', null, h('h4', null, t('monitor.system')), serviceTable(systemRows, t('monitor.noServices'))),
+                h('div', null, h('h4', null, t('monitor.user')), serviceTable(userRows, t('monitor.noServices'))))),
+            h('div', { className: 'dsh-jing-mon-grid2' },
+              h('div', { className: 'dsh-jing-mon-card' },
+                h('h3', null, t('monitor.processes'), h('span', { className: 'dsh-jing-mon-hint' }, t('monitor.byCpu'))),
+                h('div', { className: 'dsh-jing-mon-table-wrap' },
+                  h('table', { className: 'dsh-jing-mon-table' },
+                    h('thead', null, h('tr', null,
+                      h('th', null, t('monitor.pid')), h('th', null, t('monitor.cpuShort')), h('th', null, t('monitor.memPct')), h('th', null, t('monitor.command')))),
+                    h('tbody', null,
+                      processes.length === 0
+                        ? h('tr', null, h('td', { colSpan: 4, className: 'dsh-jing-mon-empty' }, '–'))
+                        : processes.map((process) => h('tr', { key: process.pid },
+                            h('td', null, process.pid),
+                            h('td', { className: process.cpu >= 50 ? 'dsh-jing-mon-warn' : '' }, Number(process.cpu).toFixed(1)),
+                            h('td', null, Number(process.mem).toFixed(1)),
+                            h('td', { className: 'is-desc', title: process.command ?? '' }, process.command ?? ''))))))),
+              h('div', { className: 'dsh-jing-mon-card' },
+                h('h3', null, t('monitor.journal'), h('span', { className: 'dsh-jing-mon-hint' }, t('monitor.journalSub'))),
+                journal.scope === 'user' ? h('div', { className: 'dsh-jing-mon-hint', style: { marginBottom: '6px' } }, t('monitor.journalUserOnly')) : null,
+                h('pre', { ref: journalRef, className: 'dsh-jing-mon-journal' }, journal.lines.length > 0 ? journal.lines.join('\n') : t('monitor.noJournal')))),
+            h('div', { className: 'dsh-jing-mon-card' },
+              h('h3', null, t('monitor.containers')),
+              data.containers_ready === false
+                ? h('div', { className: 'dsh-jing-mon-empty' }, t('monitor.containersLoading'))
+                : containerRows.length === 0
+                  ? h('div', { className: 'dsh-jing-mon-empty' }, t('monitor.noContainers'))
+                  : h('div', { className: 'dsh-jing-mon-table-wrap' },
+                      h('table', { className: 'dsh-jing-mon-table' },
+                        h('thead', null, h('tr', null,
+                          h('th', null, t('monitor.name')), h('th', null, t('monitor.state')), h('th', null, t('monitor.cpuShort')),
+                          h('th', null, t('monitor.memShort')), h('th', null, t('monitor.image')), h('th', null, t('monitor.ports')))),
+                        h('tbody', null, containerRows.map((container) => h('tr', { key: container.name, className: container.state === 'running' ? '' : 'is-stopped' },
+                          h('td', { title: container.name }, container.name),
+                          h('td', { className: container.state === 'running' ? 'dsh-jing-mon-ok' : 'dsh-jing-mon-bad' }, container.state || '–'),
+                          h('td', null, container.cpu_percent || '–'),
+                          h('td', null, container.mem_usage ? `${container.mem_usage}${container.mem_percent ? ` (${container.mem_percent})` : ''}` : '–'),
+                          h('td', { className: 'is-desc', title: container.image ?? '' }, container.image || '–'),
+                          h('td', { className: 'is-desc', title: container.ports ?? '' }, container.ports || '–'))))))))))
+  }
+
     return {
       inject: ['theme', 'slots', 'locale', 'connection'],
       apply(ctx) {
@@ -9984,6 +10744,20 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         const activityStore = createActivityStore(ctx.connection)
         const activityT = ctx.locale.bind(NS)
         const activityFlow = createFlowDecoration(activityStore, activityT)
+        // Generic System Monitor: shared poll store for the conversation-view
+        // tab and the non-clickable sidebar footer mini status.
+        const monitorStore = createMonitorStore()
+        const monitorT = ctx.locale.bind(MONITOR_NS)
+        ctx.effect(() => ctx.locale.register(MONITOR_NS, { zh: MONITOR_ZH, en: MONITOR_EN }), 'oh-my-jing: system monitor dictionaries')
+        ctx.effect(() => {
+          const style = document.createElement('style')
+          style.id = 'oh-my-jing-monitor-style'
+          style.setAttribute('data-plugin', 'oh-my-jing')
+          style.textContent = SYSTEM_MONITOR_STYLE
+          document.head.appendChild(style)
+          return () => style.remove()
+        }, 'oh-my-jing: system monitor styles')
+        ctx.effect(() => () => monitorStore.dispose(), 'oh-my-jing: system monitor store')
         ctx.effect(() => installStyles(), 'oh-my-jing: session-activity styles')
         ctx.effect(() => {
           activityFlow.start()
@@ -10214,6 +10988,21 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // renders both in the Settings dialog and on the Plugins detail page.
         ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
         if (h !== null) {
+          const MonitorViewSlot = (props) => h(MonitorView, { ...props, store: monitorStore })
+          const MonitorMiniSlot = (props) => h(MonitorMini, { ...props, store: monitorStore })
+          ctx.slots.inject('conversation.view', () => ctx.slots.register({
+            name: 'conversation.view',
+            id: 'oh-my-jing-monitor',
+            order: 20,
+            locale: MONITOR_NS,
+            label: () => monitorT('view.label'),
+          }, MonitorViewSlot))
+          ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+            name: 'sidebar.footer.action',
+            id: 'oh-my-jing-monitor-mini',
+            locale: MONITOR_NS,
+          }, MonitorMiniSlot))
+
           const t = ctx.locale.bind(SETTINGS_NS)
           const SettingsNavIcon = ({ size = 16 }) => h('svg', {
             className: 'dsh-jing-settings-nav-icon',

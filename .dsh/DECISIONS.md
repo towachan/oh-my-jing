@@ -950,3 +950,11 @@
 - 备选: 面板只显示无 turn 条目（用户要的是不重复，当前无 turn 极少，直接移除活动源更简单一致）；面板内按 source 过滤（仍会与流程区重复）；保留现状（用户否决）。
 - 来源: 用户 2026-12-26 澄清「主会话右上角环境那个面板」；`test/embedded.mjs` 13/13 回归；客户端代码确认无 sessionPanelActivities 注册；旧面板活动源说明文档同步移除。
 - 遗留风险: 无 `turn` 的 sessionActivity 条目不再有 UI 入口；真实会话面板外观未在测试环境打开验证（按活动源不注册判断）；若以后需要历史归档入口需重新设计去重/分页。
+
+## [2026-12-26T03:00:00+08:00] 整合通用系统监控：Node Host 重写 + React 对话视图 tab + 不可点击侧栏迷你条
+- 状态: accepted
+- 上下文: 用户要求把本地只读监控面板（原 Flask + 独立左侧栏插件 + 静态网页）整合进 oh-my-jing；拍板 Node 重写后台、直接 React 视图（非 iframe）、迷你条不点击、两者与主题风格一致；随后要求名字通用化（不要机名/内部代号），最终界面名中文「系统监控」/英文 `Monitor`（页面标题 System Monitor）。
+- 理由/方案: 新命名统一 `/oh-my-jing/monitor`、`src/system-monitor/`、`$DSH_HOME/oh-my-jing/monitor/history.sqlite3`、`.dsh-jing-mon-*`、slot `oh-my-jing-monitor`/`oh-my-jing-monitor-mini`；Node 全异步采集（systemd/docker/journal/ps + `/proc`/`/sys` + `node:sqlite`），2s 快照缓存、5s 容器缓存、10s 历史、24h 保留；`conversation.view` order 20 放在对话/轨迹后，React 完整移植，`data-conversation-composer-overlay` + 底部留白 + 独立滚动，Canvas 读 token 重绘；侧栏 mini 不可点击；journal 无系统组权限时降级 `journalctl --user` 并在响应/UI 标记；旧独立插件禁用（侧栏不重复），旧 Flask 服务过渡保留、验证后再停。
+- 备选: 保留 Flask 外部服务（用户要求 Node 重写，否决）；iframe 嵌旧 HTML（用户要求直接 React，否决）；插件 spawn Python 子进程（仍依赖 Python/venv 且生命周期复杂，否决）；中文/英文标签用 System Monitor（英文 98px 超宿主 88px 上限，英文改 `Monitor`）；迷你条点击打开面板（用户要求不点击）。
+- 来源: 用户 2026-12-26 决策与命名反馈；洛漓 Pre-flight 3B/9M/4N（journal 权限、异步非阻塞、路由/slot 冲突、blank tab 约束、overlay 布局、磁盘/进程口径、owner/unit 校验、Canvas 主题、独立样式/store、SQLite WAL/迁移、去私有服务名）；`test/system-monitor-unit.test.mjs` 3/3、`test/system-monitor.mjs` 9/9、settings 226/226、embedded 13/13。
+- 遗留风险: 空白/Hero 会话没有 tab 条且迷你条不可点击，用户需先进入已有会话；当前运行用户无 systemd-journal/adm 组，系统 journal 只能降级为 user scope；旧 Flask systemd/9091/UFW 仍运行，旧历史库未自动迁移；手机窄屏与多 embedded 同时监控负载未验证。

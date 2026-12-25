@@ -155,3 +155,13 @@
 | `[data-composer-card]` / `[data-composer-seat]` / `[data-input-scroll]` | embedded 输入卡重绘 | `installComposerMarks.kindOf` 把 embedded 视为 `conversation`（`settling` 除外）；seat 的底色/淡出/`padding-top:16px`（有状态行 8px）扩展到 main/embedded active |
 | 我们的 `[data-composer-card][data-dsh-jing-composer="conversation"]`、`[data-dsh-jing-composer-root="conversation"]`、`[data-dsh-jing-composer-running]` | embedded 标记 | 与主会话同套样式；`session-activity` 流程行也按每个 `[data-conversation-content]`（main 或 embedded）自己的 `data-conversation-session` 注入，块位于各自 flow 内 |
 | `.dsh-jing-mascot` 定位 | 桌面角色跟随 | 单实例：`focusin`/`pointerdown` 在任何 `[data-composer-card]` 上设活动卡；embedded 聊天卡片出现时自动设为活动卡，关闭后回退；`findCard` 优先活动卡，否则最大可见显示卡 |
+
+## 系统监控视图与侧栏迷你条（2026-12-26，0.3.0-rc.4 核对）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `conversation.view` slot（id `oh-my-jing-monitor`, order 20） | 对话/轨迹旁新增「系统监控」React tab | 无需 snapshot builder；`DefaultConversationViews` 按 viewId 渲染 slot；blank/hero 阶段宿主隐藏 tab 条；英文标签用 `Monitor` 以适配 `.tabLabel{max-width:88px}` |
+| `data-conversation-composer-overlay=""` + 根 `.dsh-jing-mon-view` | 监控 tab 布局 | 根 `height:100%;min-height:0;isolation:isolate`；内层 `.dsh-jing-mon-scroll` 独立滚动，底部预留 `calc(var(--dsh-composer-height,152px)+44px)`，避免 composerSeat overlay 遮挡与 sticky 表头越界 |
+| `sidebar.footer.action` slot（id `oh-my-jing-monitor-mini`） | 左侧栏不可点击迷你状态 | 纯 div（无 button/role/tabIndex/onClick），`wide=false` 不渲染；共享 snapshot store |
+| `src/system-monitor/*` + `/oh-my-jing/monitor` prefix route | Node 只读监控 API | owner-only（peer.principal.kind === 'owner'，否则 403）；GET/HEAD；cache-control:no-store；`api/{snapshot,history,processes,journal}` |
+| `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 历史采样 SQLite（WAL / 10s / 24h） | 旧 Flask 历史库不自动迁移，可停旧服务后手工单向复制 |

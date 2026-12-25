@@ -22,6 +22,7 @@ import { resolveConfig, resolveDataDir } from './src/session-activity/config.js'
 import { createRpcHandler, RPC_CHANNEL } from './src/session-activity/rpc.js'
 import { createSessionActivityStore } from './src/session-activity/store.js'
 import { createTurnEnricher } from './src/session-activity/turns.js'
+import { createSystemMonitor } from './src/system-monitor/service.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
 const MAX_IMPORT = 256 * 1024 * 1024
@@ -616,5 +617,46 @@ export function apply(ctx) {
     }
   } else {
     mount(ctx)
+  }
+
+  // Read-only system monitor (generic "System Monitor" view / sidebar mini):
+  // Node collectors + owner-only same-origin JSON routes under /oh-my-jing/monitor.
+  const mountMonitor = (scope) => {
+    const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
+    if (!server || typeof server.register !== 'function') {
+      ctx?.logger?.warn?.('oh-my-jing: web server unavailable; system monitor routes not registered')
+      return
+    }
+    const monitor = createSystemMonitor({ ctx, env: process.env, logger: ctx?.logger })
+    const run = () => {
+      let disposeRoute = null
+      try {
+        disposeRoute = server.register({
+          kind: 'prefix',
+          path: monitor.prefix,
+          resource: (request, peer) => monitor.handle(request, peer),
+        })
+      } catch (error) {
+        ctx?.logger?.warn?.(`oh-my-jing: system monitor unavailable: ${error instanceof Error ? error.message : String(error)}`)
+        monitor.stop()
+        return () => {}
+      }
+      monitor.start()
+      return () => {
+        try { if (typeof disposeRoute === 'function') disposeRoute() } catch {}
+        monitor.stop()
+      }
+    }
+    if (typeof scope?.effect === 'function') scope.effect(run, 'oh-my-jing: system monitor')
+    else run()
+  }
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['webServer'], mountMonitor)
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: monitor webServer inject failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    mountMonitor(ctx)
   }
 }
