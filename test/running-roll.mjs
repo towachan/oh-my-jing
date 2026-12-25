@@ -10,7 +10,7 @@ const checks = []
 const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
 const installProbe = (page) => page.evaluate(() => {
-  window.__roll = { calls: [], words: [] }
+  window.__roll = { calls: [], hostOuts: [], words: [] }
   const original = Element.prototype.animate
   Element.prototype.animate = function (keyframes, options) {
     if (this instanceof Element && this.classList.contains('dsh-jing-composer-status-word')) {
@@ -20,6 +20,11 @@ const installProbe = (page) => page.evaluate(() => {
         transforms: Array.isArray(keyframes) ? keyframes.map((frame) => frame.transform ?? null) : [],
         duration: options && typeof options === 'object' ? options.duration : null,
       })
+    } else if (this instanceof Element && this.hasAttribute('data-dsh-jing-status-word')
+      && this.closest('[data-chat-running]') !== null
+      && Array.isArray(keyframes) && keyframes[0]?.transform === 'translateY(0px)'
+      && keyframes[1]?.transform === 'translateY(-8px)') {
+      window.__roll.hostOuts.push({ at: Math.round(performance.now()), word: this.textContent })
     }
     return original.call(this, keyframes, options)
   }
@@ -65,6 +70,7 @@ try {
     const cs = word ? getComputedStyle(word) : null
     return {
       calls,
+      hostOuts: window.__roll.hostOuts,
       words: window.__roll.words,
       text: status?.textContent?.trim() ?? null,
       wordText: word?.textContent ?? null,
@@ -86,6 +92,11 @@ try {
   check('animation pairs only swap different wording (clock ticks stay still)', result.calls.length >= 2
     && result.calls.length % 2 === 0
     && result.calls.every((call, index) => index % 2 === 1 || call.word !== result.calls[index + 1]?.word), result.calls)
+  const promptPairs = result.calls
+    .map((call) => ({ mirrorOut: call, hostOut: result.hostOuts.find((host) => host.word === call.word && host.at <= call.at && call.at - host.at < 90) }))
+    .filter((pair) => pair.hostOut !== undefined)
+  check('mirror starts its out roll in the same frame as the host target change', promptPairs.length >= 1
+    && promptPairs.some((pair) => pair.mirrorOut.at - pair.hostOut.at <= 45), { calls: result.calls, hostOuts: result.hostOuts })
   await context.close()
 
   // Reduced motion: wording updates without any WAAPI animation.
