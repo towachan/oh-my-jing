@@ -1037,6 +1037,12 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step
   padding: 16px 28px 20px;
   margin-bottom: 24px;
 }
+/* While a turn is running, the pinned status row already carries its own 4px
+   bottom padding; drop the column's 20px tail padding so the row's bottom edge
+   meets the panel edge at the very bottom too (matching the scrolled-up pin). */
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]):has([data-chat-running]) {
+  padding-bottom: 0;
+}
 body[data-oh-my-jing] .dsh-jing-flow-panel {
   position: absolute;
   pointer-events: none;
