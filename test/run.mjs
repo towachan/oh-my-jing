@@ -248,7 +248,19 @@ try {
       kinds: [...(group.querySelector('[data-step-process-content]')?.children ?? [])].map((el) => el.getAttribute('data-chat-flow-kind')),
       hidden: group.querySelector('[data-step-process-body]')?.hasAttribute('hidden') ?? null,
       header: (group.querySelector('button[data-process-activity]')?.textContent ?? '').trim(),
-      summary: (group.querySelector('.dsh-jing-process-summary')?.textContent ?? ''),
+      summary: (() => {
+        const span = group.querySelector('.dsh-jing-process-summary')
+        if (span === null) return ''
+        const parts = [...span.querySelectorAll('.dsh-jing-process-summary-part')]
+        if (parts.length === 0) return span.textContent ?? ''
+        return parts.map((part) => {
+          const kids = [...part.children]
+          const roll = kids[1]
+          const digit = roll === undefined ? '' : ([...roll.querySelectorAll('.dsh-jing-process-summary-digit')]
+            .find((el) => el.getAttribute('data-dsh-jing-roll') !== 'exit')?.textContent ?? '')
+          return (kids[0]?.textContent ?? '') + digit + (kids[2]?.textContent ?? '')
+        }).join('')
+      })(),
       replaced: group.querySelectorAll('[data-dsh-jing-summary-replaced]').length,
     })),
     processBodies: [...document.querySelectorAll('[data-step-process-body]')].map((body) => ({
