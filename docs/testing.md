@@ -494,6 +494,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：移除对话列 `--dsh-jing-light-art-color` 背景；light 主内容 `::after` 线绘改 `mask-position: right 32px bottom 28px`、`mask-size: 300px auto`（仍在面板外背景层，位于 `content` 内、玻璃面板后面）；面板 `rgba(255,255,255,.58→.48)`、sheen `.50→.42`，保持 `blur(24px)`、镜面内描边与主题阴影；light 标题栏改 `rgba(255,255,255,.54)` + `blur(24px) saturate(180%)` + sheen `.46→0` + `inset 0 0 0 1px rgba(255,255,255,.45)`；暗色不变。
 - 验证：`test/light-theme.mjs` 8/8（面板 0.48、标题栏 blur24、主内容线绘 size/position 右下断言、列不再有背景线绘）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png。
 - 未验证：右下角线绘与右侧栏/输入区的重叠观感（不同宽度）、面板透明度 .48 下长文本可读性、0.4 运行态。
+## 2026-12-25 第七十二轮：线绘可见度修复、标题栏底部模糊、画布浅染范围扩大
+
+- 反馈：用户①线绘看不到并要看截图；②顶部标题栏底部加类似面板底部的阴影/模糊；③画布浅染范围大一点。
+- 根因/实现：①浅色线稿以 300px 渲染 1200×600 SVG，原 stroke 1.4→0.35px 亚像素 + opacity .14 几乎不可见；浅色 `--dsh-jing-light-art` 统一 `stroke-width=3.2`，主内容 `::after` 改 opacity .24、mask `right 28px bottom 24px`、`340px auto`，侧栏 opacity .22；②浅/暗 header 增加底部阴影与 `::after`（top:100%，16px，`blur(12px) saturate(140%)` + 白/暗渐变 mask）向下柔和模糊，header `position:relative; z-index:6`；③root 浅染扩大：linear-gradient link 10/6/10%，四层 wash 半径/覆盖扩大至 78×62 / 54×48 / 64×62 / 58×56；seat 底色与渐隐统一 link 15%。
+- 验证：`test/light-theme.mjs` 8/8（线绘 opacity/size/position 断言、header 阴影与 ::after blur 断言）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png（附裁剪 light-lineart-crop.png、light-header-crop.png）。
+- 未验证：不同窗口宽度下右下角线绘位置、暗色 header 模糊叠加观感、0.4 运行态。
 
 ## 边界
 

@@ -624,3 +624,10 @@
 - 理由: 删除 light 对话列彩色线绘背景；主内容 `::after` mask 改右下 `300px auto`；面板 alpha `.58→.48`、sheen `.50→.42`；light 标题栏 alpha `.54` + `blur(24px) saturate(180%)` + 镜面 inset 白边，标题栏/侧栏/输入框统一 24px 级玻璃观感（输入框仍 20px）。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
 - 遗留风险: 面板 .48 透出背景淡彩/点阵/线绘后长文本对比与可读性需实机确认；右下角线绘在窄窗口/右侧栏展开时可能被遮挡，需按实机再调。
+
+## [2026-12-25T19:18:16+08:00] 线绘加粗/提亮、标题栏底部模糊、画布浅染扩大
+- 状态: accepted
+- 上下文: 用户看不到线绘；要求顶部标题栏底部加面板底部同款模糊/阴影；画布浅染范围加大。
+- 理由: 线稿渲染缩放后仅 0.35px，改 stroke-width 3.2；content::after opacity .24/340px/right28 bottom24，sidebar .22；header 加底部阴影 + ::after 16px blur12 mask 渐变（浅/暗）；root linear 10/6/10 + 四层更大 wash；seat link 15%。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
+- 遗留风险: 线绘/浅染强度为观感参数；窄窗口及暗色 header 叠层需实机确认。

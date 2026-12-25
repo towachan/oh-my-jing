@@ -38,11 +38,15 @@ const readSurfaces = (page) => page.evaluate(() => {
   const column = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')
   const columnCs = column ? getComputedStyle(column) : null
   const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
+  const headerAfter = header ? getComputedStyle(header, '::after') : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
   return {
     panelBg: pc?.backgroundColor ?? null, panelBackdrop: pc?.backdropFilter ?? null, panelShadow: pc?.boxShadow ?? null,
     pillBg: qc?.backgroundColor ?? null, pillBackdrop: qc?.backdropFilter ?? null, pillShadow: qc?.boxShadow ?? null,
     headerBg: hc?.backgroundColor ?? null, headerBackdrop: hc?.backdropFilter ?? null,
+    headerShadow: hc?.boxShadow ?? null,
+    headerAfterBackdrop: headerAfter?.backdropFilter ?? null,
+    headerAfterMask: headerAfter?.maskImage ?? headerAfter?.webkitMaskImage ?? null,
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
     contentLineMask: contentAfter?.maskImage ?? contentAfter?.webkitMaskImage ?? null,
     contentLineOpacity: contentAfter?.opacity ?? null,
@@ -89,14 +93,17 @@ try {
     && (deepseek.pillShadow ?? '').includes('rgba(255, 255, 255') && deepseek.pillShadow.includes('inset'), deepseek)
   check('light header and sidebar are frosted glass', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
     && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
+    && (deepseek.headerShadow ?? '').includes('inset') && (deepseek.headerShadow ?? '').includes('26px')
+    && (deepseek.headerAfterBackdrop ?? '').includes('blur(12px)')
+    && (deepseek.headerAfterMask ?? '').includes('linear-gradient')
     && deepseek.headerBg !== deepseek.sidebarBg
     && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
     && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
   check('light conversation outer background carries bottom-right line art', (deepseek.contentLineMask ?? '').includes('url(')
-    && deepseek.contentLineOpacity === '0.14'
-    && (deepseek.contentLineSize ?? '').includes('300px')
-    && (deepseek.contentLinePosition ?? '').includes('32px') && (deepseek.contentLinePosition ?? '').includes('28px')
-    && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.16', deepseek)
+    && deepseek.contentLineOpacity === '0.24'
+    && (deepseek.contentLineSize ?? '').includes('340px')
+    && (deepseek.contentLinePosition ?? '').includes('28px') && (deepseek.contentLinePosition ?? '').includes('24px')
+    && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.22', deepseek)
   check('active conversation column no longer paints line art inside the panel', deepseek.columnLineBg === 'none', deepseek.columnLineBg)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
