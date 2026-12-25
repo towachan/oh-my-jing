@@ -82,7 +82,25 @@ try {
     const think = document.querySelector('[data-variant="think"]')
     const inline = think?.querySelector(':not(pre) > code')
     const wrap = think?.querySelector('[data-code-wrap]')
-    if (!inline || !wrap) return null
+    const md = think?.querySelector('[data-markdown-variant="compact"]')
+    if (!inline || !wrap || !md) return null
+    const tmp = document.createElement('span')
+    tmp.style.color = 'var(--dsw-alias-label-tertiary)'
+    document.body.appendChild(tmp)
+    const tertiary = getComputedStyle(tmp).color
+    tmp.remove()
+    const lum = (text) => {
+      let rgb = null
+      const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(text ?? '')
+      if (m !== null) rgb = [Number(m[1]), Number(m[2]), Number(m[3])]
+      const c = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(text ?? '')
+      if (rgb === null && c !== null) rgb = [Number(c[1]) * 255, Number(c[2]) * 255, Number(c[3]) * 255]
+      if (rgb === null) return null
+      const lin = rgb.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 })
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    }
+    const mdColor = getComputedStyle(md).color
+    const mdLum = lum(mdColor); const tertiaryLum = lum(tertiary)
     const ic = getComputedStyle(inline)
     const pre = wrap.querySelector('pre')
     const spans = [...wrap.querySelectorAll('code span span')].map((s) => ({ text: s.textContent, color: getComputedStyle(s).color }))
@@ -91,6 +109,7 @@ try {
       inline: { bg: ic.backgroundColor, color: ic.color },
       pre: { color: getComputedStyle(pre).color, bg: getComputedStyle(wrap).backgroundColor },
       keyword: colorOf('const'), comment: colorOf('注释'),
+      mdColor, mdLum, tertiaryLum,
     }
   })
   check('thinking fenced code keeps light text + dark syntax tokens', thinking !== null
@@ -99,6 +118,9 @@ try {
   check('thinking inline code becomes a light high-contrast chip', thinking !== null
     && thinking.inline.color === 'rgb(18, 23, 38)' && thinking.inline.bg !== 'rgb(204, 215, 231)'
     && !thinking.inline.bg.startsWith('rgb(204'), thinking?.inline)
+  check('thinking non-code text uses a deeper ink than tertiary', thinking !== null
+    && thinking.mdLum !== null && thinking.tertiaryLum !== null
+    && thinking.mdLum < thinking.tertiaryLum - 0.03, { md: thinking?.mdColor, lum: thinking?.mdLum, tertiaryLum: thinking?.tertiaryLum })
   await page.screenshot({ path: path.join(SHOTS, 'light-code-thinking.png') })
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)

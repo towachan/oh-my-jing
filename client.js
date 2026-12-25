@@ -2339,6 +2339,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-cod
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-function"] { color: var(--shiki-token-function) !important; }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-punctuation"] { color: var(--shiki-token-punctuation) !important; }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-code-wrap] pre span[style*="--shiki-token-link"] { color: var(--shiki-token-link) !important; }
+/* Thinking non-code text: host compact markdown uses the tertiary ink; lift
+   it to a deeper primary/secondary mix for comfortable reading against the
+   frosted panel (code blocks/chips keep their own colours above). */
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-markdown-variant="compact"] {
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%);
+}
 /* Thinking inline code: high-contrast light chip + primary ink instead of
    muted thinking ink on the darker shared inline-code fill. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre) > code {
