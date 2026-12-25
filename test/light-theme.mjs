@@ -35,6 +35,8 @@ const readSurfaces = (page) => page.evaluate(() => {
   const sidebar = slot?.querySelector(':scope > div')
   const content = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
   const contentAfter = content ? getComputedStyle(content, '::after') : null
+  const column = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')
+  const columnCs = column ? getComputedStyle(column) : null
   const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
   return {
@@ -46,6 +48,8 @@ const readSurfaces = (page) => page.evaluate(() => {
     contentLineOpacity: contentAfter?.opacity ?? null,
     sidebarLineMask: sidebarAfter?.maskImage ?? sidebarAfter?.webkitMaskImage ?? null,
     sidebarLineOpacity: sidebarAfter?.opacity ?? null,
+    columnLineBg: columnCs?.backgroundImage ?? null,
+    columnLineAttachment: columnCs?.backgroundAttachment ?? null,
   }
 })
 
@@ -88,13 +92,16 @@ try {
   check('light conversation background and sidebar carry palette line art', (deepseek.contentLineMask ?? '').includes('url(')
     && deepseek.contentLineOpacity === '0.14'
     && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.16', deepseek)
+  check('active conversation column shows fixed line art behind messages', (deepseek.columnLineBg ?? '').includes('data:image/svg+xml')
+    && deepseek.columnLineAttachment === 'fixed', { bg: deepseek.columnLineBg?.slice(0, 90), attachment: deepseek.columnLineAttachment })
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })
   const gemini = await readSurfaces(page)
   check('gemini light sidebar/panel shadows switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
     && (gemini.panelShadow ?? '').includes('rgba(17, 11, 34') && (gemini.panelShadow ?? '').includes('inset')
-    && gemini.contentLineMask !== deepseek.contentLineMask, gemini)
+    && gemini.contentLineMask !== deepseek.contentLineMask
+    && gemini.columnLineBg !== deepseek.columnLineBg, gemini)
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-gemini.png') })
 
   await setPrefs(page, { palette: 'kimi' })
@@ -102,7 +109,8 @@ try {
   check('kimi light sidebar/panel shadows switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
     && kimi.sidebarBg !== gemini.sidebarBg
     && (kimi.panelShadow ?? '').includes('rgba(18, 20, 41') && (kimi.panelShadow ?? '').includes('inset')
-    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask, kimi)
+    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask
+    && kimi.columnLineBg !== deepseek.columnLineBg && kimi.columnLineBg !== gemini.columnLineBg, kimi)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
