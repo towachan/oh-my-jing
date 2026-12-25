@@ -2381,6 +2381,11 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
     margin-left: auto;
     margin-right: auto;
   }
+  /* Let the extended panel paint below a short transcript down to the running
+     row (host scroll content clips overflow-y by default). */
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-following-tail] {
+    overflow-y: visible;
+  }
   /* Touch targets: 32px controls on phones (desktop stays 28px). */
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
@@ -4310,7 +4315,15 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
         const seat = content === null ? null : content.querySelector('[data-composer-seat]')
         const seatRect = seat === null ? null : seat.getBoundingClientRect()
         let bottom = rect.bottom
-        if (seatRect !== null && seatRect.height > 0) bottom = Math.min(bottom, seatRect.top - 1)
+        if (seatRect !== null && seatRect.height > 0) {
+          const limit = seatRect.top - 1
+          // On phones keep the running status row close to the panel when the
+          // transcript is short or scrolled to the tail (otherwise the column's
+          // bottom padding leaves a large canvas gap above the running row).
+          const runningStatus = seat.querySelector('[data-dsh-jing-composer-status]') !== null
+          const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 560px)').matches
+          bottom = runningStatus && phone ? limit : Math.min(bottom, limit)
+        }
         const height = Math.max(0, bottom - rect.top)
         if (height <= 0) {
           if (entry.panel.style.display !== 'none') entry.panel.style.display = 'none'
