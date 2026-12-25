@@ -2972,7 +2972,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-font-preview { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-font-preview-prose { font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-primary); }
 .dsh-jing-font-preview-code { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
-.dsh-jing-activity-config { display: flex; flex-direction: column; min-width: 0; }
+.dsh-jing-activity-config { display: flex; flex-direction: column; min-width: 0; padding-bottom: 14px; }
 .dsh-jing-activity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
 .dsh-jing-activity-row:first-of-type { border-top: 0; }
 .dsh-jing-activity-source-name { flex: 0 1 170px; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
