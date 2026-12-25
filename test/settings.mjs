@@ -96,6 +96,11 @@ const contrastReport = () => page.evaluate(() => {
     ['--dsw-alias-label-secondary', '--dsw-alias-bg-base', 4.5],
     ['--dsw-alias-label-secondary', '--dsw-alias-bg-layer-2', 4.5],
     ['--dsw-alias-state-warn-label', '--dsw-alias-bg-base', 4.5],
+    ['--dsw-alias-label-primary', '--dsh-jing-flow-bg', 4.5],
+    ['--dsw-alias-label-secondary', '--dsh-jing-flow-bg', 4.5],
+    ['--dsw-alias-label-tertiary', '--dsh-jing-flow-bg', 3.0],
+    ['--dsw-alias-link', '--dsh-jing-flow-bg', 4.5],
+    ['--dsw-alias-state-warn-label', '--dsh-jing-flow-bg', 4.5],
     ['--dsw-alias-label-tertiary', '--dsw-alias-bg-base', 3.0],
     ['--dsw-alias-link', '--dsw-alias-bg-base', 4.5],
     ['--dsw-alias-label-primary-foreground', '--dsw-alias-button-primary-fill', 4.5],
@@ -350,9 +355,9 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#3464A4', '#F4F7FC', '#FCFDFE'], dark: ['#3464A4', '#07080B', '#0F1115'] },
-    gemini: { light: ['#644BB4', '#F6F3FC', '#FDFCFE'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
-    kimi: { light: ['#746CAF', '#F6F7FC', '#FDFDFE'], dark: ['#746CAF', '#07080C', '#0E1017'] },
+    deepseek: { light: ['#3464A4', '#F4F7FC', '#E1E8F3'], dark: ['#3464A4', '#07080B', '#152439'] },
+    gemini: { light: ['#644BB4', '#F6F3FC', '#E7E2F5'], dark: ['#644BB4', '#08060C', '#241B3E'] },
+    kimi: { light: ['#746CAF', '#F6F7FC', '#EAEAF5'], dark: ['#746CAF', '#07080C', '#2A2840'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)

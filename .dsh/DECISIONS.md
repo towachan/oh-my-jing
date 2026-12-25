@@ -153,3 +153,11 @@
 - 理由: 根因是宿主 `ChatGroupSeat` 在 `[data-step-process-content]` 上也带 `data-chat-flow`（ChatView 的顶层列在 `.column` 上），选择器改为 `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])`，只匹配对话列；面板用真实 `padding:16px 18px 20px`、`border:1px solid var(--dsw-alias-border-l2)`、`border-radius:18px`、`margin-bottom:24px`、`box-sizing:border-box`。代价：列内容宽度收窄 38px（换行略增），chat-follow/折叠测量按列高增量工作不受常量 padding/margin 影响。
 - 来源: 用户 2026-12-25 反馈；宿主源码 dsh-client-ui-chat ChatView.tsx:260 / ChatGroupSeat.tsx:206；e2e 134/134 与 message-long/spanner-session/thinking-long 回归
 - 遗留风险: 过程组若以后新增其他 `data-chat-flow` 用途需同步排除；1900 宽列下 flowFrames 增至 171（可接受）；真实页面观感待确认。
+
+## [2026-12-25T14:04:25+08:00] 对话列面板改主题淡蓝并修复运行行/思考表头黑底
+- 状态: accepted
+- 上下文: 用户要求加大左右 padding、修复「深度求索中」与思考展开表头的黑色背景，并尝试把 `data-chat-flow` 面板背景换成主题蓝。
+- 备选: [维持中性深灰面板（用户要求试主题蓝）, 直接把 flow 背景设成主题主色实色（过亮，正文对比下降；改为 base 混 secondary 的淡染）, 只改运行行背景不修宿主思考表头（ReasoningRow 的 sticky 表头仍用 bg-base 会露黑条）]
+- 理由: `--dsh-jing-flow-bg` 改为主题淡染（暗色 mix(base, secondary, 0.30)，亮色 0.10）；次要文字/链接/金色警示在 flow 面板上再做 ensureContrast；面板左右 padding 28px；运行行 pin 背景与思考展开表头背景都改用 `--dsh-jing-flow-bg`（宿主 `ReasoningRow.module.css:21` 用 `bg-base`，由我们的更高优先级规则覆盖）；对照度测试新增 flow 面板 5 组配对（共 164 项）。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；DOM 实测 flow/header/runningRow 同为 rgb(21,36,57)；thinking-long 回归通过
+- 遗留风险: 亮色模式对话面板也带主题淡染（此前接近纯白），若想亮色保持白底需单独调 light flow 系数；宿主若改 ReasoningRow 结构需复核选择器；真实观感与 0.4 运行态未验证。

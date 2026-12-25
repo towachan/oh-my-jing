@@ -215,6 +215,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 追加（用户反馈「主会话套一个稍浅一点的背景，跟纯黑背景有点对比」→ 澄清是指 `[data-chat-flow]` 背景与整个主会话有对比）：暗色 `bg-base` 回到近黑（#07080B / #08060C / #07080C），侧栏 `darkSidebar` 纯黑（#040507 / #050408 / #040508），给对话列 `[data-conversation-scroll] [data-chat-flow]` 加面板背景（新 token `--dsh-jing-flow-bg`：暗色 #0F1115 / #0F0C15 / #0E1017，亮色 #FCFDFE / #FDFCFE / #FDFDFE）；DOM 实测 `[data-chat-flow]` 为 `[data-conversation-scroll]` 内的列（`.column`：`width:100%; max-width: var(--dsh-chat-content-width); margin:0 auto;`，初始 rect 742×205、父级 padding 16px 32px），背景生效 `rgb(15,17,21)`。
 - 追加修正（用户反馈「border 也应用到思考那一块了 / padding 可以加一点 / 底部和输入框贴在一起」）：宿主在过程组内容 `[data-step-process-content]` 上也标了 `data-chat-flow`（ChatGroupSeat），选择器加 `:not([data-step-process-content])` 只匹配顶层对话列；面板改为真实内边距 `padding:16px 18px 20px` + `border:1px solid border-l2` + `border-radius:18px` + `margin-bottom:24px` + `box-sizing:border-box`（去掉 box-shadow 外扩），列内容宽度因左右 padding 收窄 38px；重跑 test/settings.mjs 134/134、message-long（折叠 h=320/展开 724 正常）、spanner-session 宽列 1900（flowFrames 171 / maxFlowY 80，列变窄后换行更多）、thinking-long（flags 全 true、cappedFrames 143）通过；截图 message-long-05 与 spanner-session-05 可见面板底部与输入框有间距。
 - 未验证：真实用户页面最终观感；DSH 0.4 运行态。
+## 2026-12-25 第二十八轮：对话列面板改主题蓝，修运行行/思考表头黑底，加宽左右内边距
+
+- 反馈：左右 padding 再大些；「深度求索中」背景是黑的；思考展开时「思考」表头背景是黑的；`data-chat-flow` 换成主题蓝色。
+- 实现：`--dsh-jing-flow-bg` 改主题淡染（暗色 `mix(background, secondary, 0.30)`：deepseek `#152439` / gemini `#241B3E` / kimi `#2A2840`；亮色 `mix(background, secondary, 0.10)`：`#E1E8F3` / `#E7E2F5` / `#EAEAF5`）；次要文字/链接/金色警示改为同时以 flow 面板为背景 `ensureContrast`；面板 `padding: 16px 28px 20px`。
+- 黑底根因与修复：① 我们自写的运行行 pin 背景 `var(--dsw-alias-bg-base)` → 改 `var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base))`；② 宿主 `ReasoningRow.module.css:21` 在思考展开时给 `[data-disclosure-header]` 设 `background: var(--dsw-alias-bg-base)`（sticky 表头）→ 新增覆盖规则指向 `--dsh-jing-flow-bg`。
+- 实测：DOM（深色 thinking-long 运行中）`flowPanel = header = runningRow = rgb(21,36,57)`，过程组 `[data-step-process-content]` 背景透明、border 0；test/settings.mjs 164/164 通过（新增 flow 面板 5 组对比度 × 3 套 × 明暗）；thinking-long 回归通过（flags 全 true、cappedFrames 143、stepChanges 3）；截图 chat-deepseek-dark / think-dark-bg-check.png / thinking-long-01。
+- 未验证：真实用户页面观感；DSH 0.4 运行态。
 
 ## 边界
 
