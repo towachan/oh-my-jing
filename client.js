@@ -2075,12 +2075,17 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data
 }
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
-  background-color: var(--dsh-jing-light-panel);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 30%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background-color: rgba(255, 255, 255, 0.58);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.02) 32%),
+    radial-gradient(60% 32% at 24% 0%, color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 0%, transparent 72%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
   border-color: var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), var(--dsh-jing-light-shadow-card);
+  box-shadow:
+    inset 0 1px 0 0 var(--dsh-jing-light-highlight),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    var(--dsh-jing-light-shadow-card);
 }
 /* Frosted light acrylic header. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {

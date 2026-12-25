@@ -77,8 +77,9 @@ try {
   await page.waitForTimeout(700)
 
   const deepseek = await readSurfaces(page)
-  check('light flow panel is white frosted glass with tinted shadow', deepseek.panelBg === 'rgba(255, 255, 255, 0.78)'
-    && (deepseek.panelBackdrop ?? '').includes('blur(20px)')
+  check('light flow panel is frosted glass with specular rim and tinted shadow', deepseek.panelBg === 'rgba(255, 255, 255, 0.58)'
+    && (deepseek.panelBackdrop ?? '').includes('blur(24px)')
+    && (deepseek.panelShadow ?? '').includes('rgba(255, 255, 255, 0.55')
     && (deepseek.panelShadow ?? '').includes('rgba(27, 39, 75') && deepseek.panelShadow.includes('inset'), deepseek)
   check('light conversation pill is frosted acrylic with white highlight', (deepseek.pillBg ?? '').startsWith('rgba(255, 255, 255,')
     && alphaOf(deepseek.pillBg) < 1 && alphaOf(deepseek.pillBg) > 0.4
