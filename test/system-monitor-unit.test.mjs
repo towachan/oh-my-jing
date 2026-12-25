@@ -173,6 +173,13 @@ test('monitor config validates env/plugin values, clamps idle and supports runti
   assert.equal(configured.processTop, 20)
   assert.equal(configured.containerRuntime, null)
   assert.ok(warnings.some((message) => message.includes('IDLE_MS')))
+  const clamped = resolveMonitorConfig({
+    env: { OH_MY_JING_MONITOR_SNAPSHOT_MS: '10000', OH_MY_JING_MONITOR_IDLE_MS: '5000' },
+    logger,
+  })
+  assert.equal(clamped.snapshotMs, 10000)
+  assert.equal(clamped.idleMs, 20000)
+  assert.ok(warnings.some((message) => message.includes('clamping to 20000')))
   const bad = resolveMonitorConfig({
     env: { OH_MY_JING_MONITOR_SNAPSHOT_MS: '10ms', OH_MY_JING_MONITOR_CONTAINER_RUNTIME: '../bad' },
     pluginConfig: { processTop: 0 },

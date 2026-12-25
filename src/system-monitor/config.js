@@ -61,13 +61,15 @@ function resolveInteger(name, env, pluginConfig, warn) {
 }
 
 function resolveRuntime(env, pluginConfig, warn) {
-  const raw = env[ENV.containerRuntime] !== undefined && env[ENV.containerRuntime] !== ''
-    ? env[ENV.containerRuntime]
+  const envValue = env[ENV.containerRuntime]
+  const raw = envValue !== undefined && envValue !== null && envValue !== ''
+    ? envValue
     : pluginConfig?.containerRuntime
   if (raw === undefined || raw === null || raw === '') return MONITOR_DEFAULTS.containerRuntime
   if (typeof raw === 'string') {
-    const value = raw.trim().toLowerCase()
-    if (value === 'off' || value === 'none' || value === 'disabled') return null
+    const value = raw.trim()
+    const lower = value.toLowerCase()
+    if (lower === 'off' || lower === 'none' || lower === 'disabled') return null
     if (/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(value)) return value
   }
   warn(`invalid ${ENV.containerRuntime} or monitor.containerRuntime; using default ${MONITOR_DEFAULTS.containerRuntime}`)
@@ -76,6 +78,10 @@ function resolveRuntime(env, pluginConfig, warn) {
 
 export function resolveMonitorConfig({ env = process.env, pluginConfig, logger } = {}) {
   const warn = (message) => { try { logger?.warn?.(`oh-my-jing monitor: ${message}`) } catch {} }
+  if (pluginConfig !== undefined && pluginConfig !== null && (typeof pluginConfig !== 'object' || Array.isArray(pluginConfig))) {
+    warn('monitor plugin config must be an object; ignoring it')
+    pluginConfig = undefined
+  }
   const config = {}
   for (const name of Object.keys(RANGES)) {
     config[name] = resolveInteger(name, env, pluginConfig, warn)

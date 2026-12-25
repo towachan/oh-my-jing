@@ -394,8 +394,8 @@ window.__ModuleLoader__.load({
       for (const entry of raw) {
         if (result.length >= 32) break
         const value = typeof entry === 'string' ? entry.trim() : ''
-        if (value === '' || value.length > 64 || /[\r\n]/.test(value) || seen.has(value)) continue
-        seen.add(value)
+        if (value === '' || value.length > 64 || /[\r\n]/.test(value) || seen.has(value.toLowerCase())) continue
+        seen.add(value.toLowerCase())
         result.push(value)
       }
       return result
@@ -3086,7 +3086,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorFocusRemove: '移除',
         activityGroup: '补充信息',
         activitySourcesTitle: '来源显示配置',
-        activitySourcesDesc: '补充信息按 source 自动分组。这里可为 source 配置分组显示的标签和图标；未配置的 source 直接显示来源名，并使用首条条目的工具图标。',
+        activitySourcesDesc: '补充信息按 source 自动分组。这里可为 source 配置分组显示的标签和图标；未配置的 source 直接显示来源名，并使用首条条目的图标（item.icon，缺失回退 bolt）。',
         activitySourceName: '来源 source',
         activitySourceLabel: '显示标签',
         activitySourceIcon: '图标',
@@ -3235,7 +3235,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorFocusRemove: 'Remove',
         activityGroup: 'Supplemental activity',
         activitySourcesTitle: 'Source display config',
-        activitySourcesDesc: 'Supplemental activity groups by source. Set a display label and icon per source; unconfigured sources use the source name and the first item\'s tool icon.',
+        activitySourcesDesc: 'Supplemental activity groups by source. Set a display label and icon per source; unconfigured sources use the source name and the first item\'s icon (item.icon, falling back to bolt).',
         activitySourceName: 'Source',
         activitySourceLabel: 'Display label',
         activitySourceIcon: 'Icon',
@@ -4204,7 +4204,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [focusError, setFocusError] = React.useState('')
         const addFocusService = () => {
           const prefix = newFocusService.trim()
-          if (prefix === '' || prefix.length > 64 || /[\r\n]/.test(prefix) || focusServices.includes(prefix)) {
+          if (prefix === '' || prefix.length > 64 || /[\r\n]/.test(prefix) || focusServices.some((entry) => entry.toLowerCase() === prefix.toLowerCase())) {
             setFocusError(t('monitorFocusInvalid'))
             return
           }
@@ -10450,7 +10450,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 .dsh-jing-mon-canvas.is-live { height: 90px; }
 .dsh-jing-mon-disks { display: flex; flex-direction: column; gap: 9px; }
 .dsh-jing-mon-disk-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--dsh-content-font-size, 14px); }
-.dsh-jing-mon-sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; max-height: 190px; overflow: auto; }
+.dsh-jing-mon-sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; max-height: 190px; overflow: auto; }
 .dsh-jing-mon-sensor { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 7px; font-size: var(--dsh-content-font-size, 14px); min-width: 0; }
 .dsh-jing-mon-sensor span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-jing-mon-sensor span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -10820,11 +10820,18 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
   function monitorSensorDisplay(item, items) {
     const base = item.label || item.channel
-    const duplicate = items.filter((other) => other.chip === item.chip && (other.label || other.channel) === base).length > 1
-    const suffix = duplicate ? ` (${item.label ? item.channel : item.hwmon})` : ''
+    const peers = items.filter((other) => other.chip === item.chip && (other.label || other.channel) === base)
+    let suffix = ''
+    if (peers.length > 1) {
+      const hwmons = new Set(peers.map((other) => other.hwmon))
+      const channels = new Set(peers.map((other) => other.channel))
+      if (hwmons.size === 1) suffix = ` (${item.channel})`
+      else if (channels.size === 1 && peers.length === hwmons.size) suffix = ` (${item.hwmon})`
+      else suffix = ` (${item.id})`
+    }
     return {
       display: `${item.chip} · ${base}${suffix}`,
-      title: `${item.chip} · ${item.channel}${item.label ? ` · ${item.label}` : ''}`,
+      title: `${item.chip} (${item.hwmon}) · ${item.channel}${item.label ? ` · ${item.label}` : ''}`,
     }
   }
 
@@ -10868,6 +10875,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const [journal, setJournal] = React.useState({ lines: [], scope: null })
     const [filter, setFilter] = React.useState('')
     const [showAllSystem, setShowAllSystem] = React.useState(false)
+    const focusCount = Array.isArray(focusServices) ? focusServices.length : 0
+    React.useEffect(() => {
+      if (focusCount === 0 && showAllSystem) setShowAllSystem(false)
+    }, [focusCount, showAllSystem])
     const cpuCanvas = React.useRef(null)
     const memCanvas = React.useRef(null)
     const cpuHistoryCanvas = React.useRef(null)

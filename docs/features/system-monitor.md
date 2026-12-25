@@ -24,7 +24,7 @@
 
 - 搬运原左侧栏插件：`sidebar.footer.action` slot id `oh-my-jing-monitor-mini`，与 React tab 共用同一个 snapshot store。
 - **不可点击**：纯 `div`，无 `button`/`role`/`tabIndex`/`onClick`/pointer 光标；不依赖 `layout.selectPanel`；窄侧栏（`wide=false`）不渲染。
-- 显示 CPU / TEMP（CPU 温度）/ MEM / DISK（首个挂载点）/ NET（rx / tx 速率）五行，进度条与数值使用主题 token 和运行状态色；无快照时隐藏。
+- 显示 CPU / TEMP（主温度：优先匹配 Tctl/Package/Core/CPU/Tdie 等标签，否则首条温度）/ MEM / DISK（首个挂载点）/ NET（rx / tx 速率）五行，进度条与数值使用主题 token 和运行状态色；无快照时隐藏。
 
 ## Node Host 后端
 
@@ -45,7 +45,7 @@
   - 容器：运行时由 `OH_MY_JING_MONITOR_CONTAINER_RUNTIME`（或 plugin config `monitor.containerRuntime`，默认 `docker`；`off`/`none`/`disabled` 可禁用）指定，执行 `<runtime> ps --format '{{json .}}'`（5s）+ `stats --no-stream --format '{{json .}}'`（6s），5s 串行后台缓存；未安装（ENOENT）时跳过 stats 并退避 60s；兼容 `Names` 数组/`Ports` 非字符串；
   - 进程：异步读 `/proc`，`lastIndexOf(')')` 解析 comm，`starttime` 防 PID 复用，`getconf CLK_TCK`；不阻塞事件循环；
   - 日志：异步 `journalctl -q ... -o short-iso`；无 `systemd-journal`/`adm` 组时降级为 `journalctl --user` 并在响应 `scope:'user'`，UI 提示仅当前用户日志。
-- 配置：`src/system-monitor/config.js` 统一解析，优先级 `env > plugin config.monitor > 默认值`；非法值/非法 env 只 warn 并回退默认（`apply(ctx, pluginConfig)` 透传 `pluginConfig.monitor` 与 `pluginConfig.sessionActivity`）：`OH_MY_JING_MONITOR_SNAPSHOT_MS`（默认 2000，500..60000）、`...IDLE_MS`（默认 30000，≥max(snapshotMs×2,5000)）、`...HISTORY_MS`（10000，1000..300000）、`...RETENTION_HOURS`（24，1..720）、`...CONTAINERS_MS`（5000，1000..300000）、`...PROCESS_CACHE_MS`（2500，500..60000）、`...PROCESS_TOP`（10，1..100）、`...CONTAINER_RUNTIME`（docker/off）；`OH_MY_JING_MONITOR_DISABLE_BG=1` 仍用于测试/隔离关闭后台定时器。
+- 配置：`src/system-monitor/config.js` 统一解析，优先级 `env > plugin config.monitor > 默认值`；非法值/非法 env 只 warn 并回退默认（`apply(ctx, pluginConfig)` 透传 `pluginConfig.monitor` 与 `pluginConfig.sessionActivity`；monitor 单字段非法 warn 回退默认，sessionActivity 配置整体非法会被捕获并 warn、仅禁用该子服务而不阻断插件）：`OH_MY_JING_MONITOR_SNAPSHOT_MS`（默认 2000，500..60000）、`...IDLE_MS`（默认 30000，≥max(snapshotMs×2,5000)）、`...HISTORY_MS`（10000，1000..300000）、`...RETENTION_HOURS`（24，1..720）、`...CONTAINERS_MS`（5000，1000..300000）、`...PROCESS_CACHE_MS`（2500，500..60000）、`...PROCESS_TOP`（10，1..100）、`...CONTAINER_RUNTIME`（docker/off）；`OH_MY_JING_MONITOR_DISABLE_BG=1` 仍用于测试/隔离关闭后台定时器。
 - 异步与生命周期：全部子进程用异步 `execFile`（`timeout`/`maxBuffer`/`SIGKILL`/AbortSignal）；后台循环为串行 `setTimeout`（非 `setInterval`），`stop()` 清定时器、abort 在途、关闭 SQLite、清缓存；路由注册失败（如其它插件占用同名 prefix）时只 warn 不留后台定时器。后台在首个授权 API 请求才启动（`start()` 本身不跑采集），每次请求重置空闲计时器（默认 30s，可由 env/plugin config 调整）；空闲后暂停 snapshot/history/containers 定时器（DB 保持打开但不采样），下一次请求恢复，便于「系统监控」总开关关闭后宿主真正空闲。客户端轮询为 2.5s，`IDLE_MS` 会被钳制为不小于 max(snapshotMs×2, 5s) 以避免请求间反复重启采集。
 - 存储：`$DSH_HOME/oh-my-jing/monitor/history.sqlite3`（`node:sqlite`，WAL、`busy_timeout=5000`、`samples(ts PRIMARY KEY,cpu,mem,swap,rx,tx)`、10s 采样、24h 保留，均可由配置覆盖）；旧 Flask 面板的历史库不会自动导入，如需保留历史可在停旧服务后把旧 `history.sqlite3` 复制到该路径（单向，公开插件代码不硬编码旧仓路径）。测试/隔离可设 `OH_MY_JING_MONITOR_DISABLE_BG=1` 关闭后台定时器/采样器。
 - 迁移/安全：新后端只通过 DSH 同源 owner 路由访问，不再监听 `0.0.0.0:9091`；旧 Flask/gunicorn 服务仅作过渡对照，验证完成后再停用并关闭 9091 端口/防火墙规则（B 类操作，会先告知）；旧独立监控插件在 profile 禁用，避免侧栏出现两个迷你条；其旧路由与新 `/oh-my-jing/monitor` 无冲突。
@@ -62,6 +62,6 @@
 ## 测试
 
 - 单测：`node --test test/system-monitor-unit.test.mjs`（5/5：snapshot 路由契约/owner 鉴权/HEAD/405/404、history/processes/journal 数据形状与参数校验、后台启停幂等且不阻塞；通用 hwmon 合成目录覆盖重复芯片/通道/异常值/自然排序；config env/plugin/非法/空闲钳制/runtime off）。
-- e2e：`node test/system-monitor.mjs`（13/13（测试上下文显式开启总开关/日志开关）：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示；空关注列表隐藏全选控件、配置不匹配前缀时筛选为空并显示全选控件；迷你条 TEMP 在存在温度传感器时显示真实数值）。
-- 回归：`test/settings.mjs` 242/242（9 组、监控开关、日志开关、来源配置增/改/删、关注服务前缀默认空/添加/重复拒绝/垃圾桶移除）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 14/14、`test/session-activity-groups.mjs` 6/6 通过。
+- e2e：`node test/system-monitor.mjs`（16/16（测试上下文显式开启总开关/日志开关）：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示；空关注列表隐藏全选控件、配置不匹配前缀时筛选为空并显示全选控件；迷你条 TEMP 在存在温度传感器时显示真实数值）。
+- 回归：`test/settings.mjs` 242/242（9 组、监控开关、日志开关、来源配置增/改/删、关注服务前缀默认空/添加/重复拒绝/垃圾桶移除）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 14/14、`test/session-activity-groups.mjs` 7/7 通过。
 - 对照：开发期用运行中的旧 Flask `/api/snapshot` 核对 host/memory/disks/services/containers/sensors；`services` 系统 130/user 11、磁盘与传感器数值一致；容器/历史/日志/进程形状验证。

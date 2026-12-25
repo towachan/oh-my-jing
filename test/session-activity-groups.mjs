@@ -17,7 +17,7 @@ const items = [
   { id: 'esc-1', source: 'alpha', status: 'done', text: '工具检查 · bash → 自动放行', time: now - 60000, statusText: '自动放行', description: ['模式: 自动放行'], lines: ['模型: deepseek', '模式: 自动放行', '来源: 权限请求'], turn: 1 },
   { id: 'esc-2', source: 'alpha', status: 'done', text: '工具检查 · sudo ls', time: now - 59000, statusText: '拒绝', description: ['模式: 拒绝'], turn: 1 },
   { id: 'beta-1', source: 'beta', status: 'done', text: 'read_file · src/foo.js', icon: 'terminal', time: now - 58000, description: ['行号: 1-40'], turn: 1 },
-  { id: 'beta-2', source: 'beta', status: 'done', text: 'run_command · npm test', time: now - 57000, description: ['sandbox: workspace-write'], lines: ['npm test'], turn: 1 },
+  { id: 'beta-2', source: 'beta', status: 'done', text: 'run_command · npm test', icon: 'constructor', time: now - 57000, description: ['sandbox: workspace-write'], lines: ['npm test'], turn: 1 },
   { id: 'custom-1', source: 'gamma', status: 'running', text: '通用来源条目 1', time: now - 56000, turn: 1 },
   { id: 'custom-2', source: 'gamma', status: 'done', text: '通用来源条目 2', time: now - 55000, turn: 1 },
 ]
@@ -118,6 +118,11 @@ try {
   })
   check('item.icon overrides child icon; items without icon fall back to bolt, not source group icon', betaIcons.expanded === 'true'
     && betaIcons.icons.length === 2 && betaIcons.icons[0] === 'terminal' && betaIcons.icons[1] === 'bolt', betaIcons)
+  const gammaIcons = await page.evaluate(() => {
+    const group = document.querySelector('.session-activity-flow-group[data-session-activity-group="gamma"]')
+    return [...group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item > .session-activity-flow-summary .session-activity-flow-leading')].map((el) => el.getAttribute('data-activity-icon'))
+  })
+  check('auto/unknown/prototype-named item icons safely fall back to bolt', gammaIcons.length === 2 && gammaIcons.every((icon) => icon === 'bolt'), gammaIcons)
 
   await page.locator('.session-activity-flow-group[data-session-activity-group="alpha"] .session-activity-flow-group-items .session-activity-flow-summary').first().click()
   await page.waitForTimeout(220)

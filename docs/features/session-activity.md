@@ -8,7 +8,7 @@
 
 ```js
 ctx.get('sessionActivity')?.upsert(sessionId, {
-  id, source, status, text, time, statusText?, description?, lines?, durationMs?,
+  id, source, status, text, time, icon?, statusText?, description?, lines?, durationMs?,
 })
 ```
 
@@ -26,12 +26,13 @@ ctx.get('sessionActivity')?.upsert(sessionId, {
 | 单会话条目数 / JSON 字节 | **500 条 / 1 MiB** |
 | 全局磁盘会话文件 | 500（按 mtime 淘汰） |
 | `id` / `source` | 200 / 64 字符，单行 |
+| `icon` | 可选；1–32 字符 `[a-z0-9_-]`；非法忽略；预算不足时先删除 |
 | `text` / `statusText` | 300 / 120 字符，单行（空白折叠） |
 | `description` | ≤8 条 × 300 字符，单行 |
 | `lines` | ≤64 条 × 16,384 字符，**保留换行与前导缩进**（仅归一化 CRLF、去尾部空白） |
 | `durationMs` | 非负有限数，取整 |
 
-- **预算内降载**：先按 UTF-8 字节截断 `lines` 末尾条目的尾部（加 `…`），仍超再处理 `description`、`text`；不再因为超几十字节就整条丢弃 `run_command` 输出。
+- **预算内降载**：先按 UTF-8 字节截断 `lines` 末尾条目的尾部（加 `…`），仍超再处理 `description`；如仍超先删除可选 `icon`，再截短 `text`；不再因为超几十字节就整条丢弃 `run_command` 输出。
 - **按 source 公平淘汰**：`trimItems` 分两阶段——超条数时按来源条数、超字节时按来源字节大小，选当前最大来源里最旧的非活跃条目淘汰；仅当所有条目都是 active 时才从最大来源里淘汰最旧 active。只有一个来源时仍可用满 500/1MiB；大来源也不会把小体量来源挤掉。
 - **单调 revision**：每次落盘分配进程内单调递增 revision；缓存驱逐后重新加载或重启（`runId` 变化）不复用旧编号，避免 `unchanged` 误命中。
 
@@ -48,7 +49,7 @@ ctx.get('sessionActivity')?.upsert(sessionId, {
 
 - **主位置**：该轮最后一个过程组 `[data-step-process]` → `[data-step-process-body]` → `[data-step-process-content]` 的**末尾**（思考/工具/运行命令行下方、回答上方），随过程组折叠/展开自然隐藏。
 - **无过程组兜底**：某轮没有 `[data-step-process]`（例如没有 reasoning/context 过程组的纯工具轮次）时，在该轮首条 `[data-chat-flow-kind="assistant-step"]` 前挂一个直接属于对话流的 `.session-activity-flow`（带 `data-session-activity-standalone`）；该轮后续出现过程组时自动迁回过程内容末尾；主会话与 embedded 各自在自己的 flow 内查找锚点。块标注 `data-session-activity-turn="<turn>"`。
-- **按 source 通用分组、防刷屏与自动折叠**：同一 Turn 内**按 source 分组**——同一 source 的所有条目折成一个父分组行（单一来源只有 1 条时也成组），组按该 source 首条出现时间排序；`data-session-activity-group="<source>"`。分组文案/图标由设置页「**补充信息 → 来源显示配置**」按 source 配置（`activitySources: [{source, label, icon}]`；icon ∈ `auto|sparkle|terminal|file|memory|web|bolt`）：配置了 label 显示「`label`（N）」，否则显示「`<source>`（N）」（locale key `group.generic`）；icon 为 `auto` 时取首条条目的合法 `item.icon`，否则 `bolt`。**任一条目处于 running/attention/waiting 时分组自动展开，全部结束（done/failed/canceled/inactive）后自动折叠**；用户点击分组可手动覆盖（运行中手动收起/结束后手动展开），活动状态切换时清除手动覆盖并回到自动规则；展开组后才懒创建子行，子行每条仍默认折叠；子行文本用 `item.text`（不再加「补充信息 ·」前缀），组内不再有散落平铺的其他来源行。
+- **按 source 通用分组、防刷屏与自动折叠**：同一 Turn 内**按 source 分组**——同一 source 的所有条目折成一个父分组行（单一来源只有 1 条时也成组），组按该 source 首条出现时间排序；`data-session-activity-group="<source>"`。分组文案/图标由设置页「**补充信息 → 来源显示配置**」按 source 配置（`activitySources: [{source, label, icon}]`；icon ∈ `auto|sparkle|terminal|file|memory|web|bolt`）：配置了 label 显示「`label`（N）」，否则显示「`<source>`（N）」（locale key `group.generic`）；分组 icon 非 auto 时用配置值，auto 时取首条条目的合法 `item.icon`，否则 `bolt`；**子行图标只取合法 `item.icon`，缺失/非法回退 `bolt`，不使用分组 icon**。**任一条目处于 running/attention/waiting 时分组自动展开，全部结束（done/failed/canceled/inactive）后自动折叠**；用户点击分组可手动覆盖（运行中手动收起/结束后手动展开），活动状态切换时清除手动覆盖并回到自动规则；展开组后才懒创建子行，子行每条仍默认折叠；子行文本用 `item.text`（不再加「补充信息 ·」前缀），组内不再有散落平铺的其他来源行。
 - **无状态点、运行流光**：行/分组不再绘制状态圆点（原绿色 `done` 点等全部移除）；`status === 'running'` 的单条行、以及含任一 running 条目的分组行给摘要文字加 2.2s 流光（`data-running` + `session-activity-shimmer`，叶子 span 上 `background-clip:text`），`prefers-reduced-motion` 关闭流光；`attention/waiting/failed` 等状态由右侧 `statusText`/meta 表达。
 - **样式与图标**：与过程行一致的紧凑全宽 disclosure 行（无卡片边框/背景；`leading 16px 图标盒 + 文本 + statusText·HH:mm`，无状态点；字号/行高跟随 `--dsh-content-font-size` 与 `--dsh-content-font-delta`；`process-column` 下单列 12px 内边距、36px 行高、行间分隔线，并补齐过程行与本块之间的首条分隔线）。**leading 图标遵循会话流 `DisclosureRow` 行为**：收起时显示图标（父分组图标取来源配置，`auto` 时取首条条目的合法 `item.icon` 否则 `bolt`；子条目只使用合法 `item.icon`，缺失/非法回退 `bolt`，不再按工具名硬编码），鼠标悬停（`@media (hover:hover)`）图标淡出换成向下箭头，展开时固定显示向上箭头；`prefers-reduced-motion` 关闭 icon/chevron 透明度过渡。
 - **默认折叠、详情与动画**：分组按上条自动/手动规则；所有子行默认折叠；详情首次展开时才填充（懒渲染）；展开态 key 带类型前缀（`group|…` / `item|…`）互不碰撞。分组体与详情都使用统一的 `.session-activity-collapse` 网格折叠容器：外层 `display:grid; grid-template-rows:0fr; opacity:0`，展开加 `data-open` 过渡到 `1fr/1`（高度 180ms、透明度 160ms）；内容在内层 `overflow:hidden; min-height:0`；收起时设 `inert` 防止焦点进入；`prefers-reduced-motion` 关闭过渡；自动展开/折叠（运行→结束）也走同一过渡（挂载后下一帧切 `data-open`）。内容保留在 DOM 中以便反向动画，重绘时按条目保存并恢复 `.session-activity-lines` 的 `scrollTop`。
@@ -104,7 +105,7 @@ sessionActivity?.upsert(dshSessionId, {
 ## 测试与限制
 
 - 单测：`node --test test/session-activity-unit.test.mjs`（12 项：时间→Turn 映射/增量事件与瞬时失败传播、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、转义密集/代理对截断、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、LRU 保活+规范化 id no-op+落盘字节上限、RPC since 游标与 turnKey 失效、enrich 抛错不返回 turnKey；icon 校验/预算回退；config 错误前缀校验）。
-- 端到端：`test/embedded.mjs`（**14 项通过**：embedded 运行行/composer/吉祥物、embedded 子会话补充信息按子会话 ID 隔离、运行中自动展开+流光+无状态点、子行默认折叠、子行展开/收回动画、结束后自动折叠、手动展开、父/子 leading 图标与 hover 箭头、20 子项父分组 280px 高度上限与内部滚动）；`test/session-activity-groups.mjs`（**6 项通过**：任意 source 按来源分组、`activitySources` 配置标签/图标与未知来源回退、组顺序/自动展开、子行默认折叠与懒创建、`item.icon` 优先/source 图标仅用于分组/非法 icon 安全回退、详情 source/去重/短行非代码块）；`test/settings.mjs` 覆盖设置页「补充信息」来源配置的增/改/删与持久化。
+- 端到端：`test/embedded.mjs`（**14 项通过**：embedded 运行行/composer/吉祥物、embedded 子会话补充信息按子会话 ID 隔离、运行中自动展开+流光+无状态点、子行默认折叠、子行展开/收回动画、结束后自动折叠、手动展开、父/子 leading 图标与 hover 箭头、20 子项父分组 280px 高度上限与内部滚动）；`test/session-activity-groups.mjs`（**7 项通过**：任意 source 按来源分组、`activitySources` 配置标签/图标与未知来源回退、组顺序/自动展开、子行默认折叠与懒创建、`item.icon` 优先/source 图标仅用于分组/非法 icon 安全回退、详情 source/去重/短行非代码块）；`test/settings.mjs` 覆盖设置页「补充信息」来源配置的增/改/删与持久化。
 - 未验证：4 档过程展示模式全组合、历史分页 `loadOlder`、真实生产方长流程 `running→attention→done`、手机 320–390px 触控滚动实机观感。
 
 ## 排障与迁移

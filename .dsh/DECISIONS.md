@@ -1027,5 +1027,13 @@
 - 方案: 监控新增 `src/system-monitor/config.js` 统一 env/plugin config.monitor（采样/空闲/保留/容器/进程/runtime，严格校验、非法 warn 回退、idle 钳制、容器 runtime 可 off/ENOENT 60s 退避）；`apply(ctx, pluginConfig)` 透传；传感器改通用 hwmon 扫描 `sensors.items`（稳定 id、自然排序、范围过滤、UI 组装标签、重复补 channel/hwmon、卡片 190px 滚动）；关注服务改 prefs `monitorFocusServices` + 设置页编辑器（默认空显示全部并隐藏全选，配置后筛选+全选）；session-activity 增加可选 `item.icon`（host/client 校验、预算回退），删除工具名→图标硬编码，子行仅 item.icon/bolt，分组图标由 activitySources 配置；错误前缀改 `session-activity:`；当前 handoff/plan 通用化。
 - 备选: 传感器继续配置芯片白名单（不通用，否决）；保留工具名启发式图标（审计要求配置化，改为 producer 显式 icon + 通用回退，否决）；只给容器运行时换命令不处理 ENOENT/JSON 差异（会空转/误解析，按预检补上）；保留 7 个散落 env（预检指出与 resolveConfig 分裂，收进 config.js）；默认关注列表继续内置通用服务名（用户要求去硬编码，默认空=全部，用户自行配置前缀）。
 - 理由: 全部去除硬件/服务/工具专属白名单；配置统一可校验、可回退；子条目图标由生产方决定更通用；历史记录不动，当前文档/代码与来源无关。
-- 来源: 用户 2026-12-26 “都做吧”；洛漓 Pre-flight（generalization-preflight.md）2 Blocker/7 Major/5 Nit；测试：monitor-unit 5/5、session-unit 12/12、groups 6/6、embedded 14/14、system-monitor 16/16、settings 242/242、mascot 11/11。
+- 来源: 用户 2026-12-26 “都做吧”；洛漓 Pre-flight（generalization-preflight.md）2 Blocker/7 Major/5 Nit；测试：monitor-unit 5/5、session-unit 12/12、groups 7/7、embedded 14/14、system-monitor 16/16、settings 242/242、mascot 11/11。
 - 遗留风险: 默认关注前缀为空会让系统服务列表较长（用户可配置前缀；空时全选复选框隐藏）；通用 hwmon 会展示更多温度（含极端但物理合法读数）、卡片内滚动；Podman/nerdctl 未实机验证（仅兼容 Names/Ports 与 runtime 配置）；插件 config 仅源码验证 0.3.0-rc.4 透传、0.4 未运行态验证；docs/testing 旧轮次与旧 DECISIONS 历史仍保留旧来源名。
+
+## [2026-12-26T04:10:00+08:00] 泛化/配置化 Post-flight 修正
+- 状态: accepted
+- 上下文: 洛漓 Post-flight 复核 `7764d5c` 报 0 Blocker/3 Major/6 Nit：跨 hwmon 同名标签消歧失效、idle 钳制/客户端 icon 白名单测试伪通过、文档键名与事实漂移，及若干边界瑕疵。
+- 方案: `monitorSensorDisplay` 改为按冲突组区分（同 hwmon 补 channel、跨 hwmon 同 channel 补 hwmon、混合补完整 id；title 带 hwmon）；单测增加 idle 钳制真实场景 10000/5000→20000；groups 夹具显式 `icon:'constructor'`/`'auto'`/`'toString'` 断言回退 bolt（7/7）；`resolveRuntime` 命令保留大小写、非对象 pluginConfig warn；focus 前缀去重大小写不敏感、清空时 showAll 复位；传感器网格 `minmax(min(180px,100%),1fr)`；文档修正 `monitor.containerRuntime` 键名、`renderSourceGroup`、item.icon 说明、测试计数与 handoff/plan 残留。
+- 理由: 关闭预检/验收指出的真实缺陷与伪测试；确保配置键名可生效、边界防御有回归价值。
+- 来源: 洛漓 Post-flight `generalization-postflight.md`；测试：monitor-unit 5/5、session-unit 12/12、groups 7/7、embedded 14/14、system-monitor 16/16、settings 242/242、mascot 11/11。
+- 遗留风险: 真实 Podman/nerdctl 字段未实测；DSH 0.4 运行态 pluginConfig 未实测；手机窄屏传感器长列表/焦点前缀编辑未实机；docs/testing 旧轮次与旧 DECISIONS 历史保留来源名。

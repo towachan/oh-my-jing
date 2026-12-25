@@ -865,8 +865,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 监控：新增 `src/system-monitor/config.js`（env > plugin config.monitor > defaults；严格整数/范围校验、非法 warn 回退、idle≥max(snapshot×2,5s)；containerRuntime 默认 docker，支持 off/none/disabled，ENOENT 跳过 stats 并 60s 退避）；`index.js apply(ctx, pluginConfig)` 透传 `monitor`/`sessionActivity`；sensors.js 改为通用 hwmon 扫描（`sensors.items: {id,hwmon,kind,chip,channel,label,value,unit}`，自然排序、唯一 id、-50..150°C 与风扇 0/50000 过滤、单通道容错）；MonitorMini TEMP 从 items 取主温度（Tctl/Package/Core/CPU/Tdie 优先，否则首条，绝不再依赖固定芯片）；服务关注前缀 prefs `monitorFocusServices`（默认空=全部 active/failed 系统服务并隐藏全选复选框；配置后前缀筛选并显示「显示全部系统服务」，最多 32、去重、≤64；prefsEqual 同步）；设置页第 8 组加前缀 chips/输入/垃圾桶，监控关闭时禁用。
 - 补充信息：host `normalizeItem` 增加可选 `icon`（`^[a-z0-9_-]{1,32}$` 非法忽略；预算不足先删 icon）；client `normalizeServerItem` 保留图标；删除 `activityIconKind` 工具名硬编码，改为子行仅 `item.icon` 合法图标否则 `bolt`，分组图标取 `activitySources[].icon`（auto→首条 item.icon/bolt）；`leading` 加 `data-activity-icon`。
 - 清理：`src/session-activity/config.js` 报错前缀改 `session-activity:`；当前 `.dsh/handoff.md` / `docs/plan.md` 旧来源特指通用化；历史 docs/testing 旧轮次、旧 DECISIONS 条目保留。
-- 验证：`node --test test/system-monitor-unit.test.mjs` **5/5**（新增合成 hwmon 目录：重名芯片/标签、temp10 自然序、风扇过滤、异常温度；config env/plugin/非法/idle 钳制/runtime off）；`node --test test/session-activity-unit.test.mjs` **12/12**（icon 校验/预算回退、config 错误前缀）；`test/session-activity-groups.mjs` **6/6**（配置标签/图标、item.icon 优先与非法 'toString' 回退、分组 icon vs 子行 bolt）；`test/embedded.mjs` **14/14**；`test/system-monitor.mjs` **16/16**（sensors.items、迷你条 TEMP 非空、空关注列表隐藏全选、配置不匹配前缀筛选为空+显示全选）；`test/settings.mjs` **242/242**（关注前缀默认空/Enter 添加/重复拒绝/垃圾桶移除 + 来源配置）；`test/mascot.mjs` **11/11** 回归。
+- 验证：`node --test test/system-monitor-unit.test.mjs` **5/5**（新增合成 hwmon 目录：重名芯片/标签、temp10 自然序、风扇过滤、异常温度；config env/plugin/非法/idle 钳制/runtime off）；`node --test test/session-activity-unit.test.mjs` **12/12**（icon 校验/预算回退、config 错误前缀）；`test/session-activity-groups.mjs` **7/7**（配置标签/图标、item.icon 优先与非法 'constructor'/'auto'/未知图标回退 bolt、分组 icon vs 子行 bolt）；`test/embedded.mjs` **14/14**；`test/system-monitor.mjs` **16/16**（sensors.items、迷你条 TEMP 非空、空关注列表隐藏全选、配置不匹配前缀筛选为空+显示全选）；`test/settings.mjs` **242/242**（关注前缀默认空/Enter 添加/重复拒绝/垃圾桶移除 + 来源配置）；`test/mascot.mjs` **11/11** 回归。
 - 未验证：真实 Podman/nerdctl JSON 字段（本机仅 docker）、plugin config 在 DSH 0.4 运行态、手机窄屏传感器卡片长列表/焦点前缀控件、旧 Flask 服务停用与 UFW。
+## 2026-12-26 第一百二十六轮：泛化/配置化 Post-flight 修正
+
+- 洛漓 Post-flight（generalization-postflight.md）0 Blocker / 3 Major / 6 Nit，已修：
+  - 传感器展示消歧：`monitorSensorDisplay` 跨 hwmon 同 chip/同 label/同 channel 时按冲突组补 `(hwmonX)`；同 hwmon 多 channel 补 `(channel)`；混合冲突补 `(hwmonX:channel)`；`title` 始终带 hwmon；跨 hwmon nvme Composite 样例实测 `hwmon2`/`hwmon3` 可区分。
+  - `idleMs` 钳制真覆盖：单测新增 `SNAPSHOT_MS=10000, IDLE_MS=5000` → `idleMs=20000` 且警告含 clamping；`resolveRuntime` 保留命令原大小写/仅 lower 比对 off，非对象 pluginConfig warn；`monitorFocusServices` 去重改大小写不敏感、清空前缀时 `showAllSystem` 复位；传感器网格 `minmax(min(180px,100%),1fr)`。
+  - 图标回归：groups 夹具显式 `icon:'constructor'`（全小写原型名绕过正则，验 `Object.hasOwn`）、`icon:'auto'`、`icon:'toString'`/未知，断言子行回退 `bolt`；groups 7/7。
+  - 文档：`monitor.containerRuntime` 键名修正（非 `containers.containerRuntime`）、`renderSourceGroup` 名称、`session-activity` upsert 示例/容量表/预算降载补 icon、设置/术语/手势说明「首条 item.icon/bolt」、system-monitor 测试计数 16/16、TEMP 主温度说明、plugin config 容错差异；handoff/plan 批量替换残留清理。
+- 验证：`node --test test/system-monitor-unit.test.mjs test/session-activity-unit.test.mjs` 17/17；groups 7/7；embedded 14/14；system-monitor 16/16；settings 242/242；mascot 11/11。
 
 ## 边界
 

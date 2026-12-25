@@ -14,7 +14,7 @@
 6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
 7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/mascot-packs.md](../mascot-packs.md)
 8. 系统监控：启用系统监控（总开关，默认关）、启用 journalctl 日志（默认关，受总开关禁用；文案说明 systemd-journal/adm 组与 `journalctl --user` 回退）、关注的服务前缀（`monitorFocusServices`，默认空；按前缀筛选活动系统服务，配置后出现全选复选框）
-9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；子条目图标由生产方 `item.icon` 提供），见 [session-activity.md](session-activity.md)
+9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；分组 auto 取首条合法 `item.icon`/bolt；子条目图标由生产方 `item.icon` 提供），见 [session-activity.md](session-activity.md)
 
 ## 偏好键（`localStorage['oh-my-jing:prefs']`）
 
@@ -23,7 +23,7 @@
 - 输入框/运行行：`composerScope`、`composerBottomGap`、`runningColor`、`caretMotion`（`typing` 默认 / `off`）、`caretShape`（`line` 默认 / `block`）、`caretColor`（`native` 默认 / `brand` / `warm` / `secondary`；旧 `link` 归一化为 `native`）
 - 桌面角色：`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
-- 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；未配置来源显示 `<source>（N）`，图标取首条条目的工具图标）
+- 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）
 
 旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。偏好按浏览器保存；角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 

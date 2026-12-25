@@ -143,11 +143,11 @@
 | `[data-session-activity-flow]`、`data-session-activity-turn`、`data-session-activity-standalone` | 流程内补充信息块与轮次/兜底定位 | 自有标记；MutationObserver 忽略自有块增删，避免自触发 |
 | `[data-session-activity-item]`、`[data-session-activity-group="<source>"]`、`.session-activity-flow-group-items` | 条目/来源分组/懒子行容器 | 分组行默认折叠，子行打开时才创建；展开态按 `group|sessionId|turn|source` 与 `item|sessionId|turn|itemId` 记忆 |
 | `.session-activity-flow-leading[data-activity-icon="<kind>"]` | 父分组/子条目图标类型 | kind 为合法图标枚举；子条目取 item.icon（非法/缺失→bolt），父分组取来源配置的 icon（auto→首条 item.icon/bolt）；图标 SVG 固定白名单 |
-| `.session-activity-flow-group` / `data-session-activity-group="<source>"` | 按 source 通用补充信息父分组 | 所有 source 各自成组（单条也成组），按来源首条时间排序；分组标签与图标由设置页「来源显示配置」按 source 配置，未配置显示 `<source>（N）` 并用首条条目工具图标；运行活跃自动展开/结束折叠，子行懒创建默认折叠；详情 `来源: <source>` |
+| `.session-activity-flow-group` / `data-session-activity-group="<source>"` | 按 source 通用补充信息父分组 | 所有 source 各自成组（单条也成组），按来源首条时间排序；分组标签与图标由设置页「来源显示配置」按 source 配置，未配置显示 `<source>（N）` 并用首条 item.icon/bolt；运行活跃自动展开/结束折叠，子行懒创建默认折叠；详情 `来源: <source>` |
 | `.session-activity-flow-group-inner`（展开态） | 来源父分组滚动区域 | 展开时 `max-height:280px` + `overflow-y:auto` + `overscroll-behavior-y:auto` + `scrollbar-gutter:stable`（与思考流裁切窗口 CAP_PX=280 同高）；收起仍由外层 `.session-activity-flow-group-items` 的 grid 行动画处理 |
 | `.session-activity-details`、`.session-activity-lines`、`data-session-activity-scroll-key` | 详情与等宽滚动输出块 | 流程内详情外层同时带 `.session-activity-collapse`（`grid-template-rows:0fr↔1fr`，`data-open`）与内层 `.session-activity-collapse-inner`；收起时 `inert`；panel 活动源已移除（基础 `.session-activity-details` 样式与 `[hidden]` 规则仅作后备）；`scrollTop` 必须在挂载到真实 DOM 后恢复（不能在离屏 fragment 上赋值）；输出块 `max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto` |
 | `.session-activity-collapse`、`[data-open]`、`.session-activity-flow-group-inner`、`.session-activity-flow-leading/-icon/-chevron-down/-chevron-up` | 折叠动画与 leading 图标交互 | 网格 0fr↔1fr 过渡 180ms + 透明度 160ms，reduced-motion 关闭；收起 `inert`；图标 idle 显示，非展开 hover 显示下箭头，展开显示上箭头，与 DisclosureRow 一致 |
-| `.session-activity-flow-summary[data-running]`、`[data-status]`、`.session-activity-flow-text` | 运行流光与状态语义 | 状态圆点已移除；running 的行/分组摘要加 `data-running`，`text` 叶子 span 用 `background-clip:text` + `session-activity-shimmer`；`prefers-reduced-motion` 关闭；分组自动展开规则在 `renderAcpGroup` 内（活跃= running/attention/waiting，手动覆盖在状态切换时清除） |
+| `.session-activity-flow-summary[data-running]`、`[data-status]`、`.session-activity-flow-text` | 运行流光与状态语义 | 状态圆点已移除；running 的行/分组摘要加 `data-running`，`text` 叶子 span 用 `background-clip:text` + `session-activity-shimmer`；`prefers-reduced-motion` 关闭；分组自动展开规则在 `renderSourceGroup` 内（活跃= running/attention/waiting，手动覆盖在状态切换时清除） |
 
 ## Embedded 子代理窗口主题化（2026-12-26，0.3.0-rc.4 核对）
 
@@ -177,4 +177,4 @@
 | --- | --- |
 | `/oh-my-jing/monitor/api/snapshot` → `sensors.items` | 通用 hwmon 扫描：`[{id, hwmon, kind:'temp'|'fan', chip, channel, label, value, unit}]`；`id=hwmonX:channel` 唯一；UI 自组装展示文本，重复 chip+label 补 channel/hwmon；旧 `sensors.temps/fans` 已移除 |
 | prefs `monitorFocusServices` | 设置页第 8 组「关注的服务前缀」；默认空=显示全部 active/failed 系统服务并隐藏全选复选框；配置后默认按前缀筛选、显示「显示全部系统服务」开关 |
-| Host 配置 `src/system-monitor/config.js` | `env > plugin config.monitor > 默认值`；env 前缀 `OH_MY_JING_MONITOR_*`，非法值仅 warn 回退；容器运行时 `containers.containerRuntime` 默认 docker，可 off/none/disabled |
+| Host 配置 `src/system-monitor/config.js` | `env > plugin config.monitor > 默认值`；env 前缀 `OH_MY_JING_MONITOR_*`，非法值仅 warn 回退；容器运行时 `monitor.containerRuntime` 默认 docker，可 off/none/disabled |
