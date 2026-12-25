@@ -2,11 +2,10 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const SAMPLE_INTERVAL_MS = 10_000
-const RETENTION_SECONDS = 24 * 3600
-
-export function createHistoryStore({ dbPath, sampler, env = process.env, logger } = {}) {
+export function createHistoryStore({ dbPath, sampler, env = process.env, config, logger } = {}) {
   const disabled = env.OH_MY_JING_MONITOR_DISABLE_BG === '1'
+  const sampleIntervalMs = config?.historyMs ?? 10_000
+  const retentionSeconds = (config?.retentionHours ?? 24) * 3600
   let db = null
   let timer = null
   let stopped = false
@@ -32,7 +31,7 @@ export function createHistoryStore({ dbPath, sampler, env = process.env, logger 
     const conn = open()
     const insert = conn.prepare('INSERT OR REPLACE INTO samples(ts, cpu, mem, swap, rx, tx) VALUES(?,?,?,?,?,?)')
     insert.run(now, data.cpu.percent, data.memory.percent, data.memory.swap_percent, data.network.rx_rate, data.network.tx_rate)
-    conn.prepare('DELETE FROM samples WHERE ts < ?').run(now - RETENTION_SECONDS)
+    conn.prepare('DELETE FROM samples WHERE ts < ?').run(now - retentionSeconds)
   }
 
   const sampleOnce = async () => {
@@ -48,7 +47,7 @@ export function createHistoryStore({ dbPath, sampler, env = process.env, logger 
     timer = setTimeout(async () => {
       timer = null
       try { await sampleOnce() } catch (error) { if (!stopped) warn(`system-monitor: history sample failed: ${error?.message ?? error}`) }
-      schedule(SAMPLE_INTERVAL_MS)
+      schedule(sampleIntervalMs)
     }, delay)
   }
 

@@ -545,15 +545,16 @@ function mascotRoutes(ctx) {
   }
 }
 
-export function apply(ctx) {
-  // Session supplemental activity (integrated from dsh-session-activity):
+export function apply(ctx, pluginConfig) {
+  const configRoot = pluginConfig !== null && typeof pluginConfig === 'object' && !Array.isArray(pluginConfig) ? pluginConfig : {}
+  // Session supplemental activity (integrated plugin service):
   // Host service + owner-only RPC + plugin-owned JSON store. If another plugin
-  // (the old standalone session-activity) already provides the service, stand
+  // (e.g. a standalone legacy provider) already provides the service, stand
   // down instead of registering a duplicate until the next host restart.
   const existing = typeof ctx?.get === 'function' ? ctx.get('sessionActivity') : undefined
   if (existing === undefined) {
     try {
-      const config = resolveConfig(undefined)
+      const config = resolveConfig(configRoot.sessionActivity)
       const dir = resolveDataDir(ctx, config)
       const warn = (message) => {
         const line = String(message).replace(/\s+/g, ' ').trim().slice(0, 400)
@@ -627,7 +628,7 @@ export function apply(ctx) {
       ctx?.logger?.warn?.('oh-my-jing: web server unavailable; system monitor routes not registered')
       return
     }
-    const monitor = createSystemMonitor({ ctx, env: process.env, logger: ctx?.logger })
+    const monitor = createSystemMonitor({ ctx, env: process.env, pluginConfig: configRoot.monitor, logger: ctx?.logger })
     const run = () => {
       let disposeRoute = null
       try {

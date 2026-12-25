@@ -79,6 +79,10 @@ export function normalizeItem(input, { now = () => Date.now(), limits = DEFAULT_
       ? Math.round(input.time)
       : (typeof fallbackTime === 'number' && Number.isFinite(fallbackTime) ? fallbackTime : now()),
   }
+  if (typeof input.icon === 'string') {
+    const icon = input.icon.trim()
+    if (/^[a-z0-9_-]{1,32}$/.test(icon)) item.icon = icon
+  }
   const statusText = singleLine(input.statusText, 120)
   if (statusText !== undefined) item.statusText = statusText
   const description = boundedList(input.description, entry => singleLine(entry, 300), 8)
@@ -142,6 +146,7 @@ function fitItemToBudget(item, maxBytes) {
   if (byteLength(item) <= maxBytes) return item
   trimStringList(item, 'lines', maxBytes)
   trimStringList(item, 'description', maxBytes)
+  if (byteLength(item) > maxBytes && item.icon !== undefined) delete item.icon
   if (byteLength(item) > maxBytes) item.text = singleLine(item.text, 120) ?? item.text
   if (byteLength(item) > maxBytes) return null
   return item

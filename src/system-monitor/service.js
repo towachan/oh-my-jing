@@ -7,10 +7,9 @@ import { journalScope, recentJournal } from './journal.js'
 import { createContainerCache } from './containers.js'
 import { createProcessSampler } from './processes.js'
 import { createHistoryStore } from './history.js'
+import { resolveMonitorConfig } from './config.js'
 
 const PREFIX = '/oh-my-jing/monitor'
-const SNAPSHOT_INTERVAL_MS = 2000
-const IDLE_SUSPEND_MS = 30_000
 const RANGES = { '1h': 3600, '6h': 21600, '24h': 86400 }
 const UNIT_RE = /^[A-Za-z0-9@._:-]{1,128}$/
 
@@ -42,7 +41,8 @@ function jsonResponse(payload, status = 200, method = 'GET', extra = {}) {
  * A read-only host monitor: async collectors, cached snapshot, SQLite history,
  * and owner-only JSON routes under /oh-my-jing/monitor/api/*.
  */
-export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
+export function createSystemMonitor({ ctx, env = process.env, pluginConfig, logger } = {}) {
+  const config = resolveMonitorConfig({ env, pluginConfig, logger })
   const warn = (message) => {
     const line = String(message).replace(/\s+/g, ' ').trim().slice(0, 400)
     try { logger?.warn?.(line) } catch {}
@@ -52,9 +52,9 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
   const dataDir = resolveDataDir(ctx)
   const realtimeSampler = new SystemSampler()
   const historySampler = new SystemSampler()
-  const containers = createContainerCache({ env, logger: { warn } })
-  const processes = createProcessSampler({ logger: { warn } })
-  const history = createHistoryStore({ dbPath: join(dataDir, 'history.sqlite3'), sampler: historySampler, env, logger: { warn } })
+  const containers = createContainerCache({ config, env, logger: { warn } })
+  const processes = createProcessSampler({ config, logger: { warn } })
+  const history = createHistoryStore({ dbPath: join(dataDir, 'history.sqlite3'), sampler: historySampler, env, config, logger: { warn } })
 
   let started = false
   let stopped = false
@@ -121,7 +121,7 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
     timer = setTimeout(async () => {
       timer = null
       try { await refreshSnapshot() } catch (error) { if (!stopped) warn(`snapshot refresh failed: ${error?.message ?? error}`) }
-      scheduleSnapshot(SNAPSHOT_INTERVAL_MS)
+      scheduleSnapshot(config.snapshotMs)
     }, delay)
   }
 
@@ -153,7 +153,7 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
     idleTimer = setTimeout(() => {
       idleTimer = null
       deactivate()
-    }, IDLE_SUSPEND_MS)
+    }, config.idleMs)
     idleTimer.unref?.()
   }
 
@@ -169,7 +169,7 @@ export function createSystemMonitor({ ctx, env = process.env, logger } = {}) {
       return jsonResponse(history.query(RANGES[range] ?? RANGES['1h']), 200, request.method)
     }
     if (suffix === '/api/processes') {
-      return jsonResponse(await processes.top(10), 200, request.method)
+      return jsonResponse(await processes.top(config.processTop), 200, request.method)
     }
     if (suffix === '/api/journal') {
       const rawLines = url.searchParams.get('lines') ?? '30'

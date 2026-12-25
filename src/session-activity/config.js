@@ -14,7 +14,7 @@ const ALLOWED_KEYS = new Set(Object.keys(DEFAULT_CONFIG))
 
 function requirePositiveInt(field, value) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw new TypeError(`dsh-session-activity: ${field} must be a positive integer`)
+    throw new TypeError(`session-activity: ${field} must be a positive integer`)
   }
   return value
 }
@@ -22,17 +22,17 @@ function requirePositiveInt(field, value) {
 export function resolveConfig(raw) {
   if (raw === undefined || raw === null) return { ...DEFAULT_CONFIG }
   if (!isRecord(raw)) {
-    throw new TypeError('dsh-session-activity: plugin config must be an object')
+    throw new TypeError('session-activity: plugin config must be an object')
   }
   for (const key of Object.keys(raw)) {
     if (!ALLOWED_KEYS.has(key)) {
-      throw new TypeError(`dsh-session-activity: unknown config key "${key}"`)
+      throw new TypeError(`session-activity: unknown config key "${key}"`)
     }
   }
   let storageDir = null
   if (raw.storageDir !== undefined && raw.storageDir !== null) {
     if (typeof raw.storageDir !== 'string' || raw.storageDir.trim() === '') {
-      throw new TypeError('dsh-session-activity: storageDir must be a non-empty string or null')
+      throw new TypeError('session-activity: storageDir must be a non-empty string or null')
     }
     storageDir = raw.storageDir.trim()
   }
@@ -49,7 +49,7 @@ export function resolveConfig(raw) {
     ? DEFAULT_CONFIG.maxSessions
     : requirePositiveInt('maxSessions', raw.maxSessions)
   if (maxItemBytes > maxSessionBytes) {
-    throw new TypeError('dsh-session-activity: maxItemBytes must not exceed maxSessionBytes')
+    throw new TypeError('session-activity: maxItemBytes must not exceed maxSessionBytes')
   }
   return { storageDir, maxItemsPerSession, maxSessionBytes, maxItemBytes, maxSessions }
 }

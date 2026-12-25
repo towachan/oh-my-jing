@@ -16,7 +16,7 @@ const now = Date.now()
 const items = [
   { id: 'esc-1', source: 'alpha', status: 'done', text: '工具检查 · bash → 自动放行', time: now - 60000, statusText: '自动放行', description: ['模式: 自动放行'], lines: ['模型: deepseek', '模式: 自动放行', '来源: 权限请求'], turn: 1 },
   { id: 'esc-2', source: 'alpha', status: 'done', text: '工具检查 · sudo ls', time: now - 59000, statusText: '拒绝', description: ['模式: 拒绝'], turn: 1 },
-  { id: 'beta-1', source: 'beta', status: 'done', text: 'read_file · src/foo.js', time: now - 58000, description: ['行号: 1-40'], turn: 1 },
+  { id: 'beta-1', source: 'beta', status: 'done', text: 'read_file · src/foo.js', icon: 'terminal', time: now - 58000, description: ['行号: 1-40'], turn: 1 },
   { id: 'beta-2', source: 'beta', status: 'done', text: 'run_command · npm test', time: now - 57000, description: ['sandbox: workspace-write'], lines: ['npm test'], turn: 1 },
   { id: 'custom-1', source: 'gamma', status: 'running', text: '通用来源条目 1', time: now - 56000, turn: 1 },
   { id: 'custom-2', source: 'gamma', status: 'done', text: '通用来源条目 2', time: now - 55000, turn: 1 },
@@ -69,6 +69,7 @@ try {
         expanded: group.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
         bodyOpen: group.querySelector('.session-activity-flow-group-items')?.hasAttribute('data-open') ?? false,
         children: group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item').length,
+        icon: group.querySelector(':scope > .session-activity-flow-summary .session-activity-flow-leading')?.getAttribute('data-activity-icon') ?? null,
         childExpanded: [...group.querySelectorAll('.session-activity-flow-group-items > .session-activity-flow-collapse-inner > .session-activity-flow-item > .session-activity-flow-summary')].map((el) => el.getAttribute('aria-expanded')),
       })),
       dots: document.querySelectorAll('.session-activity-flow-dot').length,
@@ -79,32 +80,44 @@ try {
     initial.directItems === 0 && initial.groups.length === 3
     && labels.join('|') === '阿尔法（2）|贝塔（2）|gamma（2）'
     && initial.groups.map((group) => group.source).join('|') === 'alpha|beta|gamma', initial)
-  const esc = initial.groups[0]
+  const alphaGroup = initial.groups[0]
   const betaGroup = initial.groups[1]
-  const custom = initial.groups[2]
+  const gammaGroup = initial.groups[2]
   check('done source groups start collapsed with lazy children while an active source group auto-expands',
-    esc.expanded === 'false' && esc.bodyOpen === false && esc.children === 0
+    alphaGroup.expanded === 'false' && alphaGroup.bodyOpen === false && alphaGroup.children === 0
     && betaGroup.expanded === 'false' && betaGroup.bodyOpen === false && betaGroup.children === 0
-    && custom.expanded === 'true' && custom.bodyOpen === true && custom.children === 2 && custom.childExpanded.every((v) => v === 'false')
+    && gammaGroup.expanded === 'true' && gammaGroup.bodyOpen === true && gammaGroup.children === 2 && gammaGroup.childExpanded.every((v) => v === 'false')
     && initial.dots === 0, initial)
+  check('group icons use source config and item icons use optional item.icon with safe fallback',
+    alphaGroup.icon === 'sparkle' && betaGroup.icon === 'bolt' && gammaGroup.icon === 'bolt', initial)
 
   await page.locator('.session-activity-flow-group .session-activity-flow-summary').nth(0).click()
   await page.waitForTimeout(260)
   const opened = await page.evaluate(() => {
     const groups = [...document.querySelectorAll('.session-activity-flow-group')]
-    const escGroup = groups.find((group) => group.getAttribute('data-session-activity-group') === 'alpha')
-    const rows = [...escGroup.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item')]
+    const alphaGroup = groups.find((group) => group.getAttribute('data-session-activity-group') === 'alpha')
+    const rows = [...alphaGroup.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item')]
     return {
-      expanded: escGroup.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+      expanded: alphaGroup.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
       rows: rows.map((row) => row.querySelector('.session-activity-flow-text')?.textContent ?? null),
       childExpanded: rows.map((row) => row.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null),
-      hasEscapeText: escGroup.textContent.includes('工具检查 · bash → 自动放行'),
+      hasEscapeText: alphaGroup.textContent.includes('工具检查 · bash → 自动放行'),
     }
   })
   check('clicking a generic source group expands its child rows (children still default collapsed)',
     opened.expanded === 'true' && opened.rows.length === 2
     && opened.rows[0] === '工具检查 · bash → 自动放行' && opened.rows[1] === '工具检查 · sudo ls'
     && opened.childExpanded.every((v) => v === 'false') && opened.hasEscapeText, opened)
+
+  await page.locator('.session-activity-flow-group[data-session-activity-group="beta"] .session-activity-flow-summary').click()
+  await page.waitForTimeout(260)
+  const betaIcons = await page.evaluate(() => {
+    const group = document.querySelector('.session-activity-flow-group[data-session-activity-group="beta"]')
+    const icons = [...group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item > .session-activity-flow-summary .session-activity-flow-leading')].map((el) => el.getAttribute('data-activity-icon'))
+    return { icons, expanded: group.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null }
+  })
+  check('item.icon overrides child icon; items without icon fall back to bolt, not source group icon', betaIcons.expanded === 'true'
+    && betaIcons.icons.length === 2 && betaIcons.icons[0] === 'terminal' && betaIcons.icons[1] === 'bolt', betaIcons)
 
   await page.locator('.session-activity-flow-group[data-session-activity-group="alpha"] .session-activity-flow-group-items .session-activity-flow-summary').first().click()
   await page.waitForTimeout(220)

@@ -1020,3 +1020,12 @@
 - 理由: session-activity 是通用补充信息通道，来源展示完全由用户配置，代码与文档不再内置任何来源名。
 - 来源: 用户 2026-12-26 要求；`test/session-activity-groups.mjs` 4/4、`test/embedded.mjs` 14/14、`test/settings.mjs` 238/238、`test/mascot.mjs` 11/11、`test/session-activity-unit.test.mjs` 10/10。
 - 遗留风险: 历史测试纪要/旧决策日志中保留当时来源名（历史记录不改写）；`activitySources` 只影响分组展示，不改变存储/公平淘汰；未知 source 以原始字符串显示（≤64 字符）；之前配置过旧 group.acp 等无持久化数据，无需迁移。
+
+## [2026-12-26T03:45:00+08:00] 全局泛化/配置化收尾（监控服务前缀、通用传感器、session-activity item.icon、监控配置）
+- 状态: accepted
+- 上下文: 用户按新 AGENTS.md 设计原则要求把审计列表“都做”：移除监控服务白名单、传感器硬件硬编码、session-activity 工具名图标硬编码、容器运行时/Docker-only 与散落采样常量，清理旧错误前缀与当前交接旧特指。
+- 方案: 监控新增 `src/system-monitor/config.js` 统一 env/plugin config.monitor（采样/空闲/保留/容器/进程/runtime，严格校验、非法 warn 回退、idle 钳制、容器 runtime 可 off/ENOENT 60s 退避）；`apply(ctx, pluginConfig)` 透传；传感器改通用 hwmon 扫描 `sensors.items`（稳定 id、自然排序、范围过滤、UI 组装标签、重复补 channel/hwmon、卡片 190px 滚动）；关注服务改 prefs `monitorFocusServices` + 设置页编辑器（默认空显示全部并隐藏全选，配置后筛选+全选）；session-activity 增加可选 `item.icon`（host/client 校验、预算回退），删除工具名→图标硬编码，子行仅 item.icon/bolt，分组图标由 activitySources 配置；错误前缀改 `session-activity:`；当前 handoff/plan 通用化。
+- 备选: 传感器继续配置芯片白名单（不通用，否决）；保留工具名启发式图标（审计要求配置化，改为 producer 显式 icon + 通用回退，否决）；只给容器运行时换命令不处理 ENOENT/JSON 差异（会空转/误解析，按预检补上）；保留 7 个散落 env（预检指出与 resolveConfig 分裂，收进 config.js）；默认关注列表继续内置通用服务名（用户要求去硬编码，默认空=全部，用户自行配置前缀）。
+- 理由: 全部去除硬件/服务/工具专属白名单；配置统一可校验、可回退；子条目图标由生产方决定更通用；历史记录不动，当前文档/代码与来源无关。
+- 来源: 用户 2026-12-26 “都做吧”；洛漓 Pre-flight（generalization-preflight.md）2 Blocker/7 Major/5 Nit；测试：monitor-unit 5/5、session-unit 12/12、groups 6/6、embedded 14/14、system-monitor 16/16、settings 242/242、mascot 11/11。
+- 遗留风险: 默认关注前缀为空会让系统服务列表较长（用户可配置前缀；空时全选复选框隐藏）；通用 hwmon 会展示更多温度（含极端但物理合法读数）、卡片内滚动；Podman/nerdctl 未实机验证（仅兼容 Names/Ports 与 runtime 配置）；插件 config 仅源码验证 0.3.0-rc.4 透传、0.4 未运行态验证；docs/testing 旧轮次与旧 DECISIONS 历史仍保留旧来源名。

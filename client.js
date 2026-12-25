@@ -385,6 +385,21 @@ window.__ModuleLoader__.load({
     const activitySourcesEqual = (left, right) => Array.isArray(left) && Array.isArray(right)
       && left.length === right.length
       && left.every((entry, index) => entry.source === right[index].source && entry.label === right[index].label && entry.icon === right[index].icon)
+    const stringArrayEqual = (left, right) => Array.isArray(left) && Array.isArray(right)
+      && left.length === right.length && left.every((value, index) => value === right[index])
+    const normalizePrefixList = (raw) => {
+      if (!Array.isArray(raw)) return []
+      const result = []
+      const seen = new Set()
+      for (const entry of raw) {
+        if (result.length >= 32) break
+        const value = typeof entry === 'string' ? entry.trim() : ''
+        if (value === '' || value.length > 64 || /[\r\n]/.test(value) || seen.has(value)) continue
+        seen.add(value)
+        result.push(value)
+      }
+      return result
+    }
     const normalizePrefs = (stored) => ({
       chatAnimations: stored.chatAnimations !== false,
       reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
@@ -419,6 +434,7 @@ window.__ModuleLoader__.load({
       monitorEnabled: stored.monitorEnabled === true,
       monitorJournal: stored.monitorJournal === true,
       activitySources: normalizeActivitySources(stored.activitySources),
+      monitorFocusServices: normalizePrefixList(stored.monitorFocusServices),
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -465,6 +481,7 @@ window.__ModuleLoader__.load({
       && a.monitorEnabled === b.monitorEnabled
       && a.monitorJournal === b.monitorJournal
       && activitySourcesEqual(a.activitySources, b.activitySources)
+      && stringArrayEqual(a.monitorFocusServices, b.monitorFocusServices)
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2994,6 +3011,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-activity-empty, .dsh-jing-activity-error { margin: 0; padding: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-activity-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
 .dsh-jing-activity-legend { padding: 12px 0 4px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-focus-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-focus-editor[data-disabled] { opacity: 0.45; }
+.dsh-jing-focus-head { display: flex; flex-direction: column; gap: 2px; }
+.dsh-jing-focus-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dsh-jing-focus-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 12px; line-height: 20px; }
+.dsh-jing-focus-chip button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.dsh-jing-focus-chip button:hover:not(:disabled) { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-focus-empty { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-focus-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-jing-activity-button:disabled { opacity: 0.45; cursor: default; }
 `
 
     const SETTINGS_NS = 'oh-my-jing'
@@ -3050,6 +3077,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorEnabledDesc: '默认关闭。打开后在「对话 / 轨迹」旁显示「系统监控」tab，并在左侧栏底部显示不可点击的迷你状态条；关闭后隐藏入口并停止监控轮询，后台采集在空闲后自动暂停。',
         monitorJournalTitle: '启用 journalctl 日志',
         monitorJournalDesc: '默认关闭。打开后查询并显示 journalctl 最近 30 行日志。需要运行 DSH 的系统用户属于 systemd-journal 或 adm 组，才能看到完整的系统日志；未加入时只显示当前用户日志（journalctl --user）。关闭后不查询日志，也不显示日志卡片。',
+        monitorFocusTitle: '关注的服务前缀',
+        monitorFocusDesc: '按服务名前缀筛选默认显示的系统服务（如 docker、ssh）；配置后可用「显示全部系统服务」临时展开。留空时显示全部 active/failed 系统服务。',
+        monitorFocusPlaceholder: '服务名前缀',
+        monitorFocusEmpty: '未配置关注前缀，当前显示全部活动系统服务。',
+        monitorFocusInvalid: '前缀不能为空或重复。',
+        monitorFocusMax: '最多配置 32 个服务前缀。',
+        monitorFocusRemove: '移除',
         activityGroup: '补充信息',
         activitySourcesTitle: '来源显示配置',
         activitySourcesDesc: '补充信息按 source 自动分组。这里可为 source 配置分组显示的标签和图标；未配置的 source 直接显示来源名，并使用首条条目的工具图标。',
@@ -3192,6 +3226,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorEnabledDesc: 'Off by default. When enabled, show the System Monitor tab next to Chat / Trajectory and the non-clickable mini status in the sidebar footer. When off, the entries are hidden and monitor polling stops; background sampling pauses after it goes idle.',
         monitorJournalTitle: 'Enable journalctl logs',
         monitorJournalDesc: 'Off by default. When enabled, query and show the last 30 lines from journalctl. The system user running DSH must belong to the systemd-journal or adm group to read the full system journal; otherwise only the current user journal (journalctl --user) is shown. When off, logs are neither queried nor displayed.',
+        monitorFocusTitle: 'Service focus prefixes',
+        monitorFocusDesc: 'Filter the default active system-service list by name prefix (for example docker, ssh); when configured, "Show all system services" temporarily expands it. Empty shows all active/failed system services.',
+        monitorFocusPlaceholder: 'Service name prefix',
+        monitorFocusEmpty: 'No focus prefixes; showing all active system services.',
+        monitorFocusInvalid: 'Prefix cannot be empty or duplicated.',
+        monitorFocusMax: 'At most 32 service prefixes.',
+        monitorFocusRemove: 'Remove',
         activityGroup: 'Supplemental activity',
         activitySourcesTitle: 'Source display config',
         activitySourcesDesc: 'Supplemental activity groups by source. Set a display label and icon per source; unconfigured sources use the source name and the first item\'s tool icon.',
@@ -4110,6 +4151,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round',
           }, h('path', { d: 'M4 6.5 8 10.5 12 6.5' }))))
 
+      const activityTrashIcon = () => h('svg', {
+        viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+      }, h('path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.2h5.8l.6-8.2M6.7 7v3.4M9.3 7v3.4' }))
+
       const ActivitySourceRow = ({ entry, t, onUpdate, onRemove }) => {
         const [label, setLabel] = React.useState(entry.label)
         React.useEffect(() => { setLabel(entry.label) }, [entry.label])
@@ -4134,12 +4180,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           }),
           h('button', {
             type: 'button', className: 'dsh-jing-activity-button dsh-jing-activity-remove',
-            'aria-label': t('activitySourceRemove'), title: t('activitySourceRemove'), onClick: onRemove,
-          }, h('svg', {
-            viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
-            strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
-          },
-            h('path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.2h5.8l.6-8.2M6.7 7v3.4M9.3 7v3.4' }))))
+            'aria-label': `${t('activitySourceRemove')} ${entry.source}`, title: `${t('activitySourceRemove')} ${entry.source}`, onClick: onRemove,
+          }, activityTrashIcon()))
       }
 
       return function SettingsSection(props) {
@@ -4156,6 +4198,28 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [newActivityLabel, setNewActivityLabel] = React.useState('')
         const [newActivityIcon, setNewActivityIcon] = React.useState('auto')
         const [activityError, setActivityError] = React.useState('')
+        const focusServices = prefs.monitorFocusServices ?? []
+        const monitorOff = prefs.monitorEnabled !== true
+        const [newFocusService, setNewFocusService] = React.useState('')
+        const [focusError, setFocusError] = React.useState('')
+        const addFocusService = () => {
+          const prefix = newFocusService.trim()
+          if (prefix === '' || prefix.length > 64 || /[\r\n]/.test(prefix) || focusServices.includes(prefix)) {
+            setFocusError(t('monitorFocusInvalid'))
+            return
+          }
+          if (focusServices.length >= 32) {
+            setFocusError(t('monitorFocusMax'))
+            return
+          }
+          writePrefs({ monitorFocusServices: [...focusServices, prefix] })
+          setNewFocusService('')
+          setFocusError('')
+        }
+        const removeFocusService = (prefix) => {
+          setFocusError('')
+          writePrefs({ monitorFocusServices: focusServices.filter((entry) => entry !== prefix) })
+        }
         const updateActivitySource = (index, patch) => {
           writePrefs({ activitySources: activitySources.map((entry, at) => at === index ? patch : entry) })
         }
@@ -4530,14 +4594,43 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               h(Row, {
                 title: t('monitorJournalTitle'),
                 desc: t('monitorJournalDesc'),
-                disabled: prefs.monitorEnabled !== true,
+                disabled: monitorOff,
                 control: h(Switch, {
                   checked: prefs.monitorJournal === true,
                   label: t('monitorJournalTitle'),
-                  disabled: prefs.monitorEnabled !== true,
+                  disabled: monitorOff,
                   onChange: (on) => writePrefs({ monitorJournal: on }),
                 }),
-              }))),
+              }),
+              h('div', { className: 'dsh-jing-focus-editor', 'data-disabled': monitorOff ? '' : undefined },
+                h('div', { className: 'dsh-jing-focus-head' },
+                  h('div', { className: 'dsh-jing-settings-row-title' }, t('monitorFocusTitle')),
+                  h('div', { className: 'dsh-jing-settings-row-desc' }, t('monitorFocusDesc'))),
+                focusServices.length > 0
+                  ? h('div', { className: 'dsh-jing-focus-chips' }, focusServices.map((prefix) => h('span', {
+                      key: prefix, className: 'dsh-jing-focus-chip',
+                    },
+                      prefix,
+                      h('button', {
+                        type: 'button', disabled: monitorOff,
+                        'aria-label': `${t('monitorFocusRemove')} ${prefix}`, title: `${t('monitorFocusRemove')} ${prefix}`,
+                        onClick: () => removeFocusService(prefix),
+                      }, activityTrashIcon()))))
+                  : h('p', { className: 'dsh-jing-focus-empty' }, t('monitorFocusEmpty')),
+                h('div', { className: 'dsh-jing-focus-add' },
+                  h('input', {
+                    className: 'dsh-jing-activity-input', type: 'text', value: newFocusService,
+                    placeholder: t('monitorFocusPlaceholder'), 'aria-label': t('monitorFocusTitle'),
+                    disabled: monitorOff,
+                    onChange: (event) => { setNewFocusService(event.target.value); setFocusError('') },
+                    onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addFocusService() } },
+                  }),
+                  h('button', {
+                    type: 'button', className: 'dsh-jing-activity-button', 'data-primary': '',
+                    disabled: monitorOff, onClick: addFocusService,
+                  }, t('activitySourceAdd'))),
+                focusError !== '' ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, focusError) : null)),
+          ),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('activityGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-activity-config' },
@@ -7436,6 +7529,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     if (typeof value.time !== 'number' || !Number.isFinite(value.time) || value.time < 0) return null
     const item = { id, source, status: value.status, text, time: Math.round(value.time) }
     if (Number.isInteger(value.turn) && value.turn >= 0) item.turn = value.turn
+    if (typeof value.icon === 'string' && /^[a-z0-9_-]{1,32}$/.test(value.icon.trim())) item.icon = value.icon.trim()
     const statusText = cleanSingleLine(value.statusText, 120)
     if (statusText !== undefined) item.statusText = statusText
     if (Array.isArray(value.description)) {
@@ -7560,13 +7654,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     bolt: '<path d="M9 2.5 4.5 9H8l-1 4.5L11.5 7H8Z"/>',
   }
 
-  function activityIconKind(item) {
-    const name = item.text.split(' · ')[0].trim()
-    if (name === 'run_command' || name === 'bash' || name === 'pwsh') return 'terminal'
-    if (name === 'read_file' || name === 'write_file' || name === 'edit_file') return 'file'
-    if (name.startsWith('memory-')) return 'memory'
-    if (name === 'search_web' || name === 'web_fetch' || name.startsWith('web_')) return 'web'
-    return 'bolt'
+  function activityItemIcon(item) {
+    const icon = typeof item?.icon === 'string' ? item.icon : ''
+    return icon !== '' && icon !== 'auto' && Object.hasOwn(SESSION_ACTIVITY_ICONS, icon) ? icon : 'bolt'
   }
 
   function sourceGroupMeta(source, items, translate, activitySources = []) {
@@ -7576,7 +7666,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       : source
     const icon = configured !== undefined && typeof configured.icon === 'string' && configured.icon !== 'auto'
       ? configured.icon
-      : activityIconKind(items[0])
+      : activityItemIcon(items[0])
     return {
       icon,
       label: translate('group.generic').replace('{label}', label).replace('{count}', String(items.length)),
@@ -7587,6 +7677,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const leading = document.createElement('span')
     leading.className = 'session-activity-flow-leading'
     leading.setAttribute('aria-hidden', 'true')
+    leading.setAttribute('data-activity-icon', kind)
     const icon = document.createElement('span')
     icon.className = 'session-activity-flow-icon'
     icon.innerHTML = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${SESSION_ACTIVITY_ICONS[kind] ?? SESSION_ACTIVITY_ICONS.bolt}</svg>`
@@ -7612,7 +7703,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
     summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-    const leading = sessionActivityLeading(activityIconKind(item))
+    const leading = sessionActivityLeading(activityItemIcon(item))
     if (item.status === 'running') summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
@@ -10240,7 +10331,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.services': 'systemd 服务',
     'monitor.system': '系统',
     'monitor.user': '用户',
-    'monitor.showAll': '显示系统服务',
+    'monitor.showAll': '显示全部系统服务',
     'monitor.filter': '过滤服务名…',
     'monitor.noServices': '没有匹配的服务',
     'monitor.processes': '进程 Top',
@@ -10264,11 +10355,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.service': '服务',
     'monitor.status': '状态',
     'monitor.description': '描述',
-    'monitor.sensor.cpu': 'CPU',
-    'monitor.sensor.gpu': 'GPU',
-    'monitor.sensor.board': '主板',
-    'monitor.sensor.mem': '内存',
-    'monitor.sensor.nvme': 'SSD',
     'monitor.fanRpm': 'RPM',
     'monitor.cpuLegend': 'CPU %',
     'monitor.memLegend': '内存 %',
@@ -10301,7 +10387,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.services': 'systemd services',
     'monitor.system': 'System',
     'monitor.user': 'User',
-    'monitor.showAll': 'Show system services',
+    'monitor.showAll': 'Show all system services',
     'monitor.filter': 'Filter service…',
     'monitor.noServices': 'No matching services',
     'monitor.processes': 'Top processes',
@@ -10325,11 +10411,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.service': 'Service',
     'monitor.status': 'Status',
     'monitor.description': 'Description',
-    'monitor.sensor.cpu': 'CPU',
-    'monitor.sensor.gpu': 'GPU',
-    'monitor.sensor.board': 'Board',
-    'monitor.sensor.mem': 'Memory',
-    'monitor.sensor.nvme': 'SSD',
     'monitor.fanRpm': 'RPM',
     'monitor.cpuLegend': 'CPU %',
     'monitor.memLegend': 'Memory %',
@@ -10369,9 +10450,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 .dsh-jing-mon-canvas.is-live { height: 90px; }
 .dsh-jing-mon-disks { display: flex; flex-direction: column; gap: 9px; }
 .dsh-jing-mon-disk-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--dsh-content-font-size, 14px); }
-.dsh-jing-mon-sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.dsh-jing-mon-sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; max-height: 190px; overflow: auto; }
 .dsh-jing-mon-sensor { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l3)); border-radius: 7px; font-size: var(--dsh-content-font-size, 14px); min-width: 0; }
-.dsh-jing-mon-sensor span:first-child { white-space: nowrap; }
+.dsh-jing-mon-sensor span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-jing-mon-sensor span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dsh-jing-mon-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .dsh-jing-mon-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
@@ -10731,13 +10812,29 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }, [...deps, enabled])
   }
 
+  function monitorPrimaryTemp(sensors) {
+    const items = Array.isArray(sensors?.items) ? sensors.items.filter((item) => item.kind === 'temp' && Number.isFinite(item.value)) : []
+    if (items.length === 0) return undefined
+    return (items.find((item) => /Tctl|Package|Core|CPU|Tdie/i.test(`${item.label} ${item.chip}`)) ?? items[0]).value
+  }
+
+  function monitorSensorDisplay(item, items) {
+    const base = item.label || item.channel
+    const duplicate = items.filter((other) => other.chip === item.chip && (other.label || other.channel) === base).length > 1
+    const suffix = duplicate ? ` (${item.label ? item.channel : item.hwmon})` : ''
+    return {
+      display: `${item.chip} · ${base}${suffix}`,
+      title: `${item.chip} · ${item.channel}${item.label ? ` · ${item.label}` : ''}`,
+    }
+  }
+
   function MonitorMini({ wide, store, t: translate }) {
     const state = useMonitorStore(store)
     if (!wide || !state.data) return null
     const data = state.data
     const rows = [
       ['CPU', data.cpu?.percent, '%'],
-      ['TEMP', data.sensors?.temps?.cpu, '°C'],
+      ['TEMP', monitorPrimaryTemp(data.sensors), '°C'],
       ['MEM', data.memory?.percent, '%'],
       ['DISK', Array.isArray(data.disks) && data.disks.length > 0 ? data.disks[0].percent : undefined, '%'],
     ]
@@ -10760,7 +10857,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           `${monFmtRate(data.network?.rx_rate ?? 0)} / ${monFmtRate(data.network?.tx_rate ?? 0)}`)))
   }
 
-  function MonitorView({ store, t: translate, journalEnabled = true }) {
+  function MonitorView({ store, t: translate, journalEnabled = true, focusServices = [] }) {
     const t = typeof translate === 'function' ? translate : (key) => MONITOR_ZH[key] ?? key
     const state = useMonitorStore(store)
     const themeTick = useMonitorThemeTick()
@@ -10836,27 +10933,24 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const rangeButtons = ['1h', '6h', '24h']
     const sensorItems = []
     if (data?.sensors) {
-      const temps = data.sensors.temps ?? {}
-      const push = (label, value) => {
-        if (value === undefined || value === null) return
-        if (Array.isArray(value)) {
-          if (value.length > 0) sensorItems.push([label, `${value.map((item) => Number(item).toFixed(1)).join(' / ')} °C`])
-        } else {
-          sensorItems.push([label, `${Number(value).toFixed(1)} °C`])
-        }
+      const items = Array.isArray(data.sensors.items) ? data.sensors.items : []
+      for (const item of items) {
+        const { display, title } = monitorSensorDisplay(item, items)
+        const value = item.kind === 'fan'
+          ? `${item.value} ${t('monitor.fanRpm')}`
+          : `${Number(item.value).toFixed(1)} °C`
+        sensorItems.push({ key: item.id, label: display, value, title })
       }
-      push(t('monitor.sensor.cpu'), temps.cpu)
-      push(t('monitor.sensor.gpu'), temps.gpu)
-      push(t('monitor.sensor.board'), temps.board)
-      push(t('monitor.sensor.mem'), temps.mem)
-      push(t('monitor.sensor.nvme'), temps.nvme)
-      for (const fan of data.sensors.fans ?? []) sensorItems.push([fan.channel, `${fan.rpm} ${t('monitor.fanRpm')}`])
     }
     const filterText = filter.trim().toLowerCase()
-    const isFocusService = (name) => ['docker', 'containerd', 'ssh', 'sshd', 'tailscaled', 'ufw', 'systemd-networkd', 'NetworkManager', 'dsh-web'].some((prefix) => String(name).startsWith(prefix))
+    const focusPrefixes = (Array.isArray(focusServices) ? focusServices : []).map((prefix) => String(prefix).toLowerCase()).filter((prefix) => prefix !== '')
+    const isFocusService = (name) => {
+      const lower = String(name).toLowerCase()
+      return focusPrefixes.some((prefix) => lower.startsWith(prefix))
+    }
     const buildServiceRows = (rows, system) => (rows ?? [])
       .filter((row) => row.active === 'active' || row.active === 'failed')
-      .filter((row) => !system || showAllSystem || isFocusService(row.name))
+      .filter((row) => !system || focusPrefixes.length === 0 || showAllSystem || isFocusService(row.name))
       .filter((row) => !filterText || String(row.name).toLowerCase().includes(filterText) || String(row.description ?? '').toLowerCase().includes(filterText))
     const systemRows = data ? buildServiceRows(data.services_system, true) : []
     const userRows = data ? buildServiceRows(data.services_user, false) : []
@@ -10900,8 +10994,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               sensorItems.length === 0
                 ? h('div', { className: 'dsh-jing-mon-empty' }, '–')
                 : h('div', { className: 'dsh-jing-mon-sensors' },
-                    sensorItems.map(([label, value], index) => h('div', { key: `${label}-${index}`, className: 'dsh-jing-mon-sensor' },
-                      h('span', null, label), h('span', null, value))))),
+                    sensorItems.map((item) => h('div', { key: item.key, className: 'dsh-jing-mon-sensor', title: item.title },
+                      h('span', null, item.label), h('span', null, item.value))))),
             h('div', { className: 'dsh-jing-mon-grid3' },
               h('div', { className: 'dsh-jing-mon-card' },
                 h('h3', null, t('monitor.cpu'), h('span', { className: 'dsh-jing-mon-num' }, `${data.cpu?.percent ?? '–'}%`)),
@@ -10936,9 +11030,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             h('div', { className: 'dsh-jing-mon-card' },
               h('div', { className: 'dsh-jing-mon-card-head' },
                 h('h3', null, t('monitor.services')),
-                h('label', { className: 'dsh-jing-mon-toggle' },
-                  h('input', { type: 'checkbox', checked: showAllSystem, onChange: (event) => setShowAllSystem(event.target.checked) }),
-                  t('monitor.showAll')),
+                focusPrefixes.length > 0
+                  ? h('label', { className: 'dsh-jing-mon-toggle' },
+                      h('input', { type: 'checkbox', checked: showAllSystem, onChange: (event) => setShowAllSystem(event.target.checked) }),
+                      t('monitor.showAll'))
+                  : null,
                 h('input', { className: 'dsh-jing-mon-input', type: 'text', value: filter, placeholder: t('monitor.filter'), onChange: (event) => setFilter(event.target.value) })),
               h('div', { className: 'dsh-jing-mon-tables' },
                 h('div', null, h('h4', null, t('monitor.system')), serviceTable(systemRows, t('monitor.noServices'))),
@@ -10988,7 +11084,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       inject: ['theme', 'slots', 'locale', 'connection'],
       apply(ctx) {
         // Session supplemental activity (integrated from the standalone
-        // dsh-session-activity plugin): host-owned JSON + owner RPC + session
+        // session-activity plugin): host-owned JSON + owner RPC + session
         // panel source + per-Turn process-row block below the process area.
         const activityStore = createActivityStore(ctx.connection)
         const activityT = ctx.locale.bind(NS)
@@ -11247,7 +11343,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }
           const MonitorViewSlot = (props) => {
             const prefs = useMonitorPrefs()
-            return h(MonitorView, { ...props, store: monitorStore, journalEnabled: prefs.monitorJournal === true })
+            return h(MonitorView, { ...props, store: monitorStore, journalEnabled: prefs.monitorJournal === true, focusServices: prefs.monitorFocusServices ?? [] })
           }
           const MonitorMiniSlot = (props) => h(MonitorMini, { ...props, store: monitorStore })
           // Master switch: unregister both entries when off so no tab label or

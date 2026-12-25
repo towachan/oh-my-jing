@@ -1,63 +1,68 @@
 import { promises as fsp } from 'node:fs'
 import { join } from 'node:path'
 
+export const SENSOR_ROOT = '/sys/class/hwmon'
+
+async function readText(path) {
+  try { return (await fsp.readFile(path, 'utf8')).trim() } catch { return '' }
+}
+
 async function readInt(path) {
-  try {
-    const value = Number.parseInt((await fsp.readFile(path, 'utf8')).trim(), 10)
-    return Number.isInteger(value) ? value : null
-  } catch {
-    return null
-  }
+  const text = await readText(path)
+  if (!/^-?\d+$/.test(text)) return null
+  const value = Number.parseInt(text, 10)
+  return Number.isFinite(value) ? value : null
 }
 
-async function readTempC(path) {
-  const value = await readInt(path)
-  return value === null ? null : Math.round(value / 100) / 10
+function naturalNumber(text, prefix) {
+  const match = new RegExp(`^${prefix}(\\d+)$`).exec(text)
+  return match === null ? Number.MAX_SAFE_INTEGER : Number(match[1])
 }
 
-export async function sensorsSnapshot() {
-  const temps = {}
-  const fans = []
+/**
+ * Discover every hwmon chip/channel generically: no hardware-name whitelist.
+ * Returns structured items with a stable `${hwmon}:${channel}` id; the UI
+ * composes labels/units. Unreadable channels and implausible values are skipped.
+ */
+export async function sensorsSnapshot(root = SENSOR_ROOT) {
+  const items = []
   let directories = []
   try {
-    directories = (await fsp.readdir('/sys/class/hwmon')).slice().sort()
+    directories = (await fsp.readdir(root)).filter((name) => /^hwmon\d+$/.test(name))
   } catch {
-    return { temps, fans }
+    return { items }
   }
-  const names = new Map()
-  for (const name of directories) {
-    try { names.set(name, (await fsp.readFile(join('/sys/class/hwmon', name, 'name'), 'utf8')).trim()) }
-    catch { /* unreadable sensor directory */ }
-  }
-  const find = (wanted) => directories.find((name) => names.get(name) === wanted)
-  const k10 = find('k10temp')
-  if (k10) temps.cpu = await readTempC(join('/sys/class/hwmon', k10, 'temp1_input'))
-  const amdgpu = find('amdgpu')
-  if (amdgpu) temps.gpu = await readTempC(join('/sys/class/hwmon', amdgpu, 'temp1_input'))
-  const nct = find('nct6687')
-  if (nct) {
-    temps.board = await readTempC(join('/sys/class/hwmon', nct, 'temp1_input'))
-    for (let index = 1; index <= 10; index += 1) {
-      const rpm = await readInt(join('/sys/class/hwmon', nct, `fan${index}_input`))
-      if (rpm) fans.push({ channel: `fan${index}`, rpm })
+  directories.sort((left, right) => naturalNumber(left, 'hwmon') - naturalNumber(right, 'hwmon'))
+  for (const hwmon of directories) {
+    const chip = await readText(join(root, hwmon, 'name'))
+    if (chip === '') continue
+    let entries = []
+    try { entries = await fsp.readdir(join(root, hwmon)) } catch { continue }
+    const channels = []
+    for (const entry of entries) {
+      const match = /^(temp|fan)(\d+)_input$/.exec(entry)
+      if (match !== null) channels.push({ kind: match[1], channel: `${match[1]}${match[2]}`, order: Number(match[2]) })
+    }
+    channels.sort((left, right) => left.order - right.order)
+    for (const { kind, channel } of channels) {
+      const raw = await readInt(join(root, hwmon, `${channel}_input`))
+      if (raw === null) continue
+      const label = await readText(join(root, hwmon, `${channel}_label`))
+      if (kind === 'temp') {
+        const value = Math.round(raw / 100) / 10
+        if (!Number.isFinite(value) || value < -50 || value > 150) continue
+        items.push({ id: `${hwmon}:${channel}`, hwmon, kind: 'temp', chip, channel, label, value, unit: '°C' })
+      } else {
+        if (raw <= 0 || raw >= 50000) continue
+        items.push({ id: `${hwmon}:${channel}`, hwmon, kind: 'fan', chip, channel, label, value: raw, unit: 'RPM' })
+      }
     }
   }
-  const mem = []
-  const nvme = []
-  for (const directory of directories) {
-    const name = names.get(directory)
-    if (name === 'spd5118') {
-      const value = await readTempC(join('/sys/class/hwmon', directory, 'temp1_input'))
-      if (value !== null) mem.push(value)
-    } else if (name === 'nvme') {
-      const value = await readTempC(join('/sys/class/hwmon', directory, 'temp1_input'))
-      if (value !== null) nvme.push(value)
-    }
-  }
-  if (mem.length > 0) temps.mem = mem
-  if (nvme.length > 0) temps.nvme = nvme
-  for (const key of Object.keys(temps)) {
-    if (temps[key] === null) delete temps[key]
-  }
-  return { temps, fans }
+  items.sort((left, right) => {
+    if (left.kind !== right.kind) return left.kind === 'temp' ? -1 : 1
+    const hw = naturalNumber(left.hwmon, 'hwmon') - naturalNumber(right.hwmon, 'hwmon')
+    if (hw !== 0) return hw
+    return naturalNumber(left.channel, left.kind) - naturalNumber(right.channel, right.kind)
+  })
+  return { items }
 }

@@ -142,6 +142,7 @@
 | `[data-slot="conversation.chat.flow"]` 直接子级 `[data-chat-turn]` 与 `[data-chat-flow-kind="assistant-step"]`（排除 `data-chat-group-part="reasoning"` 的分片） | 无过程组轮次的兜底挂载点 | 块直接插入 flow，位于该轮首条非 reasoning 的 assistant-step 前；该轮后续出现过程组时自动迁回内容末尾；优先跳过 reasoning 分片 |
 | `[data-session-activity-flow]`、`data-session-activity-turn`、`data-session-activity-standalone` | 流程内补充信息块与轮次/兜底定位 | 自有标记；MutationObserver 忽略自有块增删，避免自触发 |
 | `[data-session-activity-item]`、`[data-session-activity-group="<source>"]`、`.session-activity-flow-group-items` | 条目/来源分组/懒子行容器 | 分组行默认折叠，子行打开时才创建；展开态按 `group|sessionId|turn|source` 与 `item|sessionId|turn|itemId` 记忆 |
+| `.session-activity-flow-leading[data-activity-icon="<kind>"]` | 父分组/子条目图标类型 | kind 为合法图标枚举；子条目取 item.icon（非法/缺失→bolt），父分组取来源配置的 icon（auto→首条 item.icon/bolt）；图标 SVG 固定白名单 |
 | `.session-activity-flow-group` / `data-session-activity-group="<source>"` | 按 source 通用补充信息父分组 | 所有 source 各自成组（单条也成组），按来源首条时间排序；分组标签与图标由设置页「来源显示配置」按 source 配置，未配置显示 `<source>（N）` 并用首条条目工具图标；运行活跃自动展开/结束折叠，子行懒创建默认折叠；详情 `来源: <source>` |
 | `.session-activity-flow-group-inner`（展开态） | 来源父分组滚动区域 | 展开时 `max-height:280px` + `overflow-y:auto` + `overscroll-behavior-y:auto` + `scrollbar-gutter:stable`（与思考流裁切窗口 CAP_PX=280 同高）；收起仍由外层 `.session-activity-flow-group-items` 的 grid 行动画处理 |
 | `.session-activity-details`、`.session-activity-lines`、`data-session-activity-scroll-key` | 详情与等宽滚动输出块 | 流程内详情外层同时带 `.session-activity-collapse`（`grid-template-rows:0fr↔1fr`，`data-open`）与内层 `.session-activity-collapse-inner`；收起时 `inert`；panel 活动源已移除（基础 `.session-activity-details` 样式与 `[hidden]` 规则仅作后备）；`scrollTop` 必须在挂载到真实 DOM 后恢复（不能在离屏 fragment 上赋值）；输出块 `max-height:min(260px,35vh)`、`overflow:auto`、`overscroll-behavior:auto` |
@@ -168,4 +169,12 @@
 | `src/system-monitor/*` + `/oh-my-jing/monitor` prefix route | Node 只读监控 API | owner-only（peer.principal.kind === 'owner'，否则 403）；GET/HEAD；cache-control:no-store；`api/{snapshot,history,processes,journal}` |
 | `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 历史采样 SQLite（WAL / 10s / 24h） | 旧 Flask 历史库不自动迁移，可停旧服务后手工单向复制 |
 | prefs `monitorEnabled` / `monitorJournal`（`oh-my-jing:prefs`） | 设置页第 8 组两个开关 | 默认均关；总开关动态注销/注册 tab 与 side footer slot；日志开关关闭时不请求 `/api/journal`、不渲染日志卡片；Host 后台首个请求激活、30s 空闲暂停 |
-| prefs `activitySources`（`oh-my-jing:prefs`） | 设置页第 9 组「补充信息」来源显示配置 | `[{source,label,icon}]`（最多 16 条、source 去重、icon ∈ auto/sparkle/terminal/file/memory/web/bolt）；控制来源父分组标签/图标，改动实时重绘流程块；未配置回退 `<source>（N）` 与首条工具图标 |
+| prefs `activitySources`（`oh-my-jing:prefs`） | 设置页第 9 组「补充信息」来源显示配置 | `[{source,label,icon}]`（最多 16 条、source 去重、icon ∈ auto/sparkle/terminal/file/memory/web/bolt）；控制来源父分组标签/图标，改动实时重绘流程块；未配置回退 `<source>（N）` 与首条 item.icon/bolt；子条目图标来自 `item.icon` |
+
+## 系统监控通用传感器/配置（2026-12-26 泛化）
+
+| 契约 | 说明 |
+| --- | --- |
+| `/oh-my-jing/monitor/api/snapshot` → `sensors.items` | 通用 hwmon 扫描：`[{id, hwmon, kind:'temp'|'fan', chip, channel, label, value, unit}]`；`id=hwmonX:channel` 唯一；UI 自组装展示文本，重复 chip+label 补 channel/hwmon；旧 `sensors.temps/fans` 已移除 |
+| prefs `monitorFocusServices` | 设置页第 8 组「关注的服务前缀」；默认空=显示全部 active/failed 系统服务并隐藏全选复选框；配置后默认按前缀筛选、显示「显示全部系统服务」开关 |
+| Host 配置 `src/system-monitor/config.js` | `env > plugin config.monitor > 默认值`；env 前缀 `OH_MY_JING_MONITOR_*`，非法值仅 warn 回退；容器运行时 `containers.containerRuntime` 默认 docker，可 off/none/disabled |
