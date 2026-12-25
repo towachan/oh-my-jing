@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-25 晚收尾）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新 + 应用主题总开关，默认深海蓝）。2026-12-25 主题细调已完成并收尾：暗色氛围（左侧微光/点阵/线绘/毛玻璃侧栏/标题栏/输入/主题色代码块）、运行状态行移到输入卡左上方；浅色淡彩画布+微点阵+主题色+右下角面板外线绘、白瓷玻璃面板/标题栏/侧栏/输入卡、混合深色代码块与思考区高对比代码；测试 `settings` 218、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 6、`mobile` 14、`fonts` 17、`follow` 7、`steer` 6 通过。详见 README、docs/palettes.md、docs/testing.md（至第八十轮）与 `.dsh/DECISIONS.md`。
+> 状态（2026-12-25 晚收尾）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新 + 应用主题总开关，默认深海蓝）。2026-12-25 主题细调已完成并收尾：暗色氛围（左侧微光/点阵/线绘/毛玻璃侧栏/标题栏/输入/主题色代码块）、运行状态行移到输入卡左上方；浅色淡彩画布+微点阵+主题色+右下角面板外线绘、白瓷玻璃面板/标题栏/侧栏/输入卡、混合深色代码块与思考区高对比代码；测试 `settings` 218、`composer` 45、`process-column` 7、`question-card` 20、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 6、`mobile` 15、`fonts` 17、`follow` 7、`steer` 6 通过。详见 README、docs/palettes.md、docs/testing.md（至第八十一轮）与 `.dsh/DECISIONS.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -93,7 +93,7 @@
 8. **主题后续（2026-12-25 晚已收尾）**：暗色/浅色主题氛围、玻璃、线绘、运行行与代码块均已按用户反馈收尾；后续仅保留主观微调（浅色/暗色玻璃透明度、线绘位置、代码/思考正文配色比例），当前值记在 docs/palettes.md 与项目记忆，用户再提时按比例微调。
 9. **字体功能（2026-12-25 已完成第一版，已过洛漓 Pre-flight 修正）**：字体风格 + 自定义正文/界面/代码字体栈 + 预览，`test/settings.mjs` 200 项 + `test/fonts.mjs` 17 项；后续可选：系统字体枚举选择器（Local Font Access）、webfont 自带字体（需宿主半边路由，注意许可）、字号/行高调节（与宿主字体设置合并策略）。
 10. **输入框重绘（composer，2026-12-25 v1.1 已完成）**：见 M4——v1 卡片重绘 + v1.1 对话页内联布局（胶囊 + 发送内嵌 + 工具栏外移）；已过两轮洛漓 Pre-flight 修正；后续补 stop 提示 Esc ×2、推理等级/统计配色、统计栏与模型选择器同行；`test/composer.mjs` 45 项 + `settings.mjs` 218 项。`composer-markdown` 草稿 Markdown/公式原位渲染单列为后续待评估项。
-11. **手机端适配（第二批已完成 2026-12-25，`test/mobile.mjs` 14 项）**：第一批（≤560px）列/面板对齐输入卡、底栏安全区与 dock 间距、隐藏 activity 统计、状态行对齐、320 操作栏不重叠；第二批：活跃会话线绘手机隐藏（hero/侧栏保留）、触控 28→32px、横屏 ≤480 高紧凑（header 76→68 / seat 122→96 / dock 隐藏，面板可见 133→160px）、390 设置页无溢出。剩余：插件详情行内设置页手机适配、320 设置页、横屏多行输入、0.4 运行态。
+11. **手机端适配（第三批已完成 2026-12-25，`test/mobile.mjs` 15 项）**：第一批（≤560px）列/面板对齐输入卡、底栏安全区与 dock 间距、隐藏 activity 统计、状态行对齐、320 操作栏不重叠；第二批：活跃会话线绘隐藏（hero/侧栏保留）、触控 28→32px、横屏 ≤480 高紧凑（header 76→68 / seat 122→96 / dock 隐藏，面板可见 133→160px）、390 设置页无溢出；第三批：手机端思考/运行/上下文过程条目紧凑（turn 标题 33→28、activity 标题 32→24+上距 16→8、行高 24→20、step 28→22，思考正文 padding/段落间距收紧）。剩余：插件详情行内设置页手机适配、320 设置页、横屏多行输入、process-column 在手机下是否再压、0.4 运行态。
 
 ## 六点一、M4 其余功能评估（2026-12-25，已记录，暂缓）
 

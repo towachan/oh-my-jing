@@ -558,6 +558,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 设置页：390 下经侧栏抽屉 → 账号菜单「更多」→ 设置 → Oh My Jing 打开；`.dsh-jing-settings` x16..374、`scrollW == clientW`、无控件超出视口；截图 mobile-settings.png（未测插件详情行内设置页与 320 设置页）。
 - 验证：`test/mobile.mjs` 14/14（新增 hero 保留/active 隐藏线绘、32px 触控尺寸、横屏 header/seat/dock/面板可见高度、设置页不溢出）；回归 `composer` 45/45、`light-theme` 9/9、`dark-theme` 25/25；截图 mobile-landscape-chat.png / mobile-settings.png / mobile-390-chat.png / mobile-320-chat.png。
 - 未验证：插件详情行内设置页手机适配、320 设置页、横屏下输入框多行展开、0.4 运行态。
+## 2026-12-25 第八十一轮：手机端思考/运行/上下文过程条目紧凑化
+
+- 需求：用户「手机的会话的思考/运行等条目可以再紧凑一点」。
+- 实测（390 宽，multi-tool 展开 process group + activity）：turn-process 标题高 33、padding-bottom 8；process activity 标题高 32、parent margin-top 16；过程行（思考/运行命令/上下文注入）行高 24、flowItem margin-top 4（step 28）。
+- 实现（`@media (max-width:560px)`）：`[data-turn-process]` 高 28、padding-bottom 4、13px/20px；process activity 标题 24、parent margin-top 8；`[data-step-process-body] [data-disclosure-row]` 高度 `calc(20px + delta)`、`13px/20px`；`[data-step-process-body] [data-chat-flow-key]` margin-top 2（`!important` 压过宿主 `:not(...)~` 高优先级规则）；`[data-variant="think"] [class*="_thinkBody"]` padding 4/22→2/16；compact markdown 段落/列表/引用上下 margin 4→2。实测行高 24→20、step 28→22（约 -21%），turn 标题 33→28，activity 标题 32→24 + 上距 16→8；5 步思考/命令及回答可在 390×844 同一面板内显示。
+- 验证：`test/mobile.mjs` 15/15（新增过程条目高度/间距断言）；截图 `.dsh/tmp/e2e/shots/mobile-390-process.png`；桌面回归沿用上一轮（本改动仅在 max-width:560px）。
+- 未验证：展开后的长篇思考正文在手机上的换行密度、process-column 单列模式在手机下的 36px 行高是否还需再压、0.4 运行态。
 
 ## 边界
 

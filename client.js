@@ -2406,6 +2406,45 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre)
   body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::after {
     opacity: 0;
   }
+  /* Compact conversation process entries (thinking / running commands /
+     context rows): shorter rows and tighter gaps inside process groups. */
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-turn-process] {
+    height: calc(28px + var(--dsh-content-font-delta, 0px));
+    padding-bottom: 4px;
+    font-size: 13px;
+    line-height: 20px;
+    min-height: 0;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] > [data-chat-flow-kind="turn-process"] {
+    margin-top: 8px !important;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-step-process],
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [class*="_root"]:has(> * > button[data-process-activity]) {
+    margin-top: 8px !important;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-process-activity] {
+    padding-bottom: 4px;
+    font-size: 13px;
+    line-height: 20px;
+    min-height: 0;
+    height: 24px;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-chat-flow-key] {
+    margin-top: 2px !important;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-disclosure-row] {
+    height: calc(20px + var(--dsh-content-font-delta, 0px));
+    min-height: 0;
+    line-height: 20px;
+    font-size: 13px;
+  }
+  body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-variant="think"] [class*="_thinkBody"] {
+    padding: 2px 0 2px calc(16px + var(--dsh-content-font-delta, 0px));
+  }
+  body[data-oh-my-jing] [data-variant="think"] [data-markdown-variant="compact"] :is(p, ul, ol, blockquote) {
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
 }
 /* Short landscape phones: compact header/column/composer so the transcript
    keeps a useful viewport; drop the stats dock and bottom seat padding. */

@@ -689,3 +689,10 @@
 - 理由: ≤560px 活跃 main content `::after` opacity 0（hero/侧栏保留）；composer `_add`/`_primary` 32px、`_trigger` 32px、胶囊右 padding 52/88、双按钮避让 right 48；`(orientation: landscape) and (max-height:480px)` 压 header/列/seat 并隐藏 dock（844×390 实测 header 68、seat 96、面板可见 160px）；390 设置页无横向溢出。
 - 来源: 用户 2026-12-25；`test/mobile.mjs` 14/14；回归 composer 45/45、light-theme 9/9、dark-theme 25/25
 - 遗留风险: 依赖宿主 header `.tabs` 类名片段；插件详情行内设置页/320 设置页/横屏多行输入/0.4 未验证。
+
+## [2026-12-25T20:00:31+08:00] 手机端第三批：思考/运行/上下文过程条目紧凑化
+- 状态: accepted
+- 上下文: 用户要求手机端会话的思考/运行等条目更紧凑。
+- 理由: `≤560px` 下 `[data-turn-process]` 33→28（padding-bottom 8→4，13/20px）；process activity 标题 32→24、父级 margin-top 16→8；step-process 内 disclosure row 固定高 24→`calc(20px + delta)`，13px/20px；成员 flowItem margin-top 4→2（`!important`）；thinkBody padding 4/22→2/16、compact markdown 段落 margin 4→2。实测 step 28→22（约 -21%），5 步思考/命令与回答可在 390×844 同一面板显示。
+- 来源: 用户 2026-12-25；`test/mobile.mjs` 15/15
+- 遗留风险: 仅压行高/间距不改字体大小（13px/20px）；process-column 单列模式手机行高仍按原 36px 规则；长思考正文密度需实机再看。

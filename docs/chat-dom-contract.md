@@ -128,3 +128,5 @@
 | `[data-composer-card][data-dsh-jing-composer]` 下 `[class*="_add"]`、`button[class*="_primary"]`、`button[class*="_trigger"]` | ≤560px 触控尺寸 32px / 32px 行高 | 对话胶囊 `[data-input-scroll]` 右 padding 52px（双主按钮 88px + 左移 right 48px） |
 | `[data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::after` | ≤560px 隐藏活跃会话线绘（hero/侧栏保留） | 仅在浅色主题线绘层生效 |
 | `@media (orientation: landscape) and (max-height: 480px)` | 横屏短屏：header `header[data-window-drag]` min-height/padding、`[class*="_tabs"]` margin-top、列 padding、active seat padding、`[data-composer-dock]` display none | 依赖宿主 header 的 `.tabs` 类名片段 `_tabs` |
+| `button[data-turn-process]`、`button[data-process-activity]`、`[data-step-process-body] [data-chat-flow-key]`、`[data-step-process-body] [data-disclosure-row]` | ≤560px 过程条目紧凑：标题 28/24 高，行高 `calc(20px + delta)`，成员 margin-top 2 | 宿主 disclosure row 固定 `height:calc(24px + delta)`；宿主 `.content > ... ~ [data-chat-flow-key]` 特异性高，手机规则用 `!important` 压 margin |
+| `[data-variant="think"] [class*="_thinkBody"]`、`[data-variant="think"] [data-markdown-variant="compact"] :is(p,ul,ol,blockquote)` | 手机端思考正文 padding/段落间距收紧 | 不影响代码块/行内 chip 的独立规则 |
