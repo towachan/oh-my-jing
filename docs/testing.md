@@ -400,7 +400,8 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 后续调整二（用户问「还是说调一下背景颜色？/自绘线稿在哪」）：线稿原 opacity .055 过淡几乎不可见，提高到 .16（位置仍在空白新会话标题/输入框后中央：深海蓝水波纹/星界紫星轨/夜曲蓝弦月五线谱）；主对话面板玻璃底色不再用 `flow-bg 54%`，改用比画布亮一档的 `bg-layer-2 58%`，让面板与画布对比不靠极光也成立。`test/dark-theme.mjs` 14/14 复跑通过。
 - 后续调整（用户反馈「主对话面板毛玻璃看不太出来」）：确认原因是面板 72% 透明叠在近黑平面/过淡背景上，backdrop 缺少可模糊内容。把主画布 aurora 增强为三层（link 16% / glow1 22% / glow2 14%），点阵扩展到整个主内容区；`.dsh-jing-flow-panel` 暗色透明度 72%→54%、blur 20→24px saturate 160%，加顶部 sheen、主题微调边框与 0 14px 40px 阴影；`test/dark-theme.mjs` 14/14 复跑通过，截图 dark-atmosphere-chat.png 可见明显磨砂极光与点阵。
 - 修复（用户反馈「深度求索中」与展开「思考」背景色和面板不一致又出现）：根因是面板改玻璃后半透明，而运行行 pin 和展开思考 sticky 表头仍用不透明 `--dsh-jing-flow-bg`（与玻璃面板底色不同）。暗色下两者改为透明背景 + `backdrop-filter: blur(18px) saturate(150%)`，使它们直接透出/模糊当前面板；不支持 backdrop-filter 时回退 `--dsh-jing-panel-surface`（玻璃实色近似 `color-mix(bg-layer-2 58%, bg-base)`）。新增断言：`test/dark-theme.mjs` 15/15（运行行与思考表头背景透明且 blur 18px）；截图/探针 `.dsh/tmp/panel-glass-header.png`、`.dsh/tmp/panel-glass-scrolled.png`。
-- 未验证：菜单/弹窗毛玻璃真实叠加观感、不同显卡 backdrop-filter 性能、线稿在宽屏/窄屏的视觉比重；线稿透明度(.16)与微光强度为主观值，可按用户反馈微调。
+- 后续调整三（用户确认看到了线稿但「超级不明显」）：线稿 opacity .16→.28，`test/dark-theme.mjs` 15/15 复跑通过；截图 dark-atmosphere-hero.png。
+- 未验证：菜单/弹窗毛玻璃真实叠加观感、不同显卡 backdrop-filter 性能、线稿在宽屏/窄屏的视觉比重；线稿透明度(.28)与微光强度为主观值，可按用户反馈微调。
 
 ## 边界
 

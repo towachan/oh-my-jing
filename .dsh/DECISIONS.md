@@ -449,3 +449,10 @@
 - 理由: 暗色下运行行 `[data-dsh-jing-pin]` 与展开思考表头（`[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]`）背景改 transparent + `backdrop-filter: blur(18px) saturate(150%)`；`@supports not` 回退到 `--dsh-jing-panel-surface`；浅色仍走 flow-bg，不变。
 - 来源: 用户 2026-12-25 截图反馈；test/dark-theme.mjs 15/15；探针截图 panel-glass-header.png / panel-glass-scrolled.png
 - 遗留风险: 滚动时透明模糊表头下方的文字呈模糊残影（实测观感可接受）；backdrop-filter 多层叠加性能未在低端设备验证。
+
+## [2026-12-25T18:00:19+08:00] 暗色首页线稿透明度 0.16→0.28
+- 状态: accepted
+- 上下文: 用户确认看到了线稿但反馈「超级不明显」，要求调高透明度。
+- 理由: 首页 `::after` 自绘线稿 opacity 0.16→0.28；布局与 mask 不变；浅色不受影响。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 15/15
+- 遗留风险: 0.28 为观感参数，可按用户反馈继续微调。
