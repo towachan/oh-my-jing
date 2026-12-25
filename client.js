@@ -120,7 +120,10 @@ window.__ModuleLoader__.load({
       const popText = p.darkText
       // The conversation flow panel is a theme-tinted surface (light wash /
       // deep theme blue); text colours are checked against it as well.
-      const lFlow = mix(L.background, L.surface, 0.75)
+      // Light mode swaps the canvas and the flow panel so the large chat
+      // surface is the softer tinted tone and the outer canvas stays near-white.
+      const lCanvas = mix(L.background, L.surface, 0.75)
+      const lFlow = L.background
       const dFlow = mix(D.background, D.surface, 0.45)
       // The left sidebar is a deep palette-tinted blue in dark mode; text
       // colours must also hold contrast on it (and on the canvas and panel).
@@ -130,11 +133,11 @@ window.__ModuleLoader__.load({
       // base canvas, the conversation panel and the sidebar.
       const ensureOnBoth = (fg, panel, base, min) => ensureContrast(ensureContrast(fg, panel, min), base, min)
       const ensureOnAll = (fg, base, panel, sidebar, min) => ensureContrast(ensureContrast(ensureContrast(fg, panel, min), base, min), sidebar, min)
-      const lSecondary = ensureOnAll(L.secondaryText, L.background, lFlow, lSidebar, 4.5)
+      const lSecondary = ensureOnAll(L.secondaryText, lCanvas, lFlow, lSidebar, 4.5)
       const dSecondary = ensureOnAll(D.secondaryText, D.background, dFlow, dSidebar, 4.5)
-      const lTertiary = ensureOnAll(mix(L.secondaryText, L.background, 0.16), L.background, lFlow, lSidebar, 3.0)
+      const lTertiary = ensureOnAll(mix(L.secondaryText, L.background, 0.16), lCanvas, lFlow, lSidebar, 3.0)
       const dTertiary = ensureOnAll(mix(D.secondaryText, D.background, 0.16), D.background, dFlow, dSidebar, 3.0)
-      const lLink = ensureOnAll(p.secondary, L.background, lFlow, lSidebar, 4.5)
+      const lLink = ensureOnAll(p.secondary, lCanvas, lFlow, lSidebar, 4.5)
       const dLink = ensureOnAll(p.accent, D.background, dFlow, dSidebar, 4.5)
       // Brand fills are the theme's saturated secondary hue with white text in
       // both modes (darkFilled keeps this polarity for dark too); the bright
@@ -150,9 +153,9 @@ window.__ModuleLoader__.load({
       // Warm gold is for small highlights/badges (warn label, status accents),
       // adjusted for text contrast on each base.
       const warm = p.warm
-      const lWarnLabel = ensureOnBoth(warm, lFlow, L.background, 4.5)
+      const lWarnLabel = ensureOnAll(warm, lCanvas, lFlow, lSidebar, 4.5)
       const dWarnLabel = ensureOnBoth(warm, dFlow, D.background, 4.5)
-      const lWarnPrimary = ensureOnBoth(warm, lFlow, L.background, 3.0)
+      const lWarnPrimary = ensureOnAll(warm, lCanvas, lFlow, lSidebar, 3.0)
       const dWarnPrimary = ensureOnBoth(warm, dFlow, D.background, 3.0)
       const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
@@ -163,7 +166,7 @@ window.__ModuleLoader__.load({
       const dCodeBanner = mix(dFlow, p.secondary, 0.18)
       const dInlineCode = mix(dFlow, p.secondary, 0.10)
       return {
-        '--dsw-alias-bg-base': pair(L.background, D.background),
+        '--dsw-alias-bg-base': pair(lCanvas, D.background),
         '--dsw-alias-bg-document-preview': pair(lFlow, dFlow),
         '--dsh-jing-flow-bg': pair(lFlow, dFlow),
         '--dsw-alias-bg-layer-1': pair(L.surface, D.surface),
