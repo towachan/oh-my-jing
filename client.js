@@ -1091,6 +1091,21 @@ body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="mai
   padding-top: 16px;
   background: var(--dsw-alias-bg-base);
 }
+/* Soft fade at the bottom of the conversation panel so scrolled-up rows and
+   cards end in a padding-like gradient instead of being cut at the border. */
+body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, var(--dsw-alias-bg-base) 100%);
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
+  background: linear-gradient(180deg, transparent 0%, var(--dsw-alias-bg-base) 100%);
+}
 /* Running status attached to the composer: a left-aligned line above the input
    card (not inside the conversation panel). The host running row stays in the
    DOM for updates but is hidden while we mirror it here. */
