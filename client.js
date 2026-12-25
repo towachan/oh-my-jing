@@ -121,13 +121,17 @@ window.__ModuleLoader__.load({
       const pair = (light, dark) => ({ light, dark })
       const popBg = p.darkSurface
       const popText = p.darkText
+      // The conversation flow panel is a theme-tinted surface (light wash /
+      // deep theme blue); text colours are checked against it as well.
+      const lFlow = mix(L.background, p.secondary, 0.10)
+      const dFlow = mix(D.background, p.secondary, 0.30)
       // Corrected text / link colours (WCAG AA for body text).
-      const lSecondary = ensureContrast(L.secondaryText, L.background, 4.5)
-      const dSecondary = ensureContrast(D.secondaryText, D.background, 4.5)
-      const lTertiary = ensureContrast(mix(L.secondaryText, L.background, 0.16), L.background, 3.0)
-      const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), D.background, 3.0)
-      const lLink = ensureContrast(p.secondary, L.background, 4.5)
-      const dLink = ensureContrast(p.accent, D.background, 4.5)
+      const lSecondary = ensureContrast(L.secondaryText, lFlow, 4.5)
+      const dSecondary = ensureContrast(D.secondaryText, dFlow, 4.5)
+      const lTertiary = ensureContrast(mix(L.secondaryText, L.background, 0.16), lFlow, 3.0)
+      const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), dFlow, 3.0)
+      const lLink = ensureContrast(p.secondary, lFlow, 4.5)
+      const dLink = ensureContrast(p.accent, dFlow, 4.5)
       // Brand fills are the theme's saturated secondary hue with white text in
       // both modes (darkFilled keeps this polarity for dark too); the bright
       // accent hue is reserved for highlights, links, focus and selection.
@@ -142,10 +146,10 @@ window.__ModuleLoader__.load({
       // Warm gold is for small highlights/badges (warn label, status accents),
       // adjusted for text contrast on each base.
       const warm = p.warm
-      const lWarnLabel = ensureContrast(warm, L.background, 4.5)
-      const dWarnLabel = ensureContrast(warm, D.background, 4.5)
-      const lWarnPrimary = ensureContrast(warm, L.background, 3.0)
-      const dWarnPrimary = ensureContrast(warm, D.background, 3.0)
+      const lWarnLabel = ensureContrast(warm, lFlow, 4.5)
+      const dWarnLabel = ensureContrast(warm, dFlow, 4.5)
+      const lWarnPrimary = ensureContrast(warm, lFlow, 3.0)
+      const dWarnPrimary = ensureContrast(warm, dFlow, 3.0)
       const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
@@ -156,7 +160,7 @@ window.__ModuleLoader__.load({
       const dCode = mix(D.background, D.surface, 0.4)
       return {
         '--dsw-alias-bg-base': pair(L.background, D.background),
-        '--dsh-jing-flow-bg': pair(mix(L.background, L.surface, 0.75), mix(D.background, D.surface, 0.45)),
+        '--dsh-jing-flow-bg': pair(lFlow, dFlow),
         '--dsw-alias-bg-layer-1': pair(L.surface, D.surface),
         '--dsw-alias-bg-layer-2': pair(mix(L.surface, L.background, 0.55), mix(D.surface, p.darkText, 0.04)),
         '--dsw-alias-bg-layer-3': pair(mix(L.surface, L.background, 0.35), mix(D.surface, p.darkText, 0.08)),
@@ -731,7 +735,10 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   position: sticky;
   bottom: var(--dsh-jing-running-bottom, 0px);
   z-index: 1;
-  background: var(--dsw-alias-bg-base, #ffffff);
+  background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base, #ffffff));
+}
+body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+  background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-base));
 }
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin]::after {
   content: "";
@@ -803,7 +810,7 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   border-radius: 18px;
   box-sizing: border-box;
-  padding: 16px 18px 20px;
+  padding: 16px 28px 20px;
   margin-bottom: 24px;
 }
 
