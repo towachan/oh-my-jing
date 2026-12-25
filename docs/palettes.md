@@ -79,5 +79,5 @@
 - **顶部双层主题微光**：`[data-conversation-content]` 与 `.dsh-jing-flow-panel` 叠 `radial-gradient`（主光 `rgba(secondary, .22)`，辅光 `rgba(accent, .14)`）；三套主题由 `body[data-dsh-jing-palette]` 的 `--dsh-jing-dark-glow-1/2` 切换。
 - **卡片 1px 顶光描边**：flow 面板、提问卡、输入卡使用 `box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight)`（暗色约 `rgba(primaryText,.12)`）。
 - **空白新会话**：`[data-content-phase="hero"]` 叠渐隐点阵（`radial-gradient` 1px / 20px，椭圆径向遮罩）与极低透明度角色线稿（mask 取主题 link 色，opacity `.055`）：深海蓝=水波纹、星界紫=星轨、夜曲蓝=弦月五线谱；线稿为自绘 SVG，未使用参考素材。
-- **暗色毛玻璃输入 & 弹窗**：输入卡与对话页胶囊底改 `rgba(darkSurface, .72)` + `backdrop-filter: blur(20px) saturate(150%)`，focus-within 加 `0 0 0 1px link 35%` + `0 0 22px link 18%` 强调光；菜单/弹窗暗色底 `rgba(darkSurface, .78)`（宿主自带 40px blur），菜单 material 加顶光。
+- **暗色毛玻璃输入 & 弹窗**：输入卡与对话页胶囊底改 `rgba(darkSurface, .72)` + `backdrop-filter: blur(20px) saturate(150%)`，focus-within 加 `0 0 0 1px link 35%` + `0 0 22px link 18%` 强调光；主对话面板（`.dsh-jing-flow-panel`）暗色底也改 `color-mix(flow-bg 72%, transparent)` + 同款 blur，并保留顶部微光与顶光描边；菜单/弹窗暗色底 `rgba(darkSurface, .78)`（宿主自带 40px blur），菜单 material 加顶光。
 - **浅色不变**：全部规则以 `[data-ds-dark-theme]` 门控；主题总开关关闭时全部回退。验证见 `test/dark-theme.mjs`（14 项）与截图 `.dsh/tmp/e2e/shots/dark-atmosphere-{hero,chat,light-hero}.png`。
