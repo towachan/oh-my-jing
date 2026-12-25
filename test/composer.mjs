@@ -479,7 +479,7 @@ try {
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('提示快捷键测试')
   await page.keyboard.press('Enter')
-  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForSelector('[data-chat-running]', { state: 'attached', timeout: 15000 })
   await page.waitForTimeout(200)
   await page.locator('[data-composer-card] button[class*="_primary"]').first().hover()
   await page.waitForTimeout(900)

@@ -109,18 +109,33 @@ try {
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('暗色氛围测试')
   await page.keyboard.press('Enter')
-  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForSelector('[data-chat-running]', { state: 'attached', timeout: 15000 })
   await page.waitForSelector('[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]', { timeout: 15000 })
   await page.waitForTimeout(500)
   const runningLayers = await page.evaluate(() => {
-    const pin = document.querySelector('[data-chat-running][data-dsh-jing-pin]')
+    const hostRow = document.querySelector('[data-chat-running]')
+    const status = document.querySelector('[data-dsh-jing-composer-status]')
+    const card = document.querySelector('[data-composer-card]')
+    const panel = document.querySelector('.dsh-jing-flow-panel')
     const header = document.querySelector('[data-variant="think"][data-expanded] [data-open] [data-disclosure-header]')
-    const cs = (el) => { if (!el) return null; const c = getComputedStyle(el); return { bg: c.backgroundColor, backdrop: c.backdropFilter } }
-    return { pin: cs(pin), header: cs(header) }
+    const cs = (el) => { if (!el) return null; const c = getComputedStyle(el); return { bg: c.backgroundColor, backdrop: c.backdropFilter, display: c.display } }
+    const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { left: Math.round(b.left), top: Math.round(b.top), bottom: Math.round(b.bottom), right: Math.round(b.right) } }
+    return {
+      host: cs(hostRow), header: cs(header),
+      status: r(status), statusText: status?.querySelector('.dsh-jing-composer-status-text')?.textContent ?? null,
+      statusIcon: status?.querySelector('[class*="_runningIcon"]') !== null,
+      card: r(card), panel: r(panel),
+    }
   })
-  check('running pin and thinking header use transparent blur in dark glass', runningLayers.pin !== null && runningLayers.header !== null
-    && runningLayers.pin.bg === 'rgba(0, 0, 0, 0)' && runningLayers.header.bg === 'rgba(0, 0, 0, 0)'
-    && runningLayers.pin.backdrop.includes('blur(18px)') && runningLayers.header.backdrop.includes('blur(18px)'), runningLayers)
+  check('host running row is hidden while composer status mirrors it', runningLayers.host !== null
+    && runningLayers.host.display === 'none' && runningLayers.status !== null
+    && runningLayers.statusText !== null && runningLayers.statusText.length > 0 && runningLayers.statusIcon === true, runningLayers)
+  check('composer status sits left-aligned above the input card', runningLayers.status !== null && runningLayers.card !== null
+    && Math.abs(runningLayers.status.left - runningLayers.card.left) <= 3
+    && runningLayers.status.bottom <= runningLayers.card.top - 4
+    && runningLayers.panel !== null && runningLayers.panel.bottom <= runningLayers.status.top - 6, runningLayers)
+  check('thinking header still uses transparent blur in dark glass', runningLayers.header !== null
+    && runningLayers.header.bg === 'rgba(0, 0, 0, 0)' && runningLayers.header.backdrop.includes('blur(18px)'), runningLayers)
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
   await page.waitForTimeout(800)
   const chat = await page.evaluate(() => {
@@ -194,37 +209,39 @@ try {
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('运行行滚动吸附测试')
   await page.keyboard.press('Enter')
-  await page.waitForSelector('[data-chat-running]', { timeout: 15000 })
+  await page.waitForSelector('[data-chat-running]', { state: 'attached', timeout: 15000 })
   await page.waitForTimeout(500)
-  const tailEdge = await page.evaluate(() => {
-    const row = document.querySelector('[data-chat-running]')
-    const panel = document.querySelector('.dsh-jing-flow-panel')
-    if (!row || !panel) return null
-    const r = row.getBoundingClientRect(); const p = panel.getBoundingClientRect()
-    return { rowBottom: Math.round(r.bottom), panelBottom: Math.round(p.bottom), gap: Math.round(p.bottom - r.bottom) }
-  })
-  check('running row meets the panel edge at the tail too', tailEdge !== null && Math.abs(tailEdge.gap) <= 2, tailEdge)
-  await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
-  await page.waitForTimeout(450)
-  const pinned = await page.evaluate(() => {
+  const readStatus = () => page.evaluate(() => {
     const sc = document.querySelector('[data-conversation-scroll]')
     const row = document.querySelector('[data-chat-running]')
+    const status = document.querySelector('[data-dsh-jing-composer-status]')
     const panel = document.querySelector('.dsh-jing-flow-panel')
     const card = document.querySelector('[data-composer-card]')
-    if (!sc || !row || !panel || !card) return null
-    const r = row.getBoundingClientRect(); const p = panel.getBoundingClientRect(); const c = card.getBoundingClientRect()
-    const cs = getComputedStyle(row)
+    if (!sc || !row || !status || !panel || !card) return null
+    const r = (el) => { const b = el.getBoundingClientRect(); return { left: Math.round(b.left), top: Math.round(b.top), bottom: Math.round(b.bottom), height: Math.round(b.height) } }
+    const sr = r(status); const pr = r(panel); const cr = r(card)
     return {
-      scrollTop: Math.round(sc.scrollTop), pin: row.hasAttribute('data-dsh-jing-pin'),
-      rowTop: Math.round(r.top), rowBottom: Math.round(r.bottom), panelBottom: Math.round(p.bottom),
-      cardTop: Math.round(c.top), paddingBottom: cs.paddingBottom, paddingTop: cs.paddingTop, paddingLeft: cs.paddingLeft,
+      scrollTop: Math.round(sc.scrollTop),
+      hostDisplay: getComputedStyle(row).display,
+      statusTop: sr.top, statusBottom: sr.bottom, statusLeft: sr.left, statusHeight: sr.height,
+      panelBottom: pr.bottom, cardTop: cr.top, cardLeft: cr.left,
+      text: status.querySelector('.dsh-jing-composer-status-text')?.textContent ?? null,
     }
   })
-  check('running row stays pinned above the panel edge when scrolled up', pinned !== null
-    && pinned.pin === true && pinned.scrollTop === 0
-    && Math.abs(pinned.rowBottom - pinned.panelBottom) <= 2
-    && pinned.rowBottom <= pinned.cardTop - 14
-    && pinned.paddingTop === '4px' && pinned.paddingBottom === '8px' && pinned.paddingLeft === '12px', pinned)
+  const tailStatus = await readStatus()
+  check('running status attaches to the input card at the tail', tailStatus !== null
+    && tailStatus.hostDisplay === 'none' && Math.abs(tailStatus.statusLeft - tailStatus.cardLeft) <= 3
+    && tailStatus.statusBottom <= tailStatus.cardTop - 4
+    && tailStatus.panelBottom <= tailStatus.statusTop - 6
+    && tailStatus.text !== null && tailStatus.text.length > 0, tailStatus)
+  await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
+  await page.waitForTimeout(450)
+  const scrolledStatus = await readStatus()
+  check('running status stays with the input card when scrolled up', scrolledStatus !== null
+    && scrolledStatus.scrollTop === 0 && scrolledStatus.hostDisplay === 'none'
+    && Math.abs(scrolledStatus.statusTop - tailStatus.statusTop) <= 2
+    && scrolledStatus.statusBottom <= scrolledStatus.cardTop - 4
+    && scrolledStatus.panelBottom <= scrolledStatus.statusTop - 6, scrolledStatus)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat-running-scroll.png') })
   await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 15000 })
   await page.waitForTimeout(300)
