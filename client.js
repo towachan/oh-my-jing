@@ -1,6 +1,11 @@
 window.__ModuleLoader__.load({
   id: 'oh-my-jing',
-  factory() {
+  factory(require) {
+    let React = null
+    try {
+      if (typeof require === 'function') React = require('react')
+    } catch {}
+    const h = React !== null && typeof React.createElement === 'function' ? React.createElement : null
     // M1 placeholder palette: light/dark pairs are required by overrideTokens.
     const THEME_TOKENS = {
       '--dsw-alias-brand-primary': { light: '#0e7490', dark: '#67d7e8' },
@@ -16,10 +21,22 @@ window.__ModuleLoader__.load({
     // Answer-first-line anchoring owns the scroll position while it is active.
     let answerAnchorHold = false
 
-    // Preferences live in localStorage until the settings page (M2) owns them.
+    // Preferences live in localStorage under one browser-scoped key. The settings
+    // page reads and writes this store; features subscribe and adopt changes
+    // live. A storage failure keeps the in-memory value so the UI does not bounce.
     const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
     const LEGACY_PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
-    const readPrefs = () => {
+    const normalizePrefs = (stored) => ({
+      chatAnimations: stored.chatAnimations !== false,
+      reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
+        ? stored.reasoningDisplay
+        : 'stepped',
+      chatReveal: stored.chatReveal === 'off' ? 'off' : 'on',
+      chatSend: stored.chatSend !== false,
+      messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
+      answerAnchor: stored.answerAnchor === true,
+    })
+    const readStoredPrefs = () => {
       let raw = null
       try {
         raw = window.localStorage.getItem(PREF_STORAGE_KEY)
@@ -33,16 +50,40 @@ window.__ModuleLoader__.load({
       } catch {}
       let stored = {}
       try { stored = JSON.parse(raw || '{}') || {} } catch {}
-      return {
-        chatAnimations: stored.chatAnimations !== false,
-        reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
-          ? stored.reasoningDisplay
-          : 'stepped',
-        chatReveal: stored.chatReveal === 'off' ? 'off' : 'on',
-        chatSend: stored.chatSend !== false,
-        messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
-        answerAnchor: stored.answerAnchor === true,
+      return normalizePrefs(stored)
+    }
+    let currentPrefs = null
+    const prefsListeners = new Set()
+    const prefsEqual = (a, b) => a.chatAnimations === b.chatAnimations
+      && a.reasoningDisplay === b.reasoningDisplay
+      && a.chatReveal === b.chatReveal
+      && a.chatSend === b.chatSend
+      && a.messageEnter === b.messageEnter
+      && a.answerAnchor === b.answerAnchor
+    const getPrefs = () => {
+      if (currentPrefs === null) currentPrefs = readStoredPrefs()
+      return currentPrefs
+    }
+    const publishPrefs = (next) => {
+      const previous = getPrefs()
+      if (prefsEqual(previous, next)) return
+      currentPrefs = next
+      for (const listener of [...prefsListeners]) {
+        try { listener(next) } catch (error) { console.error('[oh-my-jing] prefs listener failed', error) }
       }
+    }
+    const subscribePrefs = (listener) => {
+      prefsListeners.add(listener)
+      return () => { prefsListeners.delete(listener) }
+    }
+    const writePrefs = (patch) => {
+      const next = normalizePrefs({ ...getPrefs(), ...patch })
+      if (prefsEqual(getPrefs(), next)) return
+      try { window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(next)) } catch {}
+      publishPrefs(next)
+    }
+    const adoptStoredPrefs = () => {
+      publishPrefs(readStoredPrefs())
     }
 
     // dsh-chat-ux owns the chat interactions ported here: yield when it is on the page.
@@ -89,6 +130,7 @@ window.__ModuleLoader__.load({
       let calmCount = 0
       let glide = null
       let scanQueued = false
+      let disposed = false
       let lastScrollTop = null
       let resizeObserver = null
       let submissionHoldUntil = 0
@@ -280,6 +322,7 @@ window.__ModuleLoader__.load({
 
       const scan = () => {
         scanQueued = false
+        if (disposed) return
         if (column !== null && column.isConnected) {
           const nextScroller = column.closest('[data-conversation-scroll]')
           if (nextScroller === null) {
@@ -300,7 +343,7 @@ window.__ModuleLoader__.load({
       }
 
       const queueScan = () => {
-        if (scanQueued) return
+        if (disposed || scanQueued) return
         scanQueued = true
         queueMicrotask(scan)
       }
@@ -332,10 +375,12 @@ window.__ModuleLoader__.load({
       scan()
 
       return () => {
+        disposed = true
         domObserver.disconnect()
         attributeObserver.disconnect()
         reduceMotion.removeEventListener('change', onReduceChange)
         detach()
+        if (resizeObserver !== null) resizeObserver.disconnect()
       }
     }
 
@@ -476,30 +521,43 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   pointer-events: none;
 }
 body[data-oh-my-jing] .dsh-jing-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+body[data-oh-my-jing] .dsh-jing-process-summary-part { display: inline-flex; flex: none; align-items: baseline; }
+body[data-oh-my-jing] .dsh-jing-process-summary-words { white-space: pre; }
+body[data-oh-my-jing] .dsh-jing-process-summary-roll { position: relative; display: inline-flex; flex-shrink: 0; justify-content: center; overflow: hidden; font-variant-numeric: tabular-nums; }
+body[data-oh-my-jing] .dsh-jing-process-summary-sizer { visibility: hidden; }
+body[data-oh-my-jing] .dsh-jing-process-summary-digit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="exit"] { animation: dsh-jing-summary-roll-out 160ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="enter"] { animation: dsh-jing-summary-roll-in 160ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes dsh-jing-summary-roll-out { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+@keyframes dsh-jing-summary-roll-in { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing] .dsh-jing-process-summary-digit { animation: none !important; }
+}
+body[data-oh-my-jing] .dsh-jing-wait-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 6px; border-radius: 5px; font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--dsw-alias-state-warn-label, #b26a00); background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 16%, transparent); }
 body[data-oh-my-jing] [data-dsh-jing-follow-tail] { position: fixed !important; left: var(--dsh-jing-follow-tail-left, 50vw) !important; bottom: var(--dsh-jing-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
 body[data-oh-my-jing] [data-dsh-jing-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, #0e7490); outline-offset: 1px; }
 @starting-style {
-  body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
+  body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
     opacity: 0;
     translate: 0 -2px;
   }
-  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+  body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-step-process] > [data-step-process-body] {
     opacity: 0;
     translate: 0 -2px;
   }
 }
-body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
+body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul) {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
-body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-step-process] > [data-step-process-body] {
   transition: opacity 120ms ease-out, translate 120ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul),
-  body[data-oh-my-jing] [data-step-process] > [data-step-process-body] {
+  body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-open] > [data-disclosure-header] + :is(div, section, pre, ul),
+  body[data-oh-my-jing][data-dsh-jing-chat-anim] [data-step-process] > [data-step-process-body] {
     opacity: 1;
     translate: none;
     transition: none;
@@ -513,7 +571,234 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-5) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 94.9%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-6) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 97.96%, transparent); }
 body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh-jing-tok-7) { color: color-mix(in srgb, var(--dsh-jing-run-color, currentColor) 100%, transparent); }
+
+/* Settings page: rendered in Settings and on the Plugins detail page. */
+body[data-oh-my-jing] .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
+body[data-oh-my-jing] .dsh-jing-settings-head { display: flex; flex-direction: column; gap: 4px; }
+body[data-oh-my-jing] .dsh-jing-settings-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
+body[data-oh-my-jing] .dsh-jing-settings-desc { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
+body[data-oh-my-jing] .dsh-jing-settings-banner { padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 14%, transparent); }
+body[data-oh-my-jing] .dsh-jing-settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+body[data-oh-my-jing] .dsh-jing-settings-group-title { margin: 0; font-size: 13px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+body[data-oh-my-jing] .dsh-jing-settings-card { min-width: 0; padding: 0 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
+body[data-oh-my-jing] .dsh-jing-settings-card-top,
+body[data-oh-my-jing] .dsh-jing-settings-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; min-width: 0; }
+body[data-oh-my-jing] .dsh-jing-settings-card-top { border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
+body[data-oh-my-jing] .dsh-jing-settings-row + .dsh-jing-settings-row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
+body[data-oh-my-jing] .dsh-jing-settings-row-sub .dsh-jing-settings-row-text { padding-left: 14px; }
+body[data-oh-my-jing] .dsh-jing-settings-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+body[data-oh-my-jing] .dsh-jing-settings-row-title { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+body[data-oh-my-jing] .dsh-jing-settings-row-desc { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+body[data-oh-my-jing] .dsh-jing-settings-row-control { flex: none; display: flex; align-items: center; }
+body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-text,
+body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
+body[data-oh-my-jing] .dsh-jing-settings-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
+body[data-oh-my-jing] .dsh-jing-switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; background: var(--dsw-alias-bg-layer-2); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+body[data-oh-my-jing] .dsh-jing-switch[data-checked] { background: var(--dsw-alias-brand-primary, #0e7490); border-color: transparent; }
+body[data-oh-my-jing] .dsh-jing-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-base, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+body[data-oh-my-jing] .dsh-jing-switch[data-checked] .dsh-jing-switch-thumb { transform: translateX(16px); }
+body[data-oh-my-jing] .dsh-jing-switch:disabled, body[data-oh-my-jing] .dsh-jing-segment-option:disabled { cursor: default; }
+body[data-oh-my-jing] .dsh-jing-switch:disabled { opacity: 0.45; }
+body[data-oh-my-jing] .dsh-jing-switch:focus-visible, body[data-oh-my-jing] .dsh-jing-segment-option:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #0e7490)); outline-offset: 2px; }
+body[data-oh-my-jing] .dsh-jing-segment { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); border: 0.5px solid var(--dsw-alias-border-l2); }
+body[data-oh-my-jing] .dsh-jing-segment-option { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
+body[data-oh-my-jing] .dsh-jing-segment-option[data-active] { background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
 `
+
+    const SETTINGS_NS = 'oh-my-jing'
+    const SETTINGS_TEXT = {
+      zh: {
+        nav: 'Oh My Jing',
+        title: '聊天区动效',
+        desc: '鲸主题的聊天区动效设置，改动即时生效。',
+        motionGroup: '聊天区动效',
+        motionGroupDesc: '滚动、折叠、文字淡入与发送气泡的动效。',
+        chatAnimations: '启用聊天区动效',
+        chatAnimationsDesc: '关闭后聊天区保持宿主默认的静态表现。',
+        reasoningTitle: '思考内容显示',
+        reasoningDesc: '运行中思考文字的展示方式。',
+        reasoningStepped: '两行步进',
+        reasoningContinuous: '逐字跟随',
+        reasoningCollapsed: '保持折叠',
+        chatRevealTitle: '新文字淡入',
+        chatRevealDesc: '流式回答里新到的字先淡后实。',
+        chatSendTitle: '消息气泡动画',
+        chatSendDesc: '发送后用户消息气泡是否播放入场动画。',
+        messageEnterTitle: '入场方式',
+        messageEnterDesc: '发送气泡的入场方式。',
+        messageEnterFlight: '从输入框飞上来',
+        messageEnterGrow: '在原地长出来',
+        readingGroup: '阅读与滚动',
+        answerAnchorTitle: '回答首行定位',
+        answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
+        foot: '设置保存在此浏览器，改动即时生效。',
+        peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效由它接管，下面的动效开关暂不生效。',
+      },
+      en: {
+        nav: 'Oh My Jing',
+        title: 'Chat animations',
+        desc: 'Chat-area animation preferences for the whale theme. Changes apply immediately.',
+        motionGroup: 'Chat-area animation',
+        motionGroupDesc: 'Scrolling, folding, text fade and message entrance motion.',
+        chatAnimations: 'Enable chat-area animations',
+        chatAnimationsDesc: 'When off, the chat area keeps the host’s default static behaviour.',
+        reasoningTitle: 'Reasoning display',
+        reasoningDesc: 'How running reasoning text is shown.',
+        reasoningStepped: 'Two-line steps',
+        reasoningContinuous: 'As it arrives',
+        reasoningCollapsed: 'Keep collapsed',
+        chatRevealTitle: 'New-text fade',
+        chatRevealDesc: 'New characters in a streaming reply fade in.',
+        chatSendTitle: 'Message bubble animation',
+        chatSendDesc: 'Whether a sent user message plays an entrance animation.',
+        messageEnterTitle: 'Entrance',
+        messageEnterDesc: 'How the sent bubble enters.',
+        messageEnterFlight: 'Flies up from the composer',
+        messageEnterGrow: 'Grows into place',
+        readingGroup: 'Reading & scrolling',
+        answerAnchorTitle: "Anchor at the answer's first line",
+        answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
+        foot: 'Saved in this browser. Changes apply immediately.',
+        peerBanner: 'dsh-chat-ux is enabled: it takes over the chat-area animation, so the motion switches below have no effect.',
+      },
+    }
+
+    function makeSettingsSection() {
+      const Row = ({ title, desc, sub, disabled, control }) => h('div', {
+        className: 'dsh-jing-settings-row' + (sub === true ? ' dsh-jing-settings-row-sub' : ''),
+        'data-disabled': disabled === true ? '' : undefined,
+      },
+        h('div', { className: 'dsh-jing-settings-row-text' },
+          h('div', { className: 'dsh-jing-settings-row-title' }, title),
+          desc ? h('div', { className: 'dsh-jing-settings-row-desc' }, desc) : null),
+        h('div', { className: 'dsh-jing-settings-row-control' }, control))
+
+      const Switch = ({ checked, onChange, label, disabled }) => h('button', {
+        type: 'button',
+        role: 'switch',
+        'aria-checked': checked === true,
+        'aria-label': label,
+        className: 'dsh-jing-switch',
+        'data-checked': checked === true ? '' : undefined,
+        disabled: disabled === true,
+        onClick: () => onChange(checked !== true),
+      }, h('span', { className: 'dsh-jing-switch-thumb', 'aria-hidden': 'true' }))
+
+      const Segment = ({ value, options, onChange, label, disabled }) => h('div', {
+        className: 'dsh-jing-segment',
+        role: 'group',
+        'aria-label': label,
+      }, options.map((option) => h('button', {
+        key: option.value,
+        type: 'button',
+        className: 'dsh-jing-segment-option',
+        'data-active': option.value === value ? '' : undefined,
+        'aria-pressed': option.value === value,
+        disabled: disabled === true,
+        onClick: () => onChange(option.value),
+      }, option.label)))
+
+      return function SettingsSection(props) {
+        const fallbackT = (key) => SETTINGS_TEXT.zh[key] ?? key
+        const t = props !== null && typeof props.t === 'function' ? props.t : fallbackT
+        const [prefs, setPrefs] = React.useState(() => getPrefs())
+        const [peer] = React.useState(() => hasChatUxPeer())
+        React.useEffect(() => subscribePrefs((next) => setPrefs(next)), [])
+        const motionOff = peer || !prefs.chatAnimations
+        const enterOff = motionOff || !prefs.chatSend
+        return h('div', { className: 'dsh-jing-settings' },
+          h('div', { className: 'dsh-jing-settings-head' },
+            h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
+            h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
+          peer ? h('div', { className: 'dsh-jing-settings-banner', role: 'status' }, t('peerBanner')) : null,
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h('div', { className: 'dsh-jing-settings-card-top' },
+                h('div', { className: 'dsh-jing-settings-row-text' },
+                  h('div', { className: 'dsh-jing-settings-row-title' }, t('chatAnimations')),
+                  h('div', { className: 'dsh-jing-settings-row-desc' }, t('chatAnimationsDesc'))),
+                h(Switch, {
+                  checked: prefs.chatAnimations,
+                  label: t('chatAnimations'),
+                  disabled: peer,
+                  onChange: (on) => writePrefs({ chatAnimations: on }),
+                })),
+              h(Row, {
+                title: t('reasoningTitle'),
+                desc: t('reasoningDesc'),
+                disabled: motionOff,
+                control: h(Segment, {
+                  value: prefs.reasoningDisplay,
+                  label: t('reasoningTitle'),
+                  disabled: motionOff,
+                  options: [
+                    { value: 'stepped', label: t('reasoningStepped') },
+                    { value: 'continuous', label: t('reasoningContinuous') },
+                    { value: 'collapsed', label: t('reasoningCollapsed') },
+                  ],
+                  onChange: (value) => writePrefs({ reasoningDisplay: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('chatRevealTitle'),
+                desc: t('chatRevealDesc'),
+                disabled: motionOff,
+                control: h(Switch, {
+                  checked: prefs.chatReveal !== 'off',
+                  label: t('chatRevealTitle'),
+                  disabled: motionOff,
+                  onChange: (on) => writePrefs({ chatReveal: on ? 'on' : 'off' }),
+                }),
+              }),
+              h(Row, {
+                title: t('chatSendTitle'),
+                desc: t('chatSendDesc'),
+                disabled: motionOff,
+                control: h(Switch, {
+                  checked: prefs.chatSend,
+                  label: t('chatSendTitle'),
+                  disabled: motionOff,
+                  onChange: (on) => writePrefs({ chatSend: on }),
+                }),
+              }),
+              h(Row, {
+                title: t('messageEnterTitle'),
+                desc: t('messageEnterDesc'),
+                sub: true,
+                disabled: enterOff,
+                control: h(Segment, {
+                  value: prefs.messageEnter,
+                  label: t('messageEnterTitle'),
+                  disabled: enterOff,
+                  options: [
+                    { value: 'flight', label: t('messageEnterFlight') },
+                    { value: 'grow', label: t('messageEnterGrow') },
+                  ],
+                  onChange: (value) => writePrefs({ messageEnter: value }),
+                }),
+              })),
+          ),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('readingGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('answerAnchorTitle'),
+                desc: t('answerAnchorDesc'),
+                disabled: peer,
+                control: h(Switch, {
+                  checked: prefs.answerAnchor,
+                  label: t('answerAnchorTitle'),
+                  disabled: peer,
+                  onChange: (on) => writePrefs({ answerAnchor: on }),
+                }),
+              }))),
+          h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
+      }
+    }
+
+    const SettingsSection = makeSettingsSection()
 
     function installReasoningStream(prefs) {
       if (typeof document === 'undefined' || document.body === null) return () => {}
@@ -770,6 +1055,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       const durationFor = (distance) => Math.round(Math.min(380, Math.max(180, 260 * Math.sqrt(Math.max(distance, 1) / 150))))
       const closing = new WeakSet()
       let replaying = false
+      let disposed = false
+      const activeAnims = new Set()
+      const frameIds = new Set()
+      const later = (fn) => {
+        const id = requestAnimationFrame(() => {
+          frameIds.delete(id)
+          if (!disposed) fn()
+        })
+        frameIds.add(id)
+      }
       // Host-driven collapses (a thinking disclosure reset, a turn process group
       // folding at the answer) land in one frame. Keep the last laid-out height of
       // each fold root and FLIP it from the old height down to the new one.
@@ -809,6 +1104,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           [{ height: `${previous}px`, overflow: 'hidden' }, { height: `${current}px`, overflow: 'hidden' }],
           { duration: durationFor(previous - current), easing: GLIDE_EASE },
         )
+        activeAnims.add(anim)
         if (scroller !== null && savedTop !== null) {
           // Reading the collapsed height above made the browser clamp scrollTop
           // to the shorter content; once the first animated frame restores the
@@ -818,6 +1114,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           scroller.scrollTop = Math.max(0, Math.min(savedTop, max))
         }
         const done = () => {
+          activeAnims.delete(anim)
           collapsing.delete(root)
           if (previousBox === '') root.style.removeProperty('box-sizing')
           else root.style.boxSizing = previousBox
@@ -825,6 +1122,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         }
         anim.onfinish = done
         anim.oncancel = done
+        anim.jingRestore = done
       }
       const onScrollCapture = (event) => {
         const target = event.target
@@ -850,10 +1148,6 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         // default, so animate under border-box and restore it afterwards.
         const previousBox = body.style.boxSizing
         body.style.boxSizing = 'border-box'
-        const restore = () => {
-          if (previousBox === '') body.style.removeProperty('box-sizing')
-          else body.style.boxSizing = previousBox
-        }
         const style = getComputedStyle(body)
         const box = {
           paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
@@ -866,8 +1160,15 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           ],
           { duration, easing: GLIDE_EASE },
         )
+        activeAnims.add(anim)
+        const restore = () => {
+          activeAnims.delete(anim)
+          if (previousBox === '') body.style.removeProperty('box-sizing')
+          else body.style.boxSizing = previousBox
+        }
         anim.onfinish = restore
         anim.oncancel = restore
+        anim.jingRestore = restore
       }
 
       const turnMembers = (button) => {
@@ -886,16 +1187,19 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         markFoldBusy(duration + 60)
         const previousBox = row.style.boxSizing
         row.style.boxSizing = 'border-box'
-        const restore = () => {
-          if (previousBox === '') row.style.removeProperty('box-sizing')
-          else row.style.boxSizing = previousBox
-        }
         const anim = row.animate(
           [{ height: '0px', marginTop: '0px', opacity: 0, overflow: 'hidden' }, { height: `${height}px`, marginTop: `${gap}px`, opacity: 1, overflow: 'hidden' }],
           { duration, easing: GLIDE_EASE },
         )
+        activeAnims.add(anim)
+        const restore = () => {
+          activeAnims.delete(anim)
+          if (previousBox === '') row.style.removeProperty('box-sizing')
+          else row.style.boxSizing = previousBox
+        }
         anim.onfinish = restore
         anim.oncancel = restore
+        anim.jingRestore = restore
       }
 
       const closeRows = (owner, rows, scroller, savedTop, atBottom) => {
@@ -921,14 +1225,19 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
             [{ height: `${height}px`, marginTop: `${gap}px`, overflow: 'hidden' }, { height: '0px', marginTop: '0px', overflow: 'hidden' }],
             { duration, easing: GLIDE_EASE, fill: 'forwards' },
           )
+          activeAnims.add(anim)
           const restore = () => {
+            activeAnims.delete(anim)
             if (previousBox === '') row.style.removeProperty('box-sizing')
             else row.style.boxSizing = previousBox
           }
           animations.push({ anim, restore })
+          anim.jingRestore = restore
         }
         const cleanup = () => {
           for (const { anim, restore } of animations) {
+            anim.onfinish = null
+            anim.oncancel = null
             try { anim.cancel() } catch {}
             restore()
           }
@@ -938,14 +1247,14 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           if (replayed) return
           replayed = true
           closing.delete(owner)
-          if (!owner.isConnected || owner.getAttribute('aria-expanded') !== 'true') {
+          if (disposed || !owner.isConnected || owner.getAttribute('aria-expanded') !== 'true') {
             cleanup()
             return
           }
           replaying = true
           try { owner.click() } finally { replaying = false }
           // Keep the zero height until the host's hidden attribute lands, then clean up.
-          requestAnimationFrame(cleanup)
+          later(cleanup)
         }
         const last = animations[animations.length - 1].anim
         last.onfinish = replay
@@ -958,7 +1267,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
             if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
           }
           restoreScroll()
-          requestAnimationFrame(() => {
+          later(() => {
             restoreScroll()
             if (document.activeElement === owner) owner.blur()
           })
@@ -975,10 +1284,6 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         markFoldBusy(duration + 60)
         const previousBox = body.style.boxSizing
         body.style.boxSizing = 'border-box'
-        const restore = () => {
-          if (previousBox === '') body.style.removeProperty('box-sizing')
-          else body.style.boxSizing = previousBox
-        }
         const style = getComputedStyle(body)
         const anim = body.animate(
           [
@@ -987,12 +1292,19 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           ],
           { duration, easing: GLIDE_EASE },
         )
+        activeAnims.add(anim)
+        const restore = () => {
+          activeAnims.delete(anim)
+          if (previousBox === '') body.style.removeProperty('box-sizing')
+          else body.style.boxSizing = previousBox
+        }
         let replayed = false
         const replay = () => {
           if (replayed) return
           replayed = true
           restore()
           closing.delete(owner)
+          if (disposed) return
           // The host may fold the finished turn's process group mid-glide and
           // take the body (cancelling the animation): replay the click at once
           // so the state still lands, through a live control if it was replaced.
@@ -1004,6 +1316,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         }
         anim.onfinish = replay
         anim.oncancel = replay
+        anim.jingRestore = restore
         return true
       }
 
@@ -1108,10 +1421,21 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       for (const element of document.querySelectorAll('[data-variant="think"], [data-step-process], [data-turn-process-member]')) track(element)
 
       return () => {
+        if (disposed) return
+        disposed = true
         observer.disconnect()
         heightObserver.disconnect()
         document.removeEventListener('click', onClick, true)
         document.removeEventListener('scroll', onScrollCapture, true)
+        for (const id of frameIds) cancelAnimationFrame(id)
+        frameIds.clear()
+        for (const anim of [...activeAnims]) {
+          anim.onfinish = null
+          anim.oncancel = null
+          try { anim.cancel() } catch {}
+          if (typeof anim.jingRestore === 'function') anim.jingRestore()
+        }
+        activeAnims.clear()
       }
     }
 
@@ -1882,7 +2206,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       const touched = new WeakMap()
       const pending = new WeakMap()
       let queued = false
+      let disposed = false
       let frame = 0
+      const frames = new Set()
+      const later = (fn) => {
+        const id = requestAnimationFrame(() => {
+          frames.delete(id)
+          if (!disposed) fn()
+        })
+        frames.add(id)
+      }
 
       const phaseOf = (group) => {
         const header = group.querySelector(HEADER)
@@ -1937,7 +2270,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
             // The host focuses the header inside its click handler, which scrolls the
             // transcript to it; put the position back in the same task and again next frame.
             restore()
-            requestAnimationFrame(() => {
+            later(() => {
               restore()
               if (document.activeElement === header) header.blur()
             })
@@ -1945,7 +2278,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         }
       }
       const queue = () => {
-        if (queued) return
+        if (disposed || queued) return
         queued = true
         frame = requestAnimationFrame(reconcile)
       }
@@ -1966,9 +2299,12 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       })
       reconcile()
       return () => {
+        disposed = true
         observer.disconnect()
         document.removeEventListener('click', onPress, true)
         if (frame !== 0) cancelAnimationFrame(frame)
+        for (const id of frames) cancelAnimationFrame(id)
+        frames.clear()
       }
     }
 
@@ -2064,12 +2400,8 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         window.removeEventListener('resize', queue)
         observer.disconnect()
         if (frame !== 0) cancelAnimationFrame(frame)
-        for (const row of document.querySelectorAll(ROW)) {
-          for (const bubble of row.querySelectorAll(BUBBLE)) {
-            bubble.removeAttribute(FOLD)
-            dropToggle(bubble)
-          }
-        }
+        for (const bubble of [...toggles.keys()]) dropToggle(bubble)
+        for (const bubble of document.querySelectorAll(`[${FOLD}]`)) bubble.removeAttribute(FOLD)
       }
     }
 
@@ -2086,6 +2418,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       const ROLL_MS = 160
       const FIGURES = ['thinking', 'output', 'tool', 'record']
       const states = new WeakMap()
+      const active = new Map()
       let queued = false
       let frame = 0
 
@@ -2223,10 +2556,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         state.timers.clear()
         state.label.removeAttribute(REPLACED)
         state.span.remove()
+        active.delete(state.group)
       }
       const reconcile = () => {
         queued = false
         frame = 0
+        for (const [group, state] of [...active]) {
+          if (group.isConnected) continue
+          cleanupGroup(state)
+          states.delete(group)
+        }
         for (const group of document.querySelectorAll(GROUPS)) {
           if (!group.isConnected) continue
           const header = group.querySelector(HEADER)
@@ -2250,8 +2589,9 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
             span.setAttribute('aria-hidden', 'true')
             label.setAttribute(REPLACED, '')
             header.appendChild(span)
-            state = { label, span, key: '', parts: new Map(), timers: new Set(), form: '', settled: false }
+            state = { group, label, span, key: '', parts: new Map(), timers: new Set(), form: '', settled: false }
             states.set(group, state)
+            active.set(group, state)
           }
           const key = JSON.stringify(counts)
           if (state.key === key) continue
@@ -2271,10 +2611,11 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       return () => {
         observer.disconnect()
         if (frame !== 0) cancelAnimationFrame(frame)
-        for (const group of document.querySelectorAll(GROUPS)) {
-          const state = states.get(group)
-          if (state !== undefined) cleanupGroup(state)
+        for (const [group, state] of [...active]) {
+          cleanupGroup(state)
+          states.delete(group)
         }
+        active.clear()
       }
     }
 
@@ -2551,6 +2892,7 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         return null
       }
       const states = new WeakMap()
+      const openStates = new Map()
       // Carried across rebuilt running rows inside a turn: the host builds a
       // fresh row at a step boundary (thinking ends, a tool starts), and the
       // new row should still swap from the previous wording.
@@ -2679,15 +3021,46 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
             wordSpan: null, textNode: null, raw: '', phrase: '', prefix: true, suffixText: '',
           }
           states.set(running, state)
+          openStates.set(running, state)
         }
         return state
       }
-      const removeBadge = () => {
-        if (badge === null) return
+      const restoreState = (running, state) => {
+        if (state.swap !== null) {
+          try { state.swap.outAnim.cancel() } catch {}
+          if (state.swap.inAnim !== null) {
+            try { state.swap.inAnim.cancel() } catch {}
+          }
+          state.swap = null
+        }
+        if (state.wordSpan !== null) state.wordSpan.remove()
+        state.wordSpan = null
+        if (state.textNode !== null && state.raw !== '' && state.textNode.isConnected) state.textNode.data = state.raw
+        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
+          if (state.raw !== '') element.setAttribute('data-shimmer-text', state.raw)
+        }
+        state.textNode = null
+      }
+      let badgeAnim = null
+      let badgeTimer = 0
+      const clearBadgeLeave = () => {
+        if (badgeAnim !== null) {
+          badgeAnim.onfinish = null
+          badgeAnim.oncancel = null
+          try { badgeAnim.cancel() } catch {}
+          badgeAnim = null
+        }
+        if (badgeTimer !== 0) {
+          clearTimeout(badgeTimer)
+          badgeTimer = 0
+        }
+      }
+      const removeBadge = (immediate = false) => {
         const element = badge
         badge = null
-        if (!element.isConnected) return
-        if (reduceMotion.matches) {
+        clearBadgeLeave()
+        if (element === null || !element.isConnected) return
+        if (immediate || reduceMotion.matches) {
           element.remove()
           return
         }
@@ -2698,13 +3071,19 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           ],
           { duration: 120, easing: 'ease-in' },
         )
-        const done = () => element.remove()
+        const done = () => {
+          if (badgeAnim === anim) badgeAnim = null
+          if (badgeTimer !== 0) { clearTimeout(badgeTimer); badgeTimer = 0 }
+          element.remove()
+        }
+        badgeAnim = anim
         anim.onfinish = done
         anim.oncancel = done
-        setTimeout(done, 200)
+        badgeTimer = setTimeout(done, 200)
       }
       const showBadge = (running) => {
         if (badge !== null && badge.isConnected) return
+        clearBadgeLeave()
         if (badge !== null) badge.remove()
         const content = running.querySelector('[class*="_runningContent"]') ?? running
         const element = document.createElement('span')
@@ -2746,7 +3125,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
         const running = document.querySelector(RUNNING)
         if (running === null) {
           lastWord = null
+          for (const [element, state] of [...openStates]) {
+            if (element.isConnected) restoreState(element, state)
+            openStates.delete(element)
+          }
           return
+        }
+        for (const [element, state] of [...openStates]) {
+          if (element === running) continue
+          if (element.isConnected) restoreState(element, state)
+          openStates.delete(element)
         }
         const act = activityNow()
         const table = wordsOf()
@@ -2858,28 +3246,16 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
       return () => {
         clearInterval(overtimeTimer)
         observer.disconnect()
-        removeBadge()
-        const running = document.querySelector(RUNNING)
-        if (running === null) return
-        const state = states.get(running)
-        if (state === undefined) return
-        if (state.swap !== null) {
-          try { state.swap.outAnim.cancel() } catch {}
-          if (state.swap.inAnim !== null) {
-            try { state.swap.inAnim.cancel() } catch {}
-          }
-          state.swap = null
-        }
-        if (state.wordSpan !== null) state.wordSpan.remove()
-        if (state.textNode !== null && state.raw !== '') state.textNode.data = state.raw
-        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
-          if (state.raw !== '') element.setAttribute('data-shimmer-text', state.raw)
+        removeBadge(true)
+        for (const [element, state] of [...openStates]) {
+          if (element.isConnected) restoreState(element, state)
+          openStates.delete(element)
         }
       }
     }
 
     return {
-      inject: ['theme'],
+      inject: ['theme', 'slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.theme.overrideTokens('oh-my-jing', THEME_TOKENS))
         ctx.effect(() => {
@@ -2892,31 +3268,95 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
           return () => {
             style.remove()
             document.body.removeAttribute('data-oh-my-jing')
+            document.body.removeAttribute('data-dsh-jing-chat-anim')
           }
         })
-        const prefs = readPrefs()
-        if (prefs.chatAnimations && !hasChatUxPeer()) {
-          ctx.effect(() => installChatFollow())
-          ctx.effect(() => installProcessFollow())
-          ctx.effect(() => installFollowTail())
-          ctx.effect(() => installRunningPin())
-          ctx.effect(() => installReasoningAutoFold(prefs))
-          ctx.effect(() => installReasoningStream(prefs))
-          ctx.effect(() => installFoldGlide())
-          ctx.effect(() => installProcessAutoFold())
-          ctx.effect(() => installMessageFold())
-          ctx.effect(() => installProcessSummary())
-          ctx.effect(() => installRowEnter())
-          ctx.effect(() => installChatSend(prefs))
+
+        // Feature groups reconcile by preference signature: a setting change
+        // disposes and rebuilds only the groups whose effective condition moved,
+        // so unrelated user state (touched folds, expanded messages) survives.
+        const groups = new Map()
+        const applyFeatures = (prefs) => {
+          const peer = hasChatUxPeer()
+          if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
+          else document.body.removeAttribute('data-dsh-jing-chat-anim')
+          if (!prefs.chatAnimations || peer) foldBusyUntil = 0
+          const wanted = [
+            ['core', !peer && prefs.chatAnimations ? 'on' : 'off', () => [
+              installChatFollow,
+              installProcessFollow,
+              installFollowTail,
+              installRunningPin,
+              installFoldGlide,
+              installProcessAutoFold,
+              installMessageFold,
+              installProcessSummary,
+              installRowEnter,
+            ]],
+            ['reasoning', !peer && prefs.chatAnimations ? prefs.reasoningDisplay : 'off', () => [
+              () => installReasoningAutoFold(prefs),
+              () => installReasoningStream(prefs),
+            ]],
+            ['chatSend', !peer && prefs.chatAnimations ? `${prefs.chatSend ? 'on' : 'off'}:${prefs.messageEnter}` : 'off', () => [
+              () => installChatSend(prefs),
+            ]],
+            ['chatReveal', !peer && prefs.chatAnimations && prefs.chatReveal !== 'off' ? 'on' : 'off', () => [
+              installChatReveal,
+            ]],
+            ['answerAnchor', !peer && prefs.answerAnchor ? 'on' : 'off', () => [
+              () => installAnswerAnchor(prefs),
+            ]],
+            ['runningStatus', peer ? 'off' : 'on', () => [
+              installRunningStatus,
+            ]],
+          ]
+          for (const [name, signature, installers] of wanted) {
+            const current = groups.get(name)
+            if (current !== undefined && current.signature === signature) continue
+            if (current !== undefined) {
+              groups.delete(name)
+              current.dispose()
+            }
+            if (signature === 'off') continue
+            const disposers = []
+            for (const install of installers()) {
+              const dispose = install()
+              if (typeof dispose === 'function') disposers.push(dispose)
+            }
+            groups.set(name, {
+              signature,
+              dispose: () => {
+                for (const dispose of disposers.reverse()) {
+                  try { dispose() } catch (error) { console.error('[oh-my-jing] feature cleanup failed', error) }
+                }
+              },
+            })
+          }
         }
-        if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
-          ctx.effect(() => installChatReveal())
-        }
-        if (prefs.answerAnchor && !hasChatUxPeer()) {
-          ctx.effect(() => installAnswerAnchor(prefs))
-        }
-        if (!hasChatUxPeer()) {
-          ctx.effect(() => installRunningStatus())
+        ctx.effect(() => {
+          try { applyFeatures(getPrefs()) } catch (error) { console.error('[oh-my-jing] init failed', error) }
+          return subscribePrefs((next) => { try { applyFeatures(next) } catch (error) { console.error('[oh-my-jing] reconcile failed', error) } })
+        })
+        ctx.effect(() => {
+          const onStorage = (event) => {
+            if (event.key === null || event.key === PREF_STORAGE_KEY) adoptStoredPrefs()
+          }
+          window.addEventListener('storage', onStorage)
+          return () => window.removeEventListener('storage', onStorage)
+        })
+
+        // Settings page: registered once under settings.section, which the host
+        // renders both in the Settings dialog and on the Plugins detail page.
+        ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
+        if (h !== null) {
+          const t = ctx.locale.bind(SETTINGS_NS)
+          ctx.slots.inject('settings.section', () => ctx.slots.register({
+            name: 'settings.section',
+            id: 'oh-my-jing',
+            order: 35,
+            label: () => t('nav'),
+            locale: SETTINGS_NS,
+          }, SettingsSection))
         }
       },
     }

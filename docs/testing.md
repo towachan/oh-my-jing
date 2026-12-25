@@ -188,6 +188,15 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 对照结论：参考 `countProcessItems` 与我们 `countsOf` 的口径**一致**（只数 `[data-step-process-content]` 的直接子行：assistant-step reasoning→思考、其他→输出、tool-call→工具、其他→记录）。之前记录「参考 1 条 vs 我们 4 条」是参考在已完成轮次折叠隐藏时 `.dsh-claude-process-summary-fit` 里残留的早期测量文本；展开参考轮次后其摘要同样是「执行 1 次思考，记录 4 条」（实测 ref-summary2.mjs）。因此计数口径无需改动。
 - 数字滚动：`installProcessSummary` 改为分项结构：`.dsh-jing-process-summary-part[data-figure]` = words + roll（含隐藏 sizer 撑宽 + digit）+ words；计数变化时旧 digit `data-dsh-jing-roll="exit"` 上移淡出、新 digit `enter` 从下方上移进入（160ms cubic-bezier(0.4,0,0.2,1)），160ms 后移除 exit；减弱动效直接替换；全文/紧凑切换只改词与分隔符，不重播数字滚动；`test/run.mjs` summary 采集改为从 part 拼当前 digit。
 - 验证：合成过程组（roll-unit.mjs）记录 1→2 时逐帧出现 `1:exit`+`2:enter`，160ms 后只剩 `2:enter`；thinking-long 回归 flags 全 true、cappedFrames 142、stepChanges 3、summary「执行 1 次思考，记录 4 条」、无 console 错误。
+## 2026-12-25 第二十五轮：M2 设置界面与偏好热更新
+
+- 需求：设置页集中管理 6 个偏好（`chatAnimations`/`reasoningDisplay`/`chatReveal`/`chatSend`/`messageEnter`/`answerAnchor`），改动即时生效，无需刷新。
+- 实现：注册 `settings.section`（id `oh-my-jing`, order 35, locale `oh-my-jing`）；`factory(require)` 取 React 自写控件（`role="switch"` / `aria-pressed` 分段），文案走 `ctx.locale.register` + slot `locale` 注入的 `t`；继续用 `localStorage['oh-my-jing:prefs']`；`ctx.effect` 订阅 `writePrefs`/`storage`；功能按 6 组签名差量 dispose+重装（core / reasoning / chatSend / chatReveal / answerAnchor / runningStatus），总开关关闭时子项禁用、`answerAnchor` 保持可操作；`data-dsh-jing-chat-anim` 同步门控 CSS 淡入。
+- 新增 `test/settings.mjs`（真实 DSH + mock LLM + Playwright）：从账号菜单「更多 → 设置」打开设置弹窗，进入「Oh My Jing」分区；断言默认值、总开关禁用关系、逐项写入 localStorage 与刷新后保持、热生效（collapsed 不展开/无窗口、chatReveal off 无 highlight、grow 无 ghost、恢复后均有）、流式过程中切换总开关清理与恢复 DOM、无 console 错误。结果：39/39 通过（`.dsh/tmp/e2e/shots/settings-summary.json`，截图 settings-01..05）。
+- 顺带修复（热更新前置/缺失）：补齐 `.dsh-jing-process-summary-part/words/roll/sizer/digit` 与 `[data-dsh-jing-roll]` 160ms 滚动动画、`.dsh-jing-wait-badge` 样式（此前 JS 打了类名但无 CSS）；installFoldGlide 追踪/取消 WAAPI 与 rAF、恢复 box-sizing、dispose 后阻断 replay；installChatFollow 加 disposed 守卫与 resizeObserver.disconnect；installRunningStatus 追踪所有状态并同步移除徽标；processAutoFold 追踪 rAF；messageFold/processSummary 按跟踪集合清理。
+- 回归：`thinking-long`（flags 全 true、cappedFrames 142、stepChanges 3、summary 正确）、`message-long`（fold collapsed→展开 724/收起）、`thinking-code`（revealFrames 272 / maxReveal 14）、`spanner-session` 宽列 1900（flowFrames 89 / maxFlowY 64、revealFrames 440 / maxReveal 11）、`tool-bash`（无 console 错误）均通过。
+- 未验证：英文界面下的设置页文案（字典已同时提供 zh/en）、插件详情行（row detail）里的设置页自动渲染、宿主 0.4 运行态。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

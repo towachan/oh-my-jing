@@ -18,7 +18,8 @@
 - **chat-reveal**：`[data-streaming]` 新文字 CSS Custom Highlight 淡入（240ms / 8 步 / 错峰 ≤24ms；容器级文本 diff，阈值 200/64/4096，不改写流式 DOM）。
 - **chat-wait**：底部「小鲸尾 + 深度求索中，用时…」保留宿主行、计时与扫光；活动词随当前行动（运行命令/调用工具/读取文件…）切换，支持精确 detail（如「正在运行命令：sleep 2 && echo ok」）；活动词上下滚动切换（120/150ms，用时后缀静止），跨 step 重建行延续；空闲 ≥10s 显示「暂未响应」徽标；小鲸尾 24px、旁文字下移 2px。
 - **chat-anchor（opt-in）**：`answerAnchor: true` 时，回答开始生成且读者跟随尾部 → 把回答首行对齐到对话区顶部并保持阅读，用户滚动即释放。
-- **偏好**：`localStorage['oh-my-jing:prefs']`（`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；刷新生效。
+- **设置页**：在 DSH 设置面板的「Oh My Jing」分区（`settings.section`，id `oh-my-jing`）里集中开关以上能力：聊天区动效总开关、思考内容显示（两行步进 / 逐字跟随 / 保持折叠）、新文字淡入、消息气泡动画与入场方式（飞入 / 原地长出）、回答首行定位。改动即时生效，无需刷新；若检测到 `dsh-chat-ux` 同场接管会显示提示。
+- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
 
 ## 安装与重载
 

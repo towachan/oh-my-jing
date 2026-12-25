@@ -81,3 +81,27 @@
 - 理由: 名字短、有寓意且与鲸主题一致；统一改为包名 `oh-my-jing`、插件行 `ui-skin-oh-my-jing`、根属性 `data-oh-my-jing`、CSS 变量 `--dsh-jing-*`、data/class 前缀 `data-dsh-jing-*` / `.dsh-jing-*`、样式 id `oh-my-jing-style`、偏好键 `oh-my-jing:prefs`（保留旧键 `dsh-cetacean-ui:prefs` 一次性迁移）；工作区目录同步改为 `<workspace>`（oh-my-jing）；profile 重新安装新包并移除旧包。仓库 https://github.com/towachan/oh-my-jing ，公开，MIT（LICENSE）+ NOTICE.md 记录 dsh-claude-style / dsh-chat-ux / Transitions.dev 署名。
 - 来源: 本轮用户拍板 + gh（towachan）
 - 遗留风险: 旧 localStorage 键之外，若其他项目/脚本引用了旧包名或 data 属性需同步更新；GitHub 公开后需按 MIT/NOTICE 保持上游声明。
+
+## [2026-12-25T13:10:18+08:00] M2 设置界面：settings.section + localStorage + 按签名分组热更新
+- 状态: accepted
+- 上下文: M2 只做设置界面，主题配色仍待用户从四候选拍板；需要把现有 6 个 localStorage 偏好做成可操作、即时生效的设置页。
+- 备选: [迁到宿主 configForms + host Config volatile 字段（跨浏览器同步，但需引入 schemastery/host 侧 Config、异步加载与 revision 冲突处理、迁移成本高）, 设置页只写 localStorage 但改后需刷新（体验差且原代码只在 apply 读一次）, 改动即整体 dispose 全部功能再重装（会重置用户已展开/已收起的折叠状态并惊动无关模块）]
+- 理由: 继续用 `localStorage['oh-my-jing:prefs']` 零 host 代码、沿用旧键迁移与 `E2E_PREFS`；注册 `settings.section`（id `oh-my-jing`, order 35, locale `oh-my-jing`）由 `factory(require)` 取 React 自写控件，宿主会自动在设置弹窗与插件详情行渲染；偏好变更按 6 组签名（core/reasoning/chatSend/chatReveal/answerAnchor/runningStatus）差量重建，仅受影响的组变化，保留无关用户状态；写入失败保留内存态不弹回；跨标签页用 `storage` 事件同步。
+- 来源: 用户 2026-12-25 要求继续 M2 设置界面；洛漓 Pre-flight 复核 `.dsh/review-notes/m2-settings-preflight.md`
+- 遗留风险: 设置按浏览器保存，不跨浏览器同步；宿主 0.4 运行态未实测（静态对比 settings.section/locale 接口一致）。
+
+## [2026-12-25T13:10:18+08:00] chatAnimations 总开关纳入 chatReveal；answerAnchor 归入阅读与滚动、独立于总开关
+- 状态: accepted
+- 上下文: Pre-flight 指出原运行时门控中 chatReveal 不受 chatAnimations 控制，而设置页草稿把它列为动效子项并在总开关关闭时禁用；answerAnchor 本身不是动效，且安装条件不随 chatAnimations。
+- 备选: [answerAnchor 也归入动效总开关（会误伤只想关动效但保留首行阅读定位的用户）, chatReveal 移出动效卡片单独成组（语义上仍是聊天动效，总开关关闭仍生效会让用户困惑）]
+- 理由: 运行时条件改为 `!peer && chatAnimations && chatReveal !== 'off'`，CSS 折叠淡入也用 body `data-dsh-jing-chat-anim` 门控；answerAnchor 放在独立「阅读与滚动」卡片，不随总开关禁用，安装条件保持 `!peer && answerAnchor`。
+- 来源: 洛漓 Pre-flight 复核 Blocker/Major（.dsh/review-notes/m2-settings-preflight.md）
+- 遗留风险: 旧用户若曾单独开启 chatAnimations=false 且 chatReveal=on，现在 chatReveal 也会停用（符合总开关语义）。
+
+## [2026-12-25T13:10:18+08:00] 热更新前置修复：补缺失样式与卸载清理
+- 状态: accepted
+- 上下文: 实现设置页热更新前审查 discover 到：过程摘要数字滚动、等待徽标缺少对应 CSS；installFoldGlide/installChatFollow/installRunningStatus 等清理不完整，热切换会遗留动画、监听器或延迟点击。
+- 备选: [不修直接整体重装（热切换会把已进行动画/延迟 replay 叠加到新实例，可能破坏宿主状态）, 只修 foldGlide（其余残留暂不影响功能但会泄漏或残留文本）]
+- 理由: 补齐 `.dsh-jing-process-summary-*`（160ms roll）与 `.dsh-jing-wait-badge` 样式；foldGlide 追踪并取消 WAAPI/rAF、恢复内联 box-sizing、dispose 后阻止 replay；chatFollow 加 disposed 守卫与 resizeObserver.disconnect；runningStatus 追踪全部 openStates、徽标同步移除；processAutoFold 追踪 rAF；messageFold/processSummary 按跟踪集合清理；CSS 淡入规则加 `data-dsh-jing-chat-anim` 门控。
+- 来源: 本机代码审查（cleanup-audit）；热更新 e2e 验证见 docs/testing.md 第二十五轮
+- 遗留风险: reasoningAutoFold 在 cleanup 时不还原已自动展开的思考行（仅在 reasoning 组重建时发生，概率低，重装后会按新状态处理）。
