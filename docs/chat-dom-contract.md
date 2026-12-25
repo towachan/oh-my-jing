@@ -92,3 +92,11 @@
 | `[data-question-key] > section > header/footer`、`[data-question-scroll]`、`[data-option-row] > button[role]`、`:is([role="radiogroup"],[role="group"]) > div:has(textarea)` | 头部控件（最小化/关闭/倒计时）、选项、自定义「其他」行、footer | 头部保持可见，仅紧凑重绘；自定义行插 label 按钮（radio/checkbox role 随宿主 group/radiogroup 刷新）；单题提交按钮加 Enter 提示；多题翻页按 surface `aria-labelledby` 清理 skin 选择状态 |
 | `[data-question-reply]` 内 `dl/dt/dd` | 已回答提问块 | 与提问卡同样受 `data-dsh-jing-question-card` 门控 |
 | 我们的 `data-dsh-jing-question-card` / `-relocated` / `-surface` / `-custom` / `-custom-active` / `-custom-choice`；class `.dsh-jing-question-flow-item/-custom-label/-submit-shortcut/-titled/-pager-idle` | 开关与状态标记 | 全部在卸载/关闭开关时清理；不写 `scroller.scrollTop`（宿主 ResizeObserver 负责贴底）；`installRunningPin` 的 following 集合包含 `.dsh-jing-question-flow-item` |
+
+## 运行状态行迁移到输入卡上方（2026-12-25）
+
+| 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-chat-running]` 内 `[class*="_runningIcon"]`、`[class*="_runningText"]`、`[data-dsh-jing-wait-badge]` | 宿主运行行图标/文案/等待徽标 | 插件不移动宿主节点；隐藏宿主行后克隆图标、镜像文本/徽标到输入卡上方状态行；主题图标样式选择器已扩展为 `:is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]` |
+| `[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]` | 状态行挂载位置 | 状态行插为 seat 首个子元素；有状态行时 seat `padding-top:8px`（否则 16px）；`installFlowPanel` 以 seat 顶部收面板底边 |
+| 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 宿主行 `display:none !important`；`installRunningPin` 跳过隐藏行；`installFollowTail` 在状态行上方定位按钮；主题关闭/同场让位时移除状态行并恢复宿主行 |

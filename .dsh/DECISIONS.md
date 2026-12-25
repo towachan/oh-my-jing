@@ -508,3 +508,11 @@
 - 理由: pinned 运行行 `padding: 0 12px 4px` → `4px 12px 8px`；宿主 `.runningContent` 自带 4px margin-top，视觉上下约 8px 对称；行背景仍覆盖到面板底边。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 19/19
 - 遗留风险: 数值可按观感继续微调。
+
+## [2026-12-25T18:27:59+08:00] 运行状态行移到输入卡上方左侧独立一行
+- 状态: accepted
+- 上下文: 用户提出「运行行能不能跟输入框放一起？在输入框的左上部分，而不是跟着会话面板」；经选项确认选「输入卡上方左侧独立一行」。
+- 备选: [保留在面板底部吸附（用户不想要）, 把宿主行 DOM 搬进 composer（React 卸载有 removeChild 风险）, 保留宿主行但隐藏，克隆图标并镜像文本/徽标到 seat 顶部状态行（已采用）]
+- 理由: 新增 `installComposerRunningStatus`，状态行宽同输入卡、左对齐、在 seat 顶部；宿主行仍挂载负责计时/轮换/等待徽标，镜像更新不破坏 React；有状态行时 seat padding-top 8px、panel 依 seat 顶部收边；pin 跳过隐藏行；回到底部按钮避让状态行。
+- 来源: 用户 2026-12-25（选项确认）；test/dark-theme.mjs 21/21；回归 composer 45/45、follow 7/7、steer 6/6、question-card 20/20
+- 遗留风险: 多种运行状态的文案/图标镜像刷新频率与图标动画在克隆节点上的表现、超长文案省略效果需真实观感确认；0.4 未测。

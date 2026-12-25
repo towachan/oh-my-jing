@@ -864,7 +864,7 @@ body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
 body[data-oh-my-jing] [data-dsh-jing-status-word] { display: inline-block; white-space: pre; }
 body[data-oh-my-jing] [data-dsh-jing-sending] { visibility: hidden !important; }
 body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
-body[data-oh-my-jing] [data-chat-running] [class*="_runningIcon"] {
+body[data-oh-my-jing] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
   color: var(--dsw-alias-link, currentColor);
@@ -877,12 +877,12 @@ body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
    the host whale tail, Celestial Violet draws a four-point sparkle outline and
    Nocturne Blue a crescent moon outline. All use the palette link colour and a
    matching 1-unit stroke in the 16-unit viewBox. */
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] > *,
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] > * {
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] > *,
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] > * {
   display: none !important;
 }
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before,
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before,
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -891,16 +891,16 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*=
   -webkit-mask: center / contain no-repeat var(--dsh-jing-running-mask);
   mask: center / contain no-repeat var(--dsh-jing-running-mask);
 }
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"] {
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
   --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M8 1.8 9.7 6.3 14.2 8 9.7 9.7 8 14.2 6.3 9.7 1.8 8 6.3 6.3Z'/%3E%3C/svg%3E");
 }
-body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before {
+body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
   animation: dsh-jing-icon-twinkle 2.2s ease-in-out infinite;
 }
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"] {
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
   --dsh-jing-running-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round' d='M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z'/%3E%3C/svg%3E");
 }
-body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
   animation: dsh-jing-icon-float 2.6s ease-in-out infinite;
 }
 @keyframes dsh-jing-icon-twinkle {
@@ -912,8 +912,8 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*=
   50% { transform: translateY(-1.5px) rotate(4deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing][data-dsh-jing-palette="gemini"] [data-chat-running] [class*="_runningIcon"]::before,
-  body[data-oh-my-jing][data-dsh-jing-palette="kimi"] [data-chat-running] [class*="_runningIcon"]::before {
+  body[data-oh-my-jing][data-dsh-jing-palette="gemini"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before,
+  body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]::before {
     animation: none;
   }
 }
@@ -1096,6 +1096,46 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
 body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
   padding-top: 16px;
   background: var(--dsw-alias-bg-base);
+}
+/* Running status attached to the composer: a left-aligned line above the input
+   card (not inside the conversation panel). The host running row stays in the
+   DOM for updates but is hidden while we mirror it here. */
+body[data-oh-my-jing] [data-dsh-jing-composer-status] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--dsh-composer-card-max-width, 100%);
+  margin: 0 auto 6px;
+  padding: 0 2px;
+  min-height: 26px;
+  color: var(--dsw-alias-label-deep-diving, var(--dsw-alias-link, currentColor));
+  font-size: calc(var(--dsh-content-font-size, 14px) - 2px);
+  line-height: calc(20px + var(--dsh-content-font-delta, 0px));
+}
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+}
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-wait-badge {
+  margin-left: 2px;
+  flex: none;
+}
+body[data-oh-my-jing] [data-conversation-content][data-dsh-jing-composer-running] [data-chat-running] {
+  display: none !important;
+}
+body[data-oh-my-jing] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]:has([data-dsh-jing-composer-status]) {
+  padding-top: 8px;
 }
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
@@ -3707,6 +3747,147 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
 
 
     /**
+     * Composer running status: mirror the host running row's icon/text/badge
+     * into a left-aligned status line directly above the input card, hide the
+     * in-panel host running row, and let the conversation panel end above it.
+     * The host row stays mounted and keeps updating, so its timers, word swaps
+     * and wait badge remain authoritative; we only mirror their result.
+     */
+    function installComposerRunningStatus() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const STATUS = 'data-dsh-jing-composer-status'
+      const RUNNING_ATTR = 'data-dsh-jing-composer-running'
+      const CONTENT = '[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"]'
+      let status = null
+      let iconWrap = null
+      let textEl = null
+      let badgeEl = null
+      let statusSeat = null
+      let statusContent = null
+      let iconSrc = null
+      let iconClone = null
+      let iconHtml = ''
+      let queued = false
+      let frame = 0
+      const clear = () => {
+        if (statusContent !== null) {
+          statusContent.removeAttribute(RUNNING_ATTR)
+          statusContent = null
+        }
+        if (status !== null) {
+          status.remove()
+          status = null
+        }
+        iconWrap = null
+        textEl = null
+        badgeEl = null
+        statusSeat = null
+        iconSrc = null
+        iconClone = null
+        iconHtml = ''
+      }
+      const ensure = (seat) => {
+        if (status !== null && statusSeat === seat) return
+        clear()
+        status = document.createElement('div')
+        status.setAttribute(STATUS, '')
+        status.setAttribute('role', 'status')
+        iconWrap = document.createElement('span')
+        iconWrap.className = 'dsh-jing-composer-status-icon'
+        textEl = document.createElement('span')
+        textEl.className = 'dsh-jing-composer-status-text'
+        badgeEl = document.createElement('span')
+        badgeEl.className = 'dsh-jing-wait-badge'
+        badgeEl.setAttribute('data-dsh-jing-composer-badge', '')
+        badgeEl.style.display = 'none'
+        status.append(iconWrap, textEl, badgeEl)
+        statusSeat = seat
+        seat.insertBefore(status, seat.firstChild)
+      }
+      const syncIcon = (row) => {
+        const src = row.querySelector('[class*="_runningIcon"]')
+        if (src === null) return
+        const html = src.innerHTML
+        if (iconSrc !== src) {
+          iconSrc = src
+          iconHtml = html
+          iconClone = src.cloneNode(true)
+          if (iconClone instanceof Element) iconClone.setAttribute('aria-hidden', 'true')
+          iconWrap.replaceChildren(iconClone)
+          return
+        }
+        if (iconHtml !== html && iconClone !== null) {
+          iconHtml = html
+          iconClone.innerHTML = html
+        }
+      }
+      const sync = () => {
+        queued = false
+        frame = 0
+        const content = document.querySelector(CONTENT)
+        const row = content === null ? null : content.querySelector('[data-chat-running]')
+        if (content === null || row === null || row.hasAttribute('data-holding')) {
+          clear()
+          return
+        }
+        const seat = content.querySelector('[data-composer-seat]')
+        if (seat === null) {
+          clear()
+          return
+        }
+        if (status === null || statusSeat !== seat || status.parentElement !== seat) {
+          if (status !== null && statusSeat !== seat) clear()
+          if (status === null) {
+            ensure(seat)
+          } else if (status.parentElement !== seat) {
+            seat.insertBefore(status, seat.firstChild)
+            statusSeat = seat
+          }
+        }
+        if (statusContent !== content) {
+          if (statusContent !== null) statusContent.removeAttribute(RUNNING_ATTR)
+          statusContent = content
+          statusContent.setAttribute(RUNNING_ATTR, '')
+        }
+        statusContent.setAttribute(RUNNING_ATTR, '')
+        const hostText = row.querySelector('[class*="_runningText"]')
+        const text = hostText === null ? '' : hostText.textContent ?? ''
+        if (textEl !== null && textEl.textContent !== text) textEl.textContent = text
+        const hostBadge = row.querySelector('[data-dsh-jing-wait-badge]')
+        if (badgeEl !== null) {
+          const badgeText = hostBadge === null ? '' : hostBadge.textContent ?? ''
+          if (badgeText === '') {
+            if (badgeEl.style.display !== 'none') badgeEl.style.display = 'none'
+          } else {
+            if (badgeEl.textContent !== badgeText) badgeEl.textContent = badgeText
+            if (badgeEl.style.display !== 'inline-flex') badgeEl.style.display = 'inline-flex'
+          }
+        }
+        syncIcon(row)
+        if (seat.firstElementChild !== status) seat.insertBefore(status, seat.firstChild)
+      }
+      const queue = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(sync)
+      }
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-chat-running', 'data-content-phase', 'data-conversation-variant', 'data-holding'],
+      })
+      sync()
+      return () => {
+        observer.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        clear()
+      }
+    }
+
+    /**
      * Question-card restyle (M4): move the host's model question card (the
      * section inside [data-question-key]) to the end of the conversation flow,
      * restyle it via CSS, add an "Other" label beside the host's custom answer
@@ -4225,6 +4406,11 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
           marked = null
         }
         if (row === null || scroller === null) return
+        if (row.getBoundingClientRect().height === 0) {
+          clearMark(row)
+          marked = null
+          return
+        }
         const visibleCards = [...document.querySelectorAll('[data-composer-card]')].filter((card) => {
           const rect = card.getBoundingClientRect()
           return rect.width > 0 && rect.height > 0
@@ -4350,7 +4536,11 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
         const left = Math.round(scRect.left + scRect.width / 2)
         const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
         const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
-        const bottom = Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
+        const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
+        const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
+        const bottom = statusRect !== null && statusRect.height > 0
+          ? Math.round(Math.max(0, window.innerHeight - statusRect.top + 8))
+          : Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
         button.setAttribute(ATTR, '')
         button.style.setProperty(LEFT, `${left}px`)
         button.style.setProperty(BOTTOM, `${bottom}px`)
@@ -5567,6 +5757,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-
             ]],
             ['runningStatus', peer ? 'off' : 'on', () => [
               installRunningStatus,
+              installComposerRunningStatus,
             ]],
             ['flowPanel', 'on', () => [
               installFlowPanel,

@@ -419,6 +419,15 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 调整二（用户反馈最底部 running 行 bottom 仍偏宽，问是否面板也有 padding）：确认是滚动列 `padding-bottom: 20px` 与 scrolled-up pin 的 4px 不一致；新增 `[data-chat-flow]:not([data-step-process-content]):has([data-chat-running]) { padding-bottom: 0 }`，运行中由运行行自身 4px padding 承担留白，底部与上滚吸附状态一致；`test/dark-theme.mjs` 19/19（新增尾部运行行底边与面板底边 ±2px 断言）。
 - 调整三（用户反馈运行行上下 padding 略窄）：pinned 运行行 `padding: 0 12px 4px` → `4px 12px 8px`（叠加宿主 `.runningContent` 自身 4px margin-top，视觉上下约 8px 对称）；`test/dark-theme.mjs` 19/19。
 - 未验证：长时间运行 + 多种工具/思考行高度变化下的运行行 padding 视觉、0.4 运行态。
+## 2026-12-25 第六十一轮：运行行移到输入卡上方左侧独立一行
+
+- 需求：用户提出「运行行能不能跟输入框放一起，在输入框的左上部分，而不是跟着会话面板」；经选项确认选「输入卡上方左侧独立一行」。
+- 实现：新增 `installComposerRunningStatus`（加入 `runningStatus` 功能组）：
+  1. 在 active 主会话的 `[data-composer-seat]` 顶部插入 `[data-dsh-jing-composer-status]` 状态行（宽同 `--dsh-composer-card-max-width`、居中、左对齐、`margin-bottom:6px`），镜像宿主 `[data-chat-running]` 的 `.runningIcon`（克隆节点，主题图标选择器扩展为 `:is([data-chat-running], [data-dsh-jing-composer-status])`）、`.runningText` 文案与 `[data-dsh-jing-wait-badge]`；宿主行加 `data-dsh-jing-composer-running` 隐藏（仍挂载，计时、轮换文案与等待徽标继续由它产生）。
+  2. seat 有状态行时 `padding-top` 8px（平时 16px）；`installFlowPanel.place()` 仍按 seat 顶部收面板底边，面板自动结束在状态行上方（约 9px 间距）。
+  3. `installRunningPin` 遇到隐藏宿主行（高度 0）时跳过 pin；`installFollowTail` 的按钮在状态行存在时定位到状态行上方（`innerHeight - statusTop + 8`），不遮挡。
+- 验证：`test/dark-theme.mjs` 21/21（新增：宿主行 display none、状态行存在且图标/文案镜像、左对齐输入卡且位于其上方、面板在状态行上方、滚动到顶部后状态行仍跟随输入卡位置不变；原 thinking header 透明 blur 断言保留）；回归 composer 45/45、follow 7/7、steer 6/6、question-card 20/20；截图 dark-atmosphere-chat-running-scroll.png。
+- 未验证：真实多种运行状态（工具/命令/等待徽标）镜像文案切换观感、状态行超长文案省略、0.4 运行态。
 
 ## 边界
 
