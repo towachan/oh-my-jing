@@ -25,7 +25,8 @@ const resolveVar = (page, name) => page.evaluate((n) => {
 const readRunning = (page) => page.evaluate(() => {
   const status = document.querySelector('[data-dsh-jing-composer-status]')
   const icon = status?.querySelector('[class*="_runningIcon"]')
-  const textEl = status?.querySelector('.dsh-jing-composer-status-text')
+  const textEl = status?.querySelector('.dsh-jing-composer-status-word')
+    ?? status?.querySelector('.dsh-jing-composer-status-part')
   const cs = status ? getComputedStyle(status) : null
   const ic = icon ? getComputedStyle(icon) : null
   const tc = textEl ? getComputedStyle(textEl) : null
