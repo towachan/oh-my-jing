@@ -1737,7 +1737,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   pointer-events: none;
   z-index: -1;
   background-color: var(--dsw-alias-link);
-  opacity: 0.16;
+  opacity: 0.28;
   -webkit-mask-image: var(--dsh-jing-hero-art);
   mask-image: var(--dsh-jing-hero-art);
   -webkit-mask-repeat: no-repeat;
