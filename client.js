@@ -1843,6 +1843,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase]:has(> [data-slot="convers
   background-repeat: no-repeat;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
+  position: relative;
+  z-index: 6;
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 56%, transparent);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 60%),
@@ -1850,7 +1852,21 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   -webkit-backdrop-filter: blur(20px) saturate(150%);
   backdrop-filter: blur(20px) saturate(150%);
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), 0 12px 28px -16px rgba(0, 0, 0, 0.55);
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(244, 247, 252, 0.05) 0%, rgba(244, 247, 252, 0) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
 /* Left sidebar dark glass: the outer column carries a faint palette aurora and
    dot field, and the sidebar root sits over it as frosted glass with a top
@@ -1993,7 +2009,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"
   --dsh-jing-light-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 8px 24px -6px rgba(27, 39, 75, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(27, 39, 75, 0.04), 0 12px 32px -8px rgba(27, 39, 75, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 10px 28px -8px rgba(27, 39, 75, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%233464A4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%233464A4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M600%20360C560%20300%20500%20250%20420%20230C410%20300%20450%20370%20520%20420C550%20440%20580%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M600%20360C640%20300%20700%20250%20780%20230C790%20300%20750%20370%20680%20420C650%20440%20620%20460%20600%20520%22%2F%3E%3Cpath%20d%3D%22M480%20480c30-14%2060-14%2090%200s60%2014%2090%200%2060-14%2090%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M250%20120c34-16%2068-16%20102%200s68%2016%20102%200%22%20opacity%3D%22.4%22%2F%3E%3Cpath%20d%3D%22M700%2090c26-12%2052-12%2078%200s52%2012%2078%200%22%20opacity%3D%22.35%22%2F%3E%3Ccircle%20cx%3D%22880%22%20cy%3D%22180%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22220%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22840%22%20cy%3D%22420%22%20r%3D%222.5%22%2F%3E%3C%2Fsvg%3E");
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] {
   --dsh-jing-light-wash-1: rgba(200, 70, 212, 0.12);
@@ -2007,7 +2023,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] 
   --dsh-jing-light-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 8px 24px -6px rgba(17, 11, 34, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(17, 11, 34, 0.04), 0 12px 32px -8px rgba(17, 11, 34, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 10px 28px -8px rgba(17, 11, 34, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23644BB4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23644BB4%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22360%22%20ry%3D%22105%22%20transform%3D%22rotate%28-16%20600%20310%29%22%2F%3E%3Cellipse%20cx%3D%22600%22%20cy%3D%22310%22%20rx%3D%22220%22%20ry%3D%2274%22%20transform%3D%22rotate%2824%20600%20310%29%22%20opacity%3D%22.55%22%2F%3E%3Cpath%20d%3D%22M600%20258l6%2046%2046%206-46%206-6%2046-6-46-46-6%2046-6z%22%20opacity%3D%22.55%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22250%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22900%22%20cy%3D%22360%22%20r%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22180%22%20r%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M320%20330l4%2012%2012%204-12%204-4%2012-4-12-12-4%2012-4z%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M880%20250l3%209%209%203-9%203-3%209-3-9-9-3%209-3z%22%20opacity%3D%22.45%22%2F%3E%3C%2Fsvg%3E");
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
   --dsh-jing-light-wash-1: rgba(93, 156, 236, 0.14);
@@ -2021,20 +2037,20 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
   --dsh-jing-light-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 8px 24px -6px rgba(18, 20, 41, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(18, 20, 41, 0.04), 0 12px 32px -8px rgba(18, 20, 41, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 10px 28px -8px rgba(18, 20, 41, 0.12);
-  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23746CAF%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
+  --dsh-jing-light-panel-solid: color-mix(in srgb, #FFFFFF 78%, var(--dsh-jing-flow-bg));  --dsh-jing-light-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");  --dsh-jing-light-art-color: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20600%22%20fill%3D%22none%22%20stroke%3D%22%23746CAF%22%20stroke-opacity%3D%220.14%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M795%20150a95%2095%200%201%200%2070%20155%20112%20112%200%201%201-70-155z%22%2F%3E%3Cpath%20d%3D%22M160%20300c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M160%20326c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.42%22%2F%3E%3Cpath%20d%3D%22M160%20352c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M160%20378c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.26%22%2F%3E%3Cpath%20d%3D%22M160%20404c90-18%20180-18%20270%200s180%2018%20270%200%20180-18%20270%200%22%20opacity%3D%22.18%22%2F%3E%3Ccircle%20cx%3D%22500%22%20cy%3D%22352%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22M514%20352V292%22%2F%3E%3Cpath%20d%3D%22M514%20292c20%206%2034%2016%2040%2030%22%2F%3E%3Ccircle%20cx%3D%22810%22%20cy%3D%22378%22%20r%3D%2211%22%2F%3E%3Cpath%20d%3D%22M821%20378v-48%22%2F%3E%3Cpath%20d%3D%22M821%20330c16%209%2026%2022%2030%2038%22%2F%3E%3C%2Fsvg%3E");
 }
 /* Soft pastel wash at the top of the conversation root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase]:has(> [data-slot="conversation.header"]) {
   background-color: var(--dsw-alias-bg-base);
   background-image:
     linear-gradient(180deg,
-      color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 0%,
-      color-mix(in srgb, var(--dsw-alias-link) 4%, transparent) 55%,
-      color-mix(in srgb, var(--dsw-alias-link) 8%, transparent) 100%),
-    radial-gradient(55% 40% at 50% -10%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
-    radial-gradient(35% 30% at 88% 0%, var(--dsh-jing-light-wash-2) 0%, transparent 65%),
-    radial-gradient(44% 44% at 94% 78%, var(--dsh-jing-light-wash-1) 0%, transparent 72%),
-    radial-gradient(38% 38% at 4% 94%, var(--dsh-jing-light-wash-2) 0%, transparent 72%);
+      color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 0%,
+      color-mix(in srgb, var(--dsw-alias-link) 6%, transparent) 50%,
+      color-mix(in srgb, var(--dsw-alias-link) 10%, transparent) 100%),
+    radial-gradient(78% 62% at 50% -12%, var(--dsh-jing-light-wash-1) 0%, transparent 78%),
+    radial-gradient(54% 48% at 92% -2%, var(--dsh-jing-light-wash-2) 0%, transparent 75%),
+    radial-gradient(64% 62% at 96% 84%, var(--dsh-jing-light-wash-1) 0%, transparent 80%),
+    radial-gradient(58% 56% at 2% 96%, var(--dsh-jing-light-wash-2) 0%, transparent 80%);
   background-repeat: no-repeat;
 }
 /* Etched micro-dot grid behind the hero and active main canvas. */
@@ -2059,15 +2075,15 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
   pointer-events: none;
   z-index: -1;
   background-color: var(--dsw-alias-link);
-  opacity: 0.14;
+  opacity: 0.24;
   -webkit-mask-image: var(--dsh-jing-light-art);
   mask-image: var(--dsh-jing-light-art);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: right 32px bottom 28px;
-  mask-position: right 32px bottom 28px;
-  -webkit-mask-size: 300px auto;
-  mask-size: 300px auto;
+  -webkit-mask-position: right 28px bottom 24px;
+  mask-position: right 28px bottom 24px;
+  -webkit-mask-size: 340px auto;
+  mask-size: 340px auto;
 }
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
@@ -2086,19 +2102,38 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
 /* Light composer seat shares the tinted canvas bottom so the footer band does
    not read as a flat grey rectangle against the palette-washed canvas. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
-  background: color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-link) 15%, var(--dsw-alias-bg-base));
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-link) 12%, var(--dsw-alias-bg-base)) 100%);
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-link) 15%, var(--dsw-alias-bg-base)) 100%);
 }
 /* Frosted light acrylic header. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
+  position: relative;
+  z-index: 6;
   background-color: rgba(255, 255, 255, 0.54);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0) 65%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   border-bottom: 1px solid var(--dsh-jing-light-border);
-  box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 0 var(--dsh-jing-light-highlight),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 12px 26px -16px color-mix(in srgb, var(--dsw-alias-label-primary) 32%, transparent);
+}
+body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
 /* Sidebar: pastel wash + dots at the bottom under a frosted tinted glass root. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) div:has(> [data-slot="sidebar"]) {
@@ -2127,7 +2162,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::aft
   pointer-events: none;
   z-index: -1;
   background-color: var(--dsw-alias-link);
-  opacity: 0.16;
+  opacity: 0.22;
   -webkit-mask-image: var(--dsh-jing-light-art);
   mask-image: var(--dsh-jing-light-art);
   -webkit-mask-repeat: no-repeat;
