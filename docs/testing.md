@@ -255,6 +255,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「右边预览文件的背景色 改成和data-chat-flow的背景一样」。
 - 改动：`--dsw-alias-bg-document-preview` 全局映射到 `--dsh-jing-flow-bg`（PDF/Office 预览）；`[data-sidebar-right-panel]` 与 `[data-document-preview]` 作用域内把 `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1` 重绑到 `--dsh-jing-flow-bg`（覆盖右侧栏 pane 底、代码/文本预览、Markdown、Source/Html 预览）。
 - 验证：脚本探针明暗两模式实测 paneBase / mdLayer1 / pdf 全部等于 flow（暗 rgb(15,17,21)，亮 rgb(252,253,254)），body 原始 `--dsw-alias-bg-base` 仍为 #07080B 未受影响；test/settings.mjs 176/176 通过。未验证真实文件预览页面观感、0.4 运行态。
+## 2026-12-25 第三十五轮：浅色主题画布与 data-chat-flow 背景互换
+
+- 反馈：「浅色主题太亮了 把画布和data-chat-flow的背景调换一下？」。
+- 改动：浅色把 `L.background` 设为 flow/预览色（`#F4F7FC` / `#F6F3FC` / `#F6F7FC`），`--dsw-alias-bg-base` 改为原 flow 的 `mix(background, surface, 0.75)`（`#FCFDFE` / `#FDFCFE` / `#FDFDFE`）；暗色不变。文字/链接/警示对比的 ensure 目标按新画布 `lCanvas`、新面板 `lFlow`、侧栏三者更新。
+- 验证：test/settings.mjs 176/176 通过（更新 point-color 期望的 bg 值）；截图 panel-layer-light.png（主面板为更柔和的淡蓝灰、外圈画布近白）。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 

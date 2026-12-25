@@ -217,3 +217,11 @@
 - 理由: `--dsw-alias-bg-document-preview` 全局映射为 flow；在 `[data-sidebar-right-panel]` 与 `[data-document-preview]` 内把 `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1` 设为 `var(--dsh-jing-flow-bg)`，覆盖 dockkit pane 底与各预览类型；主画布背景不变。
 - 来源: 用户 2026-12-25 反馈；明暗探针实测三者均等于 flow；test/settings.mjs 176/176
 - 遗留风险: 右栏内部分用 layer-2 的提示条/条带仍保留层次色；真实预览页面观感与 0.4 运行态需验证。
+
+## [2026-12-25T14:46:01+08:00] 浅色主题交换画布与对话面板背景
+- 状态: accepted
+- 上下文: 用户反馈浅色主题太亮，要求把画布（bg-base）与 `data-chat-flow` 面板背景对调。
+- 备选: [整体压暗所有浅色 token（改动面大，卡片/输入框等层次都要重调）, 只压暗画布（对话面板仍近白，主区域依旧亮）, 按用户提议互换画布与面板背景（最简单且主面板变柔和）]
+- 理由: 浅色 `lFlow = L.background`（#F4F7FC/#F6F3FC/#F6F7FC，更柔和的淡蓝灰做主面板与预览底），`--dsw-alias-bg-base = lCanvas = mix(L.background, L.surface, 0.75)`（#FCFDFE/#FDFCFE/#FDFDFE，近白外圈画布）；`ensureOnAll` 的文字/链接/警示对比改按新画布、新面板、侧栏校验；暗色不动。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 176/176；panel-layer-light.png
+- 遗留风险: 画布外圈比原来略亮（仅边距可见）；真实页面观感与 0.4 运行态待验证。

@@ -233,11 +233,11 @@ try {
   await clickPalette('gemini')
   s = await readSettings()
   check('palette gemini applied live', s?.prefs?.palette === 'gemini' && s?.palettes?.active === 'gemini'
-    && s?.tokens?.brand === '#644BB4' && s?.tokens?.bg === '#F6F3FC', { palettes: s?.palettes, tokens: s?.tokens })
+    && s?.tokens?.brand === '#644BB4' && s?.tokens?.bg === '#FDFCFE', { palettes: s?.palettes, tokens: s?.tokens })
   await clickPalette('kimi')
   s = await readSettings()
   check('palette kimi applied live', s?.prefs?.palette === 'kimi' && s?.palettes?.active === 'kimi'
-    && s?.tokens?.brand === '#746CAF' && s?.tokens?.bg === '#F6F7FC', { palettes: s?.palettes, tokens: s?.tokens })
+    && s?.tokens?.brand === '#746CAF' && s?.tokens?.bg === '#FDFDFE', { palettes: s?.palettes, tokens: s?.tokens })
   await clickPalette('deepseek')
   s = await readSettings()
   check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
@@ -357,9 +357,9 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#3464A4', '#F4F7FC', '#FCFDFE'], dark: ['#3464A4', '#07080B', '#0F1115'] },
-    gemini: { light: ['#644BB4', '#F6F3FC', '#FDFCFE'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
-    kimi: { light: ['#746CAF', '#F6F7FC', '#FDFDFE'], dark: ['#746CAF', '#07080C', '#0E1017'] },
+    deepseek: { light: ['#3464A4', '#FCFDFE', '#F4F7FC'], dark: ['#3464A4', '#07080B', '#0F1115'] },
+    gemini: { light: ['#644BB4', '#FDFCFE', '#F6F3FC'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
+    kimi: { light: ['#746CAF', '#FDFDFE', '#F6F7FC'], dark: ['#746CAF', '#07080C', '#0E1017'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)
