@@ -125,7 +125,7 @@ window.__ModuleLoader__.load({
       // The left sidebar is a deep palette-tinted blue in dark mode; text
       // colours must also hold contrast on it (and on the canvas and panel).
       const lSidebar = mix(L.background, p.secondary, 0.06)
-      const dSidebar = mix(D.background, p.primary, 0.65)
+      const dSidebar = mix(D.background, p.primary, 0.30)
       // Corrected text / link colours (WCAG AA for body text), valid on the
       // base canvas, the conversation panel and the sidebar.
       const ensureOnBoth = (fg, panel, base, min) => ensureContrast(ensureContrast(fg, panel, min), base, min)
