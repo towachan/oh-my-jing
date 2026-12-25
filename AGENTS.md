@@ -12,3 +12,7 @@
 ## 文档入口
 
 - 功能索引：[README.md](README.md) → `docs/features/`；计划/测试：[docs/plan.md](docs/plan.md)、[docs/testing.md](docs/testing.md)；决策：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)；交接：[.dsh/handoff.md](.dsh/handoff.md)。
+
+## 设计原则
+
+- 设计和落地功能时应考虑泛化、通用和配置化，不要把能力做成只服务单一来源、单一场景的专属功能；确需特例时说明边界，并尽量用配置代替硬编码。
