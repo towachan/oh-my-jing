@@ -44,6 +44,7 @@ const readSettings = () => page.evaluate(() => {
   }))
   let prefs = null
   try { prefs = JSON.parse(window.localStorage.getItem('oh-my-jing:prefs') || 'null') } catch {}
+  const cs = getComputedStyle(document.body)
   return {
     title: root.querySelector('.dsh-jing-settings-title')?.textContent ?? null,
     groups: root.querySelectorAll('.dsh-jing-settings-group').length,
@@ -52,9 +53,66 @@ const readSettings = () => page.evaluate(() => {
     prefs,
     chatAnimAttr: document.body.hasAttribute('data-dsh-jing-chat-anim'),
     banner: root.querySelector('.dsh-jing-settings-banner')?.textContent ?? null,
+    palettes: {
+      options: [...root.querySelectorAll('.dsh-jing-palette')].map((el) => el.dataset.palette),
+      active: root.querySelector('.dsh-jing-palette[data-active]')?.dataset.palette ?? null,
+      labels: [...root.querySelectorAll('.dsh-jing-palette-name')].map((el) => el.textContent),
+    },
+    tokens: {
+      brand: cs.getPropertyValue('--dsw-alias-brand-primary').trim(),
+      bg: cs.getPropertyValue('--dsw-alias-bg-base').trim(),
+      sidebar: cs.getPropertyValue('--dsw-specific-sidebar-fill').trim(),
+    },
   }
 })
 
+const contrastReport = () => page.evaluate(() => {
+  const read = (token) => {
+    const el = document.createElement('span')
+    el.style.color = `var(${token})`
+    document.body.appendChild(el)
+    const value = getComputedStyle(el).color
+    el.remove()
+    return value
+  }
+  const rgb = (text) => {
+    const m = text.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+    if (m === null) return null
+    return [Number(m[1]), Number(m[2]), Number(m[3])]
+  }
+  const lum = (c) => {
+    const lin = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 })
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+  }
+  const ratio = (a, b) => {
+    const ca = rgb(read(a)); const cb = rgb(read(b))
+    if (ca === null || cb === null) return 0
+    const la = lum(ca); const lb = lum(cb)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+  const pairs = [
+    ['--dsw-alias-label-primary', '--dsw-alias-bg-base', 4.5],
+    ['--dsw-alias-label-primary', '--dsw-alias-bg-layer-2', 4.5],
+    ['--dsw-alias-label-secondary', '--dsw-alias-bg-base', 4.5],
+    ['--dsw-alias-label-tertiary', '--dsw-alias-bg-base', 3.0],
+    ['--dsw-alias-link', '--dsw-alias-bg-base', 4.5],
+    ['--dsw-alias-label-primary-foreground', '--dsw-alias-button-primary-fill', 4.5],
+    ['--dsw-alias-label-on-color', '--dsw-alias-button-info-fill', 4.5],
+    ['--dsw-alias-hovercard-label-primary', '--dsw-alias-hovercard-bg', 4.5],
+    ['--dsw-alias-hovercard-label-secondary', '--dsw-alias-hovercard-bg', 4.5],
+    ['--dsw-alias-toast-action', '--dsw-alias-toast-bg', 4.5],
+    ['--dsw-alias-label-primary', '--dsw-specific-sidebar-fill', 4.5],
+  ]
+  return {
+    dark: document.body.hasAttribute('data-ds-dark-theme'),
+    pairs: pairs.map(([fg, bg, min]) => ({ fg, bg, min, ratio: Math.round(ratio(fg, bg) * 100) / 100 })),
+  }
+})
+
+const clickPalette = async (id) => {
+  await page.locator(`.dsh-jing-palette[data-palette="${id}"]`).click()
+  await page.waitForTimeout(250)
+}
 const clickSwitch = async (label) => {
   await page.locator(`.dsh-jing-settings [role="switch"][aria-label="${label}"]`).click()
   await page.waitForTimeout(120)
@@ -158,8 +216,22 @@ try {
   await shot('01-open-zh')
   let s = await readSettings()
   check('settings page open', s !== null)
-  check('title', s?.title === '聊天区动效', s?.title)
-  check('two groups', s?.groups === 2, s?.groups)
+  check('title', s?.title === '主题设置', s?.title)
+  check('three groups', s?.groups === 3, s?.groups)
+  check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
+  check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
+  check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#1B274B', { palettes: s?.palettes, tokens: s?.tokens })
+  await clickPalette('gemini')
+  s = await readSettings()
+  check('palette gemini applied live', s?.prefs?.palette === 'gemini' && s?.palettes?.active === 'gemini'
+    && s?.tokens?.brand === '#1E1438' && s?.tokens?.bg === '#F6F3FC', { palettes: s?.palettes, tokens: s?.tokens })
+  await clickPalette('kimi')
+  s = await readSettings()
+  check('palette kimi applied live', s?.prefs?.palette === 'kimi' && s?.palettes?.active === 'kimi'
+    && s?.tokens?.brand === '#1F244D' && s?.tokens?.bg === '#F6F7FC', { palettes: s?.palettes, tokens: s?.tokens })
+  await clickPalette('deepseek')
+  s = await readSettings()
+  check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#1B274B', s?.tokens)
   check('no peer banner', s?.banner === null, s?.banner)
   check('default chatAnimations on', s?.switches.find((x) => x.label === '启用聊天区动效')?.checked === true)
   check('default reasoning stepped', s?.segments.find((x) => x.label === '思考内容显示')?.active === '两行步进', s?.segments)
@@ -201,6 +273,9 @@ try {
   check('messageEnter grow active', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   await shot('03-custom')
 
+  // Palette joins the persisted preferences.
+  await clickPalette('gemini')
+
   // Reload: prefs and controls persist.
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
@@ -211,7 +286,11 @@ try {
   check('persist chatReveal off', s?.switches.find((x) => x.label === '新文字淡入')?.checked === false)
   check('persist messageEnter grow', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   check('persist answerAnchor on', s?.switches.find((x) => x.label === '回答首行定位')?.checked === true)
+  check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#1E1438', { palettes: s?.palettes, tokens: s?.tokens })
   await shot('04-after-reload')
+  await clickPalette('deepseek')
+  s = await readSettings()
+  check('palette back to deepseek', s?.tokens?.brand === '#1B274B', s?.tokens)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
   // reasoning collapsed → thinking row never auto-expands, no stream window;
@@ -266,6 +345,42 @@ try {
     summary: document.querySelector('.dsh-jing-process-summary')?.textContent ?? null,
   }))
   check('mid-stream toggle: turn completes', post.thinks.length > 0, post)
+
+  // Contrast checks across all three palettes in light and dark.
+  const expected = {
+    deepseek: { light: ['#1B274B', '#F4F7FC'], dark: ['#F4F7FC', '#121726'] },
+    gemini: { light: ['#1E1438', '#F6F3FC'], dark: ['#F6F3FC', '#110B22'] },
+    kimi: { light: ['#1F244D', '#F6F7FC'], dark: ['#F6F7FC', '#121429'] },
+  }
+  const tokenPair = () => page.evaluate(() => {
+    const cs = getComputedStyle(document.body)
+    return { brand: cs.getPropertyValue('--dsw-alias-brand-primary').trim(), bg: cs.getPropertyValue('--dsw-alias-bg-base').trim() }
+  })
+  await openSettings()
+  for (const palette of ['deepseek', 'gemini', 'kimi']) {
+    await clickPalette(palette)
+    const tokens = await tokenPair()
+    check(`light ${palette} tokens`, tokens.brand === expected[palette].light[0] && tokens.bg === expected[palette].light[1], tokens)
+    const report = await contrastReport()
+    for (const pair of report.pairs) {
+      check(`light ${palette} contrast ${pair.fg} on ${pair.bg} >= ${pair.min}`, pair.ratio >= pair.min, pair)
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForTimeout(400)
+  for (const palette of ['deepseek', 'gemini', 'kimi']) {
+    await clickPalette(palette)
+    const tokens = await tokenPair()
+    check(`dark ${palette} tokens`, tokens.brand === expected[palette].dark[0] && tokens.bg === expected[palette].dark[1], tokens)
+    const report = await contrastReport()
+    check(`dark ${palette} theme active`, report.dark === true, report.dark)
+    for (const pair of report.pairs) {
+      check(`dark ${palette} contrast ${pair.fg} on ${pair.bg} >= ${pair.min}`, pair.ratio >= pair.min, pair)
+    }
+  }
+  await closeSettings()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.waitForTimeout(300)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   fs.writeFileSync(path.join(SHOTS, 'settings-summary.json'), JSON.stringify({
