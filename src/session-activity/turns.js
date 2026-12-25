@@ -36,7 +36,9 @@ export function turnsFromEvents(events, seed = []) {
 export function attachTurns(items, turns) {
   if (!Array.isArray(items) || items.length === 0 || turns.length === 0) return items
   return items.map((item) => {
-    if (item === null || typeof item !== 'object' || typeof item.time !== 'number') return item
+    if (item === null || typeof item !== 'object') return item
+    if (Number.isInteger(item.turn) && item.turn >= 0) return item
+    if (typeof item.time !== 'number') return item
     const turn = turnForTime(turns, item.time)
     return turn === null ? item : { ...item, turn }
   })
@@ -64,10 +66,20 @@ export function createTurnEnricher(ctx) {
     }
     return entry.turns
   }
-  return async (sessionId, items) => {
+  const enrich = async (sessionId, items) => {
     if (!Array.isArray(items) || items.length === 0) return items
     let turns
     try { turns = await turnsOf(sessionId) } catch { return items }
     return attachTurns(items, turns)
   }
+  const turnKey = async (sessionId) => {
+    try {
+      const turns = await turnsOf(sessionId)
+      return turns.map(turn => `${turn.turn}:${turn.start}`).join(',')
+    } catch {
+      return null
+    }
+  }
+  enrich.turnKey = turnKey
+  return enrich
 }

@@ -4,9 +4,9 @@ import { isRecord } from './util.js'
 
 export const DEFAULT_CONFIG = Object.freeze({
   storageDir: null,
-  maxItemsPerSession: 200,
-  maxSessionBytes: 256 * 1024,
-  maxItemBytes: 8 * 1024,
+  maxItemsPerSession: 500,
+  maxSessionBytes: 1024 * 1024,
+  maxItemBytes: 32 * 1024,
   maxSessions: 500,
 })
 

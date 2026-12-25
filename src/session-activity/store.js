@@ -10,6 +10,9 @@ export const ACTIVITY_STATUSES = Object.freeze([
 const ACTIVE_STATUSES = new Set(['running', 'attention', 'waiting'])
 const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,128}$/
 const STORE_VERSION = 1
+const MAX_LINE_ENTRIES = 64
+const MAX_LINE_CHARS = 16 * 1024
+const MAX_MEMORY_SESSIONS = 64
 
 export function isValidSessionId(value) {
   return typeof value === 'string' && value !== '.' && value !== '..' && SESSION_ID_RE.test(value)
@@ -24,8 +27,8 @@ function singleLine(value, max) {
 
 function multiLine(value, max) {
   if (typeof value !== 'string') return undefined
-  const text = value.trim()
-  if (text === '') return undefined
+  const text = value.replace(/\r\n?/g, '\n').trimEnd()
+  if (text.trim() === '') return undefined
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
@@ -71,44 +74,143 @@ export function normalizeItem(input, { now = () => Date.now(), limits = DEFAULT_
   if (statusText !== undefined) item.statusText = statusText
   const description = boundedList(input.description, entry => singleLine(entry, 300), 8)
   if (description !== undefined) item.description = description
-  const lines = boundedList(input.lines, entry => multiLine(entry, 500), 30)
+  const lines = boundedList(input.lines, entry => multiLine(entry, MAX_LINE_CHARS), MAX_LINE_ENTRIES)
   if (lines !== undefined) item.lines = lines
   if (typeof input.durationMs === 'number' && Number.isFinite(input.durationMs) && input.durationMs >= 0) {
     item.durationMs = Math.round(input.durationMs)
   }
 
-  if (byteLength(item) > limits.maxItemBytes) {
-    while (item.lines !== undefined && byteLength(item) > limits.maxItemBytes && item.lines.length > 0) {
-      item.lines = item.lines.slice(0, -1)
-      if (item.lines.length === 0) delete item.lines
-    }
-    while (item.description !== undefined && byteLength(item) > limits.maxItemBytes && item.description.length > 0) {
-      item.description = item.description.slice(0, -1)
-      if (item.description.length === 0) delete item.description
-    }
-    if (byteLength(item) > limits.maxItemBytes) {
-      item.text = singleLine(item.text, 120) ?? item.text
-    }
-    if (byteLength(item) > limits.maxItemBytes) return null
+  const fitted = fitItemToBudget(item, limits.maxItemBytes)
+  return fitted
+}
+
+function truncateUtf8(text, maxBytes) {
+  if (maxBytes <= 0) return ''
+  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text
+  const ellipsis = '…'
+  const budget = maxBytes - Buffer.byteLength(ellipsis, 'utf8')
+  if (budget <= 0) return ''
+  let out = ''
+  let bytes = 0
+  for (const character of text) {
+    const size = Buffer.byteLength(character, 'utf8')
+    if (bytes + size > budget) break
+    out += character
+    bytes += size
   }
+  return `${out}${ellipsis}`
+}
+
+function trimStringList(item, key, maxBytes) {
+  const list = item[key]
+  if (list === undefined) return
+  while (list.length > 0 && byteLength(item) > maxBytes) {
+    const index = list.length - 1
+    const current = list[index]
+    const over = byteLength(item) - maxBytes
+    const target = Math.max(0, Buffer.byteLength(current, 'utf8') - over - 4)
+    const truncated = truncateUtf8(current, target)
+    if (truncated !== '' && truncated !== current) {
+      list[index] = truncated
+      continue
+    }
+    list.splice(index, 1)
+    if (list.length === 0) delete item[key]
+  }
+}
+
+/** Fit an oversized item by trimming the tail of the last detail entries first,
+ * preserving the leading command/info text wherever possible. */
+function fitItemToBudget(item, maxBytes) {
+  if (byteLength(item) <= maxBytes) return item
+  trimStringList(item, 'lines', maxBytes)
+  trimStringList(item, 'description', maxBytes)
+  if (byteLength(item) > maxBytes) item.text = singleLine(item.text, 120) ?? item.text
+  if (byteLength(item) > maxBytes) return null
   return item
 }
 
-function removeOldest(items) {
-  const sorted = [...items].sort((left, right) => left.time - right.time)
-  const settledIndex = sorted.findIndex(item => !ACTIVE_STATUSES.has(item.status))
-  sorted.splice(settledIndex >= 0 ? settledIndex : 0, 1)
-  return sorted
+function groupBySource(entries) {
+  const groups = new Map()
+  for (const entry of entries) {
+    const source = typeof entry.item.source === 'string' ? entry.item.source : ''
+    const list = groups.get(source)
+    if (list === undefined) groups.set(source, [entry])
+    else list.push(entry)
+  }
+  return groups
 }
 
-/** Apply count and serialized-byte limits, dropping old settled items first. */
-export function trimItems(items, limits) {
-  let next = [...items].sort((left, right) => left.time - right.time)
-  while (next.length > limits.maxItemsPerSession) {
-    next = removeOldest(next)
+function groupMetric(entries, mode) {
+  let value = 0
+  for (const entry of entries) value += mode === 'count' ? 1 : entry.bytes
+  return value
+}
+
+/** Remove one settled item from the currently largest source (by the limiting
+ * dimension); only when every item is active remove the oldest active item from
+ * the largest source. This keeps a noisy source from evicting a small source. */
+function removeFair(entries, mode, keyOf = (entry) => entry.item) {
+  const groups = [...groupBySource(entries).entries()].map(([source, list]) => ({
+    source,
+    list,
+    value: groupMetric(list, mode),
+    bytes: list.reduce((sum, entry) => sum + entry.bytes, 0),
+    oldest: Math.min(...list.map(entry => entry.item.time)),
+  }))
+  groups.sort((left, right) => right.value - left.value
+    || right.bytes - left.bytes
+    || left.oldest - right.oldest
+    || String(left.source).localeCompare(String(right.source)))
+  const oldestSettled = (list) => [...list]
+    .sort((left, right) => left.item.time - right.item.time)
+    .find(entry => !ACTIVE_STATUSES.has(entry.item.status))
+  for (const group of groups) {
+    const victim = oldestSettled(group.list)
+    if (victim !== undefined) {
+      return {
+        entries: entries.filter(entry => entry !== victim),
+        removed: keyOf(victim),
+        removedBytes: victim.bytes,
+      }
+    }
   }
-  while (next.length > 0 && byteLength({ items: next }) > limits.maxSessionBytes) {
-    next = removeOldest(next)
+  const largest = groups[0]
+  if (largest === undefined) return null
+  const victim = [...largest.list].sort((left, right) => left.item.time - right.item.time)[0]
+  return {
+    entries: entries.filter(entry => entry !== victim),
+    removed: keyOf(victim),
+    removedBytes: victim.bytes,
+  }
+}
+
+/** Apply count and serialized-byte limits, dropping old settled items from the
+ * largest source first per dimension so sources cannot crowd each other out. */
+export function trimItems(items, limits) {
+  let entries = items.map(item => ({ item, bytes: byteLength(item) + 1 }))
+  while (entries.length > limits.maxItemsPerSession) {
+    const result = removeFair(entries, 'count')
+    if (result === null) break
+    entries = result.entries
+  }
+  let approxBytes = entries.reduce((sum, entry) => sum + entry.bytes, 0)
+  while (entries.length > 0 && approxBytes > limits.maxSessionBytes) {
+    const result = removeFair(entries, 'bytes')
+    if (result === null) break
+    entries = result.entries
+    approxBytes -= result.removedBytes
+  }
+  let next = entries.map(entry => entry.item).sort((left, right) => left.time - right.time)
+  // One exact serialization pass as a guard for array/meta overhead.
+  let exact = byteLength({ items: next })
+  while (next.length > 0 && exact > limits.maxSessionBytes) {
+    const sized = next.map(item => ({ item, bytes: byteLength(item) + 1 }))
+    const result = removeFair(sized, 'bytes', (entry) => entry.item)
+    if (result === null) break
+    const victim = result.removed
+    next = next.filter(item => item !== victim)
+    exact = byteLength({ items: next })
   }
   return next
 }
@@ -140,6 +242,11 @@ export function createSessionActivityStore({
     maxSessionBytes: limits.maxSessionBytes ?? DEFAULT_CONFIG.maxSessionBytes,
     maxItemBytes: limits.maxItemBytes ?? DEFAULT_CONFIG.maxItemBytes,
     maxSessions: limits.maxSessions ?? DEFAULT_CONFIG.maxSessions,
+  }
+  let revisionCounter = 0
+  const nextRevision = () => {
+    revisionCounter += 1
+    return revisionCounter
   }
   const states = new Map()
   const queues = new Map()
@@ -173,10 +280,12 @@ export function createSessionActivityStore({
   }
 
   function rememberState(sessionId, state) {
+    states.delete(sessionId)
     states.set(sessionId, state)
-    if (states.size <= effectiveLimits.maxSessions) return
+    const memoryCap = Math.min(MAX_MEMORY_SESSIONS, effectiveLimits.maxSessions)
+    if (states.size <= memoryCap) return
     for (const key of states.keys()) {
-      if (states.size <= effectiveLimits.maxSessions) break
+      if (states.size <= memoryCap) break
       if (key === sessionId || queues.has(key)) continue
       states.delete(key)
     }
@@ -185,7 +294,7 @@ export function createSessionActivityStore({
   async function loadSession(sessionId) {
     const existing = states.get(sessionId)
     if (existing?.loaded === true) return existing
-    const state = { loaded: true, items: new Map(), revision: 0 }
+    const state = { loaded: true, items: new Map(), revision: nextRevision() }
     const file = fileFor(sessionId)
     let raw
     try {
@@ -255,7 +364,7 @@ export function createSessionActivityStore({
       await writeFile(temp, JSON.stringify(payload), { mode: 0o600 })
       await rename(temp, file)
       await chmod(file, 0o600).catch(() => {})
-      state.revision += 1
+      state.revision = nextRevision()
     } catch (error) {
       warn(`could not write store for session ${sessionId} (${error?.message ?? error})`)
       await unlink(temp).catch(() => {})
@@ -309,18 +418,23 @@ export function createSessionActivityStore({
       warn(`rejected invalid activity item for session ${sessionId}`)
       return false
     }
+    if (existing !== undefined && byteLength(existing) === byteLength(normalized)
+      && JSON.stringify(existing) === JSON.stringify(normalized)) return true
     const previous = state.items
     const next = new Map(state.items)
     next.set(normalized.id, normalized)
-    const trimmed = trimItems([...next.values()], effectiveLimits)
-    state.items = new Map(trimmed.map(item => [item.id, item]))
+    state.items = next
     const saved = await persist(sessionId)
     if (!saved) state.items = previous
     return saved
   }
 
-  async function listNow(sessionId) {
+  async function listNow(sessionId, options) {
     const state = await loadSession(sessionId)
+    if (options !== null && typeof options === 'object'
+      && options.sinceRunId === runId && options.sinceRevision === state.revision) {
+      return { sessionId, revision: state.revision, runId, unchanged: true }
+    }
     const items = trimItems([...state.items.values()], effectiveLimits)
     return {
       sessionId,
@@ -338,11 +452,11 @@ export function createSessionActivityStore({
     })
   }
 
-  function list(sessionId) {
+  function list(sessionId, options) {
     if (!isValidSessionId(sessionId)) {
       return Promise.resolve({ sessionId: typeof sessionId === 'string' ? sessionId : '', revision: 0, runId, items: [] })
     }
-    return serial(sessionId, () => listNow(sessionId)).catch((error) => {
+    return serial(sessionId, () => listNow(sessionId, options)).catch((error) => {
       warn(`list failed for session ${sessionId} (${error?.message ?? error})`)
       return { sessionId, revision: 0, runId, items: [] }
     })

@@ -567,7 +567,7 @@ export function apply(ctx) {
       })
       const service = {
         upsert: (sessionId, item) => store.upsert(sessionId, item),
-        list: (sessionId) => store.list(sessionId),
+        list: (sessionId, options) => store.list(sessionId, options),
       }
       ctx.effect(function* () {
         yield ctx.effect(() => () => store.close(), 'oh-my-jing: session-activity store')
@@ -576,7 +576,10 @@ export function apply(ctx) {
       const enrich = createTurnEnricher(ctx)
       if (typeof ctx?.inject === 'function') {
         ctx.inject(['connection', 'webServer'], (child) => {
-          child.connection.rpc.handle(RPC_CHANNEL, createRpcHandler(service, { enrich }))
+          child.connection.rpc.handle(RPC_CHANNEL, createRpcHandler(service, {
+            enrich,
+            turnKey: (sessionId) => enrich.turnKey(sessionId),
+          }))
         })
       }
     } catch (error) {
