@@ -67,7 +67,7 @@
 - 遗留风险: 简化版按文本片段而非逐字符分配高亮（maxReveal 少于参考，观感已对齐）；未照搬参考的大块重写 LCS 对齐。
 
 ## [2026-12-24T23:53:17+08:00] 项目命名暂缓，维持 dsh-cetacean-ui / ui-skin-cetacean
-- 状态: accepted
+- 状态: superseded
 - 上下文: 用户询问 cetacean 是否有更好命名并让联网查；社区已有 whale-song、orca-link、dsh-ascii-whales、open-sea-skin-dsh 等鲸类主题，npm 上 dsh-cetacean-ui 未占用；随后用户决定命名先放一边（尚未建仓）。
 - 备选: [立即改名 dsh-beluga-ui / dsh-moyin-ui / dsh-lagoon-ui / dsh-fluke-ui（需改 package/plugin id/localStorage/prefs/属性/测试/文档并重装插件）, 只改显示名保留内部前缀（半改后更乱）]
 - 理由: 尚无发布与建仓压力，改名收益低、成本高（一次全局替换 + 用户 prefs 迁移 + 重新安装）；cetacean 难读是缺点但可接受。候选已记录在 docs/plan.md「六、下一步」。
