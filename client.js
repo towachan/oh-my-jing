@@ -2005,7 +2005,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="deepseek"
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(214, 231, 246, 0.72);
+  --dsh-jing-light-sidebar: rgba(196, 221, 243, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 8px 24px -6px rgba(27, 39, 75, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(27, 39, 75, 0.04), 0 12px 32px -8px rgba(27, 39, 75, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(27, 39, 75, 0.04), 0 10px 28px -8px rgba(27, 39, 75, 0.12);
@@ -2019,7 +2019,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="gemini"] 
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(236, 226, 250, 0.72);
+  --dsh-jing-light-sidebar: rgba(223, 207, 246, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 8px 24px -6px rgba(17, 11, 34, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(17, 11, 34, 0.04), 0 12px 32px -8px rgba(17, 11, 34, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(17, 11, 34, 0.04), 0 10px 28px -8px rgba(17, 11, 34, 0.12);
@@ -2033,7 +2033,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-palette="kimi"] {
   --dsh-jing-light-highlight: rgba(255, 255, 255, 0.90);
   --dsh-jing-light-glass: rgba(255, 255, 255, 0.76);
   --dsh-jing-light-panel: rgba(255, 255, 255, 0.78);
-  --dsh-jing-light-sidebar: rgba(222, 231, 250, 0.72);
+  --dsh-jing-light-sidebar: rgba(204, 218, 246, 0.72);
   --dsh-jing-light-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 8px 24px -6px rgba(18, 20, 41, 0.08);
   --dsh-jing-light-shadow-card: 0 1px 2px rgba(18, 20, 41, 0.04), 0 12px 32px -8px rgba(18, 20, 41, 0.10);
   --dsh-jing-light-composer-shadow: 0 1px 2px rgba(18, 20, 41, 0.04), 0 10px 28px -8px rgba(18, 20, 41, 0.12);
@@ -2152,7 +2152,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div {
   background-color: var(--dsh-jing-light-sidebar);
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 18%),
-    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 7%, transparent) 0%, transparent 52%);
+    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-link) 11%, transparent) 0%, transparent 58%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-light-highlight), inset -1px 0 0 0 var(--dsh-jing-light-border);
