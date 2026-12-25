@@ -516,3 +516,10 @@
 - 理由: 新增 `installComposerRunningStatus`，状态行宽同输入卡、左对齐、在 seat 顶部；宿主行仍挂载负责计时/轮换/等待徽标，镜像更新不破坏 React；有状态行时 seat padding-top 8px、panel 依 seat 顶部收边；pin 跳过隐藏行；回到底部按钮避让状态行。
 - 来源: 用户 2026-12-25（选项确认）；test/dark-theme.mjs 21/21；回归 composer 45/45、follow 7/7、steer 6/6、question-card 20/20
 - 遗留风险: 多种运行状态的文案/图标镜像刷新频率与图标动画在克隆节点上的表现、超长文案省略效果需真实观感确认；0.4 未测。
+
+## [2026-12-25T18:29:47+08:00] 会话面板底部内边距 20px→28px（移除运行中 0 覆盖）
+- 状态: accepted
+- 上下文: 用户反馈会话面板底部 padding 可以再大一点。
+- 理由: 运行行已移出面板，原先运行中 `:has([data-chat-running]){padding-bottom:0}` 失去意义；移除并把对话列底部内边距统一 20px→28px，运行/非运行状态均保留面板底部呼吸空间。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 21/21
+- 遗留风险: 28px 为观感参数可继续调；若用户指的是面板与下方状态行之间的外部间距而非面板内底部留白，再单独调 seat padding-top。
