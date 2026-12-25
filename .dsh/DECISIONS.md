@@ -377,3 +377,11 @@
 - 理由: `_add`/`_primary` 统一 28×28、8px 圆角，内联胶囊右留白 48、发送 `bottom=rowH+13`、双主按钮右移 44 + 留白 82；`_triggerEffort` 与 dock 图标/ContextMeter 百分比用 `--dsw-alias-link`、统计文本用 label-secondary、分隔符 tertiary；`installKeycapDedup` 把 tooltip 连续相同 kbd 折叠为 `Esc ×2`（宿主停止是双击 Esc 序列）。
 - 来源: 用户 2026-12-25 反馈；test/composer.mjs 43/43；test/settings.mjs 210/210
 - 遗留风险: 真实 hover tooltip 视觉、真实 running+sending 双按钮窗口、真实图片附件/窄屏/IME 未实测；依赖 `_add/_primary/_triggerEffort/_pill/_trigger/_sep` 类名片段；0.4 运行态未验。
+
+## [2026-12-25T16:36:06+08:00] 统计栏与模型选择器并入工具条同一行（空间不足自动回落）
+- 状态: accepted
+- 上下文: 用户希望输入框下方「几轮几步/缓存命中/上下文百分比」统计与模型选择器同一行。
+- 备选: [保持统计栏单独一行（原状，用户要求合并）, 把所有控件压缩成固定窄条（长标签会挤压/截断）, 按卡片宽度与 dock 实测宽度动态决定是否同行（已采用）]
+- 理由: 对话页 dock 紧凑化（gap 6px、统计/上下文按钮 padding 5px）；`cardObserver` 同时观察卡片与 dock，满足 `tools + controls + dock + 20 <= card` 且中间空间足够时给 root 加 `data-dsh-jing-composer-dock-inline`，用 `--dsh-jing-composer-dock-shift` 让 dock 居中于 tools 与模型选择器之间，并以 `--dsh-jing-composer-gap-px` 对齐底部间距；窄卡片/长标签自动回落卡片下方。
+- 来源: 用户 2026-12-25 要求；test/composer.mjs 45/45
+- 遗留风险: 真实长模型名/更多统计项、高 DPI 小数像素取整、0.4 运行态未实测。

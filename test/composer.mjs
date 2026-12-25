@@ -159,6 +159,43 @@ try {
     && styleProbe.primary?.w === 28 && styleProbe.primary?.h === 28 && styleProbe.primaryRadius === '8px', styleProbe)
   check('effort label uses palette link colour', styleProbe.effortColor !== null && styleProbe.effortColor === styleProbe.link, styleProbe)
   check('dock stats use readable/accent colours', styleProbe.pillColor === styleProbe.secondary && styleProbe.meterColor === styleProbe.link, styleProbe)
+  const dockRow = await page.evaluate(() => {
+    const root = document.querySelector('[data-dsh-jing-composer-root="conversation"]')
+    if (!root) return null
+    const card = root.querySelector('[data-composer-card]')
+    const dock = root.querySelector(':scope > [data-composer-dock]')
+    const tools = card?.querySelector('[class*="_tools"]')
+    const controls = card?.querySelector('[class*="_standardControls"]')
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) } }
+    const d = rect(dock); const t = rect(tools); const c = rect(controls)
+    return {
+      inline: root.hasAttribute('data-dsh-jing-composer-dock-inline'),
+      shift: root.style.getPropertyValue('--dsh-jing-composer-dock-shift'),
+      dock: d, tools: t, controls: c,
+      centerDiff: d && c ? Math.abs((d.top + d.bottom) / 2 - (c.top + c.bottom) / 2) : null,
+    }
+  })
+  check('dock stats share the model-selector toolbar row', dockRow?.inline === true
+    && dockRow.dock !== null && dockRow.tools !== null && dockRow.controls !== null
+    && dockRow.dock.left >= dockRow.tools.right - 1 && dockRow.dock.right <= dockRow.controls.left + 1
+    && dockRow.centerDiff <= 2, dockRow)
+  const dockFallback = await page.evaluate(async () => {
+    const wait = (ms = 380) => new Promise((resolve) => setTimeout(resolve, ms))
+    const root = document.querySelector('[data-dsh-jing-composer-root="conversation"]')
+    const card = root?.querySelector(':scope > [data-composer-card]')
+    const dock = root?.querySelector(':scope > [data-composer-dock]')
+    if (!root || !card || !dock) return null
+    const prevMax = card.style.maxWidth
+    card.style.maxWidth = '300px'
+    await wait()
+    const narrow = { inline: root.hasAttribute('data-dsh-jing-composer-dock-inline'), below: Math.round(dock.getBoundingClientRect().top) >= Math.round(card.getBoundingClientRect().bottom) }
+    if (prevMax === '') card.style.removeProperty('max-width')
+    else card.style.maxWidth = prevMax
+    await wait()
+    return { narrow, restored: root.hasAttribute('data-dsh-jing-composer-dock-inline') }
+  })
+  check('dock returns below the card when too narrow', dockFallback !== null
+    && dockFallback.narrow.inline === false && dockFallback.narrow.below === true && dockFallback.restored === true, dockFallback)
   await page.screenshot({ path: path.join(SHOTS, 'composer-chat-roomy.png') })
 
   // Typing/sending still works in the restyled conversation composer.

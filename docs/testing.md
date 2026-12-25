@@ -373,6 +373,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：`_add` 与 `_primary` 统一 28×28、8px 圆角（原 32px 圆/胶囊）；对话页内联胶囊右留白 48px、发送 `bottom = rowH + 13px`、`right:10px`，双主按钮并存时第一个 `right:44px` + 胶囊右留白 82px；模型触发器 `_triggerEffort` 用 `--dsw-alias-link` + 500 字重；对话 dock 统计 `[data-composer-stat] [class*="_pill"]` 次文色、图标与 ContextMeter `_trigger`（百分比）用 link 色、分隔符 tertiary；新增 `installKeycapDedup`（group `keycapDedup`）：把 tooltip 内连续重复的 kbd 折叠为第一个带 `data-dsh-jing-keycap-repeat="2"` + 后续 `data-dsh-jing-keycap-dedup` 隐藏，CSS 渲染 `Esc ×2`（宿主停止是双击 Esc 序列，不是重复渲染错误）。
 - 验证：test/composer.mjs 43/43（按钮 28px/8px 圆角、发送居中、工具条/模型右对齐、推理等级与 dock 配色、停止提示 Esc×2 且第二枚隐藏、行高观察器、双按钮不重叠、附件间距、焦点环、多行、嵌入不标记、触发态、theme off 清理）；test/settings.mjs 210/210 回归通过；无 console 错误；截图 composer-chat-roomy.png。
 - 未验证：真实 hover 下 tooltip 视觉、真实 running+sending 窗口、真实图片附件、真实窄屏、IME、0.4 运行态。
+## 2026-12-25 第五十五轮：统计栏与模型选择器同行
+
+- 需求：用户问「几轮几步那一行能和模型选择器同一行吗」。
+- 实现：对话页 dock 紧凑化（gap 6px、统计/上下文按钮左右 padding 5px）；`installComposerMarks` 用 `cardObserver` 同时观察卡片与 dock，按 `tools.width + controls.width + dock.width + 20` 与中间可用宽度判定，空间足够时在 root 加 `data-dsh-jing-composer-dock-inline`、计算 `--dsh-jing-composer-dock-shift` 把 dock 绝对定位居中到 `tools` 与 `model controls` 之间，并用 root 的 `--dsh-jing-composer-gap-px` 抵消底部间距（compact 0 / 默认 4 / roomy 16）；空间不足（如卡片缩到 300px）自动移除属性回到卡片下方；清理节点移除相关属性与变量。
+- 验证：test/composer.mjs 45/45（新增 dock 同行且垂直居中、左右不越界、窄卡片自动回落并可恢复；原有 43 项全部通过）；截图 composer-chat-roomy.png；无 console 错误。
+- 未验证：真实长标签/更多 dock 统计项下动态判定、真实窄屏、0.4 运行态。
 
 ## 边界
 
