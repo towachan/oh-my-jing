@@ -145,10 +145,10 @@ try {
     const payload = body.payload ?? {}
     const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : 'unknown'
     const items = Array.from({ length: 20 }, (_, index) => ({
-      id: `acp-${sessionId}-${index + 1}`, source: 'gemini-acp', status: activityStatus,
-      text: index === 0 ? `ACP 测试 · ${sessionId.slice(0, 12)}` : `ACP 测试调用 ${index + 1}`,
+      id: `item-${sessionId}-${index + 1}`, source: 'mock-source', status: activityStatus,
+      text: index === 0 ? `工具测试 · ${sessionId.slice(0, 12)}` : `工具测试调用 ${index + 1}`,
       time: activityTime + index, turn: 1,
-      description: ['指令摘要'], lines: ['$ echo test', `${sessionId.slice(0, 12)} output`],
+      description: ['指令摘要'], lines: ['$ echo test', `${sessionId.slice(0, 12)} output\nsecond line`],
     }))
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       type: 'server-response', rpcId: body.rpcId,
@@ -266,11 +266,11 @@ try {
       childDownOpacity: childSummary?.querySelector('.session-activity-flow-chevron-down') ? getComputedStyle(childSummary.querySelector('.session-activity-flow-chevron-down')).opacity : null,
     }
   })
-  check('running ACP group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
+  check('running source group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
     && runningState.groupBodyOpen === true && runningState.groupChildren === 20
     && runningState.groupRunning && runningState.groupShimmer && runningState.childRunning && runningState.childShimmer, runningState)
-  check('ACP child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsOpen === false && runningState.childDetailsInert === true, runningState)
-  check('ACP group/child rows show icons with flow-style arrows (expanded up, collapsed icon)', runningState.leadingIcons >= 2 && runningState.oldChevrons === 0
+  check('source-group child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsOpen === false && runningState.childDetailsInert === true, runningState)
+  check('source group/child rows show icons with flow-style arrows (expanded up, collapsed icon)', runningState.leadingIcons >= 2 && runningState.oldChevrons === 0
     && runningState.groupIconOpacity === '0' && runningState.groupUpOpacity === '1'
     && runningState.childIconOpacity === '1' && runningState.childDownOpacity === '0', runningState)
 
@@ -301,7 +301,7 @@ try {
     const details = child?.querySelector('.session-activity-details')
     return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, display: details ? getComputedStyle(details).display : null, height: details ? Math.round(details.getBoundingClientRect().height) : 0, text: details?.textContent ?? '', hasMono: details?.querySelector('.session-activity-lines') !== null }
   })
-  check('clicking an ACP child expands its details with animated height', childOpen.expanded === 'true' && childOpen.open === true && childOpen.inert === false
+  check('clicking a source-group child expands its details with animated height', childOpen.expanded === 'true' && childOpen.open === true && childOpen.inert === false
     && childOpen.display === 'grid' && childOpen.height > 0 && childOpen.text.includes('$ echo test') && childOpen.hasMono
     && childMid.transition.includes('grid-template-rows') && childMid.height > 0 && childMid.height < childOpen.height,
     { childMid, childOpen })
@@ -312,7 +312,7 @@ try {
     const details = child?.querySelector('.session-activity-details')
     return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, height: details ? Math.round(details.getBoundingClientRect().height) : null, opacity: details ? getComputedStyle(details).opacity : null }
   })
-  check('clicking the same ACP child again collapses it with animation back to zero height', childClosed.expanded === 'false' && childClosed.open === false
+  check('clicking the same source-group child again collapses it with animation back to zero height', childClosed.expanded === 'false' && childClosed.open === false
     && childClosed.inert === true && childClosed.height === 0 && childClosed.opacity === '0', childClosed)
 
   activityStatus = 'done'
@@ -336,7 +336,7 @@ try {
       mainExpanded: main?.querySelector('.session-activity-flow-group .session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
     }
   })
-  check('finished ACP group auto-collapses with animation and drops the running shimmer', settled.embExpanded === 'false'
+  check('finished source group auto-collapses with animation and drops the running shimmer', settled.embExpanded === 'false'
     && settled.embBodyOpen === false && settled.embBodyHeight === 0 && settled.embBodyOpacity === '0'
     && settled.embRunning === false && settled.mainExpanded === 'false', settled)
 
@@ -376,15 +376,15 @@ try {
       embContainsOwn: embChild?.getAttribute('data-session-activity-item')?.includes(embSession) ?? false,
     }
   })
-  check('embedded subagent conversation renders its own session-activity ACP group after manual expand', activity.embHasBlock
-    && activity.embTurn === '1' && activity.embItemId === `acp-${activity.embSession}-1`
-    && activity.embGroupText === 'ACP 工具调用（20）' && activity.embGroupExpanded === 'true'
+  check('embedded subagent conversation renders its own session-activity source group after manual expand', activity.embHasBlock
+    && activity.embTurn === '1' && activity.embItemId === `item-${activity.embSession}-1`
+    && activity.embGroupText === 'mock-source（20）' && activity.embGroupExpanded === 'true'
     && activity.embContainsOwn && !activity.embContainsMain
     && activity.embChildText?.includes(activity.embSession.slice(0, 12)), activity)
   check('main conversation keeps only its own session-activity items', activity.mainHasBlock
-    && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（20）'
+    && activity.mainItemId === `item-${activity.mainSession}-1` && activity.mainGroupText === 'mock-source（20）'
     && activity.mainContainsEmb === false && activity.mainSession !== activity.embSession, activity)
-  check('expanded ACP parent group is capped at the 280px thinking-stream height and scrolls internally', activity.embGroupHeight !== null
+  check('expanded source parent group is capped at the 280px thinking-stream height and scrolls internally', activity.embGroupHeight !== null
     && activity.embGroupHeight <= 280 && activity.embGroupHeight > 0 && activity.embGroupOverflowY === 'auto'
     && activity.embGroupScrollable === true && /280px/.test(activity.embGroupMaxHeight ?? ''), {
       height: activity.embGroupHeight, overflowY: activity.embGroupOverflowY,

@@ -853,6 +853,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 用户要求把 ACP 父分组逻辑泛化。`client.js` 移除 `renderAcpGroup`/others 平铺分支：`renderFlowBlock` 按 `source` 把同 Turn 条目分组（按 source 首条时间排序），统一 `renderSourceGroup(source, items, context)`；组 key `group|session|turn|source`、`data-session-activity-group="<source>"`；标签配置 `group.acp`（ACP 工具调用（N），星芒）、`group.escalation`（提权自检（N），闪电）、默认 `group.generic`（`<source>（N）`，首条工具图标）；自动展开/折叠、手动覆盖、懒创建子行、280px 内部滚动、详情去重/代码块规则全部复用。`escalation-review` 及未来任意 source 都会按来源成组（单条也成组，不再平铺）。
 - 验证：新增 `test/session-activity-groups.mjs` **4/4**：3 个来源（escalation-review×2 完成、gemini-acp×2 完成、custom-source×2 含 1 running）按来源成组且顺序/标签正确、无平铺行、已完成组默认折叠且子行懒创建、活跃来源组自动展开、手动展开后子行默认折叠、子详情保留 `来源:`/去重/短行非代码块。回归 `test/embedded.mjs` **14/14**（ACP 自动展开/折叠、20 子项高度 280、会话隔离等）通过。
 - 影响：`test/session-activity-acp-e2e.mjs` 旧临时探针的「提权自检在其他来源上方平铺」断言已过时（未提交）；提权自检现在也是分组，单条时摘要显示「提权自检（1）」，需展开后看到具体条目。
+## 2026-12-26 第一百二十四轮：补充信息来源可配置 + 移除 ACP/escalation 特指
+
+- 代码通用化：`client.js` 移除 `ACP_SOURCE`、`renderAcpGroup`、`SESSION_ACTIVITY_GROUPS`、`group.acp`/`group.escalation` 文案及 `acpToolIconKind` 命名；`sourceGroupMeta(source, items, translate, activitySources)` 读取 prefs `activitySources` 配置标签/图标，未配置显示 `<source>（N）` 并用首条条目工具图标；`detailsUseCodeBlock` 只保留「多行或任一行 >200」通用规则，不再按来源特判。prefs 增加 `activitySources`（最多 16 条、source 1–64 单行且去重、label ≤60、icon ∈ auto/sparkle/terminal/file/memory/web/bolt）；设置页新增第 9 组「补充信息 → 来源显示配置」，可添加来源、编辑标签（失焦/Enter 保存）、切换图标、移除；prefs 订阅触发流程块刷新。
+- 文档/测试清理：当前 `client.js`、`test/session-activity-unit.test.mjs`、`test/embedded.mjs`（source 改 `mock-source`）、`docs/features/session-activity.md`、`docs/chat-dom-contract.md`、`docs/ui-glossary.md`、`README.md`、`NOTICE.md` 不再出现 ACP/escalation-review 特指；`test/session-activity-groups.mjs` 改用 alpha/beta/gamma 并用 prefs 配置标签/图标。
+- 验证：`test/session-activity-groups.mjs` **4/4**（配置标签 `阿尔法（2）|贝塔（2）|gamma（2）`、未知来源回退、活跃来源自动展开、详情 `来源: alpha`/去重/短行非代码块）；`test/embedded.mjs` **14/14**（`mock-source（20）`、20 子项 280px、多行详情代码块）；`test/settings.mjs` **238/238**（9 组、来源配置增/改/删与空态、监控开关）；`test/mascot.mjs` **11/11**（9 组）；`test/session-activity-unit.test.mjs` **10/10**。
+- 说明：历史测试纪要（docs/testing.md 旧轮次）与旧 `.dsh/DECISIONS.md` 条目保留当时名称作为历史记录，未改写；当前功能代码/当前文档/测试文件已无特指。
 
 ## 边界
 

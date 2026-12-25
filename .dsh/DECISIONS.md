@@ -1011,3 +1011,12 @@
 - 理由: 任何生产方写入的 source 都自然获得一致的父分组/折叠体验，未来新增来源无需改渲染代码。
 - 来源: 用户 2026-12-26 要求；新增 `test/session-activity-groups.mjs` 4/4、`test/embedded.mjs` 14/14。
 - 遗留风险: 行为变化——`escalation-review` 单条也不再直接平铺显示摘要，而是「提权自检（1）」父分组（子行需展开）；临时旧测试 `.dsh/tmp/session-activity-acp-e2e.mjs` 中「提权自检平铺上方」断言过时（未提交）；未知 source 的标签直接用原始 source 字符串（最多 64 字符）。
+
+## [2026-12-26T03:15:00+08:00] 补充信息来源显示改为 UI 配置并移除 ACP/escalation 特指
+- 状态: accepted
+- 上下文: 用户要求 session-activity 相关代码/文档中不要特别提到 ACP 或 escalation-review，并把 source 做成可在 UI 设置的配置。
+- 方案: `client.js` 删除 `ACP_SOURCE`、`renderAcpGroup`、固定 source 标签/图标映射与 ACP 专用详情代码块分支；所有 source 通用成组，`sourceGroupMeta` 读 prefs `activitySources`（`[{source,label,icon}]`）取标签/图标，未配置回退 `<source>（N）` 与首条条目工具图标；`detailsUseCodeBlock` 只按多行或长度 >200 通用判断；设置页新增第 9 组「补充信息 → 来源显示配置」（source 添加、标签编辑、图标选择 auto/sparkle/terminal/file/memory/web/bolt、移除；上限 16 条、source 去重）；prefs 变化触发流程块刷新。当前功能文档/契约/术语/README/NOTICE/测试同步去除 ACP/escalation 特指。
+- 备选: 保留 ACP/escalation 内置默认标签、UI 仅覆盖（用户要求去掉特指，否决）；只做 input 不保存（缺少持久化，否决）；允许任意图标 URL（增加安全面且不必要，仅固定内联 SVG 枚举，否决）。
+- 理由: session-activity 是通用补充信息通道，来源展示完全由用户配置，代码与文档不再内置任何来源名。
+- 来源: 用户 2026-12-26 要求；`test/session-activity-groups.mjs` 4/4、`test/embedded.mjs` 14/14、`test/settings.mjs` 238/238、`test/mascot.mjs` 11/11、`test/session-activity-unit.test.mjs` 10/10。
+- 遗留风险: 历史测试纪要/旧决策日志中保留当时来源名（历史记录不改写）；`activitySources` 只影响分组展示，不改变存储/公平淘汰；未知 source 以原始字符串显示（≤64 字符）；之前配置过旧 group.acp 等无持久化数据，无需迁移。

@@ -83,7 +83,7 @@ test('capacity defaults and budget truncation preserve command output instead of
   assert.equal(DEFAULT_CONFIG.maxSessionBytes, 1024 * 1024)
   const output = `${'x'.repeat(1490)}\n${'y'.repeat(500)}`
   const tiny = normalizeItem({
-    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    id: 'a', source: 'source-a', status: 'done', text: 'run_command', time: 1,
     lines: ['  command --flag', output],
   }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 600 } })
   assert.equal(tiny.lines.length, 2)
@@ -93,7 +93,7 @@ test('capacity defaults and budget truncation preserve command output instead of
 
   // Max observed raw command (6.7KiB) + output (10KiB) with escape-heavy output fits 32KiB.
   const maxItem = normalizeItem({
-    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command · big', time: 1,
+    id: 'a', source: 'source-a', status: 'done', text: 'run_command · big', time: 1,
     lines: ['c'.repeat(6742), 'a\n'.repeat(5120)],
   })
   assert.equal(maxItem.lines.length, 2)
@@ -122,7 +122,7 @@ test('store revisions are monotonic across cache eviction and unchanged short-ci
   const dir = mkdtempSync(join(tmpdir(), 'oh-my-jing-sa-'))
   try {
     const store = createSessionActivityStore({ dir, limits: DEFAULT_CONFIG, logger: { warn() {} }, runId: 'r1' })
-    const input = { id: 'one', source: 'gemini-acp', status: 'done', text: 'read_file', time: 1000, lines: ['a\nb'] }
+    const input = { id: 'one', source: 'source-a', status: 'done', text: 'read_file', time: 1000, lines: ['a\nb'] }
     assert.equal(await store.upsert('s1', input), true)
     const first = await store.list('s1')
     const withItems = await store.list('s1', { sinceRevision: first.revision, sinceRunId: 'r1' })
@@ -161,7 +161,7 @@ test('RPC unchanged requires matching turnKey cursor and returns bad-request for
           return { sessionId: 's1', revision: 5, runId: 'r1', unchanged: true }
         }
       }
-      return { sessionId: 's1', revision: 5, runId: 'r1', items: [{ id: 'a', source: 'gemini-acp', status: 'done', text: 'x', time: 1500 }] }
+      return { sessionId: 's1', revision: 5, runId: 'r1', items: [{ id: 'a', source: 'source-a', status: 'done', text: 'x', time: 1500 }] }
     },
   }
   let turn = '1:1000'
@@ -192,7 +192,7 @@ test('RPC unchanged requires matching turnKey cursor and returns bad-request for
 
 test('escape-heavy and surrogate-edge truncation stays within budget and never drops the whole line', () => {
   const item = normalizeItem({
-    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    id: 'a', source: 'source-a', status: 'done', text: 'run_command', time: 1,
     lines: ['cmd', '"'.repeat(6000)],
   }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 5000 } })
   assert.equal(item.lines.length, 2)
@@ -201,7 +201,7 @@ test('escape-heavy and surrogate-edge truncation stays within budget and never d
   assert.ok(Buffer.byteLength(JSON.stringify(item), 'utf8') <= 5000)
 
   const ansi = normalizeItem({
-    id: 'a', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+    id: 'a', source: 'source-a', status: 'done', text: 'run_command', time: 1,
     lines: ['cmd', '\u001b'.repeat(2000)],
   }, { limits: { ...DEFAULT_CONFIG, maxItemBytes: 4000 } })
   assert.equal(ansi.lines.length, 2)
@@ -209,7 +209,7 @@ test('escape-heavy and surrogate-edge truncation stays within budget and never d
   assert.ok(Buffer.byteLength(JSON.stringify(ansi), 'utf8') <= 4000)
 
   const clipped = normalizeItem({
-    id: 'a', source: 'gemini-acp', status: 'done', text: '😀'.repeat(200), time: 1,
+    id: 'a', source: 'source-a', status: 'done', text: '😀'.repeat(200), time: 1,
   }, { limits: DEFAULT_CONFIG })
   // text max 300 -> cut at 299 would split an emoji; verify no lone surrogate remains.
   const hasLone = (text) => Buffer.from(text, 'utf8').toString('utf8') !== text
@@ -222,7 +222,7 @@ test('LRU keeps hot sessions cached and normalized ids hit no-op; persisted file
   try {
     const limits = { ...DEFAULT_CONFIG, maxSessionBytes: 2000 }
     const store = createSessionActivityStore({ dir, limits, logger: { warn() {} }, runId: 'r1' })
-    const base = { id: 'one', source: 'gemini-acp', status: 'done', text: 'read_file', time: 1000 }
+    const base = { id: 'one', source: 'source-a', status: 'done', text: 'read_file', time: 1000 }
     assert.equal(await store.upsert('hot', base), true)
     const hot = await store.list('hot')
     for (let index = 0; index < 63; index += 1) await store.list(`filler-${index}`)
@@ -238,7 +238,7 @@ test('LRU keeps hot sessions cached and normalized ids hit no-op; persisted file
     assert.equal(after.revision, before.revision)
 
     const big = await store.upsert('big', {
-      id: 'big', source: 'gemini-acp', status: 'done', text: 'run_command', time: 1,
+      id: 'big', source: 'source-a', status: 'done', text: 'run_command', time: 1,
       lines: ['cmd', 'x'.repeat(5000)],
     })
     assert.equal(big, true)
@@ -251,7 +251,7 @@ test('LRU keeps hot sessions cached and normalized ids hit no-op; persisted file
 })
 
 test('RPC drops turnKey when enrich throws so the client does not cache a turn-less baseline', async () => {
-  const service = { list: async () => ({ sessionId: 's1', revision: 3, runId: 'r1', items: [{ id: 'a', status: 'done', source: 'gemini-acp', text: 'x', time: 1500 }] }) }
+  const service = { list: async () => ({ sessionId: 's1', revision: 3, runId: 'r1', items: [{ id: 'a', status: 'done', source: 'source-a', text: 'x', time: 1500 }] }) }
   const handler = createRpcHandler(service, {
     turnKey: async () => '1:1000',
     enrich: async () => { throw new Error('transient read failure') },

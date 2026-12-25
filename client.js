@@ -365,6 +365,26 @@ window.__ModuleLoader__.load({
     // live. A storage failure keeps the in-memory value so the UI does not bounce.
     const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
     const LEGACY_PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
+    const ACTIVITY_ICON_KINDS = ['auto', 'sparkle', 'terminal', 'file', 'memory', 'web', 'bolt']
+    const normalizeActivitySources = (raw) => {
+      if (!Array.isArray(raw)) return []
+      const result = []
+      const seen = new Set()
+      for (const entry of raw) {
+        if (result.length >= 16) break
+        if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+        const source = typeof entry.source === 'string' ? entry.source.trim() : ''
+        if (source === '' || source.length > 64 || /[\r\n]/.test(source) || seen.has(source)) continue
+        const label = typeof entry.label === 'string' ? entry.label.trim().slice(0, 60) : ''
+        const icon = ACTIVITY_ICON_KINDS.includes(entry.icon) ? entry.icon : 'auto'
+        seen.add(source)
+        result.push({ source, label, icon })
+      }
+      return result
+    }
+    const activitySourcesEqual = (left, right) => Array.isArray(left) && Array.isArray(right)
+      && left.length === right.length
+      && left.every((entry, index) => entry.source === right[index].source && entry.label === right[index].label && entry.icon === right[index].icon)
     const normalizePrefs = (stored) => ({
       chatAnimations: stored.chatAnimations !== false,
       reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
@@ -398,6 +418,7 @@ window.__ModuleLoader__.load({
       caretShape: stored.caretShape === 'block' ? 'block' : 'line',
       monitorEnabled: stored.monitorEnabled === true,
       monitorJournal: stored.monitorJournal === true,
+      activitySources: normalizeActivitySources(stored.activitySources),
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -443,6 +464,7 @@ window.__ModuleLoader__.load({
       && a.caretShape === b.caretShape
       && a.monitorEnabled === b.monitorEnabled
       && a.monitorJournal === b.monitorJournal
+      && activitySourcesEqual(a.activitySources, b.activitySources)
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2950,6 +2972,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-font-preview { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-font-preview-prose { font-size: 14px; line-height: 22px; color: var(--dsw-alias-label-primary); }
 .dsh-jing-font-preview-code { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-activity-config { display: flex; flex-direction: column; min-width: 0; }
+.dsh-jing-activity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-activity-row:first-of-type { border-top: 0; }
+.dsh-jing-activity-source-name { flex: 0 1 170px; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-jing-activity-input { flex: 1 1 140px; min-width: 100px; max-width: 220px; height: 30px; padding: 4px 9px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
+.dsh-jing-activity-input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dsh-jing-activity-input:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)); outline-offset: 1px; border-color: var(--dsw-alias-border-selected); }
+.dsh-jing-activity-select { flex: 0 1 130px; min-width: 100px; height: 30px; padding: 4px 8px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
+.dsh-jing-activity-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-activity-button { height: 30px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
+.dsh-jing-activity-button:hover { border-color: var(--dsw-jing-secondary-accent, var(--dsw-alias-border-selected)); }
+.dsh-jing-activity-button[data-primary] { border-color: var(--dsw-jing-secondary-accent, var(--dsw-alias-border-selected)); color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
+.dsh-jing-activity-empty, .dsh-jing-activity-error { margin: 0; padding: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-activity-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
+.dsh-jing-activity-legend { padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 `
 
     const SETTINGS_NS = 'oh-my-jing'
@@ -3006,6 +3043,23 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorEnabledDesc: '默认关闭。打开后在「对话 / 轨迹」旁显示「系统监控」tab，并在左侧栏底部显示不可点击的迷你状态条；关闭后隐藏入口并停止监控轮询，后台采集在空闲后自动暂停。',
         monitorJournalTitle: '启用 journalctl 日志',
         monitorJournalDesc: '默认关闭。打开后查询并显示 journalctl 最近 30 行日志。需要运行 DSH 的系统用户属于 systemd-journal 或 adm 组，才能看到完整的系统日志；未加入时只显示当前用户日志（journalctl --user）。关闭后不查询日志，也不显示日志卡片。',
+        activityGroup: '补充信息',
+        activitySourcesTitle: '来源显示配置',
+        activitySourcesDesc: '补充信息按 source 自动分组。这里可为 source 配置分组显示的标签和图标；未配置的 source 直接显示来源名，并使用首条条目的工具图标。',
+        activitySourceName: '来源 source',
+        activitySourceLabel: '显示标签',
+        activitySourceIcon: '图标',
+        activitySourceAdd: '添加来源',
+        activitySourceRemove: '移除',
+        activitySourceEmpty: '还没有配置来源，当前所有来源按「来源名（条数）」显示。',
+        activitySourceInvalid: '请填写不重复的来源名。',
+        activityIconAuto: '自动',
+        activityIconSparkle: '星芒',
+        activityIconTerminal: '终端',
+        activityIconFile: '文件',
+        activityIconMemory: '记忆',
+        activityIconWeb: '网页',
+        activityIconBolt: '闪电',
         mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
         mascotEnabledTitle: '启用桌面角色',
         mascotEnabledDesc: '在输入卡上方右侧显示所选角色包，随运行状态和点击、拖拽切换动作。',
@@ -3131,6 +3185,23 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorEnabledDesc: 'Off by default. When enabled, show the System Monitor tab next to Chat / Trajectory and the non-clickable mini status in the sidebar footer. When off, the entries are hidden and monitor polling stops; background sampling pauses after it goes idle.',
         monitorJournalTitle: 'Enable journalctl logs',
         monitorJournalDesc: 'Off by default. When enabled, query and show the last 30 lines from journalctl. The system user running DSH must belong to the systemd-journal or adm group to read the full system journal; otherwise only the current user journal (journalctl --user) is shown. When off, logs are neither queried nor displayed.',
+        activityGroup: 'Supplemental activity',
+        activitySourcesTitle: 'Source display config',
+        activitySourcesDesc: 'Supplemental activity groups by source. Set a display label and icon per source; unconfigured sources use the source name and the first item\'s tool icon.',
+        activitySourceName: 'Source',
+        activitySourceLabel: 'Display label',
+        activitySourceIcon: 'Icon',
+        activitySourceAdd: 'Add source',
+        activitySourceRemove: 'Remove',
+        activitySourceEmpty: 'No sources configured yet; groups show "source (N)".',
+        activitySourceInvalid: 'Enter a unique source name.',
+        activityIconAuto: 'Auto',
+        activityIconSparkle: 'Sparkle',
+        activityIconTerminal: 'Terminal',
+        activityIconFile: 'File',
+        activityIconMemory: 'Memory',
+        activityIconWeb: 'Web',
+        activityIconBolt: 'Bolt',
         mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
         mascotEnabledTitle: 'Enable desktop mascot',
         mascotEnabledDesc: 'Show the selected pack above the right side of the composer and switch actions with running state, clicks and drags.',
@@ -4018,6 +4089,36 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               })))
       }
 
+      const activityIconOptions = (t) => ACTIVITY_ICON_KINDS.map((kind) => h('option', {
+        key: kind, value: kind,
+      }, t(`activityIcon${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)))
+
+      const ActivitySourceRow = ({ entry, t, onUpdate, onRemove }) => {
+        const [label, setLabel] = React.useState(entry.label)
+        React.useEffect(() => { setLabel(entry.label) }, [entry.label])
+        const commit = () => {
+          const next = label.trim()
+          if (next !== entry.label) onUpdate({ ...entry, label: next })
+        }
+        return h('div', { className: 'dsh-jing-activity-row' },
+          h('code', { className: 'dsh-jing-activity-source-name', title: entry.source }, entry.source),
+          h('input', {
+            className: 'dsh-jing-activity-input', type: 'text', value: label,
+            placeholder: t('activitySourceLabel'), 'aria-label': `${t('activitySourceLabel')}: ${entry.source}`,
+            onChange: (event) => setLabel(event.target.value),
+            onBlur: commit,
+            onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); commit() } },
+          }),
+          h('select', {
+            className: 'dsh-jing-activity-select', value: entry.icon,
+            'aria-label': `${t('activitySourceIcon')}: ${entry.source}`,
+            onChange: (event) => onUpdate({ ...entry, icon: event.target.value }),
+          }, activityIconOptions(t)),
+          h('button', {
+            type: 'button', className: 'dsh-jing-activity-button', onClick: onRemove,
+          }, t('activitySourceRemove')))
+      }
+
       return function SettingsSection(props) {
         const fallbackT = (key) => SETTINGS_TEXT.zh[key] ?? key
         const t = props !== null && typeof props.t === 'function' ? props.t : fallbackT
@@ -4027,6 +4128,29 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const themeOff = prefs.themeEnabled === false
         const motionOff = peer || themeOff || !prefs.chatAnimations
         const enterOff = motionOff || !prefs.chatSend
+        const activitySources = prefs.activitySources ?? []
+        const [newActivitySource, setNewActivitySource] = React.useState('')
+        const [newActivityLabel, setNewActivityLabel] = React.useState('')
+        const [newActivityIcon, setNewActivityIcon] = React.useState('auto')
+        const [activityError, setActivityError] = React.useState('')
+        const updateActivitySource = (index, patch) => {
+          writePrefs({ activitySources: activitySources.map((entry, at) => at === index ? patch : entry) })
+        }
+        const removeActivitySource = (index) => {
+          writePrefs({ activitySources: activitySources.filter((_entry, at) => at !== index) })
+        }
+        const addActivitySource = () => {
+          const source = newActivitySource.trim()
+          if (source === '' || activitySources.some((entry) => entry.source === source)) {
+            setActivityError(t('activitySourceInvalid'))
+            return
+          }
+          writePrefs({ activitySources: [...activitySources, { source, label: newActivityLabel.trim(), icon: newActivityIcon }] })
+          setNewActivitySource('')
+          setNewActivityLabel('')
+          setNewActivityIcon('auto')
+          setActivityError('')
+        }
         return h('div', { className: 'dsh-jing-settings' },
           h('div', { className: 'dsh-jing-settings-head' },
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
@@ -4391,6 +4515,42 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (on) => writePrefs({ monitorJournal: on }),
                 }),
               }))),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('activityGroup')),
+            h('div', { className: 'dsh-jing-settings-card dsh-jing-activity-config' },
+              h('div', { className: 'dsh-jing-activity-legend' },
+                h('div', { className: 'dsh-jing-settings-row-title' }, t('activitySourcesTitle')),
+                h('div', { className: 'dsh-jing-settings-row-desc' }, t('activitySourcesDesc'))),
+              activitySources.length === 0
+                ? h('p', { className: 'dsh-jing-activity-empty' }, t('activitySourceEmpty'))
+                : activitySources.map((entry, index) => h(ActivitySourceRow, {
+                    key: entry.source, entry, t,
+                    onUpdate: (patch) => updateActivitySource(index, patch),
+                    onRemove: () => removeActivitySource(index),
+                  })),
+              h('div', { className: 'dsh-jing-activity-add' },
+                h('input', {
+                  className: 'dsh-jing-activity-input', type: 'text', value: newActivitySource,
+                  placeholder: t('activitySourceName'), 'aria-label': t('activitySourceName'),
+                  onChange: (event) => { setNewActivitySource(event.target.value); setActivityError('') },
+                }),
+                h('input', {
+                  className: 'dsh-jing-activity-input', type: 'text', value: newActivityLabel,
+                  placeholder: t('activitySourceLabel'), 'aria-label': t('activitySourceLabel'),
+                  onChange: (event) => setNewActivityLabel(event.target.value),
+                }),
+                h('select', {
+                  className: 'dsh-jing-activity-select', value: newActivityIcon,
+                  'aria-label': t('activitySourceIcon'),
+                  onChange: (event) => setNewActivityIcon(event.target.value),
+                }, activityIconOptions(t)),
+                h('button', {
+                  type: 'button', className: 'dsh-jing-activity-button', 'data-primary': '',
+                  onClick: addActivitySource,
+                }, t('activitySourceAdd'))),
+              activityError !== ''
+                ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, activityError)
+                : null)),
           h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
       }
     }
@@ -7125,7 +7285,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
   const STYLE_ID = 'session-activity-panel-style'
   const STATUSES = ['running', 'attention', 'waiting', 'done', 'failed', 'canceled', 'inactive']
   const STATUS_PRIORITY = ['attention', 'running', 'waiting', 'failed', 'canceled', 'done', 'inactive']
-  const ACP_SOURCE = 'gemini-acp'
   const MAX_LINE_ENTRIES = 64
   const MAX_LINE_CHARS = 16 * 1024
   const EMPTY_ITEMS = Object.freeze([])
@@ -7134,17 +7293,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     'section.title': '补充信息',
     'content.source': '来源',
     'content.empty': '暂无详情',
-    'group.acp': 'ACP 工具调用（{count}）',
-    'group.escalation': '提权自检（{count}）',
-    'group.generic': '{source}（{count}）',
+    'group.generic': '{label}（{count}）',
   }
   const SESSION_ACTIVITY_EN = {
     'section.title': 'Supplemental activity',
     'content.source': 'Source',
     'content.empty': 'No details',
-    'group.acp': 'ACP tool calls ({count})',
-    'group.escalation': 'Escalation checks ({count})',
-    'group.generic': '{source} ({count})',
+    'group.generic': '{label} ({count})',
   }
 
   const PANEL_CSS = `
@@ -7325,8 +7480,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
   function detailsUseCodeBlock(item) {
     const lines = item.lines ?? []
-    return item.source === ACP_SOURCE
-      || lines.some(line => line.includes('\n') || line.length > 200)
+    return lines.some(line => line.includes('\n') || line.length > 200)
   }
 
   function fillDetails(details, item, sourceLabel, scrollMemory, scrollKey) {
@@ -7382,7 +7536,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     bolt: '<path d="M9 2.5 4.5 9H8l-1 4.5L11.5 7H8Z"/>',
   }
 
-  function acpToolIconKind(item) {
+  function activityIconKind(item) {
     const name = item.text.split(' · ')[0].trim()
     if (name === 'run_command' || name === 'bash' || name === 'pwsh') return 'terminal'
     if (name === 'read_file' || name === 'write_file' || name === 'edit_file') return 'file'
@@ -7391,22 +7545,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return 'bolt'
   }
 
-  const SESSION_ACTIVITY_GROUPS = {
-    [ACP_SOURCE]: { labelKey: 'group.acp', icon: 'sparkle' },
-    'escalation-review': { labelKey: 'group.escalation', icon: 'bolt' },
-  }
-
-  function sourceGroupMeta(source, items, translate) {
-    const spec = SESSION_ACTIVITY_GROUPS[source]
-    if (spec !== undefined) {
-      return {
-        icon: spec.icon,
-        label: translate(spec.labelKey).replace('{count}', String(items.length)),
-      }
-    }
+  function sourceGroupMeta(source, items, translate, activitySources = []) {
+    const configured = (Array.isArray(activitySources) ? activitySources : []).find((entry) => entry.source === source)
+    const label = configured !== undefined && typeof configured.label === 'string' && configured.label.trim() !== ''
+      ? configured.label
+      : source
+    const icon = configured !== undefined && typeof configured.icon === 'string' && configured.icon !== 'auto'
+      ? configured.icon
+      : activityIconKind(items[0])
     return {
-      icon: acpToolIconKind(items[0]),
-      label: translate('group.generic').replace('{source}', source).replace('{count}', String(items.length)),
+      icon,
+      label: translate('group.generic').replace('{label}', label).replace('{count}', String(items.length)),
     }
   }
 
@@ -7439,7 +7588,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
     summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-    const leading = sessionActivityLeading(acpToolIconKind(item))
+    const leading = sessionActivityLeading(activityIconKind(item))
     if (item.status === 'running') summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
@@ -7499,7 +7648,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const autoAnimate = previousActive !== undefined && previousActive !== groupIsActive && override === undefined
     const initialOpen = autoAnimate ? previousActive : targetOpen
     let open = targetOpen
-    const meta = sourceGroupMeta(source, sorted, translate)
+    const meta = sourceGroupMeta(source, sorted, translate, context.activitySources)
     const groupEl = document.createElement('div')
     groupEl.className = 'session-activity-flow-item session-activity-flow-group'
     groupEl.setAttribute('data-session-activity-group', source)
@@ -7559,7 +7708,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return groupEl
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map()) {
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = []) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
     const grouped = new Map()
@@ -7569,7 +7718,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       else list.push(item)
     }
     const mountAnims = []
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims }
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources }
     for (const [source, list] of grouped) fragment.appendChild(renderSourceGroup(source, list, context))
     block.replaceChildren(fragment)
     for (const animate of mountAnims) animate()
@@ -7583,7 +7732,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
    * lives inside process content so host and theme fold animations hide it
    * naturally with the process body, and migrates back once a group appears.
    */
-  function createFlowDecoration(store, translate) {
+  function createFlowDecoration(store, translate, getActivitySources) {
     const hasDom = () => typeof document !== 'undefined' && document.body !== null
     let started = false
     let disposed = false
@@ -7731,11 +7880,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             flow.appendChild(state.block)
           }
         }
-        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.acp')}`
+        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.generic')}`
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
-          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive)
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, typeof getActivitySources === 'function' ? getActivitySources() : [])
         }
       }
     }
@@ -10819,7 +10968,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // panel source + per-Turn process-row block below the process area.
         const activityStore = createActivityStore(ctx.connection)
         const activityT = ctx.locale.bind(NS)
-        const activityFlow = createFlowDecoration(activityStore, activityT)
+        const activityFlow = createFlowDecoration(activityStore, activityT, () => getPrefs().activitySources)
         // Generic System Monitor: shared poll store for the conversation-view
         // tab and the non-clickable sidebar footer mini status.
         const monitorStore = createMonitorStore()
@@ -10841,6 +10990,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         }, 'oh-my-jing: session-activity flow')
         if (typeof ctx.locale.subscribe === 'function') {
           ctx.effect(() => ctx.locale.subscribe(() => activityFlow.refresh()), 'oh-my-jing: session-activity locale')
+        }
+        if (typeof subscribePrefs === 'function') {
+          ctx.effect(() => subscribePrefs(() => activityFlow.refresh()), 'oh-my-jing: session-activity prefs')
         }
         ctx.effect(() => ctx.locale.register(NS, { zh: SESSION_ACTIVITY_ZH, en: SESSION_ACTIVITY_EN }), 'oh-my-jing: session-activity dictionaries')
         ctx.effect(() => () => activityStore.dispose(), 'oh-my-jing: session-activity pollers')
