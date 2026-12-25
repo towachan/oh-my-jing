@@ -717,6 +717,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`client.js` 新增 caret 测量（`caretMeasureRich/Plain` 等，移植改写自参考 MIT 实现）+ `installCaretMotion` + `CARET_STYLE`；prefs `caretMotion`（默认 `typing`）；applyFeatures 组门控 `!peer && caretMotion !== 'off'`；设置「输入框」组新增「光标动画」Segment（跟随滑动/直接跳到），`themeEnabled=false` 或 `dsh-chat-ux` 在同时禁用。
 - 验证：`test/caret.mjs` 16/16（默认跟随滑动、自绘层 2px/transition 0.08s/blink、输入/Home/Arrow 后 transform 移动、非折叠选区/ reduced-motion/主题关闭还原原生、off 保存与刷新持久化、问题卡 textarea 2px/grid/padding 重置并跟随输入）；`test/settings.mjs` 226/226；`test/question-card.mjs` 20/20；`test/composer.mjs` 45/45；`test/mobile.mjs` 16/16。截图 `caret-composer.png`、`caret-question.png`。
 - 未验证/缺口：真实 IME 长时间组合输入、DSH 0.4.0-alpha.1、Firefox/Safari；QueueDock 内联编辑器 textarea 未单独 e2e（选择器已覆盖 `[data-composer-seat] textarea`）。
+## 2026-12-25 第一百零四轮：修复镜像运行行活动词滚动失效
+
+- 现象：用户反馈输入卡上方运行行的活动词「从下往上滚动」失效。
+- 根因：`installRunningStatus` 只给宿主行（已被主题隐藏）注入 `[data-dsh-jing-status-word]` 并做 WAAPI 滚动；`installComposerRunningStatus` 只把 `hostText.textContent` 整段写进镜像行，没有复制/重放词段动画，所以镜像行只硬切文字。
+- 修复：镜像行保持 `.dsh-jing-composer-status-text` 但拆出 `prefix` 文本节点 + `.dsh-jing-composer-status-word` + `suffix` 文本节点；读取宿主行活动词（`[data-dsh-jing-status-word]`）和完整文本定位拆分；词变化时旧词 `translateY(0→-8px)` 淡出 120ms，新词 `translateY(8px→0)` 进入 150ms（与宿主参考时序一致），时钟/后缀只更新文本不触发动画；连续变化用 pending 排队；`prefers-reduced-motion` 直接换词；镜像词段独立 shimmer 渐变，卸载/清除取消 WAAPI。
+- 验证：新增 `test/running-roll.mjs` 5/5（拆出活动词 span + shimmer、向上淡出 120ms、从下进入 150ms 且文本跟随宿主、动画只在词变化时成对出现、reduced-motion 无 WAAPI）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
 
 ## 边界
 

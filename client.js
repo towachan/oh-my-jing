@@ -1184,8 +1184,25 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   0% { background-position: 100% 50%; }
   100% { background-position: -60% 50%; }
 }
+body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
+  display: inline-block;
+  white-space: pre;
+  background-image: linear-gradient(105deg,
+    var(--dsh-jing-running-color) 0%,
+    var(--dsh-jing-running-color) 38%,
+    color-mix(in srgb, var(--dsh-jing-running-color) 45%, #FFFFFF) 50%,
+    var(--dsh-jing-running-color) 62%,
+    var(--dsh-jing-running-color) 100%);
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: dsh-jing-running-shimmer 2.2s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text {
+  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text,
+  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
     background-image: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
@@ -5662,7 +5679,122 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       let iconHtml = ''
       let queued = false
       let frame = 0
+      let mirror = null
+      const cancelMirror = () => {
+        if (mirror === null) return
+        if (mirror.swap !== null) {
+          try { mirror.swap.outAnim?.cancel() } catch {}
+          try { mirror.swap.inAnim?.cancel() } catch {}
+          mirror.swap = null
+        }
+        mirror = null
+      }
+      const beginMirrorSwap = (state, from, to) => {
+        const wordEl = state.wordEl
+        if (wordEl === null || textEl === null) return
+        const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (reduce || typeof wordEl.animate !== 'function') {
+          wordEl.textContent = to
+          state.swap = null
+          return
+        }
+        const swap = { from, to, phase: 'out', outAnim: null, inAnim: null }
+        state.swap = swap
+        wordEl.textContent = from
+        swap.outAnim = wordEl.animate(
+          [
+            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+            { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
+          ],
+          { duration: 120, easing: 'ease-in-out', fill: 'forwards' },
+        )
+        swap.outAnim.finished.then(() => {
+          if (state.swap !== swap || mirror !== state || textEl === null || !textEl.isConnected) return undefined
+          swap.phase = 'in'
+          wordEl.textContent = to
+          swap.inAnim = wordEl.animate(
+            [
+              { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
+              { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+            ],
+            { duration: 150, easing: 'ease-in-out' },
+          )
+          return swap.inAnim.finished
+        }).then(() => {
+          if (state.swap !== swap) return
+          try { swap.outAnim?.cancel() } catch {}
+          try { swap.inAnim?.cancel() } catch {}
+          state.swap = null
+          const next = state.pending
+          state.pending = undefined
+          if (mirror === state && wordEl.isConnected && next !== undefined && next !== state.appliedWord) {
+            const previous = state.appliedWord
+            state.appliedWord = next
+            beginMirrorSwap(state, previous, next)
+          } else if (mirror === state && wordEl.isConnected) {
+            wordEl.textContent = state.appliedWord
+          }
+        }).catch(() => {
+          if (state.swap !== swap) return
+          state.swap = null
+          try { swap.outAnim?.cancel() } catch {}
+          try { swap.inAnim?.cancel() } catch {}
+          if (mirror === state && wordEl.isConnected) wordEl.textContent = state.appliedWord
+        })
+      }
+      const syncMirrorText = (row, text) => {
+        if (textEl === null) return
+        const hostWordEl = row.querySelector('[data-dsh-jing-status-word]')
+        const hostWord = hostWordEl instanceof HTMLElement ? hostWordEl.textContent ?? '' : ''
+        let word = null
+        let prefix = ''
+        let suffix = ''
+        if (hostWord !== '' && text.includes(hostWord)) {
+          const at = text.indexOf(hostWord)
+          prefix = text.slice(0, at)
+          suffix = text.slice(at + hostWord.length)
+          word = hostWord
+        }
+        if (word === null) {
+          cancelMirror()
+          if (textEl.textContent !== text) textEl.textContent = text
+          return
+        }
+        if (mirror === null || mirror.mode !== 'word') {
+          cancelMirror()
+          textEl.textContent = ''
+          const prefixNode = document.createTextNode('')
+          const wordEl = document.createElement('span')
+          wordEl.className = 'dsh-jing-composer-status-word'
+          wordEl.setAttribute('data-dsh-jing-composer-word', '')
+          const suffixNode = document.createTextNode('')
+          textEl.append(prefixNode, wordEl, suffixNode)
+          mirror = { mode: 'word', prefixNode, wordEl, suffixNode, appliedWord: null, swap: null, pending: undefined }
+        }
+        const state = mirror
+        if (state.prefixNode.data !== prefix) state.prefixNode.data = prefix
+        if (state.suffixNode.data !== suffix) state.suffixNode.data = suffix
+        if (state.appliedWord === null) {
+          state.appliedWord = word
+          state.wordEl.textContent = word
+          return
+        }
+        if (state.appliedWord === word) {
+          if (state.pending !== undefined) state.pending = undefined
+          if (state.swap === null && state.wordEl.textContent !== word) state.wordEl.textContent = word
+          return
+        }
+        if (state.swap !== null) {
+          state.pending = word
+          return
+        }
+        const previous = state.appliedWord
+        state.appliedWord = word
+        state.pending = undefined
+        beginMirrorSwap(state, previous, word)
+      }
       const clear = () => {
+        cancelMirror()
         if (statusContent !== null) {
           statusContent.removeAttribute(RUNNING_ATTR)
           statusContent = null
@@ -5745,7 +5877,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         statusContent.setAttribute(RUNNING_ATTR, '')
         const hostText = row.querySelector('[class*="_runningText"]')
         const text = hostText === null ? '' : hostText.textContent ?? ''
-        if (textEl !== null && textEl.textContent !== text) textEl.textContent = text
+        syncMirrorText(row, text)
         const hostBadge = row.querySelector('[data-dsh-jing-wait-badge]')
         if (badgeEl !== null) {
           const badgeText = hostBadge === null ? '' : hostBadge.textContent ?? ''
