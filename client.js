@@ -1778,6 +1778,26 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
   -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
   mask-image: radial-gradient(ellipse 78% 58% at 50% 34%, #000 10%, transparent 76%);
 }
+/* Left sidebar dark glass: the outer column carries a faint palette aurora and
+   dot field, and the sidebar root sits over it as frosted glass with a top
+   highlight and a subtle right-edge stroke. */
+body[data-oh-my-jing][data-ds-dark-theme] div:has(> [data-slot="sidebar"]) {
+  background-color: var(--dsw-alias-bg-base);
+  background-image:
+    radial-gradient(90% 42% at 20% 0%, color-mix(in srgb, var(--dsw-alias-link) 16%, transparent) 0%, transparent 72%),
+    radial-gradient(80% 34% at 18% 0%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%),
+    radial-gradient(60% 28% at 88% 10%, var(--dsh-jing-dark-glow-2) 0%, transparent 70%),
+    radial-gradient(var(--dsh-jing-dark-dot) 1px, transparent 1px);
+  background-size: auto, auto, auto, 20px 20px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+body[data-oh-my-jing][data-ds-dark-theme] [data-slot="sidebar"] > div {
+  background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 56%, transparent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 20%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight), inset -1px 0 0 0 color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
+}
 /* Active conversation: anchor the fading dot grid at the bottom of the pure
    black main canvas (outside/below the glass conversation panel). */
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"]:not([data-content-phase="hero"])::before {
