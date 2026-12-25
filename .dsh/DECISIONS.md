@@ -815,3 +815,10 @@
 - 理由: 所有 composer card 的 focus-within 边框与 ::before 1px 顶部高光改用 `--dsh-jing-secondary-accent`（覆盖 unmarked/hero/conversation）；静态边框不改。
 - 来源: 用户 2026-12-25；test/dock-colors.mjs 32/32、composer 45/45、dark-theme 25/25
 - 遗留风险: 各 scope 实际观感、手机端、0.4 未测。
+
+## [2026-12-25T21:03:39+08:00] 补齐 composer 测试颜色旧断言
+- 状态: accepted
+- 上下文: 第九十八轮记录 composer 通过但实际未同步旧断言（High/底栏图标/context meter 仍期望 link）。
+- 理由: 更新 composer 测试为 secondary accent High + 0% calm context ramp 绿，45/45 通过；后续改动必须跑相关测试后再写通过。
+- 来源: 用户 2026-12-25（本轮无新视觉改动，修复测试）；composer 45/45、dark-theme 25/25、dock-colors 32/32
+- 遗留风险: 全量其它测试未逐一重跑；0.4 未测。

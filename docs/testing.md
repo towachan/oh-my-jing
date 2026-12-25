@@ -667,8 +667,14 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 反馈：用户询问输入框激活边框是哪个颜色，确认仍为 link 后要求改。
 - 实现：所有 composer card（unmarked/hero/conversation pill）的 `:focus-within` 边框从 `border-selected/link` 改为 `--dsh-jing-secondary-accent`；聚焦顶部 1px `::before` 线性高光（浅色 `linear-gradient(transparent, secondary, transparent)`、暗色 color-mix(secondary 85%, white 15%)）同步；静态边框不变。
-- 验证：`test/dock-colors.mjs` 32/32（新增聚焦边框=secondary accent、顶部高光渐变匹配 secondary 派生，暗色下边框 ≠ link）；`composer` 45/45、`dark-theme` 25/25 通过。
+- 验证：`test/dock-colors.mjs` 32/32（新增聚焦边框=secondary accent、顶部高光渐变匹配 secondary 派生，暗色下边框 ≠ link）；`dark-theme` 25/25 通过；`composer` 旧断言（High/底栏图标 link、context meter link）在第九十九轮同步后 45/45 通过。
 - 未验证：setPrefs 非默认 scope/hero 下聚焦实际观感、手机端、0.4 运行态。
+## 2026-12-25 第九十九轮：补齐 composer 测试旧断言（High/底栏/上下文 meter）
+
+- 背景：第九十八轮提及 composer 45/45 时，实际测试仍保留更早轮次的旧期望：High = link、底栏图标/context meter = link；与之后的 secondary/上下文坡度改动不一致，属测试未同步。
+- 修正：`test/composer.mjs` 颜色探针新增 `--dsh-jing-secondary-accent` 与 `data-ds-dark-theme`；High 断言改为 secondary accent；底栏文本仍 label-secondary，context meter 断言改为 0% calm 绿（浅 `rgb(70,120,78)` / 暗 `rgb(111,175,115)`）。
+- 验证：`test/composer.mjs` 45/45 通过；`dark-theme` 25/25、`dock-colors` 32/32 保持通过。
+- 未验证：其它测试中可能遗留的早期 link 颜色断言（当前全量本轮未跑）。
 
 ## 边界
 

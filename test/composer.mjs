@@ -148,6 +148,8 @@ try {
     return {
       link: resolve('--dsw-alias-link'),
       secondary: resolve('--dsw-alias-label-secondary'),
+      secondaryAccent: resolve('--dsh-jing-secondary-accent'),
+      dark: document.body.hasAttribute('data-ds-dark-theme'),
       add: rect(add), addRadius: cs(add)?.borderTopLeftRadius ?? null,
       primary: rect(primary), primaryRadius: cs(primary)?.borderTopLeftRadius ?? null,
       effortColor: cs(effort)?.color ?? null,
@@ -157,8 +159,10 @@ try {
   })
   check('add and primary buttons are compact rounded squares', styleProbe.add?.w === 28 && styleProbe.add?.h === 28 && styleProbe.addRadius === '8px'
     && styleProbe.primary?.w === 28 && styleProbe.primary?.h === 28 && styleProbe.primaryRadius === '8px', styleProbe)
-  check('effort label uses palette link colour', styleProbe.effortColor !== null && styleProbe.effortColor === styleProbe.link, styleProbe)
-  check('dock stats use readable/accent colours', styleProbe.pillColor === styleProbe.secondary && styleProbe.meterColor === styleProbe.link, styleProbe)
+  check('effort label uses palette secondary accent', styleProbe.effortColor !== null
+    && styleProbe.effortColor === styleProbe.secondaryAccent, styleProbe)
+  check('dock stats use readable text + calm context ramp', styleProbe.pillColor === styleProbe.secondary
+    && styleProbe.meterColor === (styleProbe.dark ? 'rgb(111, 175, 115)' : 'rgb(70, 120, 78)'), styleProbe)
   const dockRow = await page.evaluate(() => {
     const root = document.querySelector('[data-dsh-jing-composer-root="conversation"]')
     if (!root) return null
