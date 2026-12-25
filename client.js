@@ -2558,7 +2558,7 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
   width: 2px;
   border-radius: 2px;
   pointer-events: none;
-  background-color: var(--dsw-alias-link);
+  background-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
 }
 /* Mobile basics: tighten panel/content side padding, keep composer footer off
    the bottom edge with breathing room, condense the stats dock on narrow
