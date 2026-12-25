@@ -121,13 +121,14 @@ try {
     if (!h) return null
     const c = getComputedStyle(h); const a = getComputedStyle(h, '::after')
     const b = getComputedStyle(document.body, '::before')
-    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor, afterContent: a.content, rimH: b.height, rimBg: b.backgroundImage, rimPos: b.position }
+    return { bg: c.backgroundColor, bgImg: c.backgroundImage, backdrop: c.backdropFilter, shadow: c.boxShadow, border: c.borderBottomWidth, borderColor: c.borderBottomColor, afterContent: a.content, afterBackdrop: a.backdropFilter, afterMask: a.maskImage ?? a.webkitMaskImage, rimH: b.height, rimBg: b.backgroundImage, rimPos: b.position }
   })
   check('conversation top header uses flat dark glass + global 2px rim', header !== null
     && alphaOf(header.bg) !== null && alphaOf(header.bg) > 0.4 && alphaOf(header.bg) < 1
     && (header.backdrop ?? '').includes('blur(20px)') && header.shadow === 'none'
     && header.border === '1px' && (header.bgImg ?? '').includes('linear-gradient')
-    && header.rimH === '2px' && (header.rimBg ?? '').includes('linear-gradient') && header.rimPos === 'fixed' && header.afterContent === 'none', header)
+    && header.rimH === '2px' && (header.rimBg ?? '').includes('linear-gradient') && header.rimPos === 'fixed'
+    && header.afterContent !== 'none' && (header.afterBackdrop ?? '').includes('blur(12px)') && (header.afterMask ?? '').includes('linear-gradient'), header)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
 
   await setPrefs(page, { composerScope: 'all' })
