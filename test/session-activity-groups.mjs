@@ -46,6 +46,11 @@ try {
           { source: 'alpha', label: '阿尔法', icon: 'sparkle' },
           { source: 'beta', label: '贝塔', icon: 'bolt' },
         ],
+        activityIconRules: [
+          { match: 'read_*', icon: 'file' },
+          { match: 'run_command', icon: 'terminal' },
+          { match: '工具*', icon: 'file' },
+        ],
       }))
     } catch {}
   })
@@ -101,13 +106,15 @@ try {
       expanded: alphaGroup.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
       rows: rows.map((row) => row.querySelector('.session-activity-flow-text')?.textContent ?? null),
       childExpanded: rows.map((row) => row.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null),
+      childIcons: rows.map((row) => row.querySelector('.session-activity-flow-leading')?.getAttribute('data-activity-icon') ?? null),
       hasEscapeText: alphaGroup.textContent.includes('工具检查 · bash → 自动放行'),
     }
   })
   check('clicking a generic source group expands its child rows (children still default collapsed)',
     opened.expanded === 'true' && opened.rows.length === 2
     && opened.rows[0] === '工具检查 · bash → 自动放行' && opened.rows[1] === '工具检查 · sudo ls'
-    && opened.childExpanded.every((v) => v === 'false') && opened.hasEscapeText, opened)
+    && opened.childExpanded.every((v) => v === 'false') && opened.hasEscapeText
+    && opened.childIcons.length === 2 && opened.childIcons.every((icon) => icon === 'file'), opened)
 
   await page.locator('.session-activity-flow-group[data-session-activity-group="beta"] .session-activity-flow-summary').click()
   await page.waitForTimeout(260)
@@ -116,13 +123,13 @@ try {
     const icons = [...group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item > .session-activity-flow-summary .session-activity-flow-leading')].map((el) => el.getAttribute('data-activity-icon'))
     return { icons, expanded: group.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null }
   })
-  check('item.icon overrides child icon; items without icon fall back to bolt, not source group icon', betaIcons.expanded === 'true'
-    && betaIcons.icons.length === 2 && betaIcons.icons[0] === 'terminal' && betaIcons.icons[1] === 'bolt', betaIcons)
+  check('item.icon wins; invalid icons fall through to configured tool-icon rules without using group icon', betaIcons.expanded === 'true'
+    && betaIcons.icons.length === 2 && betaIcons.icons[0] === 'terminal' && betaIcons.icons[1] === 'terminal', betaIcons)
   const gammaIcons = await page.evaluate(() => {
     const group = document.querySelector('.session-activity-flow-group[data-session-activity-group="gamma"]')
     return [...group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item > .session-activity-flow-summary .session-activity-flow-leading')].map((el) => el.getAttribute('data-activity-icon'))
   })
-  check('auto/unknown/prototype-named item icons safely fall back to bolt', gammaIcons.length === 2 && gammaIcons.every((icon) => icon === 'bolt'), gammaIcons)
+  check('invalid/unknown item icons with no matching rule safely fall back to bolt', gammaIcons.length === 2 && gammaIcons.every((icon) => icon === 'bolt'), gammaIcons)
 
   await page.locator('.session-activity-flow-group[data-session-activity-group="alpha"] .session-activity-flow-group-items .session-activity-flow-summary').first().click()
   await page.waitForTimeout(220)

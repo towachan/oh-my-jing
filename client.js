@@ -387,6 +387,29 @@ window.__ModuleLoader__.load({
       && left.every((entry, index) => entry.source === right[index].source && entry.label === right[index].label && entry.icon === right[index].icon)
     const stringArrayEqual = (left, right) => Array.isArray(left) && Array.isArray(right)
       && left.length === right.length && left.every((value, index) => value === right[index])
+    const normalizeIconRuleMatch = (value) => {
+      if (typeof value !== 'string') return undefined
+      const match = value.trim()
+      if (match === '' || match.length > 64 || /[\r\n]/.test(match)) return undefined
+      const star = match.indexOf('*')
+      if (star !== -1 && (star !== match.length - 1 || match.length === 1)) return undefined
+      return match
+    }
+    const normalizeIconRules = (raw) => {
+      if (!Array.isArray(raw)) return []
+      const result = []
+      const seen = new Set()
+      for (const entry of raw) {
+        if (result.length >= 32) break
+        if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+        const match = normalizeIconRuleMatch(entry.match)
+        const icon = typeof entry.icon === 'string' ? entry.icon : ''
+        if (match === undefined || !ACTIVITY_ICON_KINDS.includes(icon) || icon === 'auto' || seen.has(match.toLowerCase())) continue
+        seen.add(match.toLowerCase())
+        result.push({ match, icon })
+      }
+      return result
+    }
     const normalizePrefixList = (raw) => {
       if (!Array.isArray(raw)) return []
       const result = []
@@ -435,6 +458,7 @@ window.__ModuleLoader__.load({
       monitorJournal: stored.monitorJournal === true,
       activitySources: normalizeActivitySources(stored.activitySources),
       monitorFocusServices: normalizePrefixList(stored.monitorFocusServices),
+      activityIconRules: normalizeIconRules(stored.activityIconRules),
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -482,6 +506,9 @@ window.__ModuleLoader__.load({
       && a.monitorJournal === b.monitorJournal
       && activitySourcesEqual(a.activitySources, b.activitySources)
       && stringArrayEqual(a.monitorFocusServices, b.monitorFocusServices)
+      && Array.isArray(a.activityIconRules) && Array.isArray(b.activityIconRules)
+      && a.activityIconRules.length === b.activityIconRules.length
+      && a.activityIconRules.every((entry, index) => entry.match === b.activityIconRules[index].match && entry.icon === b.activityIconRules[index].icon)
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -3011,6 +3038,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-activity-empty, .dsh-jing-activity-error { margin: 0; padding: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-activity-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
 .dsh-jing-activity-legend { padding: 12px 0 4px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-activity-rules { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 4px; }
+.dsh-jing-activity-rule-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-activity-rule-add .dsh-jing-activity-input { flex: 1 1 160px; max-width: 220px; }
 .dsh-jing-focus-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 14px; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
 .dsh-jing-focus-editor[data-disabled] { opacity: 0.45; }
 .dsh-jing-focus-head { display: flex; flex-direction: column; gap: 2px; }
@@ -3094,6 +3124,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         activitySourceRemove: '移除',
         activitySourceEmpty: '还没有配置来源，当前所有来源按「来源名（条数）」显示。',
         activitySourceInvalid: '请填写不重复的来源名。',
+        activityIconRulesTitle: '工具图标规则',
+        activityIconRulesDesc: '按条目 text 的首段工具名匹配图标；支持精确名称或以 * 结尾的前缀匹配，按列表顺序先匹配先生效。分组 auto 图标与未指定 item.icon 的子条目使用这里的规则，仍未匹配回退闪电。',
+        activityIconRuleMatch: '工具名',
+        activityIconRulePlaceholder: '工具名或前缀*',
+        activityIconRuleAdd: '添加规则',
+        activityIconRuleInvalid: '工具名规则不能为空、重复或包含多个 *。',
+        activityIconRuleMax: '最多配置 32 条工具图标规则。',
         activityIconAuto: '自动',
         activityIconSparkle: '星芒',
         activityIconTerminal: '终端',
@@ -3243,6 +3280,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         activitySourceRemove: 'Remove',
         activitySourceEmpty: 'No sources configured yet; groups show "source (N)".',
         activitySourceInvalid: 'Enter a unique source name.',
+        activityIconRulesTitle: 'Tool icon rules',
+        activityIconRulesDesc: 'Match the first segment of item.text as a tool name; exact names or prefixes ending with * are supported, first matching rule wins. Group auto icons and child items without item.icon use these rules; unmatched fall back to bolt.',
+        activityIconRuleMatch: 'Tool name',
+        activityIconRulePlaceholder: 'tool name or prefix*',
+        activityIconRuleAdd: 'Add rule',
+        activityIconRuleInvalid: 'Tool name rule cannot be empty, duplicated, or contain multiple * characters.',
+        activityIconRuleMax: 'At most 32 tool icon rules.',
         activityIconAuto: 'Auto',
         activityIconSparkle: 'Sparkle',
         activityIconTerminal: 'Terminal',
@@ -4137,14 +4181,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               })))
       }
 
-      const activityIconOptions = (t) => ACTIVITY_ICON_KINDS.map((kind) => h('option', {
-        key: kind, value: kind,
-      }, t(`activityIcon${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)))
-      const activityIconSelect = ({ value, label, onChange, t }) => h('div', { className: 'dsh-jing-activity-select-wrap' },
+      const activityIconOptions = (t, includeAuto = true) => ACTIVITY_ICON_KINDS
+        .filter((kind) => includeAuto || kind !== 'auto')
+        .map((kind) => h('option', {
+          key: kind, value: kind,
+        }, t(`activityIcon${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)))
+      const activityIconSelect = ({ value, label, onChange, t, includeAuto = true }) => h('div', { className: 'dsh-jing-activity-select-wrap' },
         h('select', {
           className: 'dsh-jing-activity-select', value, 'aria-label': label,
           onChange: (event) => onChange(event.target.value),
-        }, activityIconOptions(t)),
+        }, activityIconOptions(t, includeAuto)),
         h('span', { className: 'dsh-jing-activity-select-chevron', 'aria-hidden': 'true' },
           h('svg', {
             viewBox: '0 0 16 16', width: 12, height: 12, fill: 'none', stroke: 'currentColor',
@@ -4198,6 +4244,32 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [newActivityLabel, setNewActivityLabel] = React.useState('')
         const [newActivityIcon, setNewActivityIcon] = React.useState('auto')
         const [activityError, setActivityError] = React.useState('')
+        const activityIconRules = prefs.activityIconRules ?? []
+        const [newActivityRuleMatch, setNewActivityRuleMatch] = React.useState('')
+        const [newActivityRuleIcon, setNewActivityRuleIcon] = React.useState('bolt')
+        const [activityRuleError, setActivityRuleError] = React.useState('')
+        const addActivityIconRule = () => {
+          const match = normalizeIconRuleMatch(newActivityRuleMatch)
+          if (match === undefined || activityIconRules.some((entry) => entry.match.toLowerCase() === match.toLowerCase())) {
+            setActivityRuleError(t('activityIconRuleInvalid'))
+            return
+          }
+          if (activityIconRules.length >= 32) {
+            setActivityRuleError(t('activityIconRuleMax'))
+            return
+          }
+          writePrefs({ activityIconRules: [...activityIconRules, { match, icon: newActivityRuleIcon }] })
+          setNewActivityRuleMatch('')
+          setNewActivityRuleIcon('bolt')
+          setActivityRuleError('')
+        }
+        const updateActivityIconRule = (index, icon) => {
+          writePrefs({ activityIconRules: activityIconRules.map((entry, at) => at === index ? { ...entry, icon } : entry) })
+        }
+        const removeActivityIconRule = (index) => {
+          setActivityRuleError('')
+          writePrefs({ activityIconRules: activityIconRules.filter((_entry, at) => at !== index) })
+        }
         const focusServices = prefs.monitorFocusServices ?? []
         const monitorOff = prefs.monitorEnabled !== true
         const [newFocusService, setNewFocusService] = React.useState('')
@@ -4667,7 +4739,48 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }, t('activitySourceAdd'))),
               activityError !== ''
                 ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, activityError)
-                : null)),
+                : null,
+              h('div', { className: 'dsh-jing-activity-rules' },
+                h('div', { className: 'dsh-jing-activity-legend' },
+                  h('div', { className: 'dsh-jing-settings-row-title' }, t('activityIconRulesTitle')),
+                  h('div', { className: 'dsh-jing-settings-row-desc' }, t('activityIconRulesDesc'))),
+                activityIconRules.length === 0
+                  ? h('p', { className: 'dsh-jing-activity-empty' }, t('activitySourceEmpty'))
+                  : activityIconRules.map((rule, index) => h('div', { key: rule.match, className: 'dsh-jing-activity-row' },
+                      h('code', { className: 'dsh-jing-activity-source-name', title: rule.match }, rule.match),
+                      activityIconSelect({
+                        value: rule.icon,
+                        label: `${t('activitySourceIcon')}: ${rule.match}`,
+                        includeAuto: false,
+                        onChange: (icon) => updateActivityIconRule(index, icon),
+                        t,
+                      }),
+                      h('button', {
+                        type: 'button', className: 'dsh-jing-activity-button dsh-jing-activity-remove',
+                        'aria-label': `${t('activitySourceRemove')} ${rule.match}`, title: `${t('activitySourceRemove')} ${rule.match}`,
+                        onClick: () => removeActivityIconRule(index),
+                      }, activityTrashIcon()))),
+                h('div', { className: 'dsh-jing-activity-rule-add' },
+                  h('input', {
+                    className: 'dsh-jing-activity-input', type: 'text', value: newActivityRuleMatch,
+                    placeholder: t('activityIconRulePlaceholder'), 'aria-label': t('activityIconRuleMatch'),
+                    onChange: (event) => { setNewActivityRuleMatch(event.target.value); setActivityRuleError('') },
+                    onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addActivityIconRule() } },
+                  }),
+                  activityIconSelect({
+                    value: newActivityRuleIcon,
+                    label: t('activitySourceIcon'),
+                    includeAuto: false,
+                    onChange: setNewActivityRuleIcon,
+                    t,
+                  }),
+                  h('button', {
+                    type: 'button', className: 'dsh-jing-activity-button', 'data-primary': '',
+                    onClick: addActivityIconRule,
+                  }, t('activityIconRuleAdd'))),
+                activityRuleError !== ''
+                  ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, activityRuleError)
+                  : null))),
           h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
       }
     }
@@ -7654,19 +7767,37 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     bolt: '<path d="M9 2.5 4.5 9H8l-1 4.5L11.5 7H8Z"/>',
   }
 
-  function activityItemIcon(item) {
-    const icon = typeof item?.icon === 'string' ? item.icon : ''
-    return icon !== '' && icon !== 'auto' && Object.hasOwn(SESSION_ACTIVITY_ICONS, icon) ? icon : 'bolt'
+  function activityIconRuleFor(toolName, rules) {
+    const name = toolName.trim().toLowerCase()
+    if (name === '' || !Array.isArray(rules)) return null
+    for (const rule of rules) {
+      const match = typeof rule?.match === 'string' ? rule.match.trim().toLowerCase() : ''
+      if (match === '') continue
+      if (match.endsWith('*')) {
+        if (name.startsWith(match.slice(0, -1))) return rule.icon
+      } else if (name === match) {
+        return rule.icon
+      }
+    }
+    return null
   }
 
-  function sourceGroupMeta(source, items, translate, activitySources = []) {
+  function activityItemIcon(item, iconRules = []) {
+    const icon = typeof item?.icon === 'string' ? item.icon : ''
+    if (icon !== '' && icon !== 'auto' && Object.hasOwn(SESSION_ACTIVITY_ICONS, icon)) return icon
+    const toolName = typeof item?.text === 'string' ? item.text.split(' · ')[0].trim() : ''
+    const ruled = activityIconRuleFor(toolName, iconRules)
+    return typeof ruled === 'string' && ruled !== 'auto' && Object.hasOwn(SESSION_ACTIVITY_ICONS, ruled) ? ruled : 'bolt'
+  }
+
+  function sourceGroupMeta(source, items, translate, activitySources = [], activityIconRules = []) {
     const configured = (Array.isArray(activitySources) ? activitySources : []).find((entry) => entry.source === source)
     const label = configured !== undefined && typeof configured.label === 'string' && configured.label.trim() !== ''
       ? configured.label
       : source
     const icon = configured !== undefined && typeof configured.icon === 'string' && configured.icon !== 'auto'
       ? configured.icon
-      : activityItemIcon(items[0])
+      : activityItemIcon(items[0], activityIconRules)
     return {
       icon,
       label: translate('group.generic').replace('{label}', label).replace('{count}', String(items.length)),
@@ -7703,7 +7834,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
     summary.setAttribute('aria-expanded', open ? 'true' : 'false')
-    const leading = sessionActivityLeading(activityItemIcon(item))
+    const leading = sessionActivityLeading(activityItemIcon(item, context.activityIconRules))
     if (item.status === 'running') summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
@@ -7763,7 +7894,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const autoAnimate = previousActive !== undefined && previousActive !== groupIsActive && override === undefined
     const initialOpen = autoAnimate ? previousActive : targetOpen
     let open = targetOpen
-    const meta = sourceGroupMeta(source, sorted, translate, context.activitySources)
+    const meta = sourceGroupMeta(source, sorted, translate, context.activitySources, context.activityIconRules)
     const groupEl = document.createElement('div')
     groupEl.className = 'session-activity-flow-item session-activity-flow-group'
     groupEl.setAttribute('data-session-activity-group', source)
@@ -7823,7 +7954,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return groupEl
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = []) {
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = [], activityIconRules = []) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
     const grouped = new Map()
@@ -7833,7 +7964,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       else list.push(item)
     }
     const mountAnims = []
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources }
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources, activityIconRules }
     for (const [source, list] of grouped) fragment.appendChild(renderSourceGroup(source, list, context))
     block.replaceChildren(fragment)
     for (const animate of mountAnims) animate()
@@ -7847,7 +7978,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
    * lives inside process content so host and theme fold animations hide it
    * naturally with the process body, and migrates back once a group appears.
    */
-  function createFlowDecoration(store, translate, getActivitySources) {
+  function createFlowDecoration(store, translate, getActivityConfig) {
     const hasDom = () => typeof document !== 'undefined' && document.body !== null
     let started = false
     let disposed = false
@@ -7999,7 +8130,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
-          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, typeof getActivitySources === 'function' ? getActivitySources() : [])
+          const activityConfig = typeof getActivityConfig === 'function' ? getActivityConfig() : {}
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, activityConfig.activitySources ?? [], activityConfig.activityIconRules ?? [])
         }
       }
     }
@@ -11099,7 +11231,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // panel source + per-Turn process-row block below the process area.
         const activityStore = createActivityStore(ctx.connection)
         const activityT = ctx.locale.bind(NS)
-        const activityFlow = createFlowDecoration(activityStore, activityT, () => getPrefs().activitySources)
+        const activityFlow = createFlowDecoration(activityStore, activityT, () => ({ activitySources: getPrefs().activitySources, activityIconRules: getPrefs().activityIconRules }))
         // Generic System Monitor: shared poll store for the conversation-view
         // tab and the non-clickable sidebar footer mini status.
         const monitorStore = createMonitorStore()

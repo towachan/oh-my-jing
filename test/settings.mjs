@@ -301,7 +301,7 @@ try {
     && await page.locator('.dsh-jing-focus-add input').isDisabled() === false
     && await page.locator('.dsh-jing-mon-mini').count() === 1, { prefs: s?.prefs, switches: s?.switches })
   check('activity source settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '补充信息' }).count() === 1
-    && await page.locator('.dsh-jing-activity-empty').count() === 1)
+    && await page.locator('.dsh-jing-activity-config > .dsh-jing-activity-empty').count() === 1)
   await page.locator('.dsh-jing-activity-add input').nth(0).fill('alpha')
   await page.locator('.dsh-jing-activity-add input').nth(1).fill('阿尔法')
   await page.locator('.dsh-jing-activity-add select').selectOption('sparkle')
@@ -321,7 +321,25 @@ try {
   await page.waitForTimeout(160)
   s = await readSettings()
   check('activity source can be removed and empty state returns', Array.isArray(s?.prefs?.activitySources) && s.prefs.activitySources.length === 0
-    && await page.locator('.dsh-jing-activity-empty').count() === 1, s?.prefs?.activitySources)
+    && await page.locator('.dsh-jing-activity-config > .dsh-jing-activity-empty').count() === 1, s?.prefs?.activitySources)
+  await page.locator('.dsh-jing-activity-rule-add input').fill('run_*')
+  await page.locator('.dsh-jing-activity-rule-add select').selectOption('terminal')
+  await page.locator('.dsh-jing-activity-rule-add .dsh-jing-activity-button').click()
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('tool icon rule can be added with wildcard match and icon', JSON.stringify(s?.prefs?.activityIconRules) ===
+    JSON.stringify([{ match: 'run_*', icon: 'terminal' }])
+    && await page.locator('.dsh-jing-activity-rules .dsh-jing-activity-row').count() === 1, s?.prefs?.activityIconRules)
+  await page.locator('.dsh-jing-activity-rule-add input').fill('Run_*')
+  await page.locator('.dsh-jing-activity-rule-add .dsh-jing-activity-button').click()
+  await page.waitForTimeout(120)
+  s = await readSettings()
+  check('duplicate tool icon rule (case-insensitive) is rejected', s?.prefs?.activityIconRules?.length === 1
+    && await page.locator('.dsh-jing-activity-rules .dsh-jing-activity-error').count() === 1, s?.prefs?.activityIconRules)
+  await page.locator('.dsh-jing-activity-rules .dsh-jing-activity-row .dsh-jing-activity-button').click()
+  await page.waitForTimeout(160)
+  s = await readSettings()
+  check('tool icon rule can be removed by trash button', JSON.stringify(s?.prefs?.activityIconRules ?? []) === '[]', s?.prefs?.activityIconRules)
   check('monitor focus prefixes default empty', JSON.stringify(s?.prefs?.monitorFocusServices ?? []) === '[]'
     && await page.locator('.dsh-jing-focus-empty').count() === 1, s?.prefs?.monitorFocusServices)
   await page.locator('.dsh-jing-focus-add input').fill('docker')
