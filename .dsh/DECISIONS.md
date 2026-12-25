@@ -78,6 +78,6 @@
 - 状态: accepted
 - 上下文: 用户拍板项目名称 `oh-my-jing`（jing = 鲸的拼音），并要求用 gh 建公开仓库，同时 README 鸣谢 dsh-claude-style、说明项目参考它自建。
 - 备选: [维持 dsh-cetacean-ui（cetacean 难读、品牌弱）, 只改显示名保留旧内部前缀（半改更乱）]
-- 理由: 名字短、有寓意且与鲸主题一致；统一改为包名 `oh-my-jing`、插件行 `ui-skin-oh-my-jing`、根属性 `data-oh-my-jing`、CSS 变量 `--dsh-jing-*`、data/class 前缀 `data-dsh-jing-*` / `.dsh-jing-*`、样式 id `oh-my-jing-style`、偏好键 `oh-my-jing:prefs`（保留旧键 `dsh-cetacean-ui:prefs` 一次性迁移）；工作区目录同步改为 `/home/towa/wkspc/oh-my-jing`；profile 重新安装新包并移除旧包。仓库 https://github.com/towachan/oh-my-jing ，公开，MIT（LICENSE）+ NOTICE.md 记录 dsh-claude-style / dsh-chat-ux / Transitions.dev 署名。
+- 理由: 名字短、有寓意且与鲸主题一致；统一改为包名 `oh-my-jing`、插件行 `ui-skin-oh-my-jing`、根属性 `data-oh-my-jing`、CSS 变量 `--dsh-jing-*`、data/class 前缀 `data-dsh-jing-*` / `.dsh-jing-*`、样式 id `oh-my-jing-style`、偏好键 `oh-my-jing:prefs`（保留旧键 `dsh-cetacean-ui:prefs` 一次性迁移）；工作区目录同步改为 `<workspace>`（oh-my-jing）；profile 重新安装新包并移除旧包。仓库 https://github.com/towachan/oh-my-jing ，公开，MIT（LICENSE）+ NOTICE.md 记录 dsh-claude-style / dsh-chat-ux / Transitions.dev 署名。
 - 来源: 本轮用户拍板 + gh（towachan）
 - 遗留风险: 旧 localStorage 键之外，若其他项目/脚本引用了旧包名或 data 属性需同步更新；GitHub 公开后需按 MIT/NOTICE 保持上游声明。
