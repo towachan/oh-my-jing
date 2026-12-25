@@ -1,6 +1,6 @@
 # 会话补充信息（session-activity，已整合入本插件）
 
-> 2026-12-25 从独立仓库 `dsh-session-activity` 整合进 `oh-my-jing`。Host 服务/RPC/存储与客户端过程区下方补充信息行都在本插件内（会话面板的「补充信息」活动源于 2026-12-26 按用户要求移除，避免与流程区重复）。条目按 `source` 通用接入，任意生产方调用 `sessionActivity.upsert(...)` 即可显示，完整契约见下文「生产方写入契约」。
+> 2026-12-25 从独立仓库 独立补充信息插件 整合进 `oh-my-jing`。Host 服务/RPC/存储与客户端过程区下方补充信息行都在本插件内（会话面板的「补充信息」活动源于 2026-12-26 按用户要求移除，避免与流程区重复）。条目按 `source` 通用接入，任意生产方调用 `sessionActivity.upsert(...)` 即可显示，完整契约见下文「生产方写入契约」。
 
 ## 它是什么
 
@@ -110,6 +110,6 @@ sessionActivity?.upsert(dshSessionId, {
 
 ## 排障与迁移
 
-- 旧独立 `dsh-session-activity` 若与本插件同时启用，整合版日志会提示 `sessionActivity already provided; skipping integrated session-activity`；在插件管理禁用旧插件并重启宿主即可。
+- 旧独立 独立补充信息插件 若与本插件同时启用，整合版日志会提示 `sessionActivity already provided; skipping integrated session-activity`；在插件管理禁用旧插件并重启宿主即可。
 - 原数据在 `$DSH_HOME/state/session-activity/`，无需迁移；改 `index.js` 或 `src/session-activity/*` 后需重启 DSH 宿主（`dsh-hmr` 只覆盖客户端）。
 - 用户口语「补充信息 / 附加信息 / 来源分组 / 某个来源那一组」按 [ui-glossary.md](../ui-glossary.md) 映射到「补充信息行（流程内）」或「来源父分组」；主会话右上角会话面板不再有「补充信息」分区。
