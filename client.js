@@ -13,6 +13,8 @@ window.__ModuleLoader__.load({
       foldBusyUntil = Math.max(foldBusyUntil, performance.now() + ms)
     }
     const foldIsBusy = () => performance.now() < foldBusyUntil
+    // Answer-first-line anchoring owns the scroll position while it is active.
+    let answerAnchorHold = false
 
     // Preferences live in localStorage until the settings page (M2) owns them.
     const PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
@@ -27,6 +29,7 @@ window.__ModuleLoader__.load({
         chatReveal: stored.chatReveal === 'off' ? 'off' : 'on',
         chatSend: stored.chatSend !== false,
         messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
+        answerAnchor: stored.answerAnchor === true,
       }
     }
 
@@ -126,7 +129,7 @@ window.__ModuleLoader__.load({
 
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
       const startSlide = (distance) => {
-        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || !scrollerCanScroll()) {
+        if (column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || answerAnchorHold || !scrollerCanScroll()) {
           stopGlide()
           return
         }
@@ -1517,6 +1520,169 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
     }
 
     /**
+     * Answer-first-line anchor (chat-anchor, opt-in via prefs.answerAnchor):
+     * when the live answer's streaming mark appears while the reader follows
+     * the tail, carry the answer's first line to the top of the transcript and
+     * hold the position there while it grows, instead of chasing its last line.
+     */
+    function installAnswerAnchor(prefs) {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      if (prefs === undefined || prefs.answerAnchor !== true) return () => {}
+      const FLOW = '[data-chat-flow]'
+      const ANSWER = '[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])'
+      const STREAMING = '[data-streaming]'
+      const anchoredRows = new WeakSet()
+      let anchored = null
+      let observer = null
+      let lastWritten = null
+      let cancelFrame = 0
+      let finishTimer = 0
+      const scrollerOf = (row) => row.closest('[data-conversation-scroll]')
+      const stopWatch = () => {
+        if (observer !== null) {
+          observer.disconnect()
+          observer = null
+        }
+        if (cancelFrame !== 0) {
+          cancelAnimationFrame(cancelFrame)
+          cancelFrame = 0
+        }
+        if (finishTimer !== 0) {
+          clearTimeout(finishTimer)
+          finishTimer = 0
+        }
+        answerAnchorHold = false
+        lastWritten = null
+      }
+      const release = () => {
+        anchored = null
+        stopWatch()
+      }
+      const align = () => {
+        const row = anchored
+        if (row === null || !row.isConnected) {
+          release()
+          return
+        }
+        const scroller = scrollerOf(row)
+        if (scroller === null) {
+          release()
+          return
+        }
+        const top = scroller.scrollTop + row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+        const target = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight))
+        if (Math.abs(scroller.scrollTop - target) > 1) {
+          lastWritten = target
+          scroller.scrollTop = target
+        }
+      }
+      const liveAnswer = () => {
+        const flow = document.querySelector(FLOW)
+        if (flow === null) return null
+        const rows = flow.querySelectorAll(ANSWER)
+        for (let i = rows.length - 1; i >= 0; i -= 1) {
+          if (rows[i].querySelector(STREAMING) !== null) return rows[i]
+        }
+        return null
+      }
+      const anchorNow = () => {
+        cancelFrame = 0
+        if (anchored !== null) {
+          if (!anchored.isConnected) {
+            release()
+          } else if (anchored.querySelector(STREAMING) === null) {
+            // The streaming mark can be swapped while the answer re-renders;
+            // only give up when it stays gone (the answer finished).
+            if (finishTimer === 0) {
+              finishTimer = setTimeout(() => {
+                finishTimer = 0
+                if (anchored !== null && anchored.querySelector(STREAMING) === null) release()
+              }, 400)
+            }
+            return
+          } else if (finishTimer !== 0) {
+            clearTimeout(finishTimer)
+            finishTimer = 0
+          }
+        }
+        const row = liveAnswer()
+        if (row === null || anchoredRows.has(row)) return
+        const flow = row.closest(FLOW)
+        if (flow === null || flow.closest('[data-chat-following-tail]') === null) return
+        const scroller = scrollerOf(row)
+        if (scroller === null) return
+        release()
+        anchoredRows.add(row)
+        anchored = row
+        answerAnchorHold = true
+        align()
+        observer = new ResizeObserver(() => {
+          if (anchored === row) align()
+        })
+        observer.observe(row)
+        const column = row.closest(FLOW)
+        if (column !== null) observer.observe(column)
+      }
+      const schedule = () => {
+        if (cancelFrame === 0) cancelFrame = requestAnimationFrame(anchorNow)
+      }
+      const onReaderIntent = (event) => {
+        if (anchored === null) return
+        if (event.type === 'keydown') {
+          const target = event.target
+          const tag = target instanceof Element ? target.tagName : ''
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || (target instanceof Element && target.isContentEditable)) return
+          if (!['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) return
+        } else if (event.type === 'pointerdown') {
+          const scroller = scrollerOf(anchored)
+          if (scroller === null || event.target !== scroller) return
+        }
+        release()
+      }
+      const mutationObserver = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          const target = record.target
+          const element = target instanceof Element ? target : target.parentElement
+          if (element === null || element.closest(FLOW) === null) continue
+          if (record.type === 'attributes'
+            && (record.attributeName === 'data-streaming' || record.attributeName === 'data-chat-flow-kind')) {
+            relevant = true
+            break
+          }
+          if (record.type === 'childList') {
+            for (const node of record.addedNodes) {
+              if (node instanceof Element && (node.matches(STREAMING) || node.querySelector(STREAMING) !== null)) {
+                relevant = true
+                break
+              }
+            }
+            if (relevant) break
+          }
+        }
+        if (relevant) schedule()
+      })
+      mutationObserver.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-streaming', 'data-chat-flow-kind'],
+      })
+      document.addEventListener('wheel', onReaderIntent, { passive: true, capture: true })
+      document.addEventListener('touchstart', onReaderIntent, { passive: true, capture: true })
+      document.addEventListener('pointerdown', onReaderIntent, true)
+      document.addEventListener('keydown', onReaderIntent, true)
+      return () => {
+        mutationObserver.disconnect()
+        document.removeEventListener('wheel', onReaderIntent, true)
+        document.removeEventListener('touchstart', onReaderIntent, true)
+        document.removeEventListener('pointerdown', onReaderIntent, true)
+        document.removeEventListener('keydown', onReaderIntent, true)
+        release()
+      }
+    }
+
+    /**
      * Pin the live running row just above the composer while the reader
      * follows the tail, so growing content (and the stream slide, which the
      * row counter-slides) never pushes the "深度求索中…" line around.
@@ -2531,6 +2697,9 @@ body[data-dsh-cetacean-ui] [data-streaming] [data-dsh-cetacean-reveal-run]::high
         }
         if (prefs.chatReveal !== 'off' && !hasChatUxPeer()) {
           ctx.effect(() => installChatReveal())
+        }
+        if (prefs.answerAnchor && !hasChatUxPeer()) {
+          ctx.effect(() => installAnswerAnchor(prefs))
         }
         if (!hasChatUxPeer()) {
           ctx.effect(() => installRunningStatus())

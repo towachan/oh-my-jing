@@ -172,6 +172,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求（用户小尾巴）：状态切换时「，用时 X 分 Y 秒 ···」后缀不要跟着滚动/淡入淡出。
 - 实现：installRunningStatus 不再对 `[data-shimmer]` 根做 WAAPI，改为把宿主标签文本拆成两个部分：注入的 `[data-dsh-cetacean-status-word]`（活动词 span，inline-block）+ 宿主文本节点保留「，用时 …」后缀；切换只动画活动词 span（旧词上移淡出 120ms / 新词下方淡入 150ms），后缀保持静止；宿主每秒重渲染会丢掉注入 span/重写文本节点，观察器在微任务内重建 span 并恢复后缀（`state.wordSpan.isConnected` 检查）。
 - 验证（.dsh/tmp/swap-check2.mjs / tick-check.mjs）：切到 bash/read 时只有活动词 opacity 0→1、transform 8px；suffix 始终「，用时 1秒 ···」；跨秒刷新时 suffix 变「，用时 2秒 ···」且 0 帧活动词动画（opacity 1、transform none）。rebuild-check 重建行仍切换词；截图 status-swap2.png 版式正常。
+## 2026-12-25 第二十二轮：chat-anchor 回答首行定位（opt-in）
+
+- 需求（handoff 下一步 2）：回答开始生成时，若读者跟随尾部，把回答首行带到对话区顶部并保持在那里阅读；参考 `dsh-claude-style` chat-anchor（默认 pref `answerAnchor: false`）。
+- 实现：`installAnswerAnchor(prefs)`（`answerAnchor: true` 时安装，默认关）。MutationObserver 看 flow 内 `data-streaming` / `data-chat-flow-kind` 变化；取最后一个非 process-member 的 `assistant-step` 行且含 `[data-streaming]`；要求 flow 在 `[data-chat-following-tail]` 中；按 `scroller.scrollTop + rowTop - scrollerTop` 写入 scrollTop，并用 ResizeObserver（行 + 列）在内容增长/上方思考折叠时继续对齐，`answerAnchorHold` 让 chat-follow 停滑；用户滚轮/触摸/键盘滚动/拖滚动条（pointerdown 在 scroller）释放；回答 streaming 标记消失 400ms 后释放；每行只锚一次（WeakSet）。
+- 复测：text-overflow（520px 高视口）topRel 从 232→0 后 scrollTop 固定在 228 不随内容增长；spanner-session（4s 思考 + 答案）在思考折叠后仍保持 topRel 0（scrollTop 256，following false）；滚轮上滚后 released 且不再被拉回；未开启 pref 时无行为变化。
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

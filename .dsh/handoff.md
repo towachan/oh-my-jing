@@ -18,8 +18,8 @@
 
 ## 下一步
 
-1. **chat-send 消息气泡入场**（参考 `dsh-claude-style/packages/client/src/features/chat-send/`，MIT）：用户气泡「原地长出来 / 从输入框飞上来」两种入场；目前 user 行被行入场跳过、直接出现。注意与提交 hold（submissionHeld 1200ms）、chat-follow 滑入协调。
-2. **chat-anchor 回答首行定位**（参考 `features/chat-anchor`）：回答开始生成时把跟随尾部的读者带到回答第一行并停在那里阅读；需接滚动归属/暂停追尾。
+1. ~~chat-send 消息气泡入场~~ 已完成 2026-12-25（`installChatSend`，prefs `chatSend`/`messageEnter`）。
+2. ~~chat-anchor 回答首行定位~~ 已完成 2026-12-25（`installAnswerAnchor`，pref `answerAnchor` 默认 false，滚动意图释放）。
 3. **chat-wait 剩余件**（参考 `features/chat-wait`）：超时「暂未响应」徽标、精确 detail（工具/文件/命令细节）；等待词轮换可选。
    - ~~小尾巴（状态切换动画不带动用时后缀）~~ 已完成 2026-12-25（第二十一轮）：活动词拆成 `[data-dsh-cetacean-status-word]` span 单独动画，后缀静态。
 4. **过程摘要数字滚动 + 计数口径**（参考 `features/chat-fold/fold.css` `.dsh-claude-process-summary-roll`、计数按语义节点）：我们当前直接换数字、按 DOM 行计数（mock 场景参考 1 条 vs 我们 4 条）。
