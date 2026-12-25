@@ -18,18 +18,27 @@ export function isValidSessionId(value) {
   return typeof value === 'string' && value !== '.' && value !== '..' && SESSION_ID_RE.test(value)
 }
 
+function clipText(text, max) {
+  if (text.length <= max) return text
+  if (max <= 1) return '…'
+  let cut = max - 1
+  const code = text.charCodeAt(cut - 1)
+  if (code >= 0xD800 && code <= 0xDBFF) cut -= 1
+  return `${text.slice(0, cut)}…`
+}
+
 function singleLine(value, max) {
   if (typeof value !== 'string') return undefined
   const text = value.replace(/\s+/g, ' ').trim()
   if (text === '') return undefined
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  return clipText(text, max)
 }
 
 function multiLine(value, max) {
   if (typeof value !== 'string') return undefined
   const text = value.replace(/\r\n?/g, '\n').trimEnd()
   if (text.trim() === '') return undefined
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+  return clipText(text, max)
 }
 
 function boundedList(value, normalize, maxEntries) {
@@ -84,34 +93,42 @@ export function normalizeItem(input, { now = () => Date.now(), limits = DEFAULT_
   return fitted
 }
 
-function truncateUtf8(text, maxBytes) {
-  if (maxBytes <= 0) return ''
-  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text
-  const ellipsis = '…'
-  const budget = maxBytes - Buffer.byteLength(ellipsis, 'utf8')
-  if (budget <= 0) return ''
-  let out = ''
-  let bytes = 0
-  for (const character of text) {
-    const size = Buffer.byteLength(character, 'utf8')
-    if (bytes + size > budget) break
-    out += character
-    bytes += size
+function fitEntryToBudget(item, list, index, maxBytes) {
+  const chars = Array.from(list[index])
+  let low = 0
+  let high = chars.length
+  let best = null
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2)
+    const candidate = `${chars.slice(0, mid).join('')}${mid < chars.length ? '…' : ''}`
+    list[index] = candidate
+    if (byteLength(item) <= maxBytes) {
+      best = candidate
+      low = mid + 1
+    } else {
+      high = mid - 1
+    }
   }
-  return `${out}${ellipsis}`
+  if (best === null) return false
+  list[index] = best
+  return true
 }
 
 function trimStringList(item, key, maxBytes) {
   const list = item[key]
   if (list === undefined) return
-  while (list.length > 0 && byteLength(item) > maxBytes) {
+  let guard = 0
+  while (list.length > 0 && byteLength(item) > maxBytes && guard < 10000) {
+    guard += 1
     const index = list.length - 1
-    const current = list[index]
-    const over = byteLength(item) - maxBytes
-    const target = Math.max(0, Buffer.byteLength(current, 'utf8') - over - 4)
-    const truncated = truncateUtf8(current, target)
-    if (truncated !== '' && truncated !== current) {
-      list[index] = truncated
+    if (fitEntryToBudget(item, list, index, maxBytes)) {
+      if (byteLength(item) <= maxBytes) return
+      // The last entry was already as short as possible but the item is still
+      // over budget because of earlier content; drop this entry and continue.
+      if (list[index] === '') {
+        list.splice(index, 1)
+        if (list.length === 0) delete item[key]
+      }
       continue
     }
     list.splice(index, 1)
@@ -202,15 +219,23 @@ export function trimItems(items, limits) {
     approxBytes -= result.removedBytes
   }
   let next = entries.map(entry => entry.item).sort((left, right) => left.time - right.time)
-  // One exact serialization pass as a guard for array/meta overhead.
-  let exact = byteLength({ items: next })
+  // One exact serialization pass as a guard for array/meta + persisted store
+  // wrapper overhead (version/sessionId/runId/updatedAt).
+  const persistedBytes = (items) => byteLength({
+    version: STORE_VERSION,
+    sessionId: 'x'.repeat(128),
+    runId: 'x'.repeat(36),
+    updatedAt: 0,
+    items,
+  })
+  let exact = persistedBytes(next)
   while (next.length > 0 && exact > limits.maxSessionBytes) {
     const sized = next.map(item => ({ item, bytes: byteLength(item) + 1 }))
     const result = removeFair(sized, 'bytes', (entry) => entry.item)
     if (result === null) break
     const victim = result.removed
     next = next.filter(item => item !== victim)
-    exact = byteLength({ items: next })
+    exact = persistedBytes(next)
   }
   return next
 }
@@ -293,7 +318,14 @@ export function createSessionActivityStore({
 
   async function loadSession(sessionId) {
     const existing = states.get(sessionId)
-    if (existing?.loaded === true) return existing
+    if (existing?.loaded === true) {
+      // Refresh recency so a hot polled session is not evicted as if FIFO.
+      if (states.get(sessionId) === existing) {
+        states.delete(sessionId)
+        states.set(sessionId, existing)
+      }
+      return existing
+    }
     const state = { loaded: true, items: new Map(), revision: nextRevision() }
     const file = fileFor(sessionId)
     let raw
@@ -408,7 +440,8 @@ export function createSessionActivityStore({
 
   async function upsertNow(sessionId, input) {
     const state = await loadSession(sessionId)
-    const existing = typeof input?.id === 'string' ? state.items.get(input.id) : undefined
+    const normalizedId = singleLine(input?.id, 200)
+    const existing = normalizedId === undefined ? undefined : state.items.get(normalizedId)
     const normalized = normalizeItem(input, {
       now,
       limits: effectiveLimits,

@@ -7120,18 +7120,27 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return value !== null && typeof value === 'object' && !Array.isArray(value)
   }
 
+  function clipText(text, max) {
+    if (text.length <= max) return text
+    if (max <= 1) return '…'
+    let cut = max - 1
+    const code = text.charCodeAt(cut - 1)
+    if (code >= 0xD800 && code <= 0xDBFF) cut -= 1
+    return `${text.slice(0, cut)}…`
+  }
+
   function cleanSingleLine(value, max) {
     if (typeof value !== 'string') return undefined
     const text = value.replace(/\s+/g, ' ').trim()
     if (text === '') return undefined
-    return text.length > max ? `${text.slice(0, max - 1)}…` : text
+    return clipText(text, max)
   }
 
   function cleanMultiLine(value, max) {
     if (typeof value !== 'string') return undefined
     const text = value.replace(/\r\n?/g, '\n').trimEnd()
     if (text.trim() === '') return undefined
-    return text.length > max ? `${text.slice(0, max - 1)}…` : text
+    return clipText(text, max)
   }
 
   /** Defensively normalize one Host-provided item; malformed entries are dropped. */
@@ -7243,13 +7252,21 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       for (const line of lines) appendLine(box, line)
       details.appendChild(box)
       if (scrollMemory !== undefined && scrollKey !== undefined) {
-        box.scrollTop = scrollMemory.get(scrollKey) ?? 0
+        box.setAttribute('data-session-activity-scroll-key', scrollKey)
         box.addEventListener('scroll', () => {
           scrollMemory.set(scrollKey, box.scrollTop)
         }, { passive: true })
       }
     } else {
       for (const line of lines) appendLine(details, line)
+    }
+  }
+
+  function restoreDetailScrolls(root, scrollMemory) {
+    if (root === null || root === undefined || !root.isConnected) return
+    for (const box of root.querySelectorAll('.session-activity-lines[data-session-activity-scroll-key]')) {
+      const key = box.getAttribute('data-session-activity-scroll-key')
+      if (key !== null && scrollMemory !== undefined) box.scrollTop = scrollMemory.get(key) ?? 0
     }
   }
 
@@ -7298,6 +7315,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
       summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
       details.hidden = !nowOpen
+      if (nowOpen) restoreDetailScrolls(details, scrollMemory)
     })
     itemEl.append(summary, details)
     return itemEl
@@ -7361,6 +7379,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
       summary.setAttribute('aria-expanded', nowOpen ? 'true' : 'false')
       body.hidden = !nowOpen
+      if (nowOpen) restoreDetailScrolls(body, scrollMemory)
     })
     groupEl.append(summary, body)
     return groupEl
@@ -7375,13 +7394,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     for (const item of others) fragment.appendChild(renderFlowItem(item, context))
     if (acpItems.length > 0) fragment.appendChild(renderAcpGroup(acpItems, context))
     block.replaceChildren(fragment)
+    restoreDetailScrolls(block, scrollMemory)
   }
 
   /**
-   * Client-only decoration: mirror session activity items at the top of the
-   * process content of every Turn in the main conversation. No Session events
-   * are written; the block lives inside process content so host and theme fold
-   * animations hide it naturally with the process body.
+   * Client-only decoration: mirror session activity items below the process
+   * content of every Turn (and fall back to a standalone flow child when a
+   * Turn has no process group). No Session events are written; the block
+   * lives inside process content so host and theme fold animations hide it
+   * naturally with the process body, and migrates back once a group appears.
    */
   function createFlowDecoration(store, translate) {
     const hasDom = () => typeof document !== 'undefined' && document.body !== null
@@ -7503,7 +7524,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (placement === null) {
           const turnElements = structural.filter(el => el.getAttribute('data-chat-turn') === turnKey)
           if (turnElements.length === 0) continue
-          const assistant = turnElements.find(el => el.getAttribute('data-chat-flow-kind') === 'assistant-step')
+          const assistants = turnElements.filter(el => el.getAttribute('data-chat-flow-kind') === 'assistant-step')
+          const assistant = assistants.find(el => el.getAttribute('data-chat-group-part') !== 'reasoning') ?? assistants[0]
           if (assistant !== undefined) {
             placement = { mode: 'flow', before: assistant }
           } else {
@@ -7690,8 +7712,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
       const value = result.value
       if (value.unchanged === true) {
-        if (entry.revision !== null && entry.runId !== null && entry.turnKey !== null
-          && value.revision === entry.revision && value.runId === entry.runId && value.turnKey === entry.turnKey) {
+        if (entry.revision === null || entry.runId === null || entry.turnKey === null) {
+          // We had no baseline to skip from (or a broken server sent unchanged
+          // for a full request): back off instead of spinning at 0ms.
+          schedule(entry, errorIntervalMs)
+        } else if (value.revision === entry.revision && value.runId === entry.runId && value.turnKey === entry.turnKey) {
           schedule(entry, hasActive(entry.items) ? activeIntervalMs : idleIntervalMs)
         } else {
           entry.revision = null

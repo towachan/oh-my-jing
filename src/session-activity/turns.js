@@ -53,7 +53,7 @@ export function createTurnEnricher(ctx) {
   const turnsOf = async (sessionId) => {
     const sessions = typeof ctx?.get === 'function' ? ctx.get('sessions') : undefined
     const session = sessions?.get?.(sessionId)
-    if (session === undefined || typeof session.seq !== 'number' || typeof session.readEvents !== 'function') return []
+    if (session === undefined || typeof session.seq !== 'number' || typeof session.readEvents !== 'function') return null
     let entry = cache.get(sessionId)
     if (entry === undefined || entry.session !== session || entry.seq > session.seq) {
       entry = { session, seq: 0, turns: [] }
@@ -67,14 +67,14 @@ export function createTurnEnricher(ctx) {
     return entry.turns
   }
   const enrich = async (sessionId, items) => {
-    if (!Array.isArray(items) || items.length === 0) return items
-    let turns
-    try { turns = await turnsOf(sessionId) } catch { return items }
+    const turns = await turnsOf(sessionId)
+    if (turns === null || !Array.isArray(items) || items.length === 0) return items
     return attachTurns(items, turns)
   }
   const turnKey = async (sessionId) => {
     try {
       const turns = await turnsOf(sessionId)
+      if (turns === null) return null
       return turns.map(turn => `${turn.turn}:${turn.start}`).join(',')
     } catch {
       return null
