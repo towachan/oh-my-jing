@@ -507,6 +507,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：主内容 `::after` 线绘 mask-position `bottom:24px → 148px`（`right 28px`、340px 宽不变），完整落在输入区/运行状态行上方；1440 与 1880 宽截图确认鲸尾完整可见。
 - 验证：`test/light-theme.mjs` 8/8（contentLinePosition 断言改 148px）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png、宽屏探针 light-wide.png。
 - 未验证：多行输入框高度很大时固定 148px 是否仍足够（可能需要改绑定 `--dsh-composer-height`）、0.4 运行态。
+## 2026-12-25 第七十四轮：输入区底栏去灰（透明 + 纯模糊）
+
+- 反馈：用户「输入卡那里还是灰色背景」。
+- 排查：上一版 light active `[data-composer-seat]` 为 `color-mix(link 15%, bg-base)` 不透明底（与画布渐染不匹配形成灰带）；改透明后 `saturate(160%)` 又把底部染成更蓝的色带（实测 x300→x1140 为 rgb(183,204,236)，x1150 外为 rgb(191,209,227)）。
+- 实现：light active `[data-composer-seat]` 改 `background: transparent` + `backdrop-filter: blur(20px)`（去 saturate），`::before` 背景 `none`；实测输入区内外像素差 ≤2–4，无接缝色带；画布轻染/线绘/面板玻璃保持不变。
+- 验证：`test/light-theme.mjs` 9/9（新增 seat 透明 + blur20 断言）；截图 light-atmosphere-chat.png。
+- 未验证：向上滚动时消息在输入区后方被 blur20 模糊后的残影观感、多行输入增高、0.4 运行态。
 
 ## 边界
 

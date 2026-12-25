@@ -2102,10 +2102,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
 /* Light composer seat shares the tinted canvas bottom so the footer band does
    not read as a flat grey rectangle against the palette-washed canvas. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat] {
-  background: color-mix(in srgb, var(--dsw-alias-link) 15%, var(--dsw-alias-bg-base));
+  background: transparent;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]::before {
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-link) 15%, var(--dsw-alias-bg-base)) 100%);
+  background: none;
 }
 /* Frosted light acrylic header. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {

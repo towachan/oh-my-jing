@@ -638,3 +638,10 @@
 - 理由: 主内容 ::after 线绘 bottom 24→148px（right 28px、340px），避开默认/运行态输入区高度；1440/1880 宽验证完整可见。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
 - 遗留风险: 若输入框多行增高超过约 50px 仍可能被底栏压住；后续可改绑宿主 `--dsh-composer-height` 动态避让。
+
+## [2026-12-25T19:22:39+08:00] 浅色输入区底栏去灰：透明 + blur(20px)
+- 状态: accepted
+- 上下文: 用户反馈输入卡区域仍是灰色背景；排查为 seat 不透明混色底/饱和度导致与画布色带不一致。
+- 理由: light active seat 背景透明 + `backdrop-filter: blur(20px)`（去掉 saturate），`::before` 置 none；实测输入区内外像素差 ≤2–4，无缝；画布轻染、线绘、面板不受影响。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 9/9
+- 遗留风险: 滚动时消息在 seat 后方仅模糊可能看到轻微残影；如需可加渐变 mask 或在 seat 内局部遮罩。

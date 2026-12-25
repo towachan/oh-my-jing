@@ -39,6 +39,8 @@ const readSurfaces = (page) => page.evaluate(() => {
   const columnCs = column ? getComputedStyle(column) : null
   const sidebarAfter = sidebar ? getComputedStyle(sidebar, '::after') : null
   const headerAfter = header ? getComputedStyle(header, '::after') : null
+  const seat = document.querySelector('[data-composer-seat]')
+  const seatCs = seat ? getComputedStyle(seat) : null
   const pc = cs(panel); const qc = cs(pill); const hc = cs(header); const sc = cs(sidebar)
   return {
     panelBg: pc?.backgroundColor ?? null, panelBackdrop: pc?.backdropFilter ?? null, panelShadow: pc?.boxShadow ?? null,
@@ -47,6 +49,8 @@ const readSurfaces = (page) => page.evaluate(() => {
     headerShadow: hc?.boxShadow ?? null,
     headerAfterBackdrop: headerAfter?.backdropFilter ?? null,
     headerAfterMask: headerAfter?.maskImage ?? headerAfter?.webkitMaskImage ?? null,
+    seatBg: seatCs?.backgroundColor ?? null,
+    seatBackdrop: seatCs?.backdropFilter ?? null,
     sidebarBg: sc?.backgroundColor ?? null, sidebarBackdrop: sc?.backdropFilter ?? null,
     contentLineMask: contentAfter?.maskImage ?? contentAfter?.webkitMaskImage ?? null,
     contentLineOpacity: contentAfter?.opacity ?? null,
@@ -105,6 +109,8 @@ try {
     && (deepseek.contentLinePosition ?? '').includes('28px') && (deepseek.contentLinePosition ?? '').includes('148px')
     && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.22', deepseek)
   check('active conversation column no longer paints line art inside the panel', deepseek.columnLineBg === 'none', deepseek.columnLineBg)
+  check('light composer seat is transparent blurred glass over the canvas', deepseek.seatBg === 'rgba(0, 0, 0, 0)'
+    && (deepseek.seatBackdrop ?? '').includes('blur(20px)'), { bg: deepseek.seatBg, backdrop: deepseek.seatBackdrop })
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })
