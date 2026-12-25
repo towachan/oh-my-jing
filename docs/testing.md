@@ -657,6 +657,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：侧栏激活会话/导航项 `::before` 2px 左竖条从 `--dsw-alias-link` 改为 `--dsh-jing-secondary-accent`；文件夹图标等其他 link 保持不动。
 - 验证：`test/dock-colors.mjs` 28/28（新增侧栏激活会话左竖条颜色断言，浅/暗均等于 secondary accent，暗色下 ≠ link）；截图 bubble-dark/dock-colors-dark 等。
 - 未验证：折叠态侧栏/抽屉态三角色实际观感、0.4 运行态。
+## 2026-12-25 第九十七轮：顶部对话/轨迹激活标签切到 secondary
+
+- 反馈：用户贴图要求顶部「对话 / 轨迹」选中态也改用 secondary。
+- 实现：`[data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] [class*="_tabActive"]` 的文字色与 `::after` 2px 下划线从宿主 `state-business-primary`（link）改为 `--dsh-jing-secondary-accent`；`_viewsMoreActive` 同步。
+- 验证：`test/dock-colors.mjs` 30/30（新增激活标签文字与下划线颜色断言，浅/暗匹配 secondary accent，暗色 ≠ link）。
+- 未验证：三套配色激活标签实际观感、其他视图标签/更多菜单展开态、0.4 运行态。
 
 ## 边界
 

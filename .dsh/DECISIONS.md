@@ -801,3 +801,10 @@
 - 理由: `[data-row-key^="session:"][aria-selected="true"]::before` 与 `[aria-current="page"]::before` 改用 `--dsh-jing-secondary-accent`；其余 link 保持。
 - 来源: 用户 2026-12-25；test/dock-colors.mjs 28/28
 - 遗留风险: 折叠/抽屉侧栏观感、0.4 未测。
+
+## [2026-12-25T21:00:08+08:00] 顶部对话/轨迹激活标签切到 secondary
+- 状态: accepted
+- 上下文: 用户要求顶部对话/轨迹选中态也改 secondary。
+- 理由: 激活 tab 文字与 `::after` 2px 下划线改用 `--dsh-jing-secondary-accent`（host 原为 state-business-primary/link）；_viewsMoreActive 同步。
+- 来源: 用户 2026-12-25；test/dock-colors.mjs 30/30
+- 遗留风险: 三套配色观感、更多菜单展开态、0.4 未测。

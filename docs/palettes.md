@@ -42,7 +42,7 @@
 **Secondary 强调色迁移（2026-12-25 晚）**
 
 - 新增 `--dsh-jing-secondary-accent` token：固定取当前调色板 `secondary` 种子（浅色 `#3464A4/#644BB4/#7A72B8`、深色同种子），并按所在表面做 4.5:1 对比度修正；浅色下与 link 同为 secondary 派生（大致相同），深色下不再切到 accent（例如深海蓝深色 secondary≈`#527BB2`，而 link 为 `#4AB3D6`）。
-- 以下五处从 link 切到 `--dsh-jing-secondary-accent`：思考展开正文左侧 2px 竖线、思考行内代码 chip（浅色背景/边框 secondary 9%/26%，深色宿主 inline-code 本就来自 secondary）、推理等级 `High`、输入卡底栏统计/触发图标（`[data-composer-stat] svg` 与 dock `_trigger` svg）、侧栏激活会话/导航项左侧 2px 竖条（`[data-row-key^="session:"][aria-selected="true"]::before` 与 `[aria-current="page"]::before`）。
+- 以下五处从 link 切到 `--dsh-jing-secondary-accent`：思考展开正文左侧 2px 竖线、思考行内代码 chip（浅色背景/边框 secondary 9%/26%，深色宿主 inline-code 本就来自 secondary）、推理等级 `High`、输入卡底栏统计/触发图标（`[data-composer-stat] svg` 与 dock `_trigger` svg）、侧栏激活会话/导航项左侧 2px 竖条（`[data-row-key^="session:"][aria-selected="true"]::before` 与 `[aria-current="page"]::before`）、顶部对话/轨迹激活标签文字与 2px 下划线（`[class*="_tabs"] [class*="_tabActive"]` 及 `_viewsMoreActive`）。
 - 其余 link 用途（焦点边框/顶线、激活左竖条、画布 wash/微光、思考块外其他强调、Medium 混色等）保持不变；暖金与发送按钮色职责不变。
 
 **运行状态颜色设置（2026-12-25 晚）**
