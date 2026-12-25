@@ -8364,6 +8364,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         ctx.effect(() => ctx.locale.register(SETTINGS_NS, SETTINGS_TEXT))
         if (h !== null) {
           const t = ctx.locale.bind(SETTINGS_NS)
+          const SettingsNavIcon = ({ size = 16 }) => h('svg', {
+            className: 'dsh-jing-settings-nav-icon',
+            width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true',
+          },
+            h('path', {
+              d: 'M12.2 14.6c-2.4-2.3-3.9-4.8-4.7-7.6 2.1.7 3.8 1.9 5.1 3.5.9-2.1 1.4-4.2 1.5-6.3 1.5 2.4 2.1 5 1.8 7.8-.6 1.1-1.8 2-3.7 2.6Z',
+              fill: 'currentColor',
+            }),
+            h('path', {
+              d: 'M3.8 18.2c2-.9 3.9-.9 5.8 0s3.9.9 5.8 0 3.9-.9 5.8 0',
+              stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round',
+            }),
+            h('circle', { cx: 7.2, cy: 14.2, r: 1.1, fill: 'currentColor' }),
+            h('circle', { cx: 16.8, cy: 15.2, r: 0.8, fill: 'currentColor' }))
           ctx.slots.inject('settings.section', () => ctx.slots.register({
             name: 'settings.section',
             id: 'oh-my-jing',
@@ -8371,6 +8385,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             label: () => t('nav'),
             locale: SETTINGS_NS,
           }, SettingsSection))
+          ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+            name: 'settings.section.icon',
+            id: 'oh-my-jing',
+            order: 35,
+            label: () => t('nav'),
+            locale: SETTINGS_NS,
+          }, SettingsNavIcon))
         }
       },
     }

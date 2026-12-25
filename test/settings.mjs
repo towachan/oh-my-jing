@@ -47,6 +47,7 @@ const readSettings = () => page.evaluate(() => {
   const cs = getComputedStyle(document.body)
   return {
     title: root.querySelector('.dsh-jing-settings-title')?.textContent ?? null,
+    navIcon: document.querySelector('.dsh-jing-settings-nav-icon') !== null,
     groups: root.querySelectorAll('.dsh-jing-settings-group').length,
     switches,
     segments,
@@ -332,7 +333,7 @@ try {
     && s?.segments.find((x) => x.label === '重绘范围')?.disabled === true
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 7, s?.title)
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 7 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()
