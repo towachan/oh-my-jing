@@ -1,0 +1,92 @@
+/**
+ * Running status colour setting: icon + text share one palette token.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from './node_modules/playwright/index.mjs'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
+fs.mkdirSync(SHOTS, { recursive: true })
+const checks = []
+const consoleErrors = []
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
+const resolveVar = (page, name) => page.evaluate((n) => {
+  const el = document.createElement('span')
+  el.style.color = `var(${n})`
+  document.body.appendChild(el)
+  const color = getComputedStyle(el).color
+  el.remove()
+  return color
+}, name)
+const readRunning = (page) => page.evaluate(() => {
+  const status = document.querySelector('[data-dsh-jing-composer-status]')
+  const icon = status?.querySelector('[class*="_runningIcon"]')
+  const cs = status ? getComputedStyle(status) : null
+  const ic = icon ? getComputedStyle(icon) : null
+  return {
+    attr: document.body.getAttribute('data-dsh-jing-running-color'),
+    statusColor: cs?.color ?? null,
+    iconColor: ic?.color ?? null,
+    text: status?.textContent?.trim().slice(0, 24) ?? null,
+  }
+})
+
+const mock = await startMockLlm()
+let host
+let browser
+try {
+  mock.setScenario('running-hold')
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  for (const mode of ['light', 'dark']) {
+    const palette = mode === 'light' ? 'deepseek' : 'gemini'
+    const options = [
+      { value: 'theme', token: '--dsw-alias-link' },
+      { value: 'link', token: '--dsw-alias-link' },
+      { value: 'warm', token: '--dsw-alias-state-warn-label' },
+      { value: 'secondary', token: '--dsw-alias-label-secondary' },
+    ]
+    for (const option of options) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: mode })
+      const page = await context.newPage()
+      page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${mode}/${option.value}: ${m.text()}`) })
+      await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+      await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+      await page.waitForTimeout(400)
+      await page.evaluate(({ palette, runningColor }) => {
+        localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette, runningColor }))
+      }, { palette, runningColor: option.value })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+      await page.waitForTimeout(400)
+      const expected = await resolveVar(page, option.token)
+      await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+      await page.keyboard.type('运行颜色测试')
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
+      await page.waitForTimeout(300)
+      const r = await readRunning(page)
+      check(`${mode}/${palette}/${option.value}: icon + text share palette colour`, r.attr === option.value
+        && r.text !== null && r.statusColor !== null && r.iconColor !== null
+        && r.statusColor === expected && r.iconColor === expected,
+      { ...r, expected })
+      if (mode === 'dark' && option.value === 'warm') await page.screenshot({ path: path.join(SHOTS, 'running-color-warm.png') })
+      if (mode === 'light' && option.value === 'theme') await page.screenshot({ path: path.join(SHOTS, 'running-color-theme.png') })
+      await context.close()
+    }
+  }
+} catch (e) {
+  console.error('ERROR', e.message)
+  checks.push({ name: 'run', ok: false, detail: e.message })
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  mock.stop?.()
+}
+const failed = checks.filter((c) => !c.ok)
+console.log(JSON.stringify({ ok: failed.length === 0 && consoleErrors.length === 0, total: checks.length, failed, consoleErrors }, null, 1))
+process.exit(failed.length === 0 && consoleErrors.length === 0 ? 0 : 1)

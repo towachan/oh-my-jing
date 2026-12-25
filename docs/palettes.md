@@ -39,6 +39,12 @@
 - 这两段用**文本裁剪渐变**实现（不改宿主 DOM）：JS 用 Range 量出第二段文字在 label 内的像素区间，给 label 写 `linear-gradient(90deg, base 0..x1, ramp x1..x2, base x2..100%)` + `background-clip:text`，第一段/分隔符保持原色；Observer 监听字符/布局/窗口变化重算，主题关闭时清理属性与内联样式。
 - 主题关闭时清理全部 `data-dsh-jing-effort-tier` / `data-dsh-jing-context-tier` / `data-dsh-jing-stat` / `data-dsh-jing-stat-tier` 与内联变量。
 
+**运行状态颜色设置（2026-12-25 晚）**
+
+- 偏好 `runningColor`: `theme`（默认，跟随主题）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效。
+- `body[data-dsh-jing-running-color]` 与 CSS 变量 `--dsh-jing-running-color` 统一驱动运行行：状态文字 `[data-dsh-jing-composer-status]`、宿主/镜像 `[class*="_runningIcon"]`（深海蓝鲸尾 currentColor）以及 gemini/kimi 的星轨/弦月 `::before` 蒙版背景色，图标与文字始终同色。
+- `theme`/`link` 取 `--dsw-alias-link`（各主题调色板 accent），`warm` 取 `--dsw-alias-state-warn-label`（对比度校正后的主题暖金），`secondary` 取 `--dsw-alias-label-secondary`；关闭主题时移除 body 属性。
+
 **用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
 
 - 变量按调色板与明暗分别定义在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-dsh-jing-palette="gemini"|"kimi"]` 选择器上（`--dsh-jing-bubble-bg/border/text/code-bg/accent`）：

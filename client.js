@@ -385,6 +385,7 @@ window.__ModuleLoader__.load({
         : 'theme',
       processRows: stored.processRows === 'column' ? 'column' : 'flat',
       questionCard: stored.questionCard !== false,
+      runningColor: ['link', 'warm', 'secondary'].includes(stored.runningColor) ? stored.runningColor : 'theme',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -420,6 +421,7 @@ window.__ModuleLoader__.load({
       && a.composerBottomGap === b.composerBottomGap
       && a.processRows === b.processRows
       && a.questionCard === b.questionCard
+      && a.runningColor === b.runningColor
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -865,10 +867,22 @@ body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
 body[data-oh-my-jing] [data-dsh-jing-status-word] { display: inline-block; white-space: pre; }
 body[data-oh-my-jing] [data-dsh-jing-sending] { visibility: hidden !important; }
 body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
+body[data-oh-my-jing] {
+  --dsh-jing-running-color: var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor));
+}
+body[data-oh-my-jing][data-dsh-jing-running-color="link"] {
+  --dsh-jing-running-color: var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor));
+}
+body[data-oh-my-jing][data-dsh-jing-running-color="warm"] {
+  --dsh-jing-running-color: var(--dsw-alias-state-warn-label, var(--dsw-alias-link));
+}
+body[data-oh-my-jing][data-dsh-jing-running-color="secondary"] {
+  --dsh-jing-running-color: var(--dsw-alias-label-secondary, var(--dsw-alias-link));
+}
 body[data-oh-my-jing] :is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"] {
   width: calc(24px + var(--dsh-content-font-delta, 0px));
   height: calc(24px + var(--dsh-content-font-delta, 0px));
-  color: var(--dsw-alias-link, currentColor);
+  color: var(--dsh-jing-running-color, var(--dsw-alias-link, currentColor));
 }
 body[data-oh-my-jing] [data-chat-running] [class*="_runningText"] {
   position: relative;
@@ -888,7 +902,7 @@ body[data-oh-my-jing][data-dsh-jing-palette="kimi"] :is([data-chat-running], [da
   position: absolute;
   inset: 0;
   display: block;
-  background-color: var(--dsw-alias-link, currentColor);
+  background-color: var(--dsh-jing-running-color, var(--dsw-alias-link, currentColor));
   -webkit-mask: center / contain no-repeat var(--dsh-jing-running-mask);
   mask: center / contain no-repeat var(--dsh-jing-running-mask);
 }
@@ -1120,7 +1134,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   margin: 0 auto 6px;
   padding: 0 2px;
   min-height: 26px;
-  color: var(--dsw-alias-label-deep-diving, var(--dsw-alias-link, currentColor));
+  color: var(--dsh-jing-running-color, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
   font-size: calc(var(--dsh-content-font-size, 14px) - 2px);
   line-height: calc(20px + var(--dsh-content-font-delta, 0px));
 }
@@ -2748,6 +2762,12 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         processRowsDesc: '展开的过程组（思考 / 工具行）用宿主平铺列表，还是收进带分隔线的单列卡片。',
         processRowsFlat: '平铺',
         processRowsColumn: '单列',
+        runningColorTitle: '运行状态颜色',
+        runningColorDesc: '运行行的动态图标与文字共用一种颜色，可从当前配色里选择或跟随主题。',
+        runningColorTheme: '跟随主题',
+        runningColorLink: '链接色',
+        runningColorWarm: '暖金色',
+        runningColorSecondary: '次文字',
         questionCardTitle: '重绘提问卡片',
         questionCardDesc: '把模型提问卡片重绘为卡片样式并移到对话末尾；已回答的提问块同步重绘。',
         answerAnchorTitle: '回答首行定位',
@@ -2818,6 +2838,12 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
         processRowsDesc: 'Expanded process groups (thinking / tool rows) use the host flat list or a framed single-column card with dividers.',
         processRowsFlat: 'Flat',
         processRowsColumn: 'Column',
+        runningColorTitle: 'Running status colour',
+        runningColorDesc: 'Animated icon and text of the running line share one colour, chosen from the active palette.',
+        runningColorTheme: 'Follow theme',
+        runningColorLink: 'Link',
+        runningColorWarm: 'Warm gold',
+        runningColorSecondary: 'Secondary',
         questionCardTitle: 'Question card restyle',
         questionCardDesc: 'Restyle model question cards and place them at the end of the conversation; answered question blocks are restyled too.',
         answerAnchorTitle: "Anchor at the answer's first line",
@@ -3083,6 +3109,23 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
                     { value: 'roomy', label: t('composerGapRoomy') },
                   ],
                   onChange: (value) => writePrefs({ composerBottomGap: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('runningColorTitle'),
+                desc: t('runningColorDesc'),
+                disabled: themeOff,
+                control: h(Segment, {
+                  value: prefs.runningColor,
+                  label: t('runningColorTitle'),
+                  disabled: themeOff,
+                  options: [
+                    { value: 'theme', label: t('runningColorTheme') },
+                    { value: 'link', label: t('runningColorLink') },
+                    { value: 'warm', label: t('runningColorWarm') },
+                    { value: 'secondary', label: t('runningColorSecondary') },
+                  ],
+                  onChange: (value) => writePrefs({ runningColor: value }),
                 }),
               }))),
           h('section', { className: 'dsh-jing-settings-group' },
@@ -6719,6 +6762,7 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
             document.body.removeAttribute('data-dsh-jing-palette')
             document.body.removeAttribute('data-dsh-jing-process-column')
             document.body.removeAttribute('data-dsh-jing-question-card')
+            document.body.removeAttribute('data-dsh-jing-running-color')
           }
         })
 
@@ -6739,11 +6783,13 @@ body[data-oh-my-jing] [data-slot="sidebar"] [aria-current="page"]::before {
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
+            document.body.removeAttribute('data-dsh-jing-running-color')
             foldBusyUntil = 0
             return
           }
           document.body.setAttribute('data-oh-my-jing', '')
           document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
+          document.body.setAttribute('data-dsh-jing-running-color', prefs.runningColor || 'theme')
           applyTypography(prefs)
           if (prefs.composerScope !== 'off') {
             document.body.setAttribute('data-dsh-jing-composer-scope', prefs.composerScope)

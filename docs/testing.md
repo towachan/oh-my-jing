@@ -633,6 +633,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`installDockColors` 扩展：usage 胶囊第二段按 claude 缓存坡度（90/92/94/96/98/99，红→橙→黄→青绿→浅绿→绿）着色；activity 胶囊第二段按速度档位（20/40/70/100/130 tok/s，同色序）着色；用 `Range` 量第二段像素位置 + label 文本裁剪渐变（`background-clip:text`），不改宿主 DOM，第一段与 `·` 保持原色；Observer 监听 text/style/dark/palette + ResizeObserver/window resize 重算，主题关闭清理。
 - 验证：`test/dock-colors.mjs` 24/24（浅/暗：cache 0% 红/99% 绿、speed 10 红/78 中段/150 绿，标签渐变与 data 属性同步、textContent 不变）；`mobile` 16/16；截图 dock-colors-light.png / dock-colors-dark.png。
 - 未验证：三套配色观感、字体切换后渐变对齐（ResizeObserver/body style 监听已加，实机待看）、英文 locale 文案匹配（用 % / tok/s 解析）、0.4 运行态。
+## 2026-12-25 第九十三轮：运行状态颜色设置（图标+文字同色）
+
+- 需求：用户确认图标和文字同一个颜色即可，要求加设置从配色里选。
+- 实现：新偏好 `runningColor`（theme/link/warm/secondary，默认 theme）；`normalizePrefs` + `prefsEqual` 接入；`applyFeatures` 写 `body[data-dsh-jing-running-color]`；CSS 变量 `--dsh-jing-running-color` 统一驱动状态文字、`_runningIcon` 颜色与 gemini/kimi 蒙版 `::before` 背景；设置页「输入框」分组加四段选择「运行状态颜色」（跟随主题 / 链接色 / 暖金色 / 次文字），文案 zh/en 同步；关主题移除属性与变量生效。
+- 验证：新增 `test/running-color.mjs` 8/8（浅色 deepseek ×4 选项、暗色 gemini ×4 选项，状态文字与图标 computed color 同色且等于对应 token）；`test/settings.mjs` 222/222（新增默认 theme、切 warm 保存、重载持久、重置 theme 断言）；截图 running-color-theme.png / running-color-warm.png。
+- 未验证：真实切换设置时运行中状态的即时重绘（属性随 applyFeatures 更新，CSS 变量瞬时生效）、手机端设置页四段宽度、0.4 运行态。
 
 ## 边界
 

@@ -773,3 +773,10 @@
 - 理由: `installDockColors` 扩展 cache 坡度（claude 默认 90/92/94/96/98/99 红→绿）与速度档位（20/40/70/100/130 tok/s，同色序）；用 Range 测量 + label 文本裁剪渐变仅染第二段，避免移动 React 管理的文本节点；Observer + ResizeObserver + resize 重算。
 - 来源: 用户 2026-12-25；test/dock-colors.mjs 24/24、mobile 16/16
 - 遗留风险: 三套配色与字体切换后对齐观感、英文 locale 匹配（% / tok/s）、0.4 未测。
+
+## [2026-12-25T20:52:15+08:00] 运行状态颜色设置（图标+文字同色）
+- 状态: accepted
+- 上下文: 用户问运行行图标+文字能否从配色里选；确认同一颜色并加设置。
+- 理由: 新偏好 `runningColor`（默认 theme=link，另 link/warm/secondary）；统一 CSS 变量驱动文字、图标与星轨/弦月蒙版；设置页输入框分组新增四段选择并持久化。
+- 来源: 用户 2026-12-25；test/running-color.mjs 8/8、settings 222/222
+- 遗留风险: 运行中切换主题/设置的即时观感、手机端设置页宽度、0.4 未测。
