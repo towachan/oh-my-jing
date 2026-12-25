@@ -348,6 +348,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「暗色主题代码块的背景 又不太明显了 改成灰色背景看看？」。
 - 改动：暗色 `markdown-code-block` 从主题淡染 `mix(dFlow, secondary, 0.12)` 改为中性灰 `mix(D.background, D.primaryText, 0.18)`：#27292E / #292730 / #272930；banner 0.24（#313439 / #34313C / #32353C）、inline/tag 0.14（#202126 / #221F28 / #202228）；亮色不变。
 - 验证：test/settings.mjs 200/200、test/fonts.mjs 17/17 通过；截图 fonts-chat.png（代码块灰底与面板明显分离）；无 console 错误。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第五十一轮：暗色代码块灰底再调亮
+
+- 反馈：「还是有点暗 调亮一点吧」。
+- 改动：暗色 `markdown-code-block` 提亮到 `mix(D.background, D.primaryText, 0.24)`：#313439 / #34313C / #32353C；banner 与代码体同色；inline/tag `0.20`（#2A2C32 / #2D2A34 / #2B2D34）；亮色不变。
+- 验证：test/settings.mjs 200/200、test/fonts.mjs 17/17 通过；截图 fonts-chat.png；无 console 错误。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
