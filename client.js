@@ -120,10 +120,10 @@ window.__ModuleLoader__.load({
       const popText = p.darkText
       // The conversation flow panel is a theme-tinted surface (light wash /
       // deep theme blue); text colours are checked against it as well.
-      // Light mode swaps the canvas and the flow panel so the large chat
-      // surface is the softer tinted tone and the outer canvas stays near-white.
-      const lCanvas = mix(L.background, L.surface, 0.75)
-      const lFlow = L.background
+      // Light mode keeps the outer canvas on the palette background and lifts
+      // the flow panel toward the surface tone (after both seeds were dimmed).
+      const lCanvas = L.background
+      const lFlow = mix(L.background, L.surface, 0.75)
       const dFlow = mix(D.background, D.surface, 0.45)
       // The left sidebar is a deep palette-tinted blue in dark mode; text
       // colours must also hold contrast on it (and on the canvas and panel).
