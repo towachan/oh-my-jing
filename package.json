@@ -19,7 +19,8 @@
     "README.md",
     "NOTICE.md",
     "LICENSE",
-    "icon.webp"
+    "icon.webp",
+    "icon.svg"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.4 || ^0.4.0-alpha.1"
