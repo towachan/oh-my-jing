@@ -9,6 +9,7 @@
 | 规范名称 | 常见说法 / 别名 | 指什么 | DOM / 代码锚点 |
 | --- | --- | --- | --- |
 | **镜像运行行** | 运行行、运行状态行、输入框上面那行、输入卡上方状态行 | 主题把宿主运行行镜像到**输入卡上方左侧**的可见一行：图标 + 用时前缀 + 活动词 + 尾部 `···` + 超时徽标。**默认说「运行行」时指它**，除非明确说「宿主运行行」 | `[data-dsh-jing-composer-status]`；文字 `.dsh-jing-composer-status-text`；图标 `.dsh-jing-composer-status-icon`；活动词 `.dsh-jing-composer-status-word` |
+| **运行行图标** | 运行图标、运行行图标、状态图标、鲸尾图标、星芒/星星图标、月亮/弦月图标 | 镜像运行行最左侧的 24px 图标（从宿主运行行 `[class*="_runningIcon"]` 克隆到 `.dsh-jing-composer-status-icon`）。**按配色三选一**：深海蓝=宿主鲸尾（`RunningWhaleTail`）；星界紫=四角星/星芒线条（`::before` mask，2.2s 微闪）；夜曲蓝=凸月/弦月线条（`::before` mask，2.6s 轻浮）。颜色跟随「运行状态颜色」`runningColor` 的 `--dsh-jing-running-color`（发送按钮色/链接色/暖金色/次文字）；`prefers-reduced-motion` 关闭微动。宿主行隐藏但图标节点仍会被克隆。**不是**设置导航图标/插件图标/右下角线绘 | 镜像容器 `.dsh-jing-composer-status-icon`；克隆的宿主图标 `[class*="_runningIcon"]`；宿主原图标 `[data-chat-running] [class*="_runningIcon"]`；mask 变量 `--dsh-jing-running-mask`；动画 `dsh-jing-icon-twinkle` / `dsh-jing-icon-float`；颜色 `--dsh-jing-running-color` |
 | **宿主运行行** | DSH 运行行、原运行行、隐藏宿主行 | DSH 自己的 `[data-chat-running]` 节点。主题启用时它在对话流内被隐藏，但继续计时/轮换/更新，是镜像行的数据源 | `[data-chat-running]`（`[data-dsh-jing-composer-running]` 内容上隐藏）；图标 `[class*="_runningIcon"]`；文字 `[class*="_runningText"]`；活动词 span `[data-dsh-jing-status-word]`；目标词属性 `data-dsh-jing-status-target` |
 | **活动词** | 行动词、当前行动、运行文案、深度求索中/正在运行命令… | 运行行里随当前动作变化的文字（`深度求索中`、`正在运行命令：…`、`正在读取…` 等）。镜像行只让**活动词**上下滚动；用时与尾部 `···` 保持静态 | `.dsh-jing-composer-status-word`（镜像）；`[data-dsh-jing-status-word]`（宿主）；目标词 `data-dsh-jing-status-target`（宿主行属性） |
 | **用时前缀** | 用时、运行时间、用时多少分多少秒、X分Y秒 | 镜像运行行最前面的耗时片段，显示为 `用时 4秒，`（超过 60 秒为 `用时 1分2秒，`）。时钟持续更新，但只改静态前缀，不参与滚动。宿主原文仍在活动词后缀，仅镜像重排 | `.dsh-jing-composer-status-text` 的前导文本节点；代码 `formatMirrorParts` |
@@ -91,6 +92,8 @@
 | 用户说 | 首选规范名称 | 备注 |
 | --- | --- | --- |
 | 运行行 / 运行状态行 / 输入框上面那行 | 镜像运行行 | 若指会话流里被隐藏的原生节点，说「宿主运行行」 |
+| 运行行那个图标 / 运行图标 | 运行行图标 | 三套配色分别是鲸尾（深海蓝）/四角星（星界紫）/凸月（夜曲蓝），不是插件图标也不是设置导航图标 |
+| 图标 | 需按位置说全：运行行图标 / 设置导航图标 / 插件图标 / 桌面角色 | 术语表 / README / 文档里的「图标」经常指不同对象；写需求或排查时请带限定词 |
 | 思考/运行命令那一块 | 过程组 | 整个可折叠组；单个行说「过程成员行」/「思考行」/「命令行」 |
 | 过程行 | 过程成员行 或 过程组？（需结合上下文） | 建议直接说「过程组（整块）」或「过程成员行」；「过程区上方」= 过程组内容首部 |
 | 输入框 | 输入卡（整张）/ 输入区（编辑区）/ 输入胶囊（外壳） | 见第 4 节；提光标动画时目标通常是输入区 |
