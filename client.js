@@ -20,7 +20,6 @@ window.__ModuleLoader__.load({
         accent: '#4AB3D6',
         warm: '#D0A150',
         darkSurface: '#15181E',
-        darkSidebar: '#040507',
         darkText: '#B6BECC',
         darkFilled: true,
         light: {
@@ -40,7 +39,6 @@ window.__ModuleLoader__.load({
         accent: '#C846D4',
         warm: '#ECA938',
         darkSurface: '#1A1624',
-        darkSidebar: '#050408',
         darkText: '#C1BBD2',
         darkFilled: true,
         light: {
@@ -60,7 +58,6 @@ window.__ModuleLoader__.load({
         accent: '#5D9CEC',
         warm: '#D9BE7A',
         darkSurface: '#181C27',
-        darkSidebar: '#040508',
         darkText: '#BBC2D2',
         darkFilled: true,
         light: {
@@ -125,15 +122,20 @@ window.__ModuleLoader__.load({
       // deep theme blue); text colours are checked against it as well.
       const lFlow = mix(L.background, L.surface, 0.75)
       const dFlow = mix(D.background, D.surface, 0.45)
-      // Corrected text / link colours (WCAG AA for body text), valid on both
-      // the base canvas and the slightly different conversation panel.
+      // The left sidebar is a deep palette-tinted blue in dark mode; text
+      // colours must also hold contrast on it (and on the canvas and panel).
+      const lSidebar = mix(L.background, p.secondary, 0.06)
+      const dSidebar = mix(D.background, p.primary, 0.65)
+      // Corrected text / link colours (WCAG AA for body text), valid on the
+      // base canvas, the conversation panel and the sidebar.
       const ensureOnBoth = (fg, panel, base, min) => ensureContrast(ensureContrast(fg, panel, min), base, min)
-      const lSecondary = ensureOnBoth(L.secondaryText, lFlow, L.background, 4.5)
-      const dSecondary = ensureOnBoth(D.secondaryText, dFlow, D.background, 4.5)
-      const lTertiary = ensureOnBoth(mix(L.secondaryText, L.background, 0.16), lFlow, L.background, 3.0)
-      const dTertiary = ensureOnBoth(mix(D.secondaryText, D.background, 0.16), dFlow, D.background, 3.0)
-      const lLink = ensureOnBoth(p.secondary, lFlow, L.background, 4.5)
-      const dLink = ensureOnBoth(p.accent, dFlow, D.background, 4.5)
+      const ensureOnAll = (fg, base, panel, sidebar, min) => ensureContrast(ensureContrast(ensureContrast(fg, panel, min), base, min), sidebar, min)
+      const lSecondary = ensureOnAll(L.secondaryText, L.background, lFlow, lSidebar, 4.5)
+      const dSecondary = ensureOnAll(D.secondaryText, D.background, dFlow, dSidebar, 4.5)
+      const lTertiary = ensureOnAll(mix(L.secondaryText, L.background, 0.16), L.background, lFlow, lSidebar, 3.0)
+      const dTertiary = ensureOnAll(mix(D.secondaryText, D.background, 0.16), D.background, dFlow, dSidebar, 3.0)
+      const lLink = ensureOnAll(p.secondary, L.background, lFlow, lSidebar, 4.5)
+      const dLink = ensureOnAll(p.accent, D.background, dFlow, dSidebar, 4.5)
       // Brand fills are the theme's saturated secondary hue with white text in
       // both modes (darkFilled keeps this polarity for dark too); the bright
       // accent hue is reserved for highlights, links, focus and selection.
@@ -156,8 +158,6 @@ window.__ModuleLoader__.load({
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
       // Shared surfaces.
-      const lSidebar = mix(L.background, p.secondary, 0.06)
-      const dSidebar = p.darkSidebar ?? mix(D.background, D.surface, 0.45)
       const lCode = mix(L.surface, L.background, 0.55)
       const dCode = mix(dFlow, p.secondary, 0.12)
       const dCodeBanner = mix(dFlow, p.secondary, 0.18)

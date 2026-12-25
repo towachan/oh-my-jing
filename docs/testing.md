@@ -245,6 +245,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈（用户截图）：代码块背景与对话面板几乎同色、展开的行动内容边框不明显，问 palette 里有没有合适背景。
 - 改动：暗色代码块背景改用调色板淡染（用户反馈初版仍偏亮后压深一档）——`markdown-code-block` = `mix(flow, secondary, 0.12)`（#131B26 / #191428 / #1B1C2A），banner 0.18（#16202F / #1E1732 / #212234），行内代码/tag 0.10（#131923 / #181225 / #191A27）；边框 alpha 略加强（浅 0.07/0.13/0.18/0.24，暗 0.11/0.17/0.23/0.29）；`[data-code-wrap]` 加 1px inset border-l2，`[data-variant="others"] pre`/`[data-variant="bash"] pre` 用 1px border-l2。亮色代码块保持原浅灰底。
 - 验证：test/settings.mjs 164/164；DOM 实测 `[data-code-wrap]` 背景 rgb(29,40,57)、inset 边框 rgba(182,190,204,0.17) 1px；截图 code-view.png（展开思考中的代码块）。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第三十三轮：左侧会话栏改深蓝
+
+- 反馈：「左边显示会话的侧边栏 背景色改成深一点蓝色看看？」
+- 改动：暗色侧栏 `--dsw-specific-sidebar-fill` 从近黑改为调色板主色淡染 `mix(background, primary, 0.65)`：deepseek `#141C35` / gemini `#160F29` / kimi `#171A36`（删掉原 `darkSidebar` 近黑常量）；文字/链接对比改为 `ensureOnAll` 同时校验底色、对话面板与侧栏。
+- 验证：test/settings.mjs 176/176 通过（新增侧栏上的次文/链接对比配对，浅色侧栏导致 light 的次文/链接也更严并自动压深）；无 console 错误；截图 panel-layer.png 可见深蓝侧栏与主画布区分。未验证真实页面观感、0.4 运行态。
 
 ## 边界
 
