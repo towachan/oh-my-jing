@@ -21,14 +21,14 @@ window.__ModuleLoader__.load({
         warm: '#D0A150',
         darkSurface: '#15181E',
         darkSidebar: '#040507',
-        darkText: '#D9DEE7',
+        darkText: '#B6BECC',
         darkFilled: true,
         light: {
           background: '#F4F7FC', surface: '#FFFFFF', primaryText: '#121726', secondaryText: '#6E82A5',
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#07080B', surface: '#181B22', primaryText: '#D9DEE7', secondaryText: '#A8B0BE',
+          background: '#07080B', surface: '#181B22', primaryText: '#B6BECC', secondaryText: '#98A1AF',
           primaryButton: '#3464A4', secondaryButton: '#181B22', accent: '#4AB3D6', divider: '#23262E',
         },
       },
@@ -41,14 +41,14 @@ window.__ModuleLoader__.load({
         warm: '#ECA938',
         darkSurface: '#1A1624',
         darkSidebar: '#050408',
-        darkText: '#E0DCEB',
+        darkText: '#C1BBD2',
         darkFilled: true,
         light: {
           background: '#F6F3FC', surface: '#FFFFFF', primaryText: '#110B22', secondaryText: '#7B7099',
           primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
         },
         dark: {
-          background: '#08060C', surface: '#181420', primaryText: '#E0DCEB', secondaryText: '#B2A9C6',
+          background: '#08060C', surface: '#181420', primaryText: '#C1BBD2', secondaryText: '#9F97B6',
           primaryButton: '#644BB4', secondaryButton: '#181420', accent: '#C846D4', divider: '#241F31',
         },
       },
@@ -61,14 +61,14 @@ window.__ModuleLoader__.load({
         warm: '#D9BE7A',
         darkSurface: '#181C27',
         darkSidebar: '#040508',
-        darkText: '#DDE0EB',
+        darkText: '#BBC2D2',
         darkFilled: true,
         light: {
           background: '#F6F7FC', surface: '#FFFFFF', primaryText: '#121429', secondaryText: '#7E84A3',
           primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
         },
         dark: {
-          background: '#07080C', surface: '#161A24', primaryText: '#DDE0EB', secondaryText: '#A9AEC4',
+          background: '#07080C', surface: '#161A24', primaryText: '#BBC2D2', secondaryText: '#9BA3B7',
           primaryButton: '#7A72B8', secondaryButton: '#161A24', accent: '#5D9CEC', divider: '#222736',
         },
       },
@@ -123,15 +123,17 @@ window.__ModuleLoader__.load({
       const popText = p.darkText
       // The conversation flow panel is a theme-tinted surface (light wash /
       // deep theme blue); text colours are checked against it as well.
-      const lFlow = mix(L.background, p.secondary, 0.10)
-      const dFlow = mix(D.background, p.secondary, 0.18)
-      // Corrected text / link colours (WCAG AA for body text).
-      const lSecondary = ensureContrast(L.secondaryText, lFlow, 4.5)
-      const dSecondary = ensureContrast(D.secondaryText, dFlow, 4.5)
-      const lTertiary = ensureContrast(mix(L.secondaryText, L.background, 0.16), lFlow, 3.0)
-      const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), dFlow, 3.0)
-      const lLink = ensureContrast(p.secondary, lFlow, 4.5)
-      const dLink = ensureContrast(p.accent, dFlow, 4.5)
+      const lFlow = mix(L.background, L.surface, 0.75)
+      const dFlow = mix(D.background, D.surface, 0.45)
+      // Corrected text / link colours (WCAG AA for body text), valid on both
+      // the base canvas and the slightly different conversation panel.
+      const ensureOnBoth = (fg, panel, base, min) => ensureContrast(ensureContrast(fg, panel, min), base, min)
+      const lSecondary = ensureOnBoth(L.secondaryText, lFlow, L.background, 4.5)
+      const dSecondary = ensureOnBoth(D.secondaryText, dFlow, D.background, 4.5)
+      const lTertiary = ensureOnBoth(mix(L.secondaryText, L.background, 0.16), lFlow, L.background, 3.0)
+      const dTertiary = ensureOnBoth(mix(D.secondaryText, D.background, 0.16), dFlow, D.background, 3.0)
+      const lLink = ensureOnBoth(p.secondary, lFlow, L.background, 4.5)
+      const dLink = ensureOnBoth(p.accent, dFlow, D.background, 4.5)
       // Brand fills are the theme's saturated secondary hue with white text in
       // both modes (darkFilled keeps this polarity for dark too); the bright
       // accent hue is reserved for highlights, links, focus and selection.
@@ -146,10 +148,10 @@ window.__ModuleLoader__.load({
       // Warm gold is for small highlights/badges (warn label, status accents),
       // adjusted for text contrast on each base.
       const warm = p.warm
-      const lWarnLabel = ensureContrast(warm, lFlow, 4.5)
-      const dWarnLabel = ensureContrast(warm, dFlow, 4.5)
-      const lWarnPrimary = ensureContrast(warm, lFlow, 3.0)
-      const dWarnPrimary = ensureContrast(warm, dFlow, 3.0)
+      const lWarnLabel = ensureOnBoth(warm, lFlow, L.background, 4.5)
+      const dWarnLabel = ensureOnBoth(warm, dFlow, D.background, 4.5)
+      const lWarnPrimary = ensureOnBoth(warm, lFlow, L.background, 3.0)
+      const dWarnPrimary = ensureOnBoth(warm, dFlow, D.background, 3.0)
       const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
       const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
       const popAction = ensureContrast(p.accent, popBg, 4.5)
@@ -813,14 +815,22 @@ body[data-oh-my-jing] [data-streaming] [data-dsh-jing-reveal-run]::highlight(dsh
 
 /* Conversation flow panel: a slightly raised column over the base canvas.
    Only the top-level chat column carries data-chat-flow; process-group content
-   rows also use data-chat-flow and must stay plain. */
+   rows also use data-chat-flow and must stay plain. The visible card is a
+   sibling layer (installFlowPanel) so chat-follow's column transform does not
+   drag the card's bottom edge with the running row pinned. */
 body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  padding: 16px 28px 20px;
+  margin-bottom: 24px;
+}
+body[data-oh-my-jing] .dsh-jing-flow-panel {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
   background: var(--dsh-jing-flow-bg, transparent);
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   border-radius: 18px;
-  box-sizing: border-box;
-  padding: 16px 28px 20px;
-  margin-bottom: 24px;
 }
 
 /* Settings page: rendered in Settings and on the Plugins detail page. */
@@ -2323,6 +2333,121 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
      * follows the tail, so growing content (and the stream slide, which the
      * row counter-slides) never pushes the "深度求索中…" line around.
      */
+    /**
+     * Flow cards: paint the themed panel as a positioned sibling behind the
+     * top-level chat column. Keeping the card outside the column means our
+     * chat-follow translateY (and its counter-slide on the running row) cannot
+     * drag the card's bottom edge downward every time streamed content grows.
+     */
+    function installFlowPanel() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const COLUMN = '[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])'
+      const PANEL_ATTR = 'data-dsh-jing-flow-panel'
+      const entries = new Map()
+      let queued = false
+      let frame = 0
+      let resizeObserver = null
+      let observer = null
+
+      const translateYOf = (element) => {
+        const transform = getComputedStyle(element).transform
+        if (!transform || transform === 'none') return 0
+        const match = /matrix\(([^)]+)\)/.exec(transform)
+        if (match === null) return 0
+        const ty = Number.parseFloat(match[1].split(',')[5])
+        return Number.isFinite(ty) ? ty : 0
+      }
+      const detach = (column) => {
+        const entry = entries.get(column)
+        if (entry === undefined) return
+        entries.delete(column)
+        entry.panel.remove()
+        if (resizeObserver !== null) {
+          resizeObserver.unobserve(column)
+          resizeObserver.unobserve(entry.parent)
+        }
+        let parentUsed = false
+        for (const other of entries.values()) if (other.parent === entry.parent) parentUsed = true
+        if (!parentUsed) {
+          if (entry.prevPosition === '') entry.parent.style.removeProperty('position')
+          else entry.parent.style.setProperty('position', entry.prevPosition, entry.prevPriority)
+        }
+      }
+      const attach = (column) => {
+        const parent = column.parentElement
+        if (parent === null) return null
+        const prevPosition = parent.style.getPropertyValue('position')
+        const prevPriority = parent.style.getPropertyPriority('position')
+        if (getComputedStyle(parent).position === 'static') parent.style.setProperty('position', 'relative')
+        const panel = document.createElement('div')
+        panel.className = 'dsh-jing-flow-panel'
+        panel.setAttribute(PANEL_ATTR, '')
+        panel.setAttribute('aria-hidden', 'true')
+        parent.insertBefore(panel, column)
+        const entry = { panel, parent, prevPosition, prevPriority }
+        entries.set(column, entry)
+        if (resizeObserver !== null) {
+          resizeObserver.observe(column)
+          resizeObserver.observe(parent)
+        }
+        return entry
+      }
+      const place = (column, entry) => {
+        const rect = column.getBoundingClientRect()
+        if (rect.width === 0 && rect.height === 0) {
+          if (entry.panel.style.display !== 'none') entry.panel.style.display = 'none'
+          return
+        }
+        if (entry.panel.style.display === 'none') entry.panel.style.removeProperty('display')
+        const ty = translateYOf(column)
+        const parentRect = entry.parent.getBoundingClientRect()
+        const parentStyle = getComputedStyle(entry.parent)
+        const originLeft = parentRect.left + (Number.parseFloat(parentStyle.borderLeftWidth) || 0)
+        const originTop = parentRect.top + (Number.parseFloat(parentStyle.borderTopWidth) || 0)
+        entry.panel.style.left = `${rect.left - originLeft}px`
+        entry.panel.style.top = `${rect.top - ty - originTop}px`
+        entry.panel.style.width = `${rect.width}px`
+        entry.panel.style.height = `${rect.height}px`
+      }
+      const update = () => {
+        queued = false
+        frame = 0
+        const columns = new Set(document.querySelectorAll(COLUMN))
+        for (const column of [...entries.keys()]) {
+          if (!columns.has(column) || !column.isConnected || entries.get(column)?.parent !== column.parentElement) detach(column)
+        }
+        for (const column of columns) {
+          if (!column.isConnected) continue
+          const entry = entries.get(column) ?? attach(column)
+          if (entry !== null) place(column, entry)
+        }
+      }
+      const schedule = () => {
+        if (queued) return
+        queued = true
+        frame = requestAnimationFrame(update)
+      }
+      resizeObserver = new ResizeObserver(() => {
+        // Keep the card's height in step with the column in the same frame as
+        // streamed growth and fold animations.
+        if (frame !== 0) { cancelAnimationFrame(frame); frame = 0 }
+        queued = false
+        update()
+      })
+      observer = new MutationObserver(schedule)
+      observer.observe(document.body, { childList: true, subtree: true })
+      window.addEventListener('resize', schedule)
+      schedule()
+      return () => {
+        observer.disconnect()
+        window.removeEventListener('resize', schedule)
+        if (frame !== 0) cancelAnimationFrame(frame)
+        if (resizeObserver !== null) resizeObserver.disconnect()
+        for (const column of [...entries.keys()]) detach(column)
+        entries.clear()
+      }
+    }
+
     function installRunningPin() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const PIN = 'data-dsh-jing-pin'
@@ -3619,6 +3744,9 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
             ]],
             ['runningStatus', peer ? 'off' : 'on', () => [
               installRunningStatus,
+            ]],
+            ['flowPanel', 'on', () => [
+              installFlowPanel,
             ]],
           ]
           for (const [name, signature, installers] of wanted) {

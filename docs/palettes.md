@@ -14,8 +14,8 @@
 
 **暗色：真黑底 + 主题点缀（2026-12-25，参考用户提供的 Gemini「True Black / OLED」设计稿）**
 
-- 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏（`darkSidebar`）纯黑 `#040507` / `#050408` / `#040508`；**对话列 `[data-chat-flow]` 面板**用新增 token `--dsh-jing-flow-bg`：**主题色淡染**——暗色 `mix(background, secondary, 0.18)`：deepseek `#0F1927` / gemini `#19122A` / kimi `#1C1B2B`（压暗后的深蓝 / 深紫 / 深靛面板）；亮色 `mix(background, secondary, 0.10)`：`#E1E8F3` / `#E7E2F5` / `#EAEAF5`（浅蓝 / 浅紫 / 浅靛面板）。由我们的 CSS 画在 `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])` 上（只匹配对话列，排除过程组内容行——宿主在 `[data-step-process-content]` 上也标了 `data-chat-flow`；`background` + `1px border` + `border-radius:18px` + `padding:16px 28px 20px` + `margin-bottom:24px` + `box-sizing:border-box`）。会话文本的次要文字、链接、金色警示都改为同时以该面板为背景做 `ensureContrast`；`[data-chat-running][data-dsh-jing-pin]` 运行行与思考展开时宿主粘性表头（`ReasoningRow` 原本用 `bg-base`）背景都改跟 `--dsh-jing-flow-bg`，不再出现黑色条；卡片/输入面（`surface`）`#181B22` / `#181420` / `#161A24`；浮层（`darkSurface`）`#15181E` / `#1A1624` / `#181C27`。
-- 文字保证会话流清晰，但主文字不用纯白（避免刺眼）：主文字 `#D9DEE7` / `#E0DCEB` / `#DDE0EB`；次文 `#A8B0BE` / `#B2A9C6` / `#A9AEC4`（对暗底约 8–9，不再是 4.6 的灰蓝）。
+- 三套暗色统一以近黑为底，不再整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏（`darkSidebar`）纯黑 `#040507` / `#050408` / `#040508`；**对话列 `[data-chat-flow]` 面板**用新增 token `--dsh-jing-flow-bg`：**浅一档中性黑 / 近白**（用户反馈主题蓝不协调，退回到中性色）——暗色 `mix(background, surface, 0.45)`：deepseek `#0F1115` / gemini `#0F0C15` / kimi `#0E1017`；亮色 `mix(background, surface, 0.75)`：`#FCFDFE` / `#FDFCFE` / `#FDFDFE`。面板不再画在对话列自身上，而是由 `installFlowPanel` 在列前插入一个 `position:absolute` 的兄弟层 `.dsh-jing-flow-panel`（对齐列的 layout box：`background` + `1px border` + `border-radius:18px`，`pointer-events:none`；`ResizeObserver` 同帧跟随列高，`place()` 用列 `getBoundingClientRect().top - translateY` 取布局位置，不受 chat-follow 滑入变换影响），列本身只保留 `padding:16px 28px 20px` + `margin-bottom:24px` + 透明 1px 边框（选择器 `[data-chat-flow]:not([data-step-process-content])` 排除过程组内容行）。这样流式思考展开尚未封顶、列做 `translateY` 滑入且运行行做反向补偿时，卡片底边保持不动，不会随内容增长反复向下弹出。次要文字、链接、金色警示同时以底色和面板为背景做 `ensureContrast`（`ensureOnBoth`）；`[data-chat-running][data-dsh-jing-pin]` 运行行与思考展开时宿主粘性表头（`ReasoningRow` 原本用 `bg-base`）背景都改跟 `--dsh-jing-flow-bg`，不再出现黑色条；卡片/输入面（`surface`）`#181B22` / `#181420` / `#161A24`；浮层（`darkSurface`）`#15181E` / `#1A1624` / `#181C27`。
+- 文字保证会话流清晰，但主文字不用纯白（用户反馈高对比不舒服，进一步降到约 10–11 对比）：主文字 `#B6BECC` / `#C1BBD2` / `#BBC2D2`；次文 `#98A1AF` / `#9F97B6` / `#9BA3B7`（约 7–8 对比）。
 - 主题色作点缀：三套都用 `darkFilled: true`，暗色主按钮/开关/复选框/选中 = 主题饱和色 + 白字（保证对比 ≥4.5：deepseek `#3464A4`、gemini `#644BB4`、kimi 调整后 `#746CAF`），`label-primary-foreground` 明暗都为白；链接、焦点环、侧栏/选中背景的强调色、用户气泡微染用亮强调色（`#4AB3D6` / `#C846D4` / `#5D9CEC`）。
 - 金色 `warm: #D0A150 / #ECA938 / #D9BE7A` 映射到 `state-warn-*`（文字对比用 `ensureContrast` 修正到 ≥4.5）作为徽章/提醒类点缀（如「暂未响应」徽标、警告文字）；error/success/done 等语义色仍保留宿主。
 - **亮色**同步加了主题感：主按钮/品牌色从深墨改为主题次色（保证白字 ≥4.5：`#3464A4` / `#644BB4` / `#746CAF`），开关、激活配色卡边框、链接用主题色/强调色；浅底/卡片/次文对比修正保持不变。
@@ -40,14 +40,14 @@
 
 | 项 | 原始问题 | 处理与结果（浅色/暗色） |
 |---|---|---|
-| 次要文字 `label-secondary` | 浅底 3.62 / 4.14 / 3.43（< 4.5）；Gemini 暗底 4.22；主题蓝面板上进一步降低 | 以 flow 面板为背景压深/提亮到 ≥4.5：浅色 `#586884` / `#695F82` / `#5E637A`，暗色 `#A8B0BE` / `#B2A9C6` / `#A9AEC4` |
-| 浅色链接 / 次级按钮 | Kimi `#7A72B8` 白字仅 4.26，浅底/面板上不足 | `ensureContrast(secondary, white/flow, 4.5)`：品牌按钮 `#3464A4` / `#644BB4` / `#746CAF`；浅色链接 `#3464A4` / `#644BB4` / `#68619C` |
-| 暗色链接 / 焦点 | 部分 accent 对比不足（面板提亮后更低） | `ensureContrast(accent, dFlow, 4.5)`：`#4AB3D6` / `#CE58D8` / `#5D9CEC` |
+| 次要文字 `label-secondary` | 浅底 3.62 / 4.14 / 3.43（< 4.5）；Gemini 暗底 4.22 | 同时以底色和 flow 面板为背景压深/提亮到 ≥4.5：浅色 `#5E6F8E` / `#756A91` / `#6B708B`，暗色 `#98A1AF` / `#9F97B6` / `#9BA3B7` |
+| 浅色链接 / 次级按钮 | Kimi `#7A72B8` 白字仅 4.26，浅底/面板上不足 | `ensureContrast(secondary, white/flow/base, 4.5)`：品牌按钮 `#3464A4` / `#644BB4` / `#746CAF`；浅色链接 `#3464A4` / `#644BB4` / `#6E67A6` |
+| 暗色链接 / 焦点 | 部分 accent 对比不足 | `ensureOnBoth(accent, dFlow, dbg, 4.5)`：`#4AB3D6` / `#C846D4` / `#5D9CEC` |
 | info 按钮 | 白字对比不足 | secondary 调整到白字 ≥4.5 |
 | 金色 `warmAccent` | 浅底 1.69–2.20 | 不作文字/链接色；仅装饰/徽章 |
 | 暗色层级 | `surface` 与 `background` 仅 1.11–1.22 | 用 `border-l*` 与 `layer-2/3` 撑出层次 |
 | 暗色按钮极性 | Gemini 暗色次按钮比主按钮更黑 | 三套统一 `darkFilled`：暗色主按钮 = 主题饱和色 + 白字（deepseek `#3464A4` 5.99、gemini `#644BB4` 6.55、kimi 调为 `#746CAF` 4.66） |
-| 金色警示/徽章 | 浅底上金 #D0A150 等对比不足 | `state-warn-label` 用 `ensureContrast(warm, flow, 4.5)`：浅色 `#7D6130` / `#825D1F` / `#776843`，暗色 `#D0A150` / `#ECA938` / `#D9BE7A` |
+| 金色警示/徽章 | 浅底上金 #D0A150 等对比不足 | `state-warn-label` 用 `ensureOnBoth(warm, flow, base, 4.5)`：浅色 `#876934` / `#8E6522` / `#7C6C45`，暗色 `#D0A150` / `#ECA938` / `#D9BE7A` |
 
 ## 验证
 

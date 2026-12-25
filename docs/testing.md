@@ -228,6 +228,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 颜色：暗色 flow 面板混合比例 0.30 → 0.18（deepseek `#0F1927` / gemini `#19122A` / kimi `#1C1B2B`）；暗色主文字与浮层文字改为柔和白（`#D9DEE7` / `#E0DCEB` / `#DDE0EB`）；亮色不变。test/settings.mjs 164/164 通过（含 flow 面板对比度）。
 - 抖动：复现（流式生成时向上滚轮）发现 chat-follow 的列滑入在被宿主 scroll-pin 拉回时反复 startSlide/stopGlide，列 transform 连续 34 帧变化，底部上下弹跳；修复为监听向上滚动（scrollTop 下降 >0.5px）后暂停列滑入 `readerHoldUntil = now + 450ms` 并立即停滑。复测同一脚本：向上滚轮期间 transform 帧从 34 → 1，底部只随宿主滚动平滑移动（宿主在 25px 跟随阈值内仍会拉回 scrollTop，属宿主行为）。thinking-long 回归通过；截图 think-dark-bg-check.png。
 - 未验证：用户真实会话里（尤其非流式静态长对话）的抖动是否仍有；若仍有需用户给出复现步骤（流式中/结束后、面板整块还是底边）。
+## 2026-12-25 第三十轮：面板改回浅黑、文字再调柔、面板改为列外静态层修「深度求索中下方反复变大」
+
+- 反馈：① 深度求索中（展开的思考还没到高度上限时）那行文字下方不停向下变大再恢复原样；② 主题蓝不协调，换回浅一点的黑色；③ 白色文字再柔和一些（高对比不舒服）。
+- ① 根因：思考未封顶前每行长高都会触发宿主 scroll-pin，`chat-follow` 给对话列做 `translateY` 滑入（from→0），运行行被反向补偿固定在屏幕；但之前面板背景/边框画在列上，列滑入时把卡片底边一起拖下去再收回，所以每段新思考都「向下变大再恢复」。修复：新增 `installFlowPanel`，在列前插入 `position:absolute` 的兄弟层 `.dsh-jing-flow-panel` 画面板（对齐列 layout box：`getBoundingClientRect().top - translateY` 去除滑入位移；RO 同帧跟踪列高；父级临时 `position:relative`），列只保留 padding/margin 和透明边框。复测流式（长对话第二轮流式思考）46 个有变换帧中，列 rect 底 515→494、运行行底固定 472、面板底固定 493；卡片底边不再随滑入向下弹出。
+- ②③：`--dsh-jing-flow-bg` 回中性色——暗色 `mix(background, surface, 0.45)`：#0F1115 / #0F0C15 / #0E1017（浅一档黑），亮色 `mix(background, surface, 0.75)`：#FCFDFE / #FDFCFE / #FDFDFE；暗色主文字再降为 `#B6BECC` / `#C1BBD2` / `#BBC2D2`（对比约 10–11），次文 `#98A1AF` / `#9F97B6` / `#9BA3B7`（约 7–8）；次要文字/链接/金色警示改为 `ensureOnBoth` 同时满足底色与面板对比。
+- 验证：test/settings.mjs 164/164；DOM 实测面板与列 layout rect 完全一致（bg rgb(15,17,17? 15,17,21)）、面板位于列前、内容在面板上方；无 console 错误。截图 panel-layer.png。
+- 未验证：真实用户页面观感；DSH 0.4 运行态。
 
 ## 边界
 

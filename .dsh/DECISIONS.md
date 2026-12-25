@@ -169,3 +169,11 @@
 - 理由: 暗色 flow 面板改 `mix(background, secondary, 0.18)`（`#0F1927` / `#19122A` / `#1C1B2B`）；暗色主文字/浮层文字改柔和白（`#D9DEE7` / `#E0DCEB` / `#DDE0EB`）；`installChatFollow` 的 `onScroll` 检测到向上滚动（scrollTop 下降 >0.5px）即 `readerHoldUntil = now + 450ms` 并 `stopGlide()`，`startSlide` 在 hold 内直接返回。复现脚本（流式 + 小步上滚）显示列 transform 帧 34 → 1，底部弹跳消失（宿主 25px 跟随阈值内的 pull-to-floor 仍存在）。
 - 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；check-scroll-jitter6 复测；thinking-long 回归通过
 - 遗留风险: 450ms 暂停期间流式内容增长不做列滑入（只影响用户刚上滚后的短暂窗口）；若真实抖动来自非流式场景需另查。
+
+## [2026-12-25T14:19:30+08:00] 流面板改回浅黑并将面板移出被滑入变换的对话列
+- 状态: accepted
+- 上下文: 用户反馈主题蓝不协调→改回浅一点的黑；白字仍偏亮→再柔和；并定位到「深度求索中」下方反复向下变大再恢复只发生在展开思考未到高度上限时（此时列随流式长高触发 chat-follow 滑入）。
+- 备选: [继续用主题蓝/加大混合（用户明确不协调）, 继续把面板画在列上只调 padding/背景（列 translateY 必然拖动卡片底边）, 取消 chat-follow 滑入（回退流式平滑体验）]
+- 理由: `installFlowPanel` 新增 `.dsh-jing-flow-panel` 绝对定位兄弟层，画在列前（内容在下层之上），用列的 layout box（减去当前 translateY）定位并由 ResizeObserver 同帧跟高；列保留 padding/margin/透明边框。颜色回中性：暗色 flow `mix(bg, surface, .45)`（#0F1115/#0F0C15/#0E1017），亮色 `mix(bg, surface, .75)`（#FCFDFE/#FDFCFE/#FDFDFE）；暗色主文字降到 #B6BECC/#C1BBD2/#BBC2D2、次文 #98A1AF/#9F97B6/#9BA3B7，并用 ensureOnBoth 同时满足底色与面板对比。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 164/164；DOM 采样（变换帧中列底 515→494、运行行底 472、面板底 493 恒定）与 panel-layer.png
+- 遗留风险: 面板通过 JS 注入兄弟层并临时把列父级设为 position:relative，若宿主改 DOM 结构需复核；面板更新依赖 RO/采样式位置计算；0.4 运行态与真实观感待验证。
