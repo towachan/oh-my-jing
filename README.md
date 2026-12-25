@@ -30,7 +30,7 @@
 
 - `client.js`：主题样式、聊天功能组、设置页、手机端与角色播放器（单文件 bundle，经 `window.__ModuleLoader__.load` 注册）。
 - `index.js`：宿主半边，提供本地角色包存储路由 `/oh-my-jing/mascots`（GET/POST/DELETE，owner 鉴权、白名单校验、`$DSH_HOME/oh-my-jing/mascots/<id>/`）。
-- `locale/`、`icon.svg`、`cordis.patch.yml`、`package.json`（`dsh.bundle.patch` + `dsh.client.platform: "web"`）。
+- `locale/`、`icon.webp`、`cordis.patch.yml`、`package.json`（`dsh.bundle.patch` + `dsh.client.platform: "web"`）。
 - `docs/`：功能文档、计划、测试、配色、DOM 契约；`test/`：隔离真实 DSH + mock LLM + Playwright e2e；`.dsh/`：决策与交接（不进公开包）。
 
 ## 安装与重载

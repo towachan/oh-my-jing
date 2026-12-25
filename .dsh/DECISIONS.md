@@ -850,3 +850,11 @@
 - 理由: `icon.svg` 替换为用户提供的新图标（XML 校验通过，无 script/外链/foreignObject/图片引用）；设置导航新增 `settings.section.icon`（id `oh-my-jing`）注册，使用与鲸尾水花同主题的 currentColor 线条图标（尾鳍+水波+水滴），随设置导航激活态着色；`test/settings.mjs` 增加导航图标断言。
 - 来源: 用户 2026-12-25 提供图标；test/settings.mjs 222/222
 - 遗留风险: 新图标 471KB 较大（插件列表 base64 元数据约 +0.6MB，一次加载）；设置导航图标为独立线条化版本而非直接缩略插图；未检查插件管理页/详情页实际渲染截图。
+
+## [2026-12-25T21:52:30+08:00] 图标超 256 KiB 修复：SVG 改 512 WebP
+- 状态: accepted（修正上一条图标决策的实现载体）
+- 上下文: 用户反馈插件页报 `包元信息错误：Plugin metadata for oh-my-jing: Error: .../icon.svg: icon exceeds 256 KiB`。
+- 依据: DSH `dsh-app-boot` 包元信息读取限制 `MAX_ICON_BYTES = 256 * 1024`，支持 svg/png/jpeg/webp；原用户 SVG 471,134 字节超限，且矢量图包含大量细小碎片路径，单纯去空白仍远超上限。
+- 理由: 以 Chromium 将 SVG 透明底栅格化为 512×512 PNG，再转 WebP（quality 95，49,370 字节），删除 `icon.svg`，`exports["./icon"]` 与 `files` 改为 `icon.webp`；设置导航继续使用独立 currentColor 线条图标。512px 足够插件列表/详情与设置导航显示，体积远低于 256 KiB；不再使用 471KB SVG。
+- 来源: 用户 2026-12-25 21:59 包元信息报错；dsh-app-boot lib/index.js iconOf/MAX_ICON_BYTES；测试宿主插件页实测无 metaError 且渲染出 `data:image/webp;base64,...`。
+- 遗留风险: 若以后需要超大尺寸/无限缩放再考虑简化后的矢量 SVG；当前 512 WebP 在 >512px 显示会略糊。

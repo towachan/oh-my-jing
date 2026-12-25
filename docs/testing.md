@@ -694,6 +694,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 验证：新增 `test/mascot.mjs` 11/11（aboutme 风格 ZIP 导入+host 规范化+LICENSE、自动选中、桌面 player 挂载+点击反应、reload 持久化、非法 ZIP 报错、320×16 大帧转码为 160×200×10 列、两包列表、移除活跃包清理 host 与选择）；`test/settings.mjs` 222/222（分组数 6→7）；`test/mobile.mjs` 16/16；另本地临时用真实 aboutme gemini「待机呼吸休闲」640×360×120 图（不提交）验证转码约 0.6s；截图 `mascot-desktop.png`（合成测试色块）。
 - 未验证/暂缓：完整 aboutme 100+ 动作导入总耗时（按 ~0.6s/动作估算约 1 分钟、无取消）、真实角色播放观感/音轨、工坊场景勾选与裁剪、跟随模型路由、目录输入在非 Chromium、0.4 运行态。
 
+## 2026-12-25 第一百零二轮：图标体积修复（SVG 471KB → 512 WebP）
+
+- 现象：插件页报 `包元信息错误：Plugin metadata for oh-my-jing: Error: <workspace>/icon.svg: icon exceeds 256 KiB`。
+- 依据：DSH `dsh-app-boot` 包元信息读取限制 `MAX_ICON_BYTES = 256*1024`，允许 svg/png/jpeg/webp；用户提供的鲸尾水花 SVG 为 471,134 字节，超出上限。
+- 修复：用 Chromium 将 SVG 透明底栅格化为 512×512 PNG，再以 ffmpeg libwebp（quality 95）输出 `icon.webp`（49,370 字节）；删除 `icon.svg`；`package.json` 的 `exports["./icon"]` 与 `files` 改指向 `icon.webp`；设置导航的 `settings.section.icon` 线条图标不变。
+- 验证：测试宿主打开插件页实测 `metaError=false`，存在 `data:image/webp;base64,UklGR...` 的插件图标；`test/settings.mjs` 222/222（图标改动前、同 client）；设置导航图标断言保留。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
