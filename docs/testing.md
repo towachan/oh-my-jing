@@ -385,6 +385,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：新增偏好 `processRows: 'flat'|'column'`（默认 flat）；设置页「阅读与滚动」新增「过程行布局」Segment 平铺/单列，theme 关闭时禁用；开启时仅给 body 加 `data-dsh-jing-process-column`，CSS 在 `[data-oh-my-jing][data-dsh-jing-process-column]` 门控下把 `[data-step-process] > [data-step-process-body]:not([hidden])` 画成 1px 边框 8px 圆角卡片，内容行去 margin-top、padding-inline 12px、相邻行 0.5px 分隔线，disclosure 行 min-height 36px / padding-block 6px，思考折叠行与 `[data-current-subcall]` 高度取 `36px + font-delta`，展开详情 padding-bottom 10px；清理移除属性；不改宿主折叠 DOM。
 - 验证：`test/process-column.mjs` 7/7（运行中多工具过程组：body 属性、卡片边框/圆角、行分隔/内边距、disclosure 36px 节奏、无刷新切回平铺与再切回单列）；`test/settings.mjs` 214/214（默认平铺、单列保存与 body 属性、主题关闭禁用、reload 持久化、重置）；截图 `.dsh/tmp/e2e/shots/process-column.png`；无 console 错误。
 - 未验证：真实长过程组滚动（max-height 上限/滚动条 gutter）、与 light 主题下边框观感、0.4 运行态。
+## 2026-12-25 第五十七轮：M4 提问卡片重绘（question-card）
+
+- 需求：用户说「继续吧」，继续 M4，按上一轮计划做 question-card。
+- 实现：偏好 `questionCard`（默认 `true`）；设置页「阅读与滚动」新增「重绘提问卡片」开关；group 落 body `data-dsh-jing-question-card`，所有提问卡/回复块 CSS 统一门控；`installQuestionCard` 把 `[data-question-key] > section` 搬到 `[data-slot="conversation.chat.flow"]` 后（`.dsh-jing-question-flow-item`），原 frame 打 `data-dsh-jing-question-relocated` 隐藏；CSS 重绘卡片（14px 圆角、1px 边框、标题带、选项/单选圆圈、多选勾、自定义其他行、footer 按钮、回复块 dt/dd）；头部保持可见（最小化/关闭/倒计时不清空）；自定义行插「其他」label 并跟踪 active/choice；footer 单题提交按钮加内联 SVG 的 Enter 提示（多题/禁用时隐藏）；纯 CSS `:has()` 处理 composer fallback 显示（不写内联 style）；观察范围覆盖已搬迁 surface、flow 槽与 `[data-dsh-jing-question-card]`，属性监听 disabled/aria-labelledby（避免自激）；多题翻页按 aria-labelledby 切题清理 customSelected 并刷新 label role；卡片宽度 100% 对齐 flow；不写 scroller.scrollTop（交给宿主 ResizeObserver）；runningPin following 集合加入 `.dsh-jing-question-flow-item`。
+- 洛漓 Pre-flight（`.dsh/review-notes/question-card-preflight.md`）：部分成立，2 Blocker + 7 Major 全部修正：B1 观察器脱管（surface/flow/属性）→ 扩 scope + 过滤 + 移除会自激的 aria-checked 监听（并仅在变化时写属性）；B2 测试 frame 查找错误 → 改查 `[data-question-key]`；M1 fallback 内联 style 抢占 → 纯 CSS :has；M2 reply 样式未受开关门控 → body attr 门控全部 CSS；M3 隐藏 header 丢失控件 → 保留紧凑 header；M4 checkbox 对比度 → 改用 `--dsw-alias-bg-base`；M5 多题复用污染 → 按 aria-labelledby 清选择 + 刷新 role；M6 滚动强写 & runningPin 遮挡 → 移除写滚动、following 集合纳入卡片；M7 宽度错位 → 100% 对齐；N2 Enter 提示禁用/多题隐藏并改内联 SVG；N3 detail 边距统一。
+- 验证：`test/question-card.mjs` 19/19（mock `ask-question-twice`：搬迁/隐藏原 frame/样式/自定义 label/Enter 提示/fallback 显示/头部最小化同步/自定义选中聚焦/选选项清自定义/提交/第二张卡（含两题）/回复块样式/多题翻页清自定义与 radio→checkbox/关闭开关原样交回且 fallback 恢复 none/重新打开再搬迁）；`test/settings.mjs` 218/218；截图 question-card.png、question-card-second.png、question-card-multi.png；无 console 错误。
+- 未验证：timed 模式倒计时/`review` 历史回顾卡真实交互、审批/计划面板抢占 composer fallback 的真实场景、0.4 运行态；语言切换时「其他」文案（沿用 zh() 读 document.lang，N1 未改）。
 
 ## 边界
 

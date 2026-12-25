@@ -393,3 +393,11 @@
 - 理由: 偏好 `processRows: flat|column`（默认 flat）；设置「阅读与滚动 → 过程行布局」；单列卡片 1px border-l1、8px 圆角、内容行 12px 内边距 + 0.5px 分隔线、disclosure 36px 节奏、字体增量跟随；不做参考里的 Claude 专属 `data-dsh-claude-part` 隐藏图标与设置预览卡。
 - 来源: 用户 2026-12-25「做 M4 吧」；explore 调研；test/process-column.mjs 7/7；test/settings.mjs 214/214
 - 遗留风险: 长过程组滚动条外观、浅色边框观感、0.4 运行态未实测；M4 其余 4 项未动。
+
+## [2026-12-25T17:24:12+08:00] M4 第二项：提问卡片重绘（question-card）
+- 状态: accepted
+- 上下文: 用户「继续吧」确认做 question-card；需把宿主提问卡搬到对话流末尾并重绘，同时保持宿主输入/审批/关闭/最小化与清理。
+- 备选: [不做/仅 CSS 改宿主原位（不满足移到对话末尾）, 参考 JS 内联 style 接管 composer fallback（复核判 Blocker：审批/计划抢占时双 composer）, 纯 CSS :has 显示 fallback + 搬迁 section（已采用）]
+- 理由: 默认开 `questionCard`，设置「阅读与滚动」开关；group 写 body `data-dsh-jing-question-card` 门控全部 CSS；section 搬入 flow 末尾、frame 隐藏；CSS 重绘卡片/选项/自定义/回复块，头部保留最小化/关闭/倒计时；观察器覆盖已搬迁 surface 与 flow 槽并监听 disabled/aria-labelledby（避免 aria-checked 自激）；多题翻页按 aria-labelledby 清选择并刷新 role；不写滚动；宽度 100% 对齐 flow；following 集合含提问卡。
+- 来源: 用户 2026-12-25「继续吧」；`.dsh/review-notes/question-card-preflight.md`（2 Blocker + 7 Major）；test/question-card.mjs 19/19；test/settings.mjs 218/218
+- 遗留风险: timed 模式倒计时与 review 历史卡未真实运行态验证；审批/计划面板抢占 fallback 仅源码/方案核对；「其他」文案跟 document.lang 而非宿主 locale（N1）；0.4 运行态未实测。

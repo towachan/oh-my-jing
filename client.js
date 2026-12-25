@@ -383,6 +383,7 @@ window.__ModuleLoader__.load({
         ? stored.composerBottomGap
         : 'theme',
       processRows: stored.processRows === 'column' ? 'column' : 'flat',
+      questionCard: stored.questionCard !== false,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -417,6 +418,7 @@ window.__ModuleLoader__.load({
       && a.composerScope === b.composerScope
       && a.composerBottomGap === b.composerBottomGap
       && a.processRows === b.processRows
+      && a.questionCard === b.questionCard
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -1303,6 +1305,362 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
   --dsw-font-markdown-table: var(--dsw-font-markdown-table-font-weight) var(--dsw-font-markdown-table-font-size) / var(--dsw-font-markdown-table-line-height) var(--dsh-jing-font-prose);
 }
 
+
+
+/* Question-card restyle (M4): the model question card moves to the end of the
+   conversation flow, and the settled question-reply block gets matching type.
+   Tokens stay on our DSH alias palette; the host keeps the card's state and
+   events, we only paint and relocate its section. */
+body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item {
+  --dsh-jing-question-head: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 80%, transparent);
+  --dsh-jing-question-divider: var(--dsw-alias-border-l1, transparent);
+  --dsh-jing-question-timing: 160ms ease;
+  --dsh-jing-question-field-ring: var(--dsw-alias-link, var(--dsw-alias-brand-primary, #3464a4));
+  --dsh-jing-question-chip: var(--dsw-alias-bg-layer-2);
+}
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-relocated] {
+  display: none;
+}
+
+/* The card takes the composer card's width and lines up with it: the composer
+   stands its side clearance wider than the conversation column on either side,
+   so the card is centred on the column and overhangs it by the same amount.
+   Every question then draws at one width, whatever its title's length. */
+body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  padding: 8px 0;
+}
+
+/* The question owns the grey heading band. The host's expanded header carries
+   only the window controls in the common case, so it leaves the layout; a
+   minimized card keeps its header because the question then lives there. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-specific-input-major);
+  padding-bottom: 0;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card]:not([data-ds-dark-theme]) [data-dsh-jing-question-surface] {
+  box-shadow: 0 4px 12px rgba(20, 20, 19, 0.04), 0 1px 3px rgba(20, 20, 19, 0.02);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card][data-ds-dark-theme] [data-dsh-jing-question-surface] {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 0 16px;
+  background: transparent;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > header.dsh-jing-question-titled {
+  padding: 12px 12px 12px 16px;
+  background: var(--dsh-jing-question-head);
+  border-bottom: 1px solid var(--dsh-jing-question-divider);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-question-scroll] > div:first-child {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 48px 12px 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsh-jing-question-head);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-question-scroll] > div:first-child > h2,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > header > div > h2 {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsh-content-font-size, 14px);
+  font-weight: 500;
+  line-height: 22px;
+  /* The lines are evened out so the last one never carries a lone character;
+     the edge stays ragged, since a question's paths and identifiers cannot
+     break and justified lines would open wide gaps before them. */
+  text-wrap: pretty;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-question-scroll] > div:first-child > button {
+  right: 16px;
+  bottom: 14px;
+}
+
+/* Options read as rows of one list: a rule between adjacent rows, with the
+   radio or checkbox and both lines of copy aligned to the same left grid. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-question-scroll] > div:is([role="radiogroup"], [role="group"]) {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] {
+  min-height: 0;
+  border: 0;
+  border-bottom: 1px solid var(--dsh-jing-question-divider);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color var(--dsh-jing-question-timing);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row]:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] {
+  min-height: 0;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 22px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] > :last-child {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 2px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] > :last-child > :first-child > :first-child {
+  font-size: inherit;
+  font-weight: 500;
+  line-height: inherit;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] > :last-child > :last-child:not(:first-child) {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role] > :last-child > :first-child > :last-child:not(:first-child) {
+  background: color-mix(in srgb, var(--dsh-jing-question-field-ring) 10%, transparent);
+  color: var(--dsh-jing-question-field-ring);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[aria-expanded] {
+  right: 16px;
+  bottom: 12px;
+}
+
+/* Single-choice marks are radios. Their number yields to a hollow ring; the
+   chosen one thickens into the selection blue, its centre staying the row's
+   own surface rather than taking any ink of its own — a painted centre reads
+   as a white disc wherever the row is dark. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role="radio"] > :first-child,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [role="radiogroup"] > [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) > :first-child {
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  aspect-ratio: 1;
+  flex: 0 0 20px;
+  margin-top: 0;
+  padding: 0;
+  corner-shape: initial;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  /* The chosen mark thickens into a 5px ring, and that thickness is read as the
+     border's width (behaviour/composer). The width transition re-lays out this
+     20px mark on each frame, cheap at this size; a shadow ring would change
+     what the measurement reads. */
+  transition: border-color var(--dsh-jing-question-timing), border-width var(--dsh-jing-question-timing);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface]:not([data-dsh-jing-question-custom-choice]) [data-option-row] > button[role="radio"][aria-checked="true"] > :first-child,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [role="radiogroup"] > [data-dsh-jing-question-custom-active]:not([data-dsh-jing-question-custom="free"]) > :first-child {
+  border-color: var(--dsh-jing-question-field-ring);
+  border-width: 5px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role="checkbox"] > :first-child,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [role="group"] > [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) > :first-child {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin-top: 0;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role="checkbox"][aria-checked="true"] > :first-child,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [role="group"] > [data-dsh-jing-question-custom-active]:not([data-dsh-jing-question-custom="free"]) > :first-child {
+  color: var(--dsw-alias-bg-base);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-option-row] > button[role="checkbox"][aria-checked="true"] > :first-child::before,
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [role="group"] > [data-dsh-jing-question-custom-active]:not([data-dsh-jing-question-custom="free"]) > :first-child::before {
+  border-color: var(--dsh-jing-question-field-ring);
+  background: var(--dsh-jing-question-field-ring);
+}
+
+/* The custom answer takes one of two host shapes. An option row carries its mark
+   and a growing field beside it, drawn here as a continuous list. A question with
+   no options instead draws its field boxed in the answer group, and that box is
+   the host's whole answer: it keeps the host's own grid, outline and type, and
+   question-card.ts only marks it. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 6px 12px;
+  min-height: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dsh-jing-question-timing);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]):hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) > :first-child {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom] .dsh-jing-question-custom-label {
+  grid-column: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsh-content-font-size, 14px);
+  font-weight: 500;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) > div {
+  --dsh-answer-field-padding: 8px 12px;
+  display: none;
+  grid-row: 2;
+  grid-column: 2;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 10px;
+  background: var(--dsw-specific-input-major);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom-active]:not([data-dsh-jing-question-custom="free"]) > div {
+  display: grid;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-dsh-jing-question-custom]:not([data-dsh-jing-question-custom="free"]) > div:focus-within {
+  border-color: var(--dsh-jing-question-field-ring);
+}
+
+/* A question with no options asks for one typed answer, and the host's own box is
+   that field: it takes the composer card's face instead of the host's — the
+   same free height above a one-line floor, the same hairline that deepens under
+   focus rather than taking the accent, and the room the option list would have
+   given it under the heading band. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] :is([role="radiogroup"], [role="group"]) > [data-dsh-jing-question-custom="free"] {
+  margin: 12px 16px;
+  min-height: 36px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: var(--dsw-specific-input-major);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] :is([role="radiogroup"], [role="group"]) > [data-dsh-jing-question-custom="free"]:focus-within {
+  border-color: var(--dsw-alias-border-l2);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer {
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 16px 12px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer > div.dsh-jing-question-pager-idle {
+  display: none;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer > div:last-child {
+  gap: 12px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer > div:last-child > button:not([aria-label]) {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer > div:last-child > button:not([aria-label]):first-child {
+  background: var(--dsh-jing-question-chip);
+  color: var(--dsw-alias-label-primary);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] > footer > div:last-child > button:not([aria-label]):last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-bg-base);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] .dsh-jing-question-submit-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+/* The settled reply: the bubble the host mounts for the answer the reader
+   gave, with the question it answers above it. The question reads as the
+   caption of the pair, the answer as the line that carries the weight. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-question-reply] dl {
+  margin: 0;
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-question-reply] dt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--dsw-alias-label-caption);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-question-reply] dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-composer-seat]:has([data-question-key][data-dsh-jing-question-relocated]) [data-chain-overlay-fallback="conversation.composer"] {
+  display: contents !important;
+}
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] [data-question-scroll] [class*="_detail"] {
+  margin: 8px 16px;
+}
 `
     const SETTINGS_STYLE = `/* Settings page: rendered in Settings and on the Plugins detail page. */
 .dsh-jing-settings { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 8px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family); }
@@ -1387,6 +1745,8 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         processRowsDesc: '展开的过程组（思考 / 工具行）用宿主平铺列表，还是收进带分隔线的单列卡片。',
         processRowsFlat: '平铺',
         processRowsColumn: '单列',
+        questionCardTitle: '重绘提问卡片',
+        questionCardDesc: '把模型提问卡片重绘为卡片样式并移到对话末尾；已回答的提问块同步重绘。',
         answerAnchorTitle: '回答首行定位',
         answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
         foot: '设置保存在此浏览器，改动即时生效。',
@@ -1455,6 +1815,8 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         processRowsDesc: 'Expanded process groups (thinking / tool rows) use the host flat list or a framed single-column card with dividers.',
         processRowsFlat: 'Flat',
         processRowsColumn: 'Column',
+        questionCardTitle: 'Question card restyle',
+        questionCardDesc: 'Restyle model question cards and place them at the end of the conversation; answered question blocks are restyled too.',
         answerAnchorTitle: "Anchor at the answer's first line",
         answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
@@ -1804,6 +2166,17 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
                     { value: 'column', label: t('processRowsColumn') },
                   ],
                   onChange: (value) => writePrefs({ processRows: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('questionCardTitle'),
+                desc: t('questionCardDesc'),
+                disabled: themeOff,
+                control: h(Switch, {
+                  checked: prefs.questionCard !== false,
+                  label: t('questionCardTitle'),
+                  disabled: themeOff,
+                  onChange: (on) => writePrefs({ questionCard: on }),
                 }),
               }),
               h(Row, {
@@ -3161,6 +3534,258 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       }
     }
 
+
+    /**
+     * Question-card restyle (M4): move the host's model question card (the
+     * section inside [data-question-key]) to the end of the conversation flow,
+     * restyle it via CSS, add an "Other" label beside the host's custom answer
+     * field, and add an Enter hint to the submit button. The host keeps owning
+     * the card's state and events; cleanup moves the section back.
+     */
+    function installQuestionCard() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const QUESTION = '[data-question-key]'
+      const FLOW_SLOT = '[data-slot="conversation.chat.flow"]'
+      const CONTENT = '[data-conversation-content]'
+      const COMPOSER = '[data-composer-seat]'
+      const RELOCATED = 'data-dsh-jing-question-relocated'
+      const SURFACE = 'data-dsh-jing-question-surface'
+      const CUSTOM = 'data-dsh-jing-question-custom'
+      const CUSTOM_ACTIVE = 'data-dsh-jing-question-custom-active'
+      const CUSTOM_CHOICE = 'data-dsh-jing-question-custom-choice'
+      const CUSTOM_LABEL = 'dsh-jing-question-custom-label'
+      const SHORTCUT = 'dsh-jing-question-submit-shortcut'
+      const FLOW_ITEM = 'dsh-jing-question-flow-item'
+      const TITLED = 'dsh-jing-question-titled'
+      const PAGER_IDLE = 'dsh-jing-question-pager-idle'
+      const CUSTOM_ROW = ':is([role="radiogroup"], [role="group"]) > div:has(textarea)'
+      const FREE_TEXT = ':is([role="radiogroup"], [role="group"]) > div:has(> textarea)'
+      const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+      let released = false
+      const placements = new Map()
+      const labels = new Map()
+      let customSelected = new WeakSet()
+      const pendingFrames = new Set()
+      const queue = (write) => {
+        const id = requestAnimationFrame(() => {
+          pendingFrames.delete(id)
+          if (!released) write()
+        })
+        pendingFrames.add(id)
+      }
+      const buildShortcut = () => {
+        const shortcut = document.createElement('span')
+        shortcut.className = SHORTCUT
+        shortcut.setAttribute('aria-hidden', 'true')
+        const label = document.createElement('span')
+        label.textContent = 'Enter'
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        icon.setAttribute('viewBox', '0 0 16 16')
+        icon.setAttribute('width', '12')
+        icon.setAttribute('height', '12')
+        icon.setAttribute('aria-hidden', 'true')
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('d', 'M12 3v5.5H4M6.5 6 4 8.5 6.5 11')
+        path.setAttribute('fill', 'none')
+        path.setAttribute('stroke', 'currentColor')
+        path.setAttribute('stroke-width', '1.4')
+        path.setAttribute('stroke-linecap', 'round')
+        path.setAttribute('stroke-linejoin', 'round')
+        icon.append(path)
+        shortcut.append(label, icon)
+        return shortcut
+      }
+      const place = (frame) => {
+        const standing = placements.get(frame)
+        if (standing !== undefined) return standing
+        const surface = frame.querySelector(':scope > section')
+        if (surface === null) return null
+        const content = frame.closest(CONTENT)
+        const flow = content?.querySelector(FLOW_SLOT) ?? null
+        const seat = frame.closest(COMPOSER)
+        if (content === null || flow === null || flow.parentElement === null || seat === null) return null
+        const mount = document.createElement('div')
+        mount.className = FLOW_ITEM
+        frame.setAttribute(RELOCATED, '')
+        surface.setAttribute(SURFACE, '')
+        flow.parentElement.insertBefore(mount, flow.nextSibling)
+        mount.append(surface)
+        placements.set(frame, { surface, mount, seat })
+        return placements.get(frame)
+      }
+      const releasePlacement = (frame, placement) => {
+        if (placement.surface.parentElement === placement.mount) frame.append(placement.surface)
+        placement.surface.removeAttribute(SURFACE)
+        placement.surface.removeAttribute(CUSTOM_CHOICE)
+        placement.surface.querySelector(':scope > header')?.classList.remove(TITLED)
+        placement.surface.querySelector(':scope > footer > div:first-child')?.classList.remove(PAGER_IDLE)
+        for (const shortcut of placement.surface.querySelectorAll(`.${SHORTCUT}`)) shortcut.remove()
+        for (const row of placement.surface.querySelectorAll(`[${CUSTOM}]`)) {
+          row.removeAttribute(CUSTOM)
+          row.removeAttribute(CUSTOM_ACTIVE)
+        }
+        frame.removeAttribute(RELOCATED)
+        placement.mount.remove()
+      }
+      const syncCustomAnswers = (surface, seen, placement) => {
+        const questionId = surface.getAttribute('aria-labelledby') ?? ''
+        if (placement.questionId !== undefined && placement.questionId !== questionId) {
+          for (const row of surface.querySelectorAll(CUSTOM_ROW)) customSelected.delete(row)
+        }
+        placement.questionId = questionId
+        let customChoice = false
+        for (const row of surface.querySelectorAll(CUSTOM_ROW)) {
+          seen.add(row)
+          const freeText = row.matches(FREE_TEXT)
+          const role = row.parentElement?.getAttribute('role') === 'group' ? 'checkbox' : 'radio'
+          let label = labels.get(row)
+          if (label === undefined) {
+            label = document.createElement('button')
+            label.type = 'button'
+            label.className = CUSTOM_LABEL
+            labels.set(row, label)
+          }
+          label.setAttribute('role', role)
+          if (freeText) {
+            if (label.isConnected) label.remove()
+            labels.delete(row)
+          } else {
+            if (row.children[1] !== label) row.insertBefore(label, row.children[1] ?? null)
+            const text = zh() ? '其他' : 'Other'
+            if (label.textContent !== text) label.textContent = text
+          }
+          row.setAttribute(CUSTOM, freeText ? 'free' : 'row')
+          const textarea = row.querySelector('textarea')
+          const active = customSelected.has(row) || (textarea !== null && textarea.value.trim() !== '')
+          row.toggleAttribute(CUSTOM_ACTIVE, active)
+          const checkedText = String(active)
+          if (label.getAttribute('aria-checked') !== checkedText) label.setAttribute('aria-checked', checkedText)
+          if (active && customSelected.has(row) && role === 'radio') customChoice = true
+        }
+        surface.toggleAttribute(CUSTOM_CHOICE, customChoice)
+      }
+      const syncSurfaceChrome = (surface) => {
+        const header = surface.querySelector(':scope > header')
+        if (header !== null) header.classList.toggle(TITLED, header.querySelector('h2') !== null)
+        const pager = surface.querySelector(':scope > footer > div:first-child')
+        let pagerIdle = false
+        if (pager !== null) {
+          const first = pager.querySelector(':scope > button:first-child')
+          const last = pager.querySelector(':scope > button:last-child')
+          const bothDisabled = first instanceof HTMLButtonElement && last instanceof HTMLButtonElement && first.disabled && last.disabled
+          pagerIdle = bothDisabled
+          pager.classList.toggle(PAGER_IDLE, bothDisabled)
+        }
+        const submit = surface.querySelector(':scope > footer > div:last-child > button:not([aria-label]):last-child')
+        if (submit !== null) {
+          const existing = submit.querySelector(`.${SHORTCUT}`)
+          const want = pagerIdle && !submit.disabled
+          if (!want) existing?.remove()
+          else if (existing === null) submit.append(buildShortcut())
+        }
+      }
+      const onChoice = (event) => {
+        if (released || !(event.target instanceof Element)) return
+        const surface = event.target.closest(`[${SURFACE}]`)
+        if (surface === null) return
+        const custom = event.target.closest(CUSTOM_ROW)
+        if (custom !== null && surface.contains(custom)) {
+          customSelected.add(custom)
+          queue(() => {
+            if (!custom.isConnected) return
+            sync()
+            custom.querySelector('textarea')?.focus()
+          })
+          return
+        }
+        if (event.target.closest('[data-option-row] > button[role]') === null) return
+        for (const row of surface.querySelectorAll(CUSTOM_ROW)) customSelected.delete(row)
+        queue(sync)
+      }
+      const onInput = (event) => {
+        if (released || !(event.target instanceof Element)) return
+        if (event.target.closest(`[${SURFACE}]`) === null) return
+        if (event.target.matches('textarea') || event.target.querySelector?.('textarea') !== null) queue(sync)
+      }
+      const sync = () => {
+        if (released) return
+        const seenRows = new Set()
+        const seenFrames = new Set()
+        for (const frame of document.querySelectorAll(QUESTION)) {
+          const placement = place(frame)
+          if (placement === null) continue
+          seenFrames.add(frame)
+          syncCustomAnswers(placement.surface, seenRows, placement)
+          syncSurfaceChrome(placement.surface)
+        }
+        for (const [frame, placement] of [...placements]) {
+          if (seenFrames.has(frame)) continue
+          releasePlacement(frame, placement)
+          placements.delete(frame)
+        }
+        for (const [row, label] of [...labels]) {
+          if (seenRows.has(row)) continue
+          label.remove()
+          row.removeAttribute(CUSTOM)
+          row.removeAttribute(CUSTOM_ACTIVE)
+          customSelected.delete(row)
+          labels.delete(row)
+        }
+      }
+      const scopeOf = (el) => el instanceof Element && (
+        el.closest(QUESTION) !== null
+        || el.closest(`[${SURFACE}]`) !== null
+        || el.closest(`.${FLOW_ITEM}`) !== null
+        || el.matches(FLOW_SLOT)
+        || el.closest(FLOW_SLOT) !== null
+      )
+      const relevantNode = (node) => node instanceof Element && (
+        node.matches(QUESTION) || node.querySelector(QUESTION) !== null
+        || node.matches(FLOW_SLOT) || node.querySelector(FLOW_SLOT) !== null
+        || node.matches(`.${FLOW_ITEM}`) || node.querySelector(`.${FLOW_ITEM}`) !== null
+        || node.matches(`[${SURFACE}]`) || node.querySelector(`[${SURFACE}]`) !== null
+      )
+      const observer = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          if (scopeOf(record.target)) { relevant = true; break }
+          if (record.type === 'childList') {
+            for (const node of [...record.addedNodes, ...record.removedNodes]) {
+              if (relevantNode(node)) { relevant = true; break }
+            }
+            if (relevant) break
+          }
+        }
+        if (relevant) sync()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['disabled', 'aria-labelledby'],
+      })
+      document.addEventListener('click', onChoice)
+      document.addEventListener('input', onInput)
+      sync()
+      return () => {
+        released = true
+        for (const id of pendingFrames) cancelAnimationFrame(id)
+        pendingFrames.clear()
+        document.removeEventListener('click', onChoice)
+        document.removeEventListener('input', onInput)
+        observer.disconnect()
+        for (const [frame, placement] of placements) releasePlacement(frame, placement)
+        placements.clear()
+        for (const [row, label] of labels) {
+          label.remove()
+          row.removeAttribute(CUSTOM)
+          row.removeAttribute(CUSTOM_ACTIVE)
+        }
+        labels.clear()
+        customSelected = new WeakSet()
+      }
+    }
+
     /**
      * Composer restyle v1: mark the main composer cards that the current scope
      * covers (hero vs conversation), so the stylesheet can restyle them without
@@ -3454,7 +4079,11 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         // (for example a steering message sent during the turn).
         let hasFollowing = false
         const rowRect = row.getBoundingClientRect()
-        for (const element of flow.querySelectorAll('[data-chat-flow-key], [data-message-bubble], [data-pending-steering], [data-submission-echo]')) {
+        const followingNodes = [
+          ...flow.querySelectorAll('[data-chat-flow-key], [data-message-bubble], [data-pending-steering], [data-submission-echo]'),
+          ...(flow.parentElement?.querySelectorAll('.dsh-jing-question-flow-item') ?? []),
+        ]
+        for (const element of followingNodes) {
           if (row.contains(element)) continue
           const r = element.getBoundingClientRect()
           if (r.height > 0 && r.top >= rowRect.bottom - 1) {
@@ -4706,6 +5335,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
             document.body.removeAttribute('data-dsh-jing-process-column')
+            document.body.removeAttribute('data-dsh-jing-question-card')
           }
         })
 
@@ -4782,6 +5412,16 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
               () => {
                 document.body.setAttribute('data-dsh-jing-process-column', '')
                 return () => document.body.removeAttribute('data-dsh-jing-process-column')
+              },
+            ]],
+            ['questionCard', prefs.questionCard !== false ? 'on' : 'off', () => [
+              () => {
+                document.body.setAttribute('data-dsh-jing-question-card', '')
+                const dispose = installQuestionCard()
+                return () => {
+                  if (typeof dispose === 'function') dispose()
+                  document.body.removeAttribute('data-dsh-jing-question-card')
+                }
               },
             ]],
             ['keycapDedup', 'on', () => [

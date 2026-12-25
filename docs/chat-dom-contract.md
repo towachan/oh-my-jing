@@ -81,3 +81,14 @@
 | `[data-step-process-content] [data-disclosure-row]` / `[data-variant="think"]:not([data-expanded])` / `[data-current-subcall]` | 行高节奏 | disclosure 行 `min-height:36px; padding-block:6px`；思考折叠行与当前子调用高度 `calc(36px + --dsh-content-font-delta)` |
 | `[data-disclosure-header], [data-disclosure-row]` 后的 `div/section/pre/ul` | 展开详情 | 单列下 `padding-bottom:10px` |
 | 我们的 `body[data-dsh-jing-process-column]` | 单列开关 | 仅 CSS 门控 + 设置项 `processRows`；不修改宿主 DOM 与折叠事件，不改 `[data-dsh-claude-part~="row-leading"]`（本项目未做该标记，行前图标保留宿主原生） |
+
+## M4 提问卡片重绘新增依赖（2026-12-25；0.3.0-rc.4 已实测，0.4.0-alpha.1 源码一致）
+
+| 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-question-key]`、其 `:scope > section` | 宿主提问卡 frame 与真实卡片 surface | 搬迁时隐藏 frame（`data-dsh-jing-question-relocated`），把 section 移到 `[data-slot="conversation.chat.flow"]` 后的 `.dsh-jing-question-flow-item`；卸载/关闭开关把 section 搬回 frame |
+| `[data-conversation-content]`、`[data-composer-seat]`、`[data-slot="conversation.chat.flow"]` | 定位对话流与 composer 座位 | flow 槽延迟挂载由 MutationObserver 重试 |
+| `[data-chain-overlay-fallback="conversation.composer"]` | 提问卡搬迁期间显示输入框 | 纯 CSS：`body[data-oh-my-jing][data-dsh-jing-question-card] [data-composer-seat]:has([data-question-key][data-dsh-jing-question-relocated]) … { display: contents !important }`；不写内联 style，避免审批/计划面板抢占时叠出双 composer |
+| `[data-question-key] > section > header/footer`、`[data-question-scroll]`、`[data-option-row] > button[role]`、`:is([role="radiogroup"],[role="group"]) > div:has(textarea)` | 头部控件（最小化/关闭/倒计时）、选项、自定义「其他」行、footer | 头部保持可见，仅紧凑重绘；自定义行插 label 按钮（radio/checkbox role 随宿主 group/radiogroup 刷新）；单题提交按钮加 Enter 提示；多题翻页按 surface `aria-labelledby` 清理 skin 选择状态 |
+| `[data-question-reply]` 内 `dl/dt/dd` | 已回答提问块 | 与提问卡同样受 `data-dsh-jing-question-card` 门控 |
+| 我们的 `data-dsh-jing-question-card` / `-relocated` / `-surface` / `-custom` / `-custom-active` / `-custom-choice`；class `.dsh-jing-question-flow-item/-custom-label/-submit-shortcut/-titled/-pager-idle` | 开关与状态标记 | 全部在卸载/关闭开关时清理；不写 `scroller.scrollTop`（宿主 ResizeObserver 负责贴底）；`installRunningPin` 的 following 集合包含 `.dsh-jing-question-flow-item` |

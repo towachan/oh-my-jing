@@ -41,6 +41,53 @@ export const SCENARIOS = {
     toolUse: [{ name: 'bash', input: { command: 'sleep 2 && echo ok' } }],
     after: { text: ['命令跑完了。'], pieceDelayMs: 30 },
   },
+  'ask-question-twice': {
+    steps: [
+      {
+        thinking: ['先确认一下方案。'],
+        toolUse: [{
+          name: 'ask_user_question',
+          input: {
+            questions: [{
+              id: 'plan',
+              header: '确认',
+              question: '选择要使用的方案？',
+              options: [
+                { label: '方案 A (Recommended)', description: '先做简单版' },
+                { label: '方案 B', description: '完整版' },
+              ],
+            }],
+          },
+        }],
+        pieceDelayMs: 20,
+      },
+      {
+        thinking: ['继续确认第二个问题。'],
+        toolUse: [{
+          name: 'ask_user_question',
+          input: {
+            questions: [
+              {
+                id: 'second',
+                header: '追问',
+                question: '还有补充吗？',
+                options: [{ label: '没有 (Recommended)' }, { label: '有' }],
+              },
+              {
+                id: 'multi',
+                header: '多选',
+                question: '哪些需要一起处理？',
+                options: [{ label: '甲' }, { label: '乙' }],
+                multi_select: true,
+              },
+            ],
+          },
+        }],
+        pieceDelayMs: 20,
+      },
+      { text: ['谢谢，已记录。'], pieceDelayMs: 20 },
+    ],
+  },
   'wait-long': {
     holdMs: 12000,
     text: ['等了一会儿，', '这是迟到的回答。'],
