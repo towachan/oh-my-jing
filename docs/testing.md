@@ -353,6 +353,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：「还是有点暗 调亮一点吧」。
 - 改动：暗色 `markdown-code-block` 提亮到 `mix(D.background, D.primaryText, 0.24)`：#313439 / #34313C / #32353C；banner 与代码体同色；inline/tag `0.20`（#2A2C32 / #2D2A34 / #2B2D34）；亮色不变。
 - 验证：test/settings.mjs 200/200、test/fonts.mjs 17/17 通过；截图 fonts-chat.png；无 console 错误。未验证真实页面观感、0.4 运行态。
+## 2026-12-25 第五十二轮：输入框重绘 v1（设置页 + composer）
+
+- 需求：用户确认开工已排期的「输入框重绘（composer）v1」。
+- 实现：偏好 `composerScope`（off 默认 / hero / conversation / all）、`composerBottomGap`（compact / theme / roomy）；设置页新增第 6 组「输入框」；`installComposerMarks` 只给主会话 `data-conversation-variant="main"` 且 phase 为 hero/active 的 `[data-composer-card]` 打 `data-dsh-jing-composer`，在父级打 `data-dsh-jing-composer-root="conversation"`；CHAT_STYLE 加卡片 18px 圆角、1px border-l2、shadow-lv2、字号 +1、gap 8px、padding-top 6px、focus-within 主题环、hero 输入框 86px、无工作区触发态（`aria-haspopup="menu"`）隐藏实线边框 + `--dsw-radius-panel:18px`、coarse pointer ≥16px、底部间距紧凑 0 / 宽松 16px、reduced-motion 关过渡。`installFollowTail` / `installRunningPin` 增加观察 `[data-composer-seat]` 以同步底部间距变化。占位提示文案 v1 刻意不改（保留宿主 i18n / React slot）。
+- 洛漓 Pre-flight（`.dsh/review-notes/composer-preflight.md`）：部分成立（0 Blocker / 5 Major / 5 Nit），已全部处理：hero scope 禁用底部间距；workspaceTrigger 双框（--dsw-radius-panel 18 + 透明边框）；coarse pointer 16px 保护；followTail/runningPin 监听 seat；MO 过滤 records + 同步 sync 首帧落标、白名单 variant=main 且仅 hero/active、CSS 补 scope 门控、根标记替代 `:has`；去掉冗余 placeholder 颜色；signature 仅按 scope 重建。
+- 验证：test/settings.mjs 210/210（第 6 组、默认值、hero 禁用 gap、持久化与重置）；test/composer.mjs 26/26（hero/active 标记与样式、占位文本不变、输入发送、热切换 gap/scope、跟随按钮随 seat 间距移动、多行草稿高度上限、embedded 不标记、workspace trigger 透明边框、theme off 清理）；无 console 错误；截图 composer-chat-roomy.png。
+- 未验证：有图片附件时间距观感、窄屏 480px 工具栏、真实 IME 组合态、0.4 运行态；多行草稿测试用 bulk insert，因快速 Shift+Enter 会触发宿主既有 React #185（theme off 也复现，与本功能无关）。
 
 ## 边界
 

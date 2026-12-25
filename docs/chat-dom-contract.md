@@ -56,3 +56,13 @@
 | `--dsh-font-family-text` / `--dsh-font-family-code` | 宿主原生字体设置写入的 users 列表 | 我们的 UI/code 自定义栈把它接在自定义字体之后，不覆盖宿主的用户字体设置（关闭主题/清空自定义即还原） |
 | `data-markdown-variant` | 仅 compact（思考）markdown 有，普通回答**没有** | 不要再拿它当正文选择器；正文覆盖改走 token 后无需匹配 markdown 类名/属性 |
 | 宿主字体设置行（Settings→General，`settings.general.item` font-size） | 不重复实现宿主字号/字体选择 | 字体功能只写本地 prefs 与 body 内联属性，不调用 `ctx.theme.setFontFamily/setFontSize` |
+
+## 输入框重绘新增依赖（2026-12-25，0.3.0-rc.4 与 0.4.0-alpha.1 源码一致；0.4 运行态未实测）
+
+| 标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-conversation-content]` 的 `data-conversation-variant="main"` / `data-content-phase="hero"｜"active"` | 判断主会话输入框处于首页 hero 还是对话 active，并排除 `embedded` 子代理输入框 | `settling` 不处理（宿主隐藏过渡态） |
+| `[data-composer-card]`、`[data-composer-input]`、`[data-composer-placeholder]`、`[data-composer-seat]`、`[data-composer-dock]` | 输入框卡片/输入区/占位/座位/底栏 | 卡片直接父级是 InputBar `.root`（无 data 属性）；我们通过 `data-dsh-jing-composer-root="conversation"` 标记它来调底部 `padding-bottom`（compact 0 / roomy 16px） |
+| `[data-composer-input][aria-haspopup="menu"]` | 无工作区触发态（`workspaceTrigger`） | 宿主 `::after` 画 1px 虚线框并读 `--dsw-radius-panel`；我们把该变量重绑为 18px 并在该状态下隐藏实线边框 |
+| `--dsw-radius-panel`、`--dsw-shadow-lv2`、`--dsw-specific-input-major` | 卡片圆角/阴影/底色覆盖 | 只用已有 token，不新增宿主变量 |
+| `@media (pointer: coarse)` | 触屏字号保护 | 重绘字号规则须补 `max(16px, …)` 避免 iOS 聚焦缩放 |

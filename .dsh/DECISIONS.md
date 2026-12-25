@@ -353,3 +353,11 @@
 - 理由: v1 只做纯客户端外观重绘：偏好 `composerScope`（关闭/仅首页/仅对话/全部，默认关闭）与 `composerBottomGap`（紧凑/默认/宽松）；卡片圆角/边框/字号/间距、输入框高度（首页高、对话随草稿）、占位提示、工具栏/窄屏适配；不动编辑器/粘贴/IME，composition 守卫；契约失效还原宿主布局；themeEnabled 关闭时禁用/回退。`composer-markdown` 单独评估。
 - 来源: 用户 2026-12-25 要求排期；docs/plan.md M4/§六；参考 .dsh/tmp/dsh-claude-style packages/client/src/features/composer*
 - 遗留风险: 宿主输入框 DOM 契约多（card/seat/input/placeholder/toolbar）、IME 与多段草稿边界需 e2e；开始前需洛漓 Pre-flight；未实现前不得视为已有能力。
+
+## [2026-12-25T16:05:11+08:00] 输入框重绘 v1 落地并修正洛漓 Pre-flight 的 5 个 Major
+- 状态: accepted
+- 上下文: 用户确认开工排期的输入框重绘；洛漓复核指出 hero 底部间距无效、workspaceTrigger 双框、coarse pointer 16px 被覆盖、followTail/runningPin 未监听 seat、标记器首帧/门控/白名单问题。
+- 备选: [按参考完整重绘含占位文案（需改 DOM/React slot 风险高，v1 不做）, 仅做卡片圆角/边框（无底部间距/无范围设置，不满足已排期）, 按复核修正后的纯 CSS/DOM v1（默认关、不改占位文本/编辑器/IME）]
+- 理由: 偏好 `composerScope`/`composerBottomGap`；主会话 main + hero/active 打标；卡片 18px 圆角/1px 边框/阴影/gap8/padding-top6/字号+1/focus 环/hero 86px/coarse pointer ≥16px/无工作区触发态透明实线+18px 圆角变量/底部间距 compact0·roomy16；followTail/runningPin 观察 composer seat；MO 过滤且同步落标，signature 只按 scope；占位文案保持宿主，后续可通过 `conversation.input.placeholder` slot。
+- 来源: 用户 2026-12-25 要求；`.dsh/review-notes/composer-preflight.md`；test/settings.mjs 210/210；test/composer.mjs 26/26
+- 遗留风险: 有图片附件时 gap 8px 使附件区略紧（视觉未验证）；窄屏 480px、真实 IME 组合态未测；0.4 运行态未测。

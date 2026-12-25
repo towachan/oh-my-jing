@@ -163,6 +163,12 @@ window.__ModuleLoader__.load({
       body.style.removeProperty('--dsh-jing-font-ui')
       body.style.removeProperty('--dsh-jing-font-code')
     }
+    const clearComposerRestyle = () => {
+      if (typeof document === 'undefined' || document.body === null) return
+      document.body.removeAttribute('data-dsh-jing-composer-scope')
+      document.body.removeAttribute('data-dsh-jing-composer-gap')
+      for (const card of document.querySelectorAll('[data-dsh-jing-composer]')) card.removeAttribute('data-dsh-jing-composer')
+    }
     const applyTypography = (prefs) => {
       if (typeof document === 'undefined' || document.body === null) return
       if (prefs.themeEnabled === false) {
@@ -364,6 +370,12 @@ window.__ModuleLoader__.load({
       fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.slice(0, 400) : '',
       fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.slice(0, 400) : '',
       fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.slice(0, 400) : '',
+      composerScope: stored.composerScope === 'hero' || stored.composerScope === 'conversation' || stored.composerScope === 'all'
+        ? stored.composerScope
+        : 'off',
+      composerBottomGap: stored.composerBottomGap === 'compact' || stored.composerBottomGap === 'roomy'
+        ? stored.composerBottomGap
+        : 'theme',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -395,6 +407,8 @@ window.__ModuleLoader__.load({
       && a.fontProse === b.fontProse
       && a.fontUi === b.fontUi
       && a.fontCode === b.fontCode
+      && a.composerScope === b.composerScope
+      && a.composerBottomGap === b.composerBottomGap
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -1022,6 +1036,46 @@ body[data-oh-my-jing][data-dsh-jing-font-code] {
   --ds-font-family-code: var(--dsh-jing-font-code);
   --dsw-font-mono: var(--dsh-jing-font-code);
 }
+/* Composer restyle v1: applies only to cards marked by installComposerMarks. */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
+  --dsw-radius-panel: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--dsw-alias-border-l2, transparent);
+  background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
+  box-shadow: var(--dsw-shadow-lv2, none);
+  gap: 8px;
+  padding-top: 6px;
+  font-size: calc(var(--dsh-content-font-size, 14px) + 1px);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer]:focus-within {
+  border-color: var(--dsw-alias-border-selected, var(--dsw-alias-link));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-link) 16%, transparent), var(--dsw-shadow-lv2, none);
+}
+/* The no-workspace trigger draws its own dashed picker frame via ::after;
+   keep our solid border out of its way (both share --dsw-radius-panel). */
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer]:has([data-composer-input][aria-haspopup="menu"]),
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer]:has([data-composer-input][aria-haspopup="menu"]):focus-within {
+  border-color: transparent;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] [data-composer-input] {
+  min-height: 86px;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="compact"] [data-dsh-jing-composer-root="conversation"] {
+  padding-bottom: 0;
+}
+body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-composer-gap="roomy"] [data-dsh-jing-composer-root="conversation"] {
+  padding-bottom: 16px;
+}
+@media (pointer: coarse) {
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
+    font-size: max(16px, calc(var(--dsh-content-font-size, 14px) + 1px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] { transition: none; }
+}
+
 body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
   --dsw-font-markdown-base: var(--dsw-font-markdown-base-font-weight) var(--dsw-font-markdown-base-font-size) / var(--dsw-font-markdown-base-line-height) var(--dsh-jing-font-prose);
   --dsw-font-markdown-base-strong: var(--dsw-font-markdown-base-strong-font-weight) var(--dsw-font-markdown-base-strong-font-size) / var(--dsw-font-markdown-base-strong-line-height) var(--dsh-jing-font-prose);
@@ -1138,6 +1192,19 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         fontInputPlaceholder: '如：LXGW WenKai, Georgia',
         fontPreviewProse: '深海寻鲸 · The quick brown fox 0123',
         fontPreviewCode: 'const jing = 42; // 代码字体预览',
+        composerGroup: '输入框',
+        composerGroupDesc: '重绘输入框外观与底部间距；不改动输入、粘贴与草稿内容。',
+        composerScopeTitle: '重绘范围',
+        composerScopeDesc: '选择在首页、对话页还是两处应用输入框重绘。',
+        composerScopeOff: '关闭',
+        composerScopeHero: '仅首页',
+        composerScopeConversation: '仅对话',
+        composerScopeAll: '全部',
+        composerBottomGapTitle: '底部间距',
+        composerBottomGapDesc: '对话页输入框与窗口底部之间的留白。',
+        composerGapCompact: '紧凑',
+        composerGapTheme: '默认',
+        composerGapRoomy: '宽松',
         paletteDeepseek: '深海蓝',
         paletteGemini: '星界紫',
         paletteKimi: '夜曲蓝',
@@ -1189,6 +1256,19 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         fontInputPlaceholder: 'e.g. LXGW WenKai, Georgia',
         fontPreviewProse: 'Deep Sapphire · The quick brown fox 0123',
         fontPreviewCode: 'const jing = 42; // code font preview',
+        composerGroup: 'Composer',
+        composerGroupDesc: 'Restyle the composer card and its bottom gap; typing, paste and drafts are untouched.',
+        composerScopeTitle: 'Restyle scope',
+        composerScopeDesc: 'Apply the composer restyle on the home screen, in conversations, or both.',
+        composerScopeOff: 'Off',
+        composerScopeHero: 'Home only',
+        composerScopeConversation: 'Conversation only',
+        composerScopeAll: 'All',
+        composerBottomGapTitle: 'Bottom gap',
+        composerBottomGapDesc: 'Space between the conversation composer and the bottom edge.',
+        composerGapCompact: 'Compact',
+        composerGapTheme: 'Default',
+        composerGapRoomy: 'Roomy',
         paletteDeepseek: 'Deep Sapphire',
         paletteGemini: 'Celestial Violet',
         paletteKimi: 'Nocturne Blue',
@@ -1380,6 +1460,42 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
               h('div', { className: 'dsh-jing-font-preview', 'aria-hidden': 'true' },
                 h('div', { className: 'dsh-jing-font-preview-prose', style: { fontFamily: 'var(--dsh-jing-font-prose, var(--dsw-font-family))' } }, t('fontPreviewProse')),
                 h('div', { className: 'dsh-jing-font-preview-code', style: { fontFamily: 'var(--ds-font-family-code)' } }, t('fontPreviewCode'))))),
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('composerGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('composerScopeTitle'),
+                desc: t('composerScopeDesc'),
+                disabled: themeOff,
+                control: h(Segment, {
+                  value: prefs.composerScope,
+                  label: t('composerScopeTitle'),
+                  disabled: themeOff,
+                  options: [
+                    { value: 'off', label: t('composerScopeOff') },
+                    { value: 'hero', label: t('composerScopeHero') },
+                    { value: 'conversation', label: t('composerScopeConversation') },
+                    { value: 'all', label: t('composerScopeAll') },
+                  ],
+                  onChange: (value) => writePrefs({ composerScope: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('composerBottomGapTitle'),
+                desc: t('composerBottomGapDesc'),
+                disabled: themeOff || prefs.composerScope === 'off' || prefs.composerScope === 'hero',
+                control: h(Segment, {
+                  value: prefs.composerBottomGap,
+                  label: t('composerBottomGapTitle'),
+                  disabled: themeOff || prefs.composerScope === 'off' || prefs.composerScope === 'hero',
+                  options: [
+                    { value: 'compact', label: t('composerGapCompact') },
+                    { value: 'theme', label: t('composerGapTheme') },
+                    { value: 'roomy', label: t('composerGapRoomy') },
+                  ],
+                  onChange: (value) => writePrefs({ composerBottomGap: value }),
+                }),
+              }))),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
@@ -2806,6 +2922,79 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       }
     }
 
+    /**
+     * Composer restyle v1: mark the main composer cards that the current scope
+     * covers (hero vs conversation), so the stylesheet can restyle them without
+     * touching the host editor, paste, or IME behaviour. Embedded subagent
+     * composers are left alone, and phase changes (hero ↔ active) re-mark.
+     */
+    function installComposerMarks(prefs) {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const scope = prefs.composerScope
+      if (scope !== 'hero' && scope !== 'conversation' && scope !== 'all') return () => {}
+      const ATTR = 'data-dsh-jing-composer'
+      const ROOT_ATTR = 'data-dsh-jing-composer-root'
+      const INTERESTING = '[data-composer-card], [data-conversation-content], [data-composer-seat]'
+      const kindOf = (card) => {
+        const container = card.closest('[data-conversation-content]')
+        if (container === null) return null
+        if (container.getAttribute('data-conversation-variant') !== 'main') return null
+        const phase = container.getAttribute('data-content-phase')
+        if (phase === 'hero') return 'hero'
+        if (phase === 'active') return 'conversation'
+        return null
+      }
+      const sync = () => {
+        for (const card of document.querySelectorAll('[data-composer-card]')) {
+          const kind = kindOf(card)
+          const want = kind !== null && (scope === 'all' || scope === kind) ? kind : null
+          if (want === null) {
+            if (card.hasAttribute(ATTR)) card.removeAttribute(ATTR)
+          } else if (card.getAttribute(ATTR) !== want) {
+            card.setAttribute(ATTR, want)
+          }
+          const root = card.parentElement
+          if (root !== null) {
+            if (want === 'conversation') {
+              if (root.getAttribute(ROOT_ATTR) !== 'conversation') root.setAttribute(ROOT_ATTR, 'conversation')
+            } else if (root.hasAttribute(ROOT_ATTR)) {
+              root.removeAttribute(ROOT_ATTR)
+            }
+          }
+        }
+      }
+      const observer = new MutationObserver((records) => {
+        let relevant = false
+        for (const record of records) {
+          if (record.type === 'attributes') {
+            relevant = true
+            break
+          }
+          for (const node of [...record.addedNodes, ...record.removedNodes]) {
+            if (!(node instanceof Element)) continue
+            if (node.matches(INTERESTING) || node.querySelector(INTERESTING) !== null) {
+              relevant = true
+              break
+            }
+          }
+          if (relevant) break
+        }
+        if (relevant) sync()
+      })
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-content-phase', 'data-conversation-variant'],
+      })
+      sync()
+      return () => {
+        observer.disconnect()
+        for (const card of document.querySelectorAll(`[${ATTR}]`)) card.removeAttribute(ATTR)
+        for (const root of document.querySelectorAll(`[${ROOT_ATTR}]`)) root.removeAttribute(ROOT_ATTR)
+      }
+    }
+
     function installRunningPin() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const PIN = 'data-dsh-jing-pin'
@@ -2816,6 +3005,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       let marked = null
       let watchedScroller = null
       let watchedCard = null
+      let watchedSeat = null
       const sizeObserver = new ResizeObserver(() => queue())
       const clearMark = (row) => {
         if (row === null) return
@@ -2880,6 +3070,12 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
           watchedCard = card
           sizeObserver.observe(card)
         }
+        const seat = card.matches('[data-composer-seat]') ? card : card.closest('[data-composer-seat]')
+        if (watchedSeat !== seat) {
+          if (watchedSeat !== null) sizeObserver.unobserve(watchedSeat)
+          watchedSeat = seat
+          if (seat !== null) sizeObserver.observe(seat)
+        }
       }
       const queue = () => {
         if (queued) return
@@ -2908,6 +3104,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         marked = null
         watchedScroller = null
         watchedCard = null
+        watchedSeat = null
       }
     }
 
@@ -2921,6 +3118,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
       let marked = null
       let watchedScroller = null
       let watchedCard = null
+      let watchedSeat = null
       const sizeObserver = new ResizeObserver(() => queue())
       const clearMark = (button) => {
         if (button === null) return
@@ -2967,6 +3165,12 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
           watchedCard = card
           sizeObserver.observe(card)
         }
+        const seat = card.matches('[data-composer-seat]') ? card : card.closest('[data-composer-seat]')
+        if (watchedSeat !== seat) {
+          if (watchedSeat !== null) sizeObserver.unobserve(watchedSeat)
+          watchedSeat = seat
+          if (seat !== null) sizeObserver.observe(seat)
+        }
       }
       const queue = () => {
         if (queued) return
@@ -2986,6 +3190,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         sizeObserver.disconnect()
         if (frame !== 0) cancelAnimationFrame(frame)
         clearMark(marked)
+        watchedSeat = null
       }
     }
 
@@ -4091,6 +4296,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             style.remove()
             settingsStyle.remove()
             clearTypography()
+            clearComposerRestyle()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
@@ -4110,6 +4316,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             for (const group of groups.values()) group.dispose()
             groups.clear()
             clearTypography()
+            clearComposerRestyle()
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
@@ -4119,6 +4326,13 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
           document.body.setAttribute('data-oh-my-jing', '')
           document.body.setAttribute('data-dsh-jing-palette', prefs.palette)
           applyTypography(prefs)
+          if (prefs.composerScope !== 'off') {
+            document.body.setAttribute('data-dsh-jing-composer-scope', prefs.composerScope)
+            document.body.setAttribute('data-dsh-jing-composer-gap', prefs.composerBottomGap)
+          } else {
+            document.body.removeAttribute('data-dsh-jing-composer-scope')
+            document.body.removeAttribute('data-dsh-jing-composer-gap')
+          }
           applyPalette(prefs.palette)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
@@ -4154,6 +4368,9 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             ]],
             ['flowPanel', 'on', () => [
               installFlowPanel,
+            ]],
+            ['composerRestyle', prefs.composerScope === 'off' ? 'off' : prefs.composerScope, () => [
+              () => installComposerMarks(prefs),
             ]],
           ]
           for (const [name, signature, installers] of wanted) {
