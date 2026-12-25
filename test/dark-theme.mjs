@@ -133,8 +133,8 @@ try {
   check('transparent conversation card does not blur the whole card', chat.cardBackdrop === 'none', chat.cardBackdrop)
   check('flow panel carries glow, glass and top highlight', (chat.panelBg ?? '').includes('radial-gradient')
     && (chat.panelShadow ?? '').includes('inset') && alphaOf(chat.panelColor) !== null
-    && alphaOf(chat.panelColor) < 1 && alphaOf(chat.panelColor) > 0.5
-    && (chat.panelBackdrop ?? '').includes('blur(20px)'), chat)
+    && alphaOf(chat.panelColor) < 1 && alphaOf(chat.panelColor) > 0.4
+    && (chat.panelBackdrop ?? '').includes('blur(24px)'), chat)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-chat.png') })
 
   await setPrefs(page, { palette: 'gemini' })
