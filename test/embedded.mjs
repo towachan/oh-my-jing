@@ -384,9 +384,9 @@ try {
   check('main conversation keeps only its own session-activity items', activity.mainHasBlock
     && activity.mainItemId === `acp-${activity.mainSession}-1` && activity.mainGroupText === 'ACP 工具调用（20）'
     && activity.mainContainsEmb === false && activity.mainSession !== activity.embSession, activity)
-  check('expanded ACP parent group is capped at min(400px, 50vh) and scrolls internally', activity.embGroupHeight !== null
-    && activity.embGroupHeight <= 400 && activity.embGroupHeight > 0 && activity.embGroupOverflowY === 'auto'
-    && activity.embGroupScrollable === true && /400px|50vh/.test(activity.embGroupMaxHeight ?? ''), {
+  check('expanded ACP parent group is capped at the 280px thinking-stream height and scrolls internally', activity.embGroupHeight !== null
+    && activity.embGroupHeight <= 280 && activity.embGroupHeight > 0 && activity.embGroupOverflowY === 'auto'
+    && activity.embGroupScrollable === true && /280px/.test(activity.embGroupMaxHeight ?? ''), {
       height: activity.embGroupHeight, overflowY: activity.embGroupOverflowY,
       scrollable: activity.embGroupScrollable, maxHeight: activity.embGroupMaxHeight,
     })
