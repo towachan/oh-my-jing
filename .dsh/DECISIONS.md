@@ -113,3 +113,11 @@
 - 理由: 三套结构一致（7 种子 + 明暗应用映射），统一由 `buildThemeTokens()` 映射到 DSH alias token（表面/文本/边框/品牌/按钮/交互/浮层），明暗对均走 `ctx.theme.overrideTokens('oh-my-jing', …)`；对比度用 `ensureContrast()` 修正（次要文字、浅色链接、info 按钮、`label-secondary`；金色只做装饰不作文字/状态色）；极性沿用宿主（浅色主按钮深墨白字、深色浅墨深字）；语义状态色（error/warn/success/done/diff）、代码高亮保留宿主。偏好新增 `palette`（deepseek 默认），设置页新增「配色方案」卡片，切换即时生效；参考图不入库。
 - 来源: 用户 2026-12-25 提供三套配色参考并拍板；实现与实测见 docs/palettes.md、docs/testing.md 第二十六轮
 - 遗留风险: 覆盖的是 alias token 子集，个别宿主组件若直接引用 `--dsw-static-*` 仍保持原色；真实用户页面观感与 0.4 运行态待确认。
+
+## [2026-12-25T13:38:56+08:00] DeepSeek 暗色改为黑底为主 + 蓝色点缀（用户反馈）
+- 状态: accepted
+- 上下文: 用户反馈三套配色接入后的观感：「DeepSeek 的暗色主题太蓝，会话流的文字太浅；还是黑色为主再根据主题加一下点缀」。
+- 备选: [维持原色板深蓝底（用户否决）, 三套暗色一起改黑底（用户只说 DeepSeek，先只改 DeepSeek）, 把暗色正文改暗/降对比（会加重「浅/看不清」的问题）]
+- 理由: DeepSeek 暗色改 bg `#0A0B0E` / surface `#15171D` / 浮层 `#191C24`（近黑中性色），主文字 `#F3F5F8`、次要文字 `#A8B0BE`（对比从 4.6 提到约 8.9，解决会话流文字发淡）；主题蓝只作点缀：`darkFilled: true` → 主按钮/开关/选中用 `#3464A4` + 白字（5.99）并覆盖 `label-primary-foreground` 暗色为白，链接/焦点/高亮用 `#4AB3D6`；其余 token 公式不变，Gemini/Kimi 暗色保持原样。
+- 来源: 用户 2026-12-25 反馈；test/settings.mjs 122/122（含对比度断言）与截图 chat-deepseek-dark-v2.png / settings-deepseek-dark-v2.png
+- 遗留风险: 「文字太浅」按「发淡/对比不足」理解处理为提亮次文；Gemini/Kimi 暗色未按黑底改，若用户同样要求需再调。

@@ -18,15 +18,16 @@ window.__ModuleLoader__.load({
         primary: '#1B274B',
         secondary: '#3464A4',
         accent: '#4AB3D6',
-        darkSurface: '#1B274B',
-        darkText: '#F4F7FC',
+        darkSurface: '#191C24',
+        darkText: '#F3F5F8',
+        darkFilled: true,
         light: {
           background: '#F4F7FC', surface: '#FFFFFF', primaryText: '#121726', secondaryText: '#6E82A5',
           primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
         },
         dark: {
-          background: '#121726', surface: '#1B274B', primaryText: '#F4F7FC', secondaryText: '#6E82A5',
-          primaryButton: '#3464A4', secondaryButton: '#1B274B', accent: '#4AB3D6', divider: '#22325A',
+          background: '#0A0B0E', surface: '#15171D', primaryText: '#F3F5F8', secondaryText: '#A8B0BE',
+          primaryButton: '#3464A4', secondaryButton: '#15171D', accent: '#4AB3D6', divider: '#242731',
         },
       },
       gemini: {
@@ -119,11 +120,15 @@ window.__ModuleLoader__.load({
       const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), D.background, 3.0)
       const lLink = ensureContrast(p.secondary, L.background, 4.5)
       const dLink = ensureContrast(p.accent, D.background, 4.5)
-      // Primary button keeps the host's polarity: dark ink on light, light ink on dark.
+      // Light keeps the host polarity (dark ink button with white text). A palette
+      // may switch its dark mode to a filled theme-colour button (darkFilled):
+      // then the brand fill is the theme's sapphire/violet hue with white text.
       const lBrand = L.primaryButton
-      const dBrand = D.primaryText
+      const dBrand = p.darkFilled ? D.primaryButton : D.primaryText
       const lBrandHover = ensureContrast(mix(lBrand, p.secondary, 0.45), white, 4.5)
-      const dBrandHover = ensureContrast(mix(dBrand, D.background, 0.12), D.background, 4.5)
+      const dBrandHover = p.darkFilled
+        ? ensureContrast(mix(dBrand, white, 0.14), white, 4.5)
+        : ensureContrast(mix(dBrand, D.background, 0.12), D.background, 4.5)
       const infoFill = ensureContrast(p.secondary, white, 4.5)
       const infoHover = ensureContrast(mix(infoFill, white, 0.12), white, 4.5)
       const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
@@ -175,6 +180,7 @@ window.__ModuleLoader__.load({
         '--dsw-alias-brand-text': pair(L.primaryText, D.primaryText),
         '--dsw-alias-brand-primary-invert': pair(L.primaryText, D.primaryText),
         '--dsw-alias-brand-primary-new-colorprimary-new-color': pair(lLink, dLink),
+        ...(p.darkFilled ? { '--dsw-alias-label-primary-foreground': pair(white, white) } : {}),
         '--dsw-alias-button-primary-fill': pair(lBrand, dBrand),
         '--dsw-alias-button-primary-hover': pair(lBrandHover, dBrandHover),
         '--dsw-alias-button-primary-dimmed': pair(mix(lBrand, L.background, 0.55), mix(dBrand, D.background, 0.55)),

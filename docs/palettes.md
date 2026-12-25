@@ -6,11 +6,13 @@
 
 | id | 名称 | 主色 | 次色 | 强调 | 暖点 | 浅底 | 深底 | 中性 |
 |---|---|---|---|---|---|---|---|---|
-| `deepseek`（默认） | 深海蓝 / Deep Sapphire | `#1B274B` | `#3464A4` | `#4AB3D6` | `#D0A150` | `#F4F7FC` | `#121726` | `#6E82A5` |
+| `deepseek`（默认） | 深海蓝 / Deep Sapphire | `#1B274B` | `#3464A4` | `#4AB3D6` | `#D0A150` | `#F4F7FC` | `#0A0B0E` | `#6E82A5` |
 | `gemini` | 星界紫 / Celestial Violet | `#1E1438` | `#644BB4` | `#C846D4` | `#ECA938` | `#F6F3FC` | `#110B22` | `#7B7099` |
 | `kimi` | 夜曲蓝 / Nocturne Blue | `#1F244D` | `#7A72B8` | `#5D9CEC` | `#D9BE7A` | `#F6F7FC` | `#121429` | `#7E84A3` |
 
 每套另含明/暗各一份 `background / surface / primaryText / secondaryText / primaryButton / secondaryButton / accent / divider`，直接对应原始 palette JSON 的 `uiApplication`；暗色表面（`darkSurface`）用于浮层/提示（hovercard/tooltip/toast）底色。
+
+**DeepSeek 暗色（2026-12-25 按用户反馈调整）**：从「深蓝底」改为「黑底为主 + 蓝点缀」。背景 `#0A0B0E`、表面 `#15171D`（中性近黑）、layer-2/3 用白混合提层；主文字 `#F3F5F8`，次要文字 `#A8B0BE`（对比约 8.9，原 `#6E82A5` 在暗底仅 4.6、会话流里显得发淡）；浮层 `#191C24`。主题蓝只作点缀：主按钮/开关/复选框/选中用 `#3464A4`（`darkFilled: true`，白字对比 5.99，`label-primary-foreground` 暗色改白），链接/焦点环/高亮用 `#4AB3D6`；侧栏近黑、激活项淡蓝。Gemini/Kimi 的暗色暂保持原色板，待之后逐个反馈。
 
 ## 映射到 DSH 主题 token
 
@@ -32,13 +34,13 @@
 
 | 项 | 原始问题 | 处理与结果（浅色/暗色） |
 |---|---|---|
-| 次要文字 `label-secondary` | 浅底 3.62 / 4.14 / 3.43（< 4.5）；Gemini 暗底 4.22 | 压深/提亮到 ≥4.5：浅底 `#5E6F8C` / `#756A91` / `#6B708B`；Gemini 暗底 `#82779E` |
+| 次要文字 `label-secondary` | 浅底 3.62 / 4.14 / 3.43（< 4.5）；Gemini 暗底 4.22 | 压深/提亮到 ≥4.5：浅底 `#5E6F8C` / `#756A91` / `#6B708B`；Gemini 暗底 `#82779E`；DeepSeek 暗底 `#A8B0BE` |
 | 浅色链接 / 次级按钮 | Kimi `#7A72B8` 白字仅 4.26，浅底也不足 | `ensureContrast(secondary, bg, 4.5)`：`#3464A4` / `#644BB4` / `#6E67A6` |
 | 暗色链接 / 焦点 | 部分 accent 对比不足 | `ensureContrast(accent, bg, 4.5)`：`#4AB3D6` / `#C846D4` / `#5D9CEC` |
 | info 按钮 | 白字对比不足 | secondary 调整到白字 ≥4.5 |
 | 金色 `warmAccent` | 浅底 1.69–2.20 | 不作文字/链接色；仅装饰/徽章 |
 | 暗色层级 | `surface` 与 `background` 仅 1.11–1.22 | 用 `border-l*` 与 `layer-2/3` 撑出层次 |
-| 暗色按钮极性 | Gemini 暗色次按钮比主按钮更黑 | 沿用宿主极性：暗色主按钮 = 浅墨、次按钮走 ghost/tinted |
+| 暗色按钮极性 | Gemini 暗色次按钮比主按钮更黑 | 默认沿用宿主极性（暗色主按钮浅墨、深字）；DeepSeek 暗色用 `darkFilled` 改实心主题蓝白字（`#3464A4` + 白字 5.99） |
 
 ## 验证
 

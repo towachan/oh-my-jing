@@ -201,9 +201,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 需求：用户提供 deepseek/gemini/kimi 三套角色配色（palette.json），替代原四候选；三套都做、默认 deepseek。色板见 docs/palettes.md。
 - 实现：`client.js` 内置 `PALETTES` 与 `buildThemeTokens()`（种子/文本/边框/品牌/按钮/交互/浮层 → DSH alias token 明暗对）；`ensureContrast()` 修正不达标的次要文字、浅色链接/info 按钮与暗色链接；语义状态色、代码高亮保留宿主；`ctx.theme.overrideTokens` 随 `palette` 偏好热切换；设置页新增「配色方案」卡片（3 个带四色圆点的选项，`aria-pressed`）；偏好键新增 `palette`（默认 deepseek）。
-- 实测（test/settings.mjs，122 项全过）：三套 × 明/暗 `--dsw-alias-brand-primary` 与 `--dsw-alias-bg-base` 实测为 `#1B274B/#F4F7FC`、`#F4F7FC/#121726`（deepseek）、`#1E1438/#F6F3FC`、`#F6F3FC/#110B22`（gemini）、`#1F244D/#F6F7FC`、`#F6F7FC/#121429`（kimi）；切换即时生效、刷新保持；每套明暗各检查 11 组对比度（正文/正文非底色/次文/三等/链接/主按钮文字/信息按钮文字/浮层主次文字/toast 操作/侧栏文字）全部达标；无 console 错误。
+- 实测（test/settings.mjs，122 项全过）：三套 × 明/暗 `--dsw-alias-brand-primary` 与 `--dsw-alias-bg-base` 实测为 `#1B274B/#F4F7FC`、`#3464A4/#0A0B0E`（deepseek，暗色于 2026-12-25 用户反馈后改黑底）、`#1E1438/#F6F3FC`、`#F6F3FC/#110B22`（gemini）、`#1F244D/#F6F7FC`、`#F6F7FC/#121429`（kimi）；切换即时生效、刷新保持；每套明暗各检查 11 组对比度（正文/正文非底色/次文/三等/链接/主按钮文字/信息按钮文字/浮层主次文字/toast 操作/侧栏文字）全部达标；无 console 错误。
 - 视觉：截图 `.dsh/tmp/e2e/shots/palette-*-{light,dark}.png`（设置页）与 `chat-*-{light,dark}.png`（会话页，细看深浅底、侧栏、气泡、输入框）。
 - 回归：thinking-long（flags 全 true、cappedFrames 142、stepChanges 3、summary 正确）、message-long（折叠/展开 724/收起）通过，无 console 错误。
+- 追加（用户反馈「DeepSeek 暗色太蓝、会话流文字太浅」）：DeepSeek 暗色改黑底为主（bg `#0A0B0E` / surface `#15171D`），主文字 `#F3F5F8`、次文提亮 `#A8B0BE`；主题蓝只作点缀（主按钮/开关 `#3464A4` + 白字，链接/焦点 `#4AB3D6`），`label-primary-foreground` 暗色改白；重跑 test/settings.mjs 122/122 通过，截图 chat-deepseek-dark-v2 / settings-deepseek-dark-v2。
 - 未验证：真实用户页面最终观感；DSH 0.4 运行态。
 
 ## 边界
