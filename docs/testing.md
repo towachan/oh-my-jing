@@ -314,6 +314,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 改动：夜曲蓝月牙 mask path 改为凸月轮廓 `M12.6 4.8A5.6 5.6 0 1 0 12.6 11.2A3.25 3.25 0 0 1 12.6 4.8Z`（外圆 r5.6，右侧只凹进较浅一小口），仍保持空心线稿、1 单位线宽、link 色与 float 动画。
 - 验证：check-running-icon 重截图（running-icon-kimi.png 为接近满月的月相）；test/settings.mjs 184/184 通过；无 console 错误。
 - 未验证：浅色/真实页面观感、0.4 运行态。
+## 2026-12-25 第四十六轮：月牙再调瘦一点
+
+- 反馈：「有点太接近满月 瘦一点点？」。
+- 改动：夜曲蓝月相 mask path 改为 `M12 4.1A5.6 5.6 0 1 0 12 11.9A4.1 4.1 0 0 1 12 4.1Z`（凹口加大：±45°、内弧 r4.1），介于细月牙与满月之间；保持空心线稿、1px 描边与统一 icon 色。
+- 验证：check-running-icon 重截图（running-icon-kimi.png）；test/settings.mjs 184/184 通过；无 console 错误。
+- 未验证：浅色/真实页面观感、0.4 运行态。
 
 ## 边界
 
