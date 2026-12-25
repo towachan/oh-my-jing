@@ -88,6 +88,11 @@ export const SCENARIOS = {
       { text: ['谢谢，已记录。'], pieceDelayMs: 20 },
     ],
   },
+  'running-hold': {
+    holdMs: 4000,
+    text: ['运行完成。'],
+    pieceDelayMs: 20,
+  },
   'wait-long': {
     holdMs: 12000,
     text: ['等了一会儿，', '这是迟到的回答。'],

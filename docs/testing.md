@@ -410,6 +410,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`installFlowPanel.place()` 实时用 composer seat 顶部夹住面板底边（`bottom = min(rect.bottom, seatTop - 1)`，并监听滚动 capture/rAF 重算），面板在输入框上方以圆角结束；主会话 active 的 `[data-composer-seat]` 增加 `padding-top: 12px` + 不透明 `background: var(--dsw-alias-bg-base)`，形成 12px 黑色间距带并在该带内裁掉滚动中的对话内容；hero/嵌入式不受影响；浅色与主题关闭行为不变（随 body[data-oh-my-jing] 生效）。
 - 验证：`test/dark-theme.mjs` 17/17（新增：长对话滚到顶部时 `scrollTop=0`、`scrollable=true`、面板底边距输入卡顶 ≥10px、seat padding-top 12px；截图 dark-atmosphere-chat-gap.png）；回归 composer 45/45、follow 7/7、question-card 20/20，无 console 错误。
 - 未验证：真实不同高度输入框（多行草稿）与底部间距紧凑/宽松组合的间距观感；0.4 运行态。
+## 2026-12-25 第六十轮：运行行滚动时保持吸附 + 面板底部留白
+
+- 反馈：①「深度求索中」那一行滚动时会跟着内容一起走/被面板底边裁掉；② 面板下面加一点 padding。
+- 实现：① `installRunningPin` 不再要求 `following-tail`，运行中只要有 `[data-chat-running]` 就 sticky 吸附；吸附位置改锚到折叠面板底边（`seat.top - 1`，与 panel 底边一致），并给 pinned 运行行加 `padding-bottom: 12px`（暗色 blur 背景覆盖到面板底边，行内容距底边 12px）；② 主会话 active `[data-composer-seat]` 顶部留白 12px→16px（面板与输入卡间距约 17px）；③ `installFollowTail` 的回到底部按钮在有 pinned 运行行时上移到运行行上方（+ pinnedHeight + 13），避免与运行行重叠。
+- 验证：`test/dark-theme.mjs` 18/18（新增：长对话运行中滚到顶部后运行行仍带 `data-dsh-jing-pin`、底边对齐面板底边 ±2px、padding-bottom 12px、在输入卡上方 ≥14px）；回归 follow 7/7、composer 45/45、question-card 20/20；截图 dark-atmosphere-chat-running-scroll.png。
+- 未验证：长时间运行 + 多种工具/思考行高度变化下的运行行 padding 视觉、0.4 运行态。
 
 ## 边界
 

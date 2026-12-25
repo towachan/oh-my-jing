@@ -479,3 +479,11 @@
 - 理由: `installFlowPanel.place()` clamp 面板底边到 `seat.top - 1` 并在滚动时 rAF 重算；active 主会话 `[data-composer-seat]` 加 `padding-top:12px` 与不透明 `background: var(--dsw-alias-bg-base)`，形成黑色间距带并遮住带内滚动内容；hero/嵌入式不受影响。
 - 来源: 用户 2026-12-25 反馈；test/dark-theme.mjs 17/17；回归 composer 45/45、follow 7/7、question-card 20/20
 - 遗留风险: 多行草稿/底部间距组合的真实观感待用户确认；0.4 运行态未测。
+
+## [2026-12-25T18:17:13+08:00] 运行行滚动保持吸附与面板底部留白
+- 状态: accepted
+- 上下文: 用户反馈「深度求索中」行滚动时随内容滚走并被面板底边裁切，要求面板下面加 padding。
+- 备选: [运行行仅 following-tail 时吸附（原行为，用户否决）, 始终吸附并锚到面板底边 + 行内 padding-bottom 12px（已采用）]
+- 理由: `installRunningPin` 去掉 following 门控；sticky bottom 锚到 seat.top - 1（即面板底边）；pinned 行 `padding-bottom:12px` 且暗色透明 blur 覆盖到边缘；active composer seat 顶部留白 16px；followTail 箭头在存在 pinned 行时上移避免重叠。
+- 来源: 用户 2026-12-25 截图反馈；test/dark-theme.mjs 18/18；回归 follow 7/7、composer 45/45、question-card 20/20
+- 遗留风险: pinned 运行行的额外 padding 会略增运行中滚动内容总高度；真实长时间运行/多种状态行高度需用户观感确认；0.4 未测。
