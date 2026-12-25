@@ -25,12 +25,17 @@ const resolveVar = (page, name) => page.evaluate((n) => {
 const readRunning = (page) => page.evaluate(() => {
   const status = document.querySelector('[data-dsh-jing-composer-status]')
   const icon = status?.querySelector('[class*="_runningIcon"]')
+  const textEl = status?.querySelector('.dsh-jing-composer-status-text')
   const cs = status ? getComputedStyle(status) : null
   const ic = icon ? getComputedStyle(icon) : null
+  const tc = textEl ? getComputedStyle(textEl) : null
   return {
     attr: document.body.getAttribute('data-dsh-jing-running-color'),
     statusColor: cs?.color ?? null,
+    statusFont: cs?.fontSize ?? null,
     iconColor: ic?.color ?? null,
+    textAnim: tc?.animationName ?? null,
+    textBg: tc?.backgroundImage ?? null,
     text: status?.textContent?.trim().slice(0, 24) ?? null,
   }
 })
@@ -90,6 +95,9 @@ try {
         && r.text !== null && r.statusColor !== null && r.iconColor !== null
         && r.statusColor === expected && r.iconColor === expected,
       { ...r, expected })
+      check(`${mode}/${palette}/${option.value}: running line is larger with shimmer sweep`, r.statusFont === '14px'
+        && (r.textAnim ?? '').includes('shimmer') && (r.textBg ?? '').includes('linear-gradient'),
+      { font: r.statusFont, anim: r.textAnim, bg: (r.textBg ?? '').slice(0, 140) })
       if (mode === 'dark' && option.value === 'warm') await page.screenshot({ path: path.join(SHOTS, 'running-color-warm.png') })
       if (mode === 'light' && option.value === 'brand') await page.screenshot({ path: path.join(SHOTS, 'running-color-brand.png') })
       await context.close()

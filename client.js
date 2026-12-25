@@ -1140,10 +1140,10 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   max-width: var(--dsh-composer-card-max-width, 100%);
   margin: 0 auto 6px;
   padding: 0 2px;
-  min-height: 26px;
+  min-height: 28px;
   color: var(--dsh-jing-running-color, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
-  font-size: calc(var(--dsh-content-font-size, 14px) - 2px);
-  line-height: calc(20px + var(--dsh-content-font-delta, 0px));
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: calc(22px + var(--dsh-content-font-delta, 0px));
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-icon {
   display: inline-flex;
@@ -1157,6 +1157,31 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  background-image: linear-gradient(105deg,
+    var(--dsh-jing-running-color) 0%,
+    var(--dsh-jing-running-color) 38%,
+    color-mix(in srgb, var(--dsh-jing-running-color) 45%, #FFFFFF) 50%,
+    var(--dsh-jing-running-color) 62%,
+    var(--dsh-jing-running-color) 100%);
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: dsh-jing-running-shimmer 2.2s linear infinite;
+}
+@keyframes dsh-jing-running-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: -60% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-wait-badge {
   margin-left: 2px;
