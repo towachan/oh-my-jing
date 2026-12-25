@@ -2976,13 +2976,15 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-activity-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--dsw-alias-border-l2); min-width: 0; }
 .dsh-jing-activity-row .dsh-jing-activity-source-name { flex: 0 1 150px; }
 .dsh-jing-activity-row .dsh-jing-activity-input { flex: 1 1 0; min-width: 70px; max-width: none; }
-.dsh-jing-activity-row .dsh-jing-activity-select { flex: 0 0 104px; min-width: 0; }
+.dsh-jing-activity-row .dsh-jing-activity-select-wrap { flex: 0 0 104px; min-width: 0; }
 .dsh-jing-activity-row:first-of-type { border-top: 0; }
 .dsh-jing-activity-source-name { flex: 0 1 170px; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-family: var(--ds-font-family-code, var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)); font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-jing-activity-input { flex: 1 1 140px; min-width: 100px; max-width: 220px; height: 30px; padding: 4px 9px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
 .dsh-jing-activity-input::placeholder { color: var(--dsw-alias-label-tertiary); }
 .dsh-jing-activity-input:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)); outline-offset: 1px; border-color: var(--dsw-alias-border-selected); }
-.dsh-jing-activity-select { flex: 0 1 130px; min-width: 100px; height: 30px; padding: 4px 8px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
+.dsh-jing-activity-select-wrap { position: relative; display: inline-flex; align-items: center; flex: 0 1 130px; min-width: 100px; }
+.dsh-jing-activity-select { width: 100%; height: 30px; padding: 4px 30px 4px 8px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; appearance: none; -webkit-appearance: none; }
+.dsh-jing-activity-select-chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-secondary); pointer-events: none; }
 .dsh-jing-activity-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-activity-button { height: 30px; padding: 0 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; white-space: nowrap; }
 .dsh-jing-activity-button:hover { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected)); }
@@ -2991,7 +2993,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-activity-button[data-primary] { border-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-border-selected)); color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
 .dsh-jing-activity-empty, .dsh-jing-activity-error { margin: 0; padding: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-activity-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warn-label)); }
-.dsh-jing-activity-legend { padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-activity-legend { padding: 12px 0 4px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 `
 
     const SETTINGS_NS = 'oh-my-jing'
@@ -4097,6 +4099,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const activityIconOptions = (t) => ACTIVITY_ICON_KINDS.map((kind) => h('option', {
         key: kind, value: kind,
       }, t(`activityIcon${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)))
+      const activityIconSelect = ({ value, label, onChange, t }) => h('div', { className: 'dsh-jing-activity-select-wrap' },
+        h('select', {
+          className: 'dsh-jing-activity-select', value, 'aria-label': label,
+          onChange: (event) => onChange(event.target.value),
+        }, activityIconOptions(t)),
+        h('span', { className: 'dsh-jing-activity-select-chevron', 'aria-hidden': 'true' },
+          h('svg', {
+            viewBox: '0 0 16 16', width: 12, height: 12, fill: 'none', stroke: 'currentColor',
+            strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round',
+          }, h('path', { d: 'M4 6.5 8 10.5 12 6.5' }))))
 
       const ActivitySourceRow = ({ entry, t, onUpdate, onRemove }) => {
         const [label, setLabel] = React.useState(entry.label)
@@ -4114,11 +4126,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             onBlur: commit,
             onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); commit() } },
           }),
-          h('select', {
-            className: 'dsh-jing-activity-select', value: entry.icon,
-            'aria-label': `${t('activitySourceIcon')}: ${entry.source}`,
-            onChange: (event) => onUpdate({ ...entry, icon: event.target.value }),
-          }, activityIconOptions(t)),
+          activityIconSelect({
+            value: entry.icon,
+            label: `${t('activitySourceIcon')}: ${entry.source}`,
+            onChange: (icon) => onUpdate({ ...entry, icon }),
+            t,
+          }),
           h('button', {
             type: 'button', className: 'dsh-jing-activity-button dsh-jing-activity-remove',
             'aria-label': t('activitySourceRemove'), title: t('activitySourceRemove'), onClick: onRemove,
@@ -4549,11 +4562,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   placeholder: t('activitySourceLabel'), 'aria-label': t('activitySourceLabel'),
                   onChange: (event) => setNewActivityLabel(event.target.value),
                 }),
-                h('select', {
-                  className: 'dsh-jing-activity-select', value: newActivityIcon,
-                  'aria-label': t('activitySourceIcon'),
-                  onChange: (event) => setNewActivityIcon(event.target.value),
-                }, activityIconOptions(t)),
+                activityIconSelect({
+                  value: newActivityIcon,
+                  label: t('activitySourceIcon'),
+                  onChange: setNewActivityIcon,
+                  t,
+                }),
                 h('button', {
                   type: 'button', className: 'dsh-jing-activity-button', 'data-primary': '',
                   onClick: addActivitySource,
