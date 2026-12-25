@@ -382,6 +382,7 @@ window.__ModuleLoader__.load({
       composerBottomGap: stored.composerBottomGap === 'compact' || stored.composerBottomGap === 'roomy'
         ? stored.composerBottomGap
         : 'theme',
+      processRows: stored.processRows === 'column' ? 'column' : 'flat',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -415,6 +416,7 @@ window.__ModuleLoader__.load({
       && a.fontCode === b.fontCode
       && a.composerScope === b.composerScope
       && a.composerBottomGap === b.composerBottomGap
+      && a.processRows === b.processRows
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -932,6 +934,42 @@ body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow] [data-chat-run
   background: inherit;
   pointer-events: none;
 }
+/* Process row column layout: an expanded process group becomes a framed card
+   with rows stacked one per line and hairline separators between them. The
+   host keeps owning the disclosure rows and their open/closed state. */
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process] > [data-step-process-body]:not([hidden]) {
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1, transparent);
+  border-radius: 8px;
+  scrollbar-gutter: auto;
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-flow-kind] {
+  margin-top: 0;
+  padding-inline: 12px;
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-flow-kind]:not(:first-child) {
+  border-top: 0.5px solid var(--dsw-alias-border-l1, transparent);
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-group-part="response"] {
+  padding-block: 8px;
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > [data-chat-group-part="reasoning"]:last-child {
+  padding-bottom: 6px;
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] [data-disclosure-row] {
+  min-height: 36px;
+  box-sizing: border-box;
+  padding-block: 6px;
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] [data-variant="think"]:not([data-expanded]) {
+  height: calc(36px + var(--dsh-content-font-delta, 0px));
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] [data-current-subcall] {
+  height: calc(36px + var(--dsh-content-font-delta, 0px));
+}
+body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] :is([data-disclosure-header], [data-disclosure-row]) + :is(div, section, pre, ul) {
+  padding-bottom: 10px;
+}
 body[data-oh-my-jing] .dsh-jing-process-summary { pointer-events: none; position: relative; display: inline-flex; flex: 1 1 auto; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
 body[data-oh-my-jing] .dsh-jing-process-summary-part { display: inline-flex; flex: none; align-items: baseline; }
 body[data-oh-my-jing] .dsh-jing-process-summary-words { white-space: pre; }
@@ -1345,6 +1383,10 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         messageEnterFlight: '从输入框飞上来',
         messageEnterGrow: '在原地长出来',
         readingGroup: '阅读与滚动',
+        processRowsTitle: '过程行布局',
+        processRowsDesc: '展开的过程组（思考 / 工具行）用宿主平铺列表，还是收进带分隔线的单列卡片。',
+        processRowsFlat: '平铺',
+        processRowsColumn: '单列',
         answerAnchorTitle: '回答首行定位',
         answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
         foot: '设置保存在此浏览器，改动即时生效。',
@@ -1409,6 +1451,10 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
         messageEnterFlight: 'Flies up from the composer',
         messageEnterGrow: 'Grows into place',
         readingGroup: 'Reading & scrolling',
+        processRowsTitle: 'Process row layout',
+        processRowsDesc: 'Expanded process groups (thinking / tool rows) use the host flat list or a framed single-column card with dividers.',
+        processRowsFlat: 'Flat',
+        processRowsColumn: 'Column',
         answerAnchorTitle: "Anchor at the answer's first line",
         answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
@@ -1745,6 +1791,21 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('readingGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('processRowsTitle'),
+                desc: t('processRowsDesc'),
+                disabled: themeOff,
+                control: h(Segment, {
+                  value: prefs.processRows,
+                  label: t('processRowsTitle'),
+                  disabled: themeOff,
+                  options: [
+                    { value: 'flat', label: t('processRowsFlat') },
+                    { value: 'column', label: t('processRowsColumn') },
+                  ],
+                  onChange: (value) => writePrefs({ processRows: value }),
+                }),
+              }),
               h(Row, {
                 title: t('answerAnchorTitle'),
                 desc: t('answerAnchorDesc'),
@@ -4644,6 +4705,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             document.body.removeAttribute('data-oh-my-jing')
             document.body.removeAttribute('data-dsh-jing-chat-anim')
             document.body.removeAttribute('data-dsh-jing-palette')
+            document.body.removeAttribute('data-dsh-jing-process-column')
           }
         })
 
@@ -4715,6 +4777,12 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
             ]],
             ['composerRestyle', prefs.composerScope === 'off' ? 'off' : prefs.composerScope, () => [
               () => installComposerMarks(prefs),
+            ]],
+            ['processColumn', prefs.processRows === 'column' ? 'column' : 'off', () => [
+              () => {
+                document.body.setAttribute('data-dsh-jing-process-column', '')
+                return () => document.body.removeAttribute('data-dsh-jing-process-column')
+              },
             ]],
             ['keycapDedup', 'on', () => [
               installKeycapDedup,
