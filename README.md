@@ -4,7 +4,7 @@
 
 > 项目参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) 的架构与功能设计自建，聊天区各类动效均以它为实现参考并独立重写；未搬用其非 MIT 代码与素材。详见[鸣谢](#鸣谢)与 [NOTICE.md](NOTICE.md)。
 
-- 规划与调研：[docs/plan.md](docs/plan.md)、[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
+- 规划与调研：[docs/plan.md](docs/plan.md)、[docs/palettes.md](docs/palettes.md)、[docs/dsh-claude-style-reference.md](docs/dsh-claude-style-reference.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
 - 测试设施：[docs/testing.md](docs/testing.md)（隔离真实 DSH + 本地 mock LLM + Playwright e2e，支持用 dsh-claude-style 对照）
 - 决策记录：[.dsh/DECISIONS.md](.dsh/DECISIONS.md)
 
@@ -12,14 +12,15 @@
 
 实现集中在 `client.js` 单文件；`package.json` 声明 `dsh.bundle.patch` 与 `dsh.client`（`platform: "web"`），`cordis.patch.yml` 插入插件行 `ui-skin-oh-my-jing`；`client.js` 经 `window.__ModuleLoader__.load` 注册。
 
+- **配色方案**：三套可切换配色——**深海蓝**（默认）、**星界紫**、**夜曲蓝**，经 `ctx.theme.overrideTokens` 映射到 DSH 主题 token（明暗两套）；切换即时生效。状态色与代码高亮保留宿主原样；对比度修正与映射表见 [docs/palettes.md](docs/palettes.md)。
 - **chat-fold**：思考行自动展开/收起；思考流窗口（上限 280px，2 行/步、840ms 节奏、500ms 过渡）；过程组自动折叠 + 计数摘要（分项数字 160ms 上下滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；`reasoningDisplay` 三档；所有 `DisclosureRow` 与 `button[data-turn-process]` 成员行折叠动画（`durationFor(d)=clamp(180,380,260*sqrt(d/150))`，同时动画 padding/margin）；宿主突然折叠 FLIP + 缓存 scrollTop；展开 120ms 淡入；运行中思考行展开不做固定高度动画；会话流新行 180ms 淡入 + 4px 上移。
 - **chat-follow**：流式列滑入按真实 `scrollTop` 位移补偿；运行状态行反向 transform + sticky 吸附；过程组内部追赶；「回到底部」按钮结构定位；`dsh-chat-ux` 装载时让位。
 - **chat-send**：发送后用户气泡入场——`flight`（默认，从输入框区域飞到目标位置）或 `grow`（原地 scale 0→1 回弹）。
 - **chat-reveal**：`[data-streaming]` 新文字 CSS Custom Highlight 淡入（240ms / 8 步 / 错峰 ≤24ms；容器级文本 diff，阈值 200/64/4096，不改写流式 DOM）。
 - **chat-wait**：底部「小鲸尾 + 深度求索中，用时…」保留宿主行、计时与扫光；活动词随当前行动（运行命令/调用工具/读取文件…）切换，支持精确 detail（如「正在运行命令：sleep 2 && echo ok」）；活动词上下滚动切换（120/150ms，用时后缀静止），跨 step 重建行延续；空闲 ≥10s 显示「暂未响应」徽标；小鲸尾 24px、旁文字下移 2px。
 - **chat-anchor（opt-in）**：`answerAnchor: true` 时，回答开始生成且读者跟随尾部 → 把回答首行对齐到对话区顶部并保持阅读，用户滚动即释放。
-- **设置页**：在 DSH 设置面板的「Oh My Jing」分区（`settings.section`，id `oh-my-jing`）里集中开关以上能力：聊天区动效总开关、思考内容显示（两行步进 / 逐字跟随 / 保持折叠）、新文字淡入、消息气泡动画与入场方式（飞入 / 原地长出）、回答首行定位。改动即时生效，无需刷新；若检测到 `dsh-chat-ux` 同场接管会显示提示。
-- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
+- **设置页**：在 DSH 设置面板的「Oh My Jing」分区（`settings.section`，id `oh-my-jing`）里集中调整配色方案与以上动效：聊天区动效总开关、思考内容显示（两行步进 / 逐字跟随 / 保持折叠）、新文字淡入、消息气泡动画与入场方式（飞入 / 原地长出）、回答首行定位。改动即时生效，无需刷新；若检测到 `dsh-chat-ux` 同场接管会显示提示。
+- **偏好**：存在 `localStorage['oh-my-jing:prefs']`（`palette`、`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`），自动从旧键 `dsh-cetacean-ui:prefs` 迁移一次；设置页读写同一来源，按浏览器保存。聊天区动效总开关同时门控新文字淡入；回答首行定位属于阅读定位，独立于总开关。
 
 ## 安装与重载
 

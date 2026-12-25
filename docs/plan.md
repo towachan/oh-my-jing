@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-25）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 设置界面已完成（设置页 + 偏好热更新），主题配色待定。详见 README 与 docs/testing.md。
+> 状态（2026-12-25）：项目更名 `oh-my-jing`（插件行 `ui-skin-oh-my-jing`），已建 GitHub 仓库并推送；M3 会话区动画基本对齐参考，M2 已完成（三套配色可切换 + 设置页 + 偏好热更新，默认深海蓝）。详见 README、docs/palettes.md 与 docs/testing.md。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -40,7 +40,7 @@
 - **M1 最小可装载骨架**（已完成，待用户页面确认）：`git init`；`package.json`（`"private": true`、顶层 `"engines": { "dsh": "^0.3.0-rc.4" }`、`dsh.bundle.patch`、`dsh.client.platform: "web"`、`exports` 含 `.`/`./client`/`./locale/*.json`/`./icon`、`files`）；`cordis.patch.yml` 插入 `ui-skin-oh-my-jing` 一行；`index.js` 空 `export function apply() {}`；`client.js`（`window.__ModuleLoader__.load({ id: '<包名>', factory })`，用 `ctx.effect` 清理，先放占位配色令牌覆盖）；`locale/zh.json`+`en.json`（`meta.title`/`meta.description`，省略 `meta.detail`，详情自动回退 README）；原创 `icon.svg`；`README.md`。用 `plugin_manager install_bundle`（绝对路径）安装，返回 `application: applied`、`warnings: []`。
   - 验收（Agent 自证）：JS 语法与 manifest/locale/icon 静态核验通过；`install_bundle` 返回 `application: applied`；profile `package.json` 的 `dsh.profile.bundles` 已含 `oh-my-jing`。
   - 验收（用户浏览器确认）：用户已确认页面效果生效（2026-12-24）。Console 里唯一一条 `Manifest: Line: 1, column: 1, Syntax error.` 已定位为 front-door 对无凭据 `/manifest.webmanifest` 请求返回登录页 HTML 所致（与插件无关），用户决定暂不处理。
-- **M2 主题令牌与设置**：主题配色（五色种子 → 明暗派生）与 `ctx.theme.overrideTokens` 接入（配色方案待讨论，当前仍为占位海青色）；**设置界面已完成（2026-12-25）**：注册 `settings.section`（id `oh-my-jing`, order 35, locale `oh-my-jing`），页面含聊天区动效总开关、思考内容显示、新文字淡入、消息气泡动画/入场方式、回答首行定位；偏好继续存 `localStorage['oh-my-jing:prefs']`（按浏览器保存），设置变化按签名分组差量重建对应功能组，即时生效；聊天气泡/偏好未导入宿主 `configForms`（跨浏览器同步留作后续可选项）。品牌沿用 DSH 原生（不换 logo/名称）。项目名 `oh-my-jing`（2026-12-25 拍板）。
+- **M2 主题令牌与设置**：**配色已完成（2026-12-25）**——三套配色（deepseek 深海蓝 / gemini 星界紫 / kimi 夜曲蓝，默认 deepseek）替代此前四候选，种子来自用户提供的角色配色参考，经 `buildThemeTokens()` 映射到 DSH alias token（明暗对）并用 `ensureContrast` 修正对比度，详见 `docs/palettes.md`；**设置界面已完成（2026-12-25）**：注册 `settings.section`（id `oh-my-jing`, order 35, locale `oh-my-jing`），页面含聊天区动效总开关、思考内容显示、新文字淡入、消息气泡动画/入场方式、回答首行定位；偏好继续存 `localStorage['oh-my-jing:prefs']`（按浏览器保存），设置变化按签名分组差量重建对应功能组，即时生效；聊天气泡/偏好未导入宿主 `configForms`（跨浏览器同步留作后续可选项）。品牌沿用 DSH 原生（不换 logo/名称）。项目名 `oh-my-jing`（2026-12-25 拍板）。
 - **M3 首个层 2 功能：聊天区滚动动画（`chat-follow`，已完成第一版与剩余项）**：源自 `dsh-chat-ux`（MIT，© 2026 Alm）/ 参考仓库 `chat-follow`，为独立改写（未拷贝代码）。第一版已实现流式整列滑入（`translateY` WAAPI 替换动画、到达间隔自适应时长、密集到达退让、读者接管/减弱动效停滑、不写滚动位置），使用 0.3.0-rc.4 与 0.4.0-alpha.1 共有的宿主 DOM 属性：`[data-conversation-scroll]`、`[data-chat-flow]`、`[data-chat-following-tail]`、`[data-streaming]`、`[data-shimmer]`、`[data-chat-running]`。已补齐：被限高过程组内部追赶（读者意图暂停 / 末端 4px 解除；合成 DOM 验证 scrollTop 到末端）、回到底部按钮重定位（结构定位 + `[data-composer-card]` 最低可见卡片）、装载时与 `dsh-chat-ux` 同场让位。设置开关已接入（2026-12-25，随 M2 设置页）。行为与选择器事实见 `docs/chat-dom-contract.md` 与参考仓库 `features/chat-follow`。
 - **M3 第二项（chat-fold，已落地两版）**：`client.js` 内思考行自动展开/收起（`running` 时点开宿主折叠控件、`ok` 后自动收起，只收自己展开的）；思考流窗口（正文外套 280px 上限裁切窗口，2 行一步、840ms 节奏、500ms 过渡，超限上下渐隐）；折叠高度动画（展开 0→高度，收起先滚到 0 再重放宿主点击，仅鼠标点击）。已补齐：过程组自动折叠（运行展开、结束收起、未回答轮最后一组保留、读者切换过的组不干预）、过程组摘要（计数文字 + 放不下转紧凑式）、长消息折叠（320px + 渐隐 + 展开全文/收起）、过程组折叠高度动画、`reasoningDisplay` 三档（localStorage `oh-my-jing:prefs`，默认 stepped；`collapsed` 不自动展开，`continuous` 无窗口）。设置界面与偏好热更新已完成（2026-12-25，见 M2）。
 - **M4 其余核心外观与交互增强**：按需逐项做（输入区、侧栏、首页等；消息操作/搜索/会话面板等），每项独立开关、独立设置行、自己的样式表（带唯一 id / `data-plugin`，装在 `ctx.effect` 里）。
@@ -55,7 +55,7 @@
 2. **功能范围**：先做「外观主题 + 少量精选交互」；聊天区滚动动画优先做。许可核实结论：
    - 聊天区滚动动画 `chat-follow`：**MIT**（移植自 `dsh-chat-ux`，MIT © 2026 Alm）；保留上游与参考仓库的版权许可声明。属层 2 功能（需监听/控制对话区滚动）。
    - 吉祥物角色包（本地目录/ZIP 导入、工坊、播放）：**MIT**（`packages/client/src/features/mascot/pack-*`、`workshop.ts`、`studio.ts`、host 侧 `mascot-catalog.ts`/`mascot-routes.ts`，加 `fflate` MIT）；排除 Gemini「发现角色」的 CC BY-NC-SA 4.0 预览图与索引（`gemini-preview.webp`、`gemini-index.json`、`gemini-install.ts`）。
-3. **主题方向**：鲸豚主题，包名 `oh-my-jing`；品牌沿用 DSH 自带（不搬参考品牌图形）；不内置吉祥物角色，只做角色包功能；配色方案待讨论（M1 用的是占位海青色）。
+3. **主题方向**：鲸豚主题，包名 `oh-my-jing`；品牌沿用 DSH 自带（不搬参考品牌图形）；不内置吉祥物角色，只做角色包功能；配色为三套可切换（深海蓝 / 星界紫 / 夜曲蓝，默认深海蓝，2026-12-25 拍板）。
 
 ## 4.1 DSH 0.4 兼容（2026-12-24）
 
@@ -72,7 +72,7 @@
 
 ## 五、未验证与风险
 
-- `ctx.theme.overrideTokens` 在真实 Web GUI 已通过 M1 占位配色确认生效；更细的令牌覆盖范围（如全部 alias token）尚未逐一实测。
+- `ctx.theme.overrideTokens` 在真实 Web GUI 已生效；M2 配色覆盖了背景/卡片/侧栏/文本/边框/品牌/按钮/交互/浮层等 alias token，语义状态色与代码高亮有意保留宿主；见 docs/palettes.md。
 - 已装到 `web` profile 且 `dsh-claude-style` 已禁用（可在 Plugins 页重新启用）。
 - 0.4.0-alpha.1 只下载核对了 30 个与客户端/主题/对话相关的包，其余 alpha 依赖（工具、API 等）未逐个 diff；0.4 的运行态加载未实测（当前只跑 0.3.0-rc.4）。
 - 层 2 的宿主 DOM 选择器随 DSH 升级可能失效；需要维护一张选择器契约表与失败归还原生布局的保底逻辑。
@@ -87,7 +87,7 @@
 3. **chat-wait 剩余件**（已完成 2026-12-25，第二十三轮）：精确 detail（工具/文件/命令摘要）+ 超时「暂未响应」徽标；等待词轮换未做（可选）。
    - ~~小尾巴（状态切换只动活动词、不动用时后缀）~~ 已完成 2026-12-25。
 4. **过程摘要数字滚动 + 计数口径**（已完成 2026-12-25，第二十四轮）：数字 160ms 上下滚动；计数口径经复核与参考一致（只数内容直接子行，旧差异是参考隐藏时的残留测量文本）。
-5. **M2 设置界面（已完成 2026-12-25）+ 配色（待拍板）**：设置页 `settings.section`（「Oh My Jing」）已有全部 6 个偏好开关/分段，改动即时生效、按浏览器保存；**主题配色四候选**（深海 #0e7490/#f7fbfc/#0d1a20、海沫 #0d9488、虎鲸 #1f6feb、粉豚 #d4577c）仍待用户定，定了再接 `THEME_TOKENS` 与设置页预览。
+5. **M2 设置界面 + 配色（均已完成 2026-12-25）**：设置页 `settings.section`（「Oh My Jing」）提供配色方案（深海蓝默认 / 星界紫 / 夜曲蓝）与全部动效偏好，改动即时生效、按浏览器保存；配色三套替代原四候选，映射与对比度修正见 `docs/palettes.md`。
 6. **其它非动画**：process-column 过程行单列布局、chat-files 同文件操作合并、question-card 重绘、message-actions、row-skip 离屏行跳过排版。
 7. **收尾待办**：0.4 运行态复核（升级 DSH 后按 dsh-upgrade-plugin）；e2e 场景与选择器契约表随新功能同步扩充。
 

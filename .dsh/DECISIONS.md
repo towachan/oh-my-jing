@@ -105,3 +105,11 @@
 - 理由: 补齐 `.dsh-jing-process-summary-*`（160ms roll）与 `.dsh-jing-wait-badge` 样式；foldGlide 追踪并取消 WAAPI/rAF、恢复内联 box-sizing、dispose 后阻止 replay；chatFollow 加 disposed 守卫与 resizeObserver.disconnect；runningStatus 追踪全部 openStates、徽标同步移除；processAutoFold 追踪 rAF；messageFold/processSummary 按跟踪集合清理；CSS 淡入规则加 `data-dsh-jing-chat-anim` 门控。
 - 来源: 本机代码审查（cleanup-audit）；热更新 e2e 验证见 docs/testing.md 第二十五轮
 - 遗留风险: reasoningAutoFold 在 cleanup 时不还原已自动展开的思考行（仅在 reasoning 组重建时发生，概率低，重装后会按新状态处理）。
+
+## [2026-12-25T13:21:11+08:00] M2 配色：采用三套角色配色方案替代原四候选，默认深海蓝
+- 状态: accepted
+- 上下文: 用户提供三套角色配色参考（deepseek / gemini / kimi 的 `palette.json` 与参考图），拍板替代原深海/海沫/虎鲸/粉豚四候选，三套都做成可切换配色、默认 deepseek。
+- 备选: [保留原四候选（已被用户否决）, 只做 deepseek 一套（用户要求三套都做）, 直接照搬 palette.json 色值（次要文字/强调色/金色多处低于 WCAG AA，Kimi 按钮白字 4.26，Gemini 暗色按钮层次反）]
+- 理由: 三套结构一致（7 种子 + 明暗应用映射），统一由 `buildThemeTokens()` 映射到 DSH alias token（表面/文本/边框/品牌/按钮/交互/浮层），明暗对均走 `ctx.theme.overrideTokens('oh-my-jing', …)`；对比度用 `ensureContrast()` 修正（次要文字、浅色链接、info 按钮、`label-secondary`；金色只做装饰不作文字/状态色）；极性沿用宿主（浅色主按钮深墨白字、深色浅墨深字）；语义状态色（error/warn/success/done/diff）、代码高亮保留宿主。偏好新增 `palette`（deepseek 默认），设置页新增「配色方案」卡片，切换即时生效；参考图不入库。
+- 来源: 用户 2026-12-25 提供三套配色参考并拍板；实现与实测见 docs/palettes.md、docs/testing.md 第二十六轮
+- 遗留风险: 覆盖的是 alias token 子集，个别宿主组件若直接引用 `--dsw-static-*` 仍保持原色；真实用户页面观感与 0.4 运行态待确认。

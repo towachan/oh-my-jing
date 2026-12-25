@@ -6,10 +6,205 @@ window.__ModuleLoader__.load({
       if (typeof require === 'function') React = require('react')
     } catch {}
     const h = React !== null && typeof React.createElement === 'function' ? React.createElement : null
-    // M1 placeholder palette: light/dark pairs are required by overrideTokens.
-    const THEME_TOKENS = {
-      '--dsw-alias-brand-primary': { light: '#0e7490', dark: '#67d7e8' },
-      '--dsw-specific-sidebar-fill': { light: '#f2fbfd', dark: '#0e1a20' },
+    // Colour palettes: three schemes derived from character palettes (see
+    // docs/palettes.md). Each seed set is turned into DSH alias tokens below;
+    // values that fail text contrast are adjusted by ensureContrast instead of
+    // being used verbatim.
+    const PALETTE_IDS = ['deepseek', 'gemini', 'kimi']
+    const PALETTES = {
+      deepseek: {
+        name: { zh: '深海蓝', en: 'Deep Sapphire' },
+        swatch: ['#1B274B', '#3464A4', '#4AB3D6', '#D0A150'],
+        primary: '#1B274B',
+        secondary: '#3464A4',
+        accent: '#4AB3D6',
+        darkSurface: '#1B274B',
+        darkText: '#F4F7FC',
+        light: {
+          background: '#F4F7FC', surface: '#FFFFFF', primaryText: '#121726', secondaryText: '#6E82A5',
+          primaryButton: '#1B274B', secondaryButton: '#3464A4', accent: '#4AB3D6', divider: '#E2E8F0',
+        },
+        dark: {
+          background: '#121726', surface: '#1B274B', primaryText: '#F4F7FC', secondaryText: '#6E82A5',
+          primaryButton: '#3464A4', secondaryButton: '#1B274B', accent: '#4AB3D6', divider: '#22325A',
+        },
+      },
+      gemini: {
+        name: { zh: '星界紫', en: 'Celestial Violet' },
+        swatch: ['#1E1438', '#644BB4', '#C846D4', '#ECA938'],
+        primary: '#1E1438',
+        secondary: '#644BB4',
+        accent: '#C846D4',
+        darkSurface: '#1E1438',
+        darkText: '#F6F3FC',
+        light: {
+          background: '#F6F3FC', surface: '#FFFFFF', primaryText: '#110B22', secondaryText: '#7B7099',
+          primaryButton: '#1E1438', secondaryButton: '#644BB4', accent: '#C846D4', divider: '#E6E1F2',
+        },
+        dark: {
+          background: '#110B22', surface: '#1E1438', primaryText: '#F6F3FC', secondaryText: '#7B7099',
+          primaryButton: '#644BB4', secondaryButton: '#1E1438', accent: '#C846D4', divider: '#2D2052',
+        },
+      },
+      kimi: {
+        name: { zh: '夜曲蓝', en: 'Nocturne Blue' },
+        swatch: ['#1F244D', '#7A72B8', '#5D9CEC', '#D9BE7A'],
+        primary: '#1F244D',
+        secondary: '#7A72B8',
+        accent: '#5D9CEC',
+        darkSurface: '#1F244D',
+        darkText: '#F6F7FC',
+        light: {
+          background: '#F6F7FC', surface: '#FFFFFF', primaryText: '#121429', secondaryText: '#7E84A3',
+          primaryButton: '#1F244D', secondaryButton: '#7A72B8', accent: '#5D9CEC', divider: '#E4E7F2',
+        },
+        dark: {
+          background: '#121429', surface: '#1F244D', primaryText: '#F6F7FC', secondaryText: '#7E84A3',
+          primaryButton: '#7A72B8', secondaryButton: '#1F244D', accent: '#5D9CEC', divider: '#2C3263',
+        },
+      },
+    }
+
+    const hexToRgb = (hex) => {
+      const value = String(hex).replace('#', '')
+      const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value
+      return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)]
+    }
+    const rgbToHex = (rgb) => '#' + rgb.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('')
+    const mix = (a, b, t) => {
+      const ca = hexToRgb(a)
+      const cb = hexToRgb(b)
+      return rgbToHex([ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t])
+    }
+    const rgba = (hex, alpha) => {
+      const c = hexToRgb(hex)
+      return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})`
+    }
+    const luminance = (hex) => {
+      const c = hexToRgb(hex).map((v) => {
+        const s = v / 255
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    }
+    const contrastRatio = (a, b) => {
+      const la = luminance(a)
+      const lb = luminance(b)
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+    }
+    // Move a colour toward black (on light backgrounds) or white (on dark
+    // backgrounds) until it meets the required contrast ratio.
+    const ensureContrast = (fg, bg, min) => {
+      if (contrastRatio(fg, bg) >= min) return fg
+      const target = luminance(bg) > 0.4 ? '#000000' : '#FFFFFF'
+      for (let step = 1; step <= 20; step += 1) {
+        const candidate = mix(fg, target, step / 20)
+        if (contrastRatio(candidate, bg) >= min) return candidate
+      }
+      return target
+    }
+
+    function buildThemeTokens(id) {
+      const p = PALETTES[id] ?? PALETTES.deepseek
+      const L = p.light
+      const D = p.dark
+      const white = '#FFFFFF'
+      const pair = (light, dark) => ({ light, dark })
+      const popBg = p.darkSurface
+      const popText = p.darkText
+      // Corrected text / link colours (WCAG AA for body text).
+      const lSecondary = ensureContrast(L.secondaryText, L.background, 4.5)
+      const dSecondary = ensureContrast(D.secondaryText, D.background, 4.5)
+      const lTertiary = ensureContrast(mix(L.secondaryText, L.background, 0.16), L.background, 3.0)
+      const dTertiary = ensureContrast(mix(D.secondaryText, D.background, 0.16), D.background, 3.0)
+      const lLink = ensureContrast(p.secondary, L.background, 4.5)
+      const dLink = ensureContrast(p.accent, D.background, 4.5)
+      // Primary button keeps the host's polarity: dark ink on light, light ink on dark.
+      const lBrand = L.primaryButton
+      const dBrand = D.primaryText
+      const lBrandHover = ensureContrast(mix(lBrand, p.secondary, 0.45), white, 4.5)
+      const dBrandHover = ensureContrast(mix(dBrand, D.background, 0.12), D.background, 4.5)
+      const infoFill = ensureContrast(p.secondary, white, 4.5)
+      const infoHover = ensureContrast(mix(infoFill, white, 0.12), white, 4.5)
+      const popSecondary = ensureContrast(mix(popText, popBg, 0.32), popBg, 4.5)
+      const popTertiary = ensureContrast(mix(popText, popBg, 0.48), popBg, 3.0)
+      const popAction = ensureContrast(p.accent, popBg, 4.5)
+      // Shared surfaces.
+      const lSidebar = mix(L.background, p.secondary, 0.06)
+      const dSidebar = mix(D.background, D.surface, 0.45)
+      const lCode = mix(L.surface, L.background, 0.55)
+      const dCode = mix(D.background, D.surface, 0.4)
+      return {
+        '--dsw-alias-bg-base': pair(L.background, D.background),
+        '--dsw-alias-bg-layer-1': pair(L.surface, D.surface),
+        '--dsw-alias-bg-layer-2': pair(mix(L.surface, L.background, 0.55), mix(D.surface, p.darkText, 0.04)),
+        '--dsw-alias-bg-layer-3': pair(mix(L.surface, L.background, 0.35), mix(D.surface, p.darkText, 0.08)),
+        '--dsw-alias-card-fill': pair(mix(L.surface, L.background, 0.5), mix(D.background, D.surface, 0.65)),
+        '--dsw-alias-card-fill-hover': pair(mix(L.surface, p.secondary, 0.05), mix(D.surface, p.darkText, 0.07)),
+        '--dsw-alias-bg-module-platform': pair(mix(L.background, p.secondary, 0.07), mix(D.background, D.surface, 0.5)),
+        '--dsw-specific-sidebar-fill': pair(lSidebar, dSidebar),
+        '--dsw-specific-sidebar-nav-item-active': pair(mix(lSidebar, p.secondary, 0.14), mix(D.surface, p.darkText, 0.08)),
+        '--dsw-specific-sidebar-nav-item-active-accent': pair(mix(lSidebar, p.accent, 0.24), mix(D.surface, p.accent, 0.26)),
+        '--dsw-alias-markdown-code-block': pair(lCode, dCode),
+        '--dsw-alias-markdown-code-block-banner': pair(mix(L.surface, L.background, 0.7), mix(D.background, D.surface, 0.55)),
+        '--dsw-alias-markdown-inline-code': pair(lCode, mix(D.background, D.surface, 0.5)),
+        '--dsw-alias-markdown-tag': pair(lCode, mix(D.background, D.surface, 0.5)),
+        '--dsw-alias-markdown-citation': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
+        '--dsw-alias-markdown-placeholder': pair(mix(L.surface, L.background, 0.55), mix(D.background, D.surface, 0.6)),
+        '--dsw-specific-bubble': pair(mix(L.surface, p.secondary, 0.10), mix(D.background, D.surface, 0.7)),
+        '--dsw-specific-bubble-highlight': pair(mix(L.surface, p.accent, 0.30), mix(D.surface, p.accent, 0.30)),
+        '--dsw-specific-input-major': pair(L.surface, mix(D.surface, p.darkText, 0.03)),
+        '--dsw-specific-selector': pair(mix(L.surface, L.background, 0.75), mix(D.surface, p.darkText, 0.07)),
+        '--dsw-menu-surface-fill': pair(rgba(L.surface, 0.9), rgba(D.surface, 0.9)),
+        '--dsw-specific-menu': pair(rgba(L.surface, 0.9), rgba(D.surface, 0.9)),
+        '--dsw-alias-label-primary': pair(L.primaryText, D.primaryText),
+        '--dsw-alias-label-primary-bluish': pair(L.primaryText, D.primaryText),
+        '--dsw-alias-label-secondary': pair(lSecondary, dSecondary),
+        '--dsw-alias-label-tertiary': pair(lTertiary, dTertiary),
+        '--dsw-alias-label-caption': pair(lTertiary, dTertiary),
+        '--dsw-alias-label-dimmed': pair(mix(L.secondaryText, L.background, 0.5), mix(D.secondaryText, D.background, 0.5)),
+        '--dsw-alias-link': pair(lLink, dLink),
+        '--dsw-alias-border-l1': pair(rgba(L.primaryText, 0.05), rgba(D.primaryText, 0.07)),
+        '--dsw-alias-border-l2': pair(rgba(L.primaryText, 0.11), rgba(D.primaryText, 0.13)),
+        '--dsw-alias-border-l2-darkmode-thin': pair(rgba(L.primaryText, 0.08), rgba(D.primaryText, 0.07)),
+        '--dsw-alias-border-l3': pair(rgba(L.primaryText, 0.16), rgba(D.primaryText, 0.18)),
+        '--dsw-alias-border-l4': pair(rgba(L.primaryText, 0.22), rgba(D.primaryText, 0.24)),
+        '--dsw-alias-border-selected': pair(lLink, dLink),
+        '--dsw-alias-appearance-selected-border': pair(lLink, dLink),
+        '--dsw-alias-brand-primary': pair(lBrand, dBrand),
+        '--dsw-alias-brand-text': pair(L.primaryText, D.primaryText),
+        '--dsw-alias-brand-primary-invert': pair(L.primaryText, D.primaryText),
+        '--dsw-alias-brand-primary-new-colorprimary-new-color': pair(lLink, dLink),
+        '--dsw-alias-button-primary-fill': pair(lBrand, dBrand),
+        '--dsw-alias-button-primary-hover': pair(lBrandHover, dBrandHover),
+        '--dsw-alias-button-primary-dimmed': pair(mix(lBrand, L.background, 0.55), mix(dBrand, D.background, 0.55)),
+        '--dsw-alias-button-contrast-fill': pair(L.primaryText, D.primaryText),
+        '--dsw-alias-button-info-fill': pair(infoFill, infoFill),
+        '--dsw-alias-button-info-hover': pair(infoHover, infoHover),
+        '--dsw-alias-button-ghost-active-fill': pair(mix(L.background, p.secondary, 0.10), mix(D.background, p.accent, 0.16)),
+        '--dsw-alias-button-ghost-active-hover': pair(mix(L.background, p.secondary, 0.16), mix(D.background, p.accent, 0.24)),
+        '--dsw-alias-button-ghost-active-border': pair(mix(L.background, p.secondary, 0.55), mix(D.background, p.accent, 0.5)),
+        '--dsw-alias-button-floating-fill': pair(L.surface, mix(D.surface, p.darkText, 0.06)),
+        '--dsw-alias-button-floating-hover': pair(mix(L.surface, L.background, 0.55), mix(D.surface, p.darkText, 0.10)),
+        '--dsw-alias-button-elevated-fill': pair(L.surface, mix(D.surface, p.darkText, 0.05)),
+        '--dsw-alias-interactive-bg-hover': pair(rgba(L.primaryText, 0.06), rgba(D.primaryText, 0.08)),
+        '--dsw-alias-interactive-bg-active': pair(rgba(L.primaryText, 0.10), rgba(D.primaryText, 0.14)),
+        '--dsw-alias-interactive-bg-hover-accent': pair(rgba(p.secondary, 0.14), rgba(p.accent, 0.22)),
+        '--dsw-alias-interactive-bg-hover-solid': pair(mix(L.surface, L.background, 0.4), mix(D.surface, p.darkText, 0.06)),
+        '--dsw-alias-state-business-primary': pair(lLink, dLink),
+        '--dsw-alias-state-business-tertiary': pair(mix(L.background, p.secondary, 0.12), mix(D.background, p.accent, 0.18)),
+        '--dsw-alias-trajectory-accent': pair(lLink, dLink),
+        '--dsw-alias-hovercard-bg': pair(popBg, popBg),
+        '--dsw-alias-hovercard-label-primary': pair(popText, popText),
+        '--dsw-alias-hovercard-label-secondary': pair(popSecondary, popSecondary),
+        '--dsw-alias-hovercard-label-tertiary': pair(popTertiary, popTertiary),
+        '--dsw-alias-tooltip-bg': pair(popBg, popBg),
+        '--dsw-alias-tooltip-label': pair(popText, popText),
+        '--dsw-alias-tooltip-key-bg': pair(mix(popBg, white, 0.16), mix(popBg, white, 0.16)),
+        '--dsw-alias-toast-bg': pair(popBg, popBg),
+        '--dsw-alias-toast-label': pair(popText, popText),
+        '--dsw-alias-toast-action': pair(popAction, popAction),
+      }
     }
 
     // A fold is rolling: the stream window holds its height and the stream slide stays off.
@@ -35,6 +230,7 @@ window.__ModuleLoader__.load({
       chatSend: stored.chatSend !== false,
       messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
       answerAnchor: stored.answerAnchor === true,
+      palette: stored.palette === 'gemini' || stored.palette === 'kimi' ? stored.palette : 'deepseek',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -60,6 +256,7 @@ window.__ModuleLoader__.load({
       && a.chatSend === b.chatSend
       && a.messageEnter === b.messageEnter
       && a.answerAnchor === b.answerAnchor
+      && a.palette === b.palette
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -593,6 +790,16 @@ body[data-oh-my-jing] .dsh-jing-settings-row-control { flex: none; display: flex
 body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-text,
 body[data-oh-my-jing] .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
 body[data-oh-my-jing] .dsh-jing-settings-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
+body[data-oh-my-jing] .dsh-jing-settings-palettes { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+body[data-oh-my-jing] .dsh-jing-settings-palette-desc { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+body[data-oh-my-jing] .dsh-jing-palette-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+body[data-oh-my-jing] .dsh-jing-palette { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+body[data-oh-my-jing] .dsh-jing-palette:hover { background: var(--dsw-alias-interactive-bg-hover); }
+body[data-oh-my-jing] .dsh-jing-palette[data-active] { border-color: var(--dsw-alias-brand-primary); box-shadow: 0 0 0 1px var(--dsw-alias-brand-primary); }
+body[data-oh-my-jing] .dsh-jing-palette:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 2px; }
+body[data-oh-my-jing] .dsh-jing-palette-swatches { display: flex; gap: 4px; }
+body[data-oh-my-jing] .dsh-jing-palette-swatch { width: 16px; height: 16px; border-radius: 50%; border: 0.5px solid var(--dsw-alias-border-l3); box-sizing: border-box; }
+body[data-oh-my-jing] .dsh-jing-palette-name { font-weight: 500; }
 body[data-oh-my-jing] .dsh-jing-switch { position: relative; flex: none; width: 38px; height: 22px; padding: 0; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; background: var(--dsw-alias-bg-layer-2); cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
 body[data-oh-my-jing] .dsh-jing-switch[data-checked] { background: var(--dsw-alias-brand-primary, #0e7490); border-color: transparent; }
 body[data-oh-my-jing] .dsh-jing-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--dsw-alias-bg-base, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
@@ -610,8 +817,8 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
     const SETTINGS_TEXT = {
       zh: {
         nav: 'Oh My Jing',
-        title: '聊天区动效',
-        desc: '鲸主题的聊天区动效设置，改动即时生效。',
+        title: '主题设置',
+        desc: '主题的配色与聊天区动效设置，改动即时生效。',
         motionGroup: '聊天区动效',
         motionGroupDesc: '滚动、折叠、文字淡入与发送气泡的动效。',
         chatAnimations: '启用聊天区动效',
@@ -634,11 +841,16 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
         foot: '设置保存在此浏览器，改动即时生效。',
         peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效由它接管，下面的动效开关暂不生效。',
+        paletteGroup: '配色方案',
+        paletteGroupDesc: '主题的整体配色，切换即时生效。',
+        paletteDeepseek: '深海蓝',
+        paletteGemini: '星界紫',
+        paletteKimi: '夜曲蓝',
       },
       en: {
         nav: 'Oh My Jing',
-        title: 'Chat animations',
-        desc: 'Chat-area animation preferences for the whale theme. Changes apply immediately.',
+        title: 'Theme settings',
+        desc: 'Colour scheme and chat-area animation preferences for the whale theme. Changes apply immediately.',
         motionGroup: 'Chat-area animation',
         motionGroupDesc: 'Scrolling, folding, text fade and message entrance motion.',
         chatAnimations: 'Enable chat-area animations',
@@ -661,10 +873,32 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
         peerBanner: 'dsh-chat-ux is enabled: it takes over the chat-area animation, so the motion switches below have no effect.',
+        paletteGroup: 'Colour scheme',
+        paletteGroupDesc: 'Overall colour scheme of the theme; switching applies immediately.',
+        paletteDeepseek: 'Deep Sapphire',
+        paletteGemini: 'Celestial Violet',
+        paletteKimi: 'Nocturne Blue',
       },
     }
 
     function makeSettingsSection() {
+      const PALETTE_LABEL_KEYS = { deepseek: 'paletteDeepseek', gemini: 'paletteGemini', kimi: 'paletteKimi' }
+      const PaletteOption = ({ palette, active, onPick, t }) => h('button', {
+        type: 'button',
+        className: 'dsh-jing-palette',
+        'data-active': active === true ? '' : undefined,
+        'aria-pressed': active === true,
+        'data-palette': palette,
+        onClick: () => onPick(palette),
+      },
+        h('span', { className: 'dsh-jing-palette-swatches', 'aria-hidden': 'true' },
+          PALETTES[palette].swatch.map((color) => h('span', {
+            key: color,
+            className: 'dsh-jing-palette-swatch',
+            style: { background: color },
+          }))),
+        h('span', { className: 'dsh-jing-palette-name' }, t(PALETTE_LABEL_KEYS[palette])))
+
       const Row = ({ title, desc, sub, disabled, control }) => h('div', {
         className: 'dsh-jing-settings-row' + (sub === true ? ' dsh-jing-settings-row-sub' : ''),
         'data-disabled': disabled === true ? '' : undefined,
@@ -712,6 +946,18 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
             h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
           peer ? h('div', { className: 'dsh-jing-settings-banner', role: 'status' }, t('peerBanner')) : null,
+          h('section', { className: 'dsh-jing-settings-group' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('paletteGroup')),
+            h('div', { className: 'dsh-jing-settings-card dsh-jing-settings-palettes' },
+              h('p', { className: 'dsh-jing-settings-palette-desc' }, t('paletteGroupDesc')),
+              h('div', { className: 'dsh-jing-palette-options', role: 'group', 'aria-label': t('paletteGroup') },
+                PALETTE_IDS.map((palette) => h(PaletteOption, {
+                  key: palette,
+                  palette,
+                  active: prefs.palette === palette,
+                  t,
+                  onPick: (value) => writePrefs({ palette: value }),
+                }))))),
           h('section', { className: 'dsh-jing-settings-group' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
@@ -3257,7 +3503,17 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
     return {
       inject: ['theme', 'slots', 'locale'],
       apply(ctx) {
-        ctx.effect(() => ctx.theme.overrideTokens('oh-my-jing', THEME_TOKENS))
+        let paletteDispose = null
+        let appliedPalette = null
+        const applyPalette = (id) => {
+          if (id === appliedPalette) return
+          if (paletteDispose !== null) {
+            paletteDispose()
+            paletteDispose = null
+          }
+          paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))
+          appliedPalette = id
+        }
         ctx.effect(() => {
           const style = document.createElement('style')
           style.id = 'oh-my-jing-style'
@@ -3277,6 +3533,7 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         // so unrelated user state (touched folds, expanded messages) survives.
         const groups = new Map()
         const applyFeatures = (prefs) => {
+          applyPalette(prefs.palette)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
           else document.body.removeAttribute('data-dsh-jing-chat-anim')
@@ -3335,7 +3592,19 @@ body[data-oh-my-jing] .dsh-jing-segment-option:disabled { opacity: 0.55; }
         }
         ctx.effect(() => {
           try { applyFeatures(getPrefs()) } catch (error) { console.error('[oh-my-jing] init failed', error) }
-          return subscribePrefs((next) => { try { applyFeatures(next) } catch (error) { console.error('[oh-my-jing] reconcile failed', error) } })
+          const unsubscribe = subscribePrefs((next) => {
+            try { applyFeatures(next) } catch (error) { console.error('[oh-my-jing] reconcile failed', error) }
+          })
+          return () => {
+            unsubscribe()
+            for (const group of groups.values()) group.dispose()
+            groups.clear()
+            if (paletteDispose !== null) {
+              paletteDispose()
+              paletteDispose = null
+              appliedPalette = null
+            }
+          }
         })
         ctx.effect(() => {
           const onStorage = (event) => {
