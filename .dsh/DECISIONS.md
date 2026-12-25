@@ -652,3 +652,10 @@
 - 理由: 三套 `--dsh-jing-light-sidebar` 加深（deepseek #C4DDF3 / gemini #DFCFF6 / kimi #CCDAF6 系列 .72），纵向 link 轻染 7%→11%、覆盖 58%；不透明度不变，保证阅读对比。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 9/9、test/dark-theme.mjs 25/25
 - 遗留风险: 深浅为观感参数，可按实机再微调。
+
+## [2026-12-25T19:25:42+08:00] 浅色侧栏玻璃透明度 .72→.62
+- 状态: accepted
+- 上下文: 用户在侧栏主题色加深后要求「透明度加一点」。
+- 理由: 三套 `--dsh-jing-light-sidebar` alpha `.72→.62`，保留加深后的主题色值；让底层淡彩/点阵透出更多。
+- 来源: 用户 2026-12-25；test/light-theme.mjs 9/9、test/dark-theme.mjs 25/25
+- 遗留风险: 透明度为观感参数，可按实机再调。

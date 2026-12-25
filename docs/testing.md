@@ -520,6 +520,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：三套浅色 `--dsh-jing-light-sidebar` 加深：deepseek `rgba(214,231,246,.72)→rgba(196,221,243,.72)`、gemini `rgba(236,226,250,.72)→rgba(223,207,246,.72)`、kimi `rgba(222,231,250,.72)→rgba(204,218,246,.72)`；侧栏根纵向 link 轻染 7%→11%、覆盖 52%→58%；透明度仍 `.72`，其余玻璃/线绘不变。
 - 验证：`test/light-theme.mjs` 9/9、`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
 - 未验证：三套主题实际观感深度、侧栏文字/激活项对比（token 未改）、0.4 运行态。
+## 2026-12-25 第七十六轮：浅色侧栏透明度提高
+
+- 需求：用户「透明度加一点？」（侧栏玻璃更透）。
+- 实现：三套 `--dsh-jing-light-sidebar` alpha `.72→.62`（颜色不变：`#C4DDF3` / `#DFCFF6` / `#CCDAF6` 系列），底层淡彩/点阵透出更多；其余不变。
+- 验证：`test/light-theme.mjs` 9/9、`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
+- 未验证：更深背景/低亮度屏幕下的侧栏文字对比（token 未改）、0.4 运行态。
 
 ## 边界
 
