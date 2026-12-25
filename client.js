@@ -394,6 +394,8 @@ window.__ModuleLoader__.load({
       mascotHeight: stored.mascotHeight === 'small' || stored.mascotHeight === 'large' ? stored.mascotHeight : 'medium',
       mascotSound: stored.mascotSound === true,
       caretMotion: stored.caretMotion === 'off' ? 'off' : 'typing',
+      caretColor: ['link', 'warm', 'secondary'].includes(stored.caretColor) ? stored.caretColor : 'native',
+      caretShape: stored.caretShape === 'block' ? 'block' : 'line',
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -435,6 +437,8 @@ window.__ModuleLoader__.load({
       && a.mascotHeight === b.mascotHeight
       && a.mascotSound === b.mascotSound
       && a.caretMotion === b.caretMotion
+      && a.caretColor === b.caretColor
+      && a.caretShape === b.caretShape
     const getPrefs = () => {
       if (currentPrefs === null) currentPrefs = readStoredPrefs()
       return currentPrefs
@@ -2777,6 +2781,19 @@ body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer] {
   background: var(--dsh-jing-caret-color, var(--dsw-alias-state-business-primary, currentColor));
   transition: transform 80ms cubic-bezier(0.2, 0, 0, 1);
 }
+body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][data-dsh-jing-caret-shape="block"] {
+  border-radius: 2px;
+  filter: opacity(0.72);
+}
+body[data-oh-my-jing][data-dsh-jing-caret-tone="link"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
+  caret-color: var(--dsw-alias-link, currentColor);
+}
+body[data-oh-my-jing][data-dsh-jing-caret-tone="warm"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
+  caret-color: var(--dsw-alias-state-warn-label, currentColor);
+}
+body[data-oh-my-jing][data-dsh-jing-caret-tone="secondary"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
+  caret-color: var(--dsw-alias-label-secondary, currentColor);
+}
 body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][data-dsh-jing-caret-visible] {
   visibility: visible;
   will-change: transform;
@@ -2971,6 +2988,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretMotionDesc: '输入或移动光标时平滑跟随；选「直接跳到」使用浏览器原生光标。',
         caretMotionSlide: '跟随滑动',
         caretMotionJump: '直接跳到',
+        caretShapeTitle: '光标形状',
+        caretShapeDesc: '竖线，或覆盖当前字符的方块光标（仅跟随滑动时生效）。',
+        caretShapeLine: '竖线',
+        caretShapeBlock: '方块',
+        caretColorTitle: '光标颜色',
+        caretColorDesc: '跟随输入框原生光标色，或使用当前配色的链接色、暖金色、次文字；关闭光标滑动时也能改变原生光标颜色。',
+        caretColorNative: '跟随原生',
+        caretColorLink: '链接色',
+        caretColorWarm: '暖金色',
+        caretColorSecondary: '次文字',
         mascotGroup: '桌面角色',
         mascotNotice: '只做本地角色包导入，不内置任何角色素材。导入的图片与音频保存在本机 DSH 数据目录，按包内 LICENSE 和来源许可使用；aboutme-pets 等第三方角色包请自行遵守其非商用、署名与相同方式共享要求。',
         mascotEnabledTitle: '启用桌面角色',
@@ -3081,6 +3108,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretMotionDesc: 'Glide smoothly while typing or moving the caret; “Jumps ahead” keeps the native browser caret.',
         caretMotionSlide: 'Glides along',
         caretMotionJump: 'Jumps ahead',
+        caretShapeTitle: 'Caret shape',
+        caretShapeDesc: 'Line, or a block covering the current character (only with caret motion on).',
+        caretShapeLine: 'Line',
+        caretShapeBlock: 'Block',
+        caretColorTitle: 'Caret colour',
+        caretColorDesc: 'Keep the native caret colour, or use the active palette link, warm, or secondary ink; also applies to the native caret when motion is off.',
+        caretColorNative: 'Native',
+        caretColorLink: 'Link',
+        caretColorWarm: 'Warm',
+        caretColorSecondary: 'Secondary',
         mascotGroup: 'Desktop mascot',
         mascotNotice: 'Local packs only; no character artwork is bundled. Imported images and audio stay in the local DSH data directory and remain under their own LICENSE/source terms. For third-party packs such as aboutme-pets, follow their non-commercial, attribution and share-alike terms.',
         mascotEnabledTitle: 'Enable desktop mascot',
@@ -4135,6 +4172,38 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                     { value: 'off', label: t('caretMotionJump') },
                   ],
                   onChange: (value) => writePrefs({ caretMotion: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('caretShapeTitle'),
+                desc: t('caretShapeDesc'),
+                disabled: themeOff || peer || prefs.caretMotion === 'off',
+                control: h(Segment, {
+                  value: prefs.caretShape,
+                  label: t('caretShapeTitle'),
+                  disabled: themeOff || peer || prefs.caretMotion === 'off',
+                  options: [
+                    { value: 'line', label: t('caretShapeLine') },
+                    { value: 'block', label: t('caretShapeBlock') },
+                  ],
+                  onChange: (value) => writePrefs({ caretShape: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('caretColorTitle'),
+                desc: t('caretColorDesc'),
+                disabled: themeOff || peer,
+                control: h(Segment, {
+                  value: prefs.caretColor,
+                  label: t('caretColorTitle'),
+                  disabled: themeOff || peer,
+                  options: [
+                    { value: 'native', label: t('caretColorNative') },
+                    { value: 'link', label: t('caretColorLink') },
+                    { value: 'warm', label: t('caretColorWarm') },
+                    { value: 'secondary', label: t('caretColorSecondary') },
+                  ],
+                  onChange: (value) => writePrefs({ caretColor: value }),
                 }),
               }))),
           h('section', { className: 'dsh-jing-settings-group' },
@@ -6491,7 +6560,34 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const inputRect = input.getBoundingClientRect()
       return { left: inputRect.left + spot.dx, top: inputRect.top + spot.dy, height: spot.height }
     }
-    const caretMeasureRich = (input, range, probeRoot) => {
+    const caretRangeCharWidth = (range) => {
+      try {
+        const container = range.startContainer
+        const offset = range.startOffset
+        const probe = range.cloneRange()
+        if (container instanceof Text) {
+          const data = container.data
+          if (data.length === 0) return 0
+          if (offset < data.length) {
+            const cp = data.codePointAt(offset) ?? 0
+            probe.setEnd(container, Math.min(data.length, offset + (cp > 0xffff ? 2 : 1)))
+          } else {
+            let start = offset - 1
+            const low = data.charCodeAt(start)
+            if (start > 0 && low >= 0xdc00 && low <= 0xdfff) {
+              const high = data.charCodeAt(start - 1)
+              if (high >= 0xd800 && high <= 0xdbff) start -= 1
+            }
+            probe.setStart(container, Math.max(0, start))
+            probe.setEnd(container, offset)
+          }
+          const rect = probe.getBoundingClientRect()
+          return rect.width > 0 ? rect.width : 0
+        }
+      } catch {}
+      return 0
+    }
+    const caretMeasureRichBase = (input, range, probeRoot) => {
       const rect = range.getBoundingClientRect()
       if (rect.height > 0) return { box: { left: rect.left, top: rect.top, height: rect.height }, field: null }
       const anchor = caretNearestBreak(range)
@@ -6520,6 +6616,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         field: null,
       }
     }
+    const caretMeasureRich = (input, range, probeRoot) => {
+      const reading = caretMeasureRichBase(input, range, probeRoot)
+      if (reading === null) return null
+      return { ...reading, blockWidth: caretRangeCharWidth(range) }
+    }
     const takeCaretPlainSpot = (input, caretAt, endKeyed, width, copied, probeRoot) => {
       const mirror = document.createElement('div')
       mirror.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;margin:0;border:0;box-sizing:content-box;height:auto;overflow:hidden'
@@ -6542,6 +6643,28 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const last = rects[rects.length - 1]
         if (last !== undefined && last.top < spot.top - 1) { spot = last; edge = last.right }
       }
+      let blockWidth = 0
+      try {
+        const probe = document.createRange()
+        const after = marker.firstChild
+        const beforeText = mirror.firstChild
+        if (input.value.length > caretAt && after instanceof Text && after.data.length > 0) {
+          const cp = after.data.codePointAt(0) ?? 0
+          probe.setStart(after, 0)
+          probe.setEnd(after, Math.min(after.data.length, cp > 0xffff ? 2 : 1))
+          blockWidth = probe.getBoundingClientRect().width
+        } else if (beforeText instanceof Text && beforeText.data.length > 0) {
+          let start = beforeText.data.length - 1
+          const low = beforeText.data.charCodeAt(start)
+          if (start > 0 && low >= 0xdc00 && low <= 0xdfff) {
+            const high = beforeText.data.charCodeAt(start - 1)
+            if (high >= 0xd800 && high <= 0xdbff) start -= 1
+          }
+          probe.setStart(beforeText, start)
+          probe.setEnd(beforeText, beforeText.data.length)
+          blockWidth = probe.getBoundingClientRect().width
+        }
+      } catch {}
       mirror.remove()
       if (spot === undefined || edge === undefined) return null
       let dy = spot.top - mirrorRect.top
@@ -6555,7 +6678,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const line = Number.parseFloat(style.lineHeight)
         height = Number.isFinite(line) ? line : Number.parseFloat(style.fontSize) * 1.4
       }
-      return { dx: edge - mirrorRect.left, dy, height }
+      return { dx: edge - mirrorRect.left, dy, height, blockWidth }
     }
     const caretMeasurePlain = (input, endKeyed, probeRoot) => {
       if (probeRoot === null) return null
@@ -6581,6 +6704,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           height: spot.height,
         },
         field,
+        blockWidth: spot.blockWidth ?? 0,
       }
     }
     const caretClipToField = (input, field, box) => {
@@ -6713,7 +6837,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caret.setAttribute(LAYER_ATTR, '')
         caret.setAttribute('aria-hidden', 'true')
         host.appendChild(caret)
-        const layer = { caret, visible: false, host, markedHost, lastTransform: '', lastHeight: '' }
+        const layer = { caret, visible: false, host, markedHost, lastTransform: '', lastHeight: '', lastWidth: '' }
         layers.set(input, layer)
         return layer
       }
@@ -6772,12 +6896,23 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const top = Math.round(box.top - hostRect.top - layer.host.clientTop + layer.host.scrollTop)
         const transform = `translate(${left}px, ${top}px)`
         const height = `${box.height}px`
+        const shape = prefs.caretShape === 'block' ? 'block' : 'line'
+        const fallbackWidth = Math.max(4, (Number.parseFloat(getComputedStyle(target).fontSize) || 14) * 0.6)
+        const measuredWidth = typeof reading.blockWidth === 'number' && reading.blockWidth > 0 ? reading.blockWidth : fallbackWidth
+        const width = shape === 'block' ? `${Math.round(Math.max(4, measuredWidth) * 100) / 100}px` : '2px'
         const fresh = !layer.visible
         if (!target.hasAttribute(CARET_ATTR)) {
-          const colour = nativeCaretColour(target)
+          const colour = prefs.caretColor === 'link'
+            ? 'var(--dsw-alias-link, currentColor)'
+            : prefs.caretColor === 'warm'
+              ? 'var(--dsw-alias-state-warn-label, var(--dsh-jing-running-color, currentColor))'
+              : prefs.caretColor === 'secondary'
+                ? 'var(--dsw-alias-label-secondary, currentColor)'
+                : nativeCaretColour(target)
           if (colour !== '') layer.caret.style.setProperty(COLOR_PROP, colour)
         }
-        const moved = layer.lastTransform !== transform || layer.lastHeight !== height
+        if (layer.caret.getAttribute('data-dsh-jing-caret-shape') !== shape) layer.caret.setAttribute('data-dsh-jing-caret-shape', shape)
+        const moved = layer.lastTransform !== transform || layer.lastHeight !== height || layer.lastWidth !== width
         if (!fresh && moved) {
           // Restart the blink from the read phase before the write lands, so
           // the caret never blinks dark while the reader is still typing.
@@ -6790,6 +6925,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         if (fresh) layer.caret.style.transitionProperty = 'none'
         if (layer.lastTransform !== transform) { layer.lastTransform = transform; layer.caret.style.transform = transform }
         if (layer.lastHeight !== height) { layer.lastHeight = height; layer.caret.style.height = height }
+        if (layer.lastWidth !== width) { layer.lastWidth = width; layer.caret.style.width = width }
         if (fresh) {
           if (transitionRaf !== 0) cancelAnimationFrame(transitionRaf)
           transitionRaf = requestAnimationFrame(() => {
@@ -8885,6 +9021,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             document.body.removeAttribute('data-dsh-jing-question-card')
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
+            document.body.removeAttribute('data-dsh-jing-caret-tone')
           }
         })
 
@@ -8907,6 +9044,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             document.body.removeAttribute('data-dsh-jing-palette')
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
+            document.body.removeAttribute('data-dsh-jing-caret-tone')
             foldBusyUntil = 0
             return
           }
@@ -8981,9 +9119,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               installKeycapDedup,
             ]],
             ['caret', !peer && prefs.caretMotion !== 'off'
-              ? `${prefs.palette}:${prefs.fontScheme}:${prefs.fontUi}:${prefs.fontProse}:${prefs.composerScope}`
+              ? `${prefs.palette}:${prefs.fontScheme}:${prefs.fontUi}:${prefs.fontProse}:${prefs.composerScope}:${prefs.caretColor}:${prefs.caretShape}`
               : 'off', () => [
               () => installCaretMotion(prefs),
+            ]],
+            ['caretTone', !peer && prefs.caretColor !== 'native'
+              ? prefs.caretColor
+              : 'off', () => [
+              () => {
+                document.body.setAttribute('data-dsh-jing-caret-tone', prefs.caretColor)
+                return () => {
+                  if (document.body.getAttribute('data-dsh-jing-caret-tone') === prefs.caretColor) {
+                    document.body.removeAttribute('data-dsh-jing-caret-tone')
+                  }
+                }
+              },
             ]],
             ['dockColors', 'on', () => [
               installDockColors,

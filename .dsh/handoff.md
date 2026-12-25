@@ -1,5 +1,5 @@
 # 接续：oh-my-jing 主题氛围 / 浅色玻璃 / 混合代码块收尾
-> 更新于 2026-12-25 22:42
+> 更新于 2026-12-25 22:35
 
 ## 现状
 
@@ -11,6 +11,7 @@
   - 浅色混合代码块（Dark Hybrid）：所有 `[data-code-wrap]` 改为主题色暗模块（值同暗色代码块，局部覆盖 `--dsw-alias-markdown-code-block(-banner)` 与 `--shiki-*`）；思考 compact markdown 用 `!important` 恢复冷白前景与 9 类 token 色；思考行内代码浅色 chip（primary 字色 + link 9% 白底 + link 26% 边框）；思考非代码正文改 `color-mix(primary 72%, secondary 28%)` 深墨（覆盖宿主 tertiary）。
   - 全站微光扁平化（2026-12-25 晚）：窗口 `body::before` 全宽 2px 线性顶线（移除 header::before）；浅色根去底部径向 wash、暗色根/content 去径向 glow；侧栏去极光/点阵/sheen（平涂玻璃 + blur + 右侧 1px 线 + 右下线绘 + 激活 2px 左竖条）；面板/问题卡 zero shadow/无背景图；composer 静态无阴影、focus border link + 顶部 1px 线性 `::before` 线（去 3px/22px 光晕）；代码块 1px 实线边框 + 8px 圆角 + 无阴影；wait badge 1px 暖边；思考展开 2px 左竖线；空状态保留点阵/线绘。
   - M6 404 排障（2026-12-25 晚）：当前运行中的 DSH 进程启动于 12:19，早于 host index.js 路由（21:25 左右新增），因此 `/oh-my-jing/mascots` 在实际页面返回 404；`dsh-hmr` 只刷新 client.js，需重启 DSH 宿主进程加载新 index.js。客户端 404 无 JSON 时改为提示「角色包服务未加载（404）：请重启 DSH 宿主进程…」；docs/mascot-packs.md 增加排障节。
+  - 光标颜色/形状（2026-12-25 晚）：设置「输入框」组新增「光标形状」（竖线/方块）与「光标颜色」（跟随原生/链接色/暖金色/次文字）；方块宽度用 Range/mirror 测当前字符（空行 0.6em）半透明 72%；颜色用 token var + off 时 `body[data-dsh-jing-caret-tone]` 原生 caret 上色；prefs 增 `caretShape`/`caretColor`；test/caret 21/21、settings 226/226、mobile 16/16；docs 已同步。
   - 运行行滚动修复（2026-12-25 晚）：镜像运行行此前只复制宿主行 textContent，词段动画只发生在已隐藏的宿主行上；现镜像行拆前缀/词/后缀，词变化时 120ms 上移淡出 + 150ms 自下进入，时钟后缀静止，reduced-motion 直接换词；test/running-roll 5/5、running-color 18/18、dark-theme 25/25；docs/features/chat.md 与 chat-dom-contract 已同步。
   - 光标动画（2026-12-25 晚，输入框重绘扩展）：参考 dsh-claude-style caret(MIT，源自 dsh-chat-ux) 重写；prefs `caretMotion: typing(默认)/off`，设置「输入框 → 光标动画」两档（跟随滑动/直接跳到）；自绘 2px 层覆盖 `[data-composer-input]` 与 `[data-composer-seat] textarea`、问题卡 `[data-dsh-jing-question-surface] textarea`；非折叠选区/测量失败/reduced-motion/theme off/dsh-chat-ux peer/off 全部回退原生；按洛漓 Pre-flight（1 Blocker+6 Major+4 Nit）修正；test/caret 16、settings 226、question-card 20、composer 45、mobile 16 通过；docs/plan/testing/features/composer/settings、NOTICE、DECISIONS 已同步。
   - 图标（2026-12-25 晚）：

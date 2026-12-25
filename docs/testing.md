@@ -723,6 +723,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 根因：`installRunningStatus` 只给宿主行（已被主题隐藏）注入 `[data-dsh-jing-status-word]` 并做 WAAPI 滚动；`installComposerRunningStatus` 只把 `hostText.textContent` 整段写进镜像行，没有复制/重放词段动画，所以镜像行只硬切文字。
 - 修复：镜像行保持 `.dsh-jing-composer-status-text` 但拆出 `prefix` 文本节点 + `.dsh-jing-composer-status-word` + `suffix` 文本节点；读取宿主行活动词（`[data-dsh-jing-status-word]`）和完整文本定位拆分；词变化时旧词 `translateY(0→-8px)` 淡出 120ms，新词 `translateY(8px→0)` 进入 150ms（与宿主参考时序一致），时钟/后缀只更新文本不触发动画；连续变化用 pending 排队；`prefers-reduced-motion` 直接换词；镜像词段独立 shimmer 渐变，卸载/清除取消 WAAPI。
 - 验证：新增 `test/running-roll.mjs` 5/5（拆出活动词 span + shimmer、向上淡出 120ms、从下进入 150ms 且文本跟随宿主、动画只在词变化时成对出现、reduced-motion 无 WAAPI）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
+## 2026-12-25 第一百零五轮：光标颜色与方块形状设置
+
+- 需求：用户询问光标颜色能否改，并要求增加把光标变成方块的选项。
+- 实现：
+  - 设置「输入框」组在「光标动画」下新增「光标形状」（竖线默认 / 方块）与「光标颜色」（跟随原生默认 / 链接色 / 暖金色 / 次文字）；
+  - `caretShape='block'`：测量当前字符宽度（rich 用 collapsed Range 的前/后一个码点；textarea 用 mirror 同法；空行回退 0.6em），layer 宽度随字符变化，CSS 半透明 72%、2px 圆角；
+  - `caretColor`：自绘层通过 `--dsh-jing-caret-color: var(--dsw-alias-link/...)` 随配色热更新；关闭光标滑动时 `body[data-dsh-jing-caret-tone]` 规则给未打 `data-dsh-jing-caret` 的输入框设置原生 `caret-color`；形状控件在光标动画关闭时禁用；
+  - 偏好新增 `caretShape`、`caretColor`（并入 `prefsEqual` 与 caret group 签名），`themeEnabled=false` / peer 清理 tone 属性。
+- 验证：`test/caret.mjs` 21/21（默认竖线/跟随原生、切换方块+暖金色后宽度>4px 且背景等于暖金色、关闭动画后原生 caret 变暖金色且 tone=warm、reload 持久化 motion=off/shape=block/color=warm、重置恢复 2px 竖线、问题卡 textarea 仍 2px）；`test/settings.mjs` 226/226；`test/mobile.mjs` 16/16。截图 `caret-block.png`。
+- 未验证：方块光标在超长字符/组合 emoji/非等宽字体下的精确宽度（回退 0.6em）；自定义任意 hex 颜色未提供（当前为调色板 token 选项）。
 
 ## 边界
 

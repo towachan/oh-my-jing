@@ -40,6 +40,7 @@ const readCaret = (page) => page.evaluate(() => {
       transitionDuration: ls?.transitionDuration ?? null,
       transitionProperty: ls?.transitionProperty ?? null,
       background: ls?.backgroundColor ?? null,
+      shape: layer.getAttribute('data-dsh-jing-caret-shape') ?? null,
       animations: layer.getAnimations().map((a) => a.animationName ?? a.transitionProperty ?? ''),
       parentPosition: input?.parentElement ? getComputedStyle(input.parentElement).position : null,
     } : null,
@@ -69,6 +70,14 @@ const clickSegment = async (page, label, option) => {
   await page.waitForTimeout(220)
 }
 const transformX = (value) => Number((/translate\(([-\d.]+)px/.exec(value || '') || [])[1] ?? NaN)
+const resolveVar = (page, name) => page.evaluate((n) => {
+  const el = document.createElement('span')
+  el.style.color = `var(${n})`
+  document.body.appendChild(el)
+  const color = getComputedStyle(el).color
+  el.remove()
+  return color
+}, name)
 
 const mock = await startMockLlm()
 let host
@@ -169,10 +178,35 @@ try {
   })
   await page.waitForSelector('[data-composer-input][data-dsh-jing-caret]', { timeout: 5000 })
 
+  const warm = await resolveVar(page, '--dsw-alias-state-warn-label')
+  await openSettings(page)
+  const shapeDefault = await page.locator('.dsh-jing-segment[aria-label="光标形状"] [data-active]').textContent()
+  const colorDefault = await page.locator('.dsh-jing-segment[aria-label="光标颜色"] [data-active]').textContent()
+  check('settings exposes caret shape and colour defaults', shapeDefault === '竖线' && colorDefault === '跟随原生', { shapeDefault, colorDefault })
+  await clickSegment(page, '光标形状', '方块')
+  await clickSegment(page, '光标颜色', '暖金色')
+  const stylePrefs = await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    return { shape: p.caretShape, color: p.caretColor }
+  })
+  check('caret shape and colour preferences are saved', stylePrefs.shape === 'block' && stylePrefs.color === 'warm', stylePrefs)
+  await closeSettings(page)
+  await page.locator('[data-composer-input]').click()
+  await page.waitForSelector('[data-composer-input][data-dsh-jing-caret]', { timeout: 5000 })
+  await page.waitForTimeout(240)
+  const block = await readCaret(page)
+  const blockWidth = Number.parseFloat(block.layer?.width ?? '0')
+  check('block caret covers the current character with the chosen colour', block.layer?.shape === 'block'
+    && Number.isFinite(blockWidth) && blockWidth > 4 && blockWidth < 24
+    && block.layer.background === warm && block.layer.visible === true, { block, warm })
+  await page.screenshot({ path: path.join(SHOTS, 'caret-block.png') })
+
   await openSettings(page)
   await clickSegment(page, '光标动画', '直接跳到')
   const offPref = await page.evaluate(() => JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}').caretMotion)
   check('caret off is saved', offPref === 'off', offPref)
+  const shapeDisabled = await page.locator('.dsh-jing-segment[aria-label="光标形状"] button').first().isDisabled()
+  check('shape control disables when motion is off', shapeDisabled === true)
   await closeSettings(page)
   await page.locator('[data-composer-input]').click()
   await page.keyboard.type('!')
@@ -181,9 +215,11 @@ try {
     marked: document.querySelector('[data-composer-input]')?.hasAttribute('data-dsh-jing-caret') ?? false,
     layers: document.querySelectorAll('[data-dsh-jing-caret-layer]').length,
     caretColor: getComputedStyle(document.querySelector('[data-composer-input]')).caretColor,
+    tone: document.body.getAttribute('data-dsh-jing-caret-tone'),
     text: document.querySelector('[data-composer-input]')?.textContent ?? '',
   }))
-  check('off restores the native caret', offState.marked === false && offState.layers === 0 && offState.caretColor !== 'rgba(0, 0, 0, 0)' && offState.text.includes('!'), offState)
+  check('off restores the native caret in the chosen colour', offState.marked === false && offState.layers === 0
+    && offState.caretColor === warm && offState.tone === 'warm' && offState.text.includes('!'), { offState, warm })
 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
@@ -191,17 +227,34 @@ try {
   await page.locator('[data-composer-input]').click()
   await page.keyboard.type('x')
   await page.waitForTimeout(200)
-  const persistedOff = await page.evaluate(() => ({
-    layers: document.querySelectorAll('[data-dsh-jing-caret-layer]').length,
-    marked: document.querySelector('[data-composer-input]')?.hasAttribute('data-dsh-jing-caret') ?? false,
-    pref: JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}').caretMotion,
-  }))
-  check('caret off persists across reload', persistedOff.layers === 0 && persistedOff.marked === false && persistedOff.pref === 'off', persistedOff)
+  const persistedOff = await page.evaluate(() => {
+    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
+    return {
+      layers: document.querySelectorAll('[data-dsh-jing-caret-layer]').length,
+      marked: document.querySelector('[data-composer-input]')?.hasAttribute('data-dsh-jing-caret') ?? false,
+      motion: prefs.caretMotion,
+      shape: prefs.caretShape,
+      color: prefs.caretColor,
+      caretColor: getComputedStyle(document.querySelector('[data-composer-input]')).caretColor,
+      tone: document.body.getAttribute('data-dsh-jing-caret-tone'),
+    }
+  })
+  check('off + warm colour + block shape persist across reload', persistedOff.layers === 0 && persistedOff.marked === false
+    && persistedOff.motion === 'off' && persistedOff.shape === 'block' && persistedOff.color === 'warm'
+    && persistedOff.caretColor === warm && persistedOff.tone === 'warm', { persistedOff, warm })
   await openSettings(page)
   const offSeg = await page.locator('.dsh-jing-segment[aria-label="光标动画"] [data-active]').textContent()
-  check('settings shows stored caret option', offSeg === '直接跳到', offSeg)
+  const blockSeg = await page.locator('.dsh-jing-segment[aria-label="光标形状"] [data-active]').textContent()
+  const warmSeg = await page.locator('.dsh-jing-segment[aria-label="光标颜色"] [data-active]').textContent()
+  check('settings shows stored caret options', offSeg === '直接跳到' && blockSeg === '方块' && warmSeg === '暖金色', { offSeg, blockSeg, warmSeg })
   await clickSegment(page, '光标动画', '跟随滑动')
+  await clickSegment(page, '光标形状', '竖线')
+  await clickSegment(page, '光标颜色', '跟随原生')
   await closeSettings(page)
+  await page.locator('[data-composer-input]').click()
+  await page.waitForSelector('[data-composer-input][data-dsh-jing-caret]', { timeout: 5000 })
+  const restored = await readCaret(page)
+  check('reset options restore line caret', restored.layer?.shape === 'line' && restored.layer.width === '2px', restored.layer)
 
   // Plain textarea inside the relocated question card (custom "other" answer).
   mock.setScenario('ask-question-twice')
