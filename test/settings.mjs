@@ -53,6 +53,7 @@ const readSettings = () => page.evaluate(() => {
     prefs,
     chatAnimAttr: document.body.hasAttribute('data-dsh-jing-chat-anim'),
     processColumnAttr: document.body.hasAttribute('data-dsh-jing-process-column'),
+    runningColorAttr: document.body.getAttribute('data-dsh-jing-running-color'),
     themeAttr: document.body.hasAttribute('data-oh-my-jing'),
     banner: root.querySelector('.dsh-jing-settings-banner')?.textContent ?? null,
     palettes: {
@@ -274,6 +275,8 @@ try {
   check('default answerAnchor off', s?.switches.find((x) => x.label === '回答首行定位')?.checked === false)
   check('default processRows flat', s?.segments.find((x) => x.label === '过程行布局')?.active === '平铺' && s?.processColumnAttr === false, s?.segments)
   check('default questionCard on', s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true)
+  check('default runningColor theme', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '跟随主题'
+    && s?.runningColorAttr === 'theme', { segments: s?.segments, attr: s?.runningColorAttr })
   check('chat-anim body attr on', s?.chatAnimAttr === true)
   check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
   check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
@@ -397,6 +400,7 @@ try {
   await clickSegment('入场方式', '在原地长出来')
   await clickSwitch('回答首行定位')
   await clickSegment('过程行布局', '单列')
+  await clickSegment('运行状态颜色', '暖金色')
   await clickSwitch('重绘提问卡片')
   s = await readSettings()
   check('questionCard off saved', s?.prefs?.questionCard === false
@@ -408,6 +412,9 @@ try {
   check('chatReveal off saved', s?.prefs?.chatReveal === 'off', s?.prefs)
   check('messageEnter grow saved', s?.prefs?.messageEnter === 'grow', s?.prefs)
   check('answerAnchor on saved', s?.prefs?.answerAnchor === true, s?.prefs)
+  check('runningColor warm saved', s?.prefs?.runningColor === 'warm'
+    && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '暖金色'
+    && s?.runningColorAttr === 'warm', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('messageEnter grow active', s?.segments.find((x) => x.label === '入场方式')?.active === '在原地长出来')
   await shot('03-custom')
 
@@ -427,6 +434,8 @@ try {
   check('persist processRows column', s?.segments.find((x) => x.label === '过程行布局')?.active === '单列'
     && s?.prefs?.processRows === 'column' && s?.processColumnAttr === true, s?.prefs)
   check('persist questionCard off', s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === false && s?.prefs?.questionCard === false, s?.prefs)
+  check('persist runningColor warm', s?.segments.find((x) => x.label === '运行状态颜色')?.active === '暖金色'
+    && s?.prefs?.runningColor === 'warm' && s?.runningColorAttr === 'warm', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
   check('persist composer scope conversation', s?.segments.find((x) => x.label === '重绘范围')?.active === '仅对话' && s?.prefs?.composerScope === 'conversation', s?.prefs)
   check('persist composer gap compact', s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑' && s?.prefs?.composerBottomGap === 'compact', s?.prefs)
@@ -434,11 +443,15 @@ try {
   await clickPalette('deepseek')
   await clickSegment('重绘范围', '关闭')
   await clickSegment('过程行布局', '平铺')
+  await clickSegment('运行状态颜色', '跟随主题')
   await clickSwitch('重绘提问卡片')
   s = await readSettings()
   check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
   check('questionCard restored on after reload', s?.prefs?.questionCard === true && s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true, s?.prefs)
   check('processRows reset flat after reload', s?.prefs?.processRows === 'flat' && s?.processColumnAttr === false, s?.prefs)
+  check('runningColor reset theme after reload', s?.prefs?.runningColor === 'theme'
+    && s?.segments.find((x) => x.label === '运行状态颜色')?.active === '跟随主题'
+    && s?.runningColorAttr === 'theme', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('composer reset off after reload', s?.prefs?.composerScope === 'off' && s?.segments.find((x) => x.label === '底部间距')?.disabled === true, s?.prefs)
 
   // Live behaviour with the custom prefs (no reload after changing each pref):
