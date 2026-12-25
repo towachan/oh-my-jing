@@ -746,6 +746,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修复：`installRunningStatus.update` 在切换前把有效目标词（`targetWord ?? state.phrase`）写入宿主行 `data-dsh-jing-status-target`（值不变不写）；镜像 observer 增加该属性监听；`syncMirrorText` 优先读取目标词，若当前 text 尚未含新词则用旧词/既有前缀后缀拆分，直接把目标词交给动画队列；宿主词段稍后更新文本时只同步后缀，不重复启动动画。restoreState 移除该属性。
 - 验证：`test/running-roll.mjs` 6/6（新增：镜像 out 调用与宿主 out 调用时间差 ≤45ms，旧实现约 120ms）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
 - 未验证：极端高频连续换词（pending 队列）在真实 GPU 下的逐帧观感；长词→短词、超长 detail 截断组合。
+## 2026-12-25 第一百零八轮：运行行用时前置
+
+- 需求：用户要求把「用时 X 分 Y 秒」放到运行行前面，因为用时一直存在，应作为稳定前缀，活动词在其后滚动。
+- 实现：镜像运行行 `syncMirrorText` 增加 `formatMirrorParts`：把宿主后缀（如 `，用时 4秒 ···`）拆成时间片段 + 尾部 `···`，前置为 `用时 4秒，` 静态前缀，活动词 span 只保留活动词，尾部 `···` 静态后缀；宿主行结构与文本不变（保持原生兼容），仅镜像展示重排；时钟更新只改前缀文本不触发滚动；英文用 ` · ` 分隔。
+- 验证：实测探针输出 `用时 1秒，正在运行命令：... ···`；`test/running-roll.mjs` 6/6（新增断言：文本以 `用时` 开头、用时在活动词之前、包含活动词并仍跟随宿主）；回归 `test/running-color.mjs` 18/18、`test/dark-theme.mjs` 25/25。
+- 未验证：分钟/小时跨档时前缀宽度跳变观感；英文/日文等其他 locale 的标点分隔（当前非中文用 ` · `）。
 
 ## 边界
 
