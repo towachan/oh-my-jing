@@ -429,6 +429,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 调整（用户反馈会话面板底部 padding 再大一点）：移除运行中 `:has([data-chat-running]) { padding-bottom: 0 }` 旧规则（当时为对齐宿主运行行，现已无必要），并把对话列底部内边距 20px → 28px，运行/非运行状态统一；`test/dark-theme.mjs` 21/21（断言运行态列 padding-bottom 28px）。
 - 验证：`test/dark-theme.mjs` 21/21（新增：宿主行 display none、状态行存在且图标/文案镜像、左对齐输入卡且位于其上方、面板在状态行上方、滚动到顶部后状态行仍跟随输入卡位置不变；原 thinking header 透明 blur 断言保留）；回归 composer 45/45、follow 7/7、steer 6/6、question-card 20/20；截图 dark-atmosphere-chat-running-scroll.png。
 - 未验证：真实多种运行状态（工具/命令/等待徽标）镜像文案切换观感、状态行超长文案省略、0.4 运行态。
+## 2026-12-25 第六十二轮：左侧栏暗色毛玻璃
+
+- 需求：用户「把左侧边栏也加上毛玻璃效果」。
+- 实现：暗色下外层侧栏列（`div:has(> [data-slot="sidebar"])`）铺主题极光（link 16% + glow1 + glow2）与点阵；侧栏根 `[data-slot="sidebar"] > div` 半透明底座 `color-mix(sidebar-fill 56%, transparent)` + `backdrop-filter: blur(18px) saturate(140%)` + 顶部 sheen + inset 顶光 + 右侧描边；浅色/主题关闭不变。
+- 验证：`test/dark-theme.mjs` 22/22（新增断言：侧栏列背景含 radial-gradient、根背景 alpha 0.4–1、backdrop blur(18px)、inset 阴影）；截图 dark-atmosphere-hero.png。
+- 未验证：侧栏折叠/抽屉态下的毛玻璃观感、低端设备 blur 性能、0.4 运行态。
 
 ## 边界
 

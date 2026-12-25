@@ -523,3 +523,10 @@
 - 理由: 运行行已移出面板，原先运行中 `:has([data-chat-running]){padding-bottom:0}` 失去意义；移除并把对话列底部内边距统一 20px→28px，运行/非运行状态均保留面板底部呼吸空间。
 - 来源: 用户 2026-12-25；test/dark-theme.mjs 21/21
 - 遗留风险: 28px 为观感参数可继续调；若用户指的是面板与下方状态行之间的外部间距而非面板内底部留白，再单独调 seat padding-top。
+
+## [2026-12-25T18:32:23+08:00] 左侧栏暗色毛玻璃
+- 状态: accepted
+- 上下文: 用户要求把左侧边栏也加上毛玻璃效果。
+- 理由: 暗色下外层列 `div:has(> [data-slot="sidebar"])` 铺极光/点阵作为可模糊背景；`[data-slot="sidebar"] > div` 用 `color-mix(sidebar-fill 56%, transparent)` + `blur(18px) saturate(140%)` + sheen/顶光/右边描边；浅色不变。
+- 来源: 用户 2026-12-25；test/dark-theme.mjs 22/22
+- 遗留风险: 侧栏折叠/抽屉态与低端设备 blur 性能未实测；透明度 56% 为观感参数可调。

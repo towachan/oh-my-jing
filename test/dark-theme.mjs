@@ -98,6 +98,22 @@ try {
   })
   check('composer focus adds accent glow', focusAfter !== null && focusAfter !== focusBefore
     && (focusAfter.includes('22px') || focusAfter.includes('glow') || focusAfter.includes('22px 0px')), { before: focusBefore, after: focusAfter })
+  const sidebar = await page.evaluate(() => {
+    const slot = document.querySelector('[data-slot="sidebar"]')
+    const root = slot?.querySelector(':scope > div')
+    const col = slot?.parentElement
+    if (!root || !col) return null
+    const r = root.getBoundingClientRect(); const cs = getComputedStyle(root); const cc = getComputedStyle(col)
+    return {
+      width: Math.round(r.width),
+      colBg: cc.backgroundColor, colBgImg: cc.backgroundImage,
+      rootBg: cs.backgroundColor, rootBgImg: cs.backgroundImage, rootBackdrop: cs.backdropFilter, rootShadow: cs.boxShadow,
+    }
+  })
+  check('left sidebar uses dark glass over an aurora/dot backdrop', sidebar !== null && sidebar.width > 100
+    && (sidebar.colBgImg ?? '').includes('radial-gradient')
+    && alphaOf(sidebar.rootBg) !== null && alphaOf(sidebar.rootBg) > 0.4 && alphaOf(sidebar.rootBg) < 1
+    && (sidebar.rootBackdrop ?? '').includes('blur(18px)') && (sidebar.rootShadow ?? '').includes('inset'), sidebar)
   await page.screenshot({ path: path.join(SHOTS, 'dark-atmosphere-hero.png') })
 
   await setPrefs(page, { composerScope: 'all' })
