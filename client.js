@@ -394,7 +394,7 @@ window.__ModuleLoader__.load({
       mascotHeight: stored.mascotHeight === 'small' || stored.mascotHeight === 'large' ? stored.mascotHeight : 'medium',
       mascotSound: stored.mascotSound === true,
       caretMotion: stored.caretMotion === 'off' ? 'off' : 'typing',
-      caretColor: ['link', 'warm', 'secondary'].includes(stored.caretColor) ? stored.caretColor : 'native',
+      caretColor: ['brand', 'warm', 'secondary'].includes(stored.caretColor) ? stored.caretColor : 'native',
       caretShape: stored.caretShape === 'block' ? 'block' : 'line',
     })
     const readStoredPrefs = () => {
@@ -2785,8 +2785,8 @@ body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][dat
   border-radius: 2px;
   filter: opacity(0.72);
 }
-body[data-oh-my-jing][data-dsh-jing-caret-tone="link"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
-  caret-color: var(--dsw-alias-link, currentColor);
+body[data-oh-my-jing][data-dsh-jing-caret-tone="brand"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
+  caret-color: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, currentColor));
 }
 body[data-oh-my-jing][data-dsh-jing-caret-tone="warm"] :is([data-composer-input], [data-composer-seat] textarea, [data-dsh-jing-question-surface] textarea):not([data-dsh-jing-caret]) {
   caret-color: var(--dsw-alias-state-warn-label, currentColor);
@@ -2993,9 +2993,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretShapeLine: '竖线',
         caretShapeBlock: '方块',
         caretColorTitle: '光标颜色',
-        caretColorDesc: '跟随输入框原生光标色，或使用当前配色的链接色、暖金色、次文字；关闭光标滑动时也能改变原生光标颜色。',
+        caretColorDesc: '跟随输入框原生光标色，或使用当前配色的发送按钮色、暖金色、次文字；关闭光标滑动时也能改变原生光标颜色。',
         caretColorNative: '跟随原生',
-        caretColorLink: '链接色',
+        caretColorBrand: '发送按钮色',
         caretColorWarm: '暖金色',
         caretColorSecondary: '次文字',
         mascotGroup: '桌面角色',
@@ -3113,9 +3113,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         caretShapeLine: 'Line',
         caretShapeBlock: 'Block',
         caretColorTitle: 'Caret colour',
-        caretColorDesc: 'Keep the native caret colour, or use the active palette link, warm, or secondary ink; also applies to the native caret when motion is off.',
+        caretColorDesc: 'Keep the native caret colour, or use the active palette send-button, warm, or secondary ink; also applies to the native caret when motion is off.',
         caretColorNative: 'Native',
-        caretColorLink: 'Link',
+        caretColorBrand: 'Send button',
         caretColorWarm: 'Warm',
         caretColorSecondary: 'Secondary',
         mascotGroup: 'Desktop mascot',
@@ -4199,7 +4199,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   disabled: themeOff || peer,
                   options: [
                     { value: 'native', label: t('caretColorNative') },
-                    { value: 'link', label: t('caretColorLink') },
+                    { value: 'brand', label: t('caretColorBrand') },
                     { value: 'warm', label: t('caretColorWarm') },
                     { value: 'secondary', label: t('caretColorSecondary') },
                   ],
@@ -6902,8 +6902,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const width = shape === 'block' ? `${Math.round(Math.max(4, measuredWidth) * 100) / 100}px` : '2px'
         const fresh = !layer.visible
         if (!target.hasAttribute(CARET_ATTR)) {
-          const colour = prefs.caretColor === 'link'
-            ? 'var(--dsw-alias-link, currentColor)'
+          const colour = prefs.caretColor === 'brand'
+            ? 'var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, currentColor))'
             : prefs.caretColor === 'warm'
               ? 'var(--dsw-alias-state-warn-label, var(--dsh-jing-running-color, currentColor))'
               : prefs.caretColor === 'secondary'

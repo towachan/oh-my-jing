@@ -183,6 +183,25 @@ try {
   const shapeDefault = await page.locator('.dsh-jing-segment[aria-label="光标形状"] [data-active]').textContent()
   const colorDefault = await page.locator('.dsh-jing-segment[aria-label="光标颜色"] [data-active]').textContent()
   check('settings exposes caret shape and colour defaults', shapeDefault === '竖线' && colorDefault === '跟随原生', { shapeDefault, colorDefault })
+  const colorLabels = await page.locator('.dsh-jing-segment[aria-label="光标颜色"] button').allTextContents()
+  check('caret colour options avoid the native/link duplicate', JSON.stringify(colorLabels) === JSON.stringify(['跟随原生', '发送按钮色', '暖金色', '次文字']), colorLabels)
+  const toneTokens = await page.evaluate(() => {
+    const read = (name) => {
+      const el = document.createElement('span')
+      el.style.color = `var(${name})`
+      document.body.appendChild(el)
+      const color = getComputedStyle(el).color
+      el.remove()
+      return color
+    }
+    return {
+      native: read('--dsw-alias-state-business-primary'),
+      brand: read('--dsw-alias-button-primary-fill'),
+      warm: read('--dsw-alias-state-warn-label'),
+      secondary: read('--dsw-alias-label-secondary'),
+    }
+  })
+  check('native, send-button, warm and secondary carets resolve to distinct colours', new Set(Object.values(toneTokens)).size === 4, toneTokens)
   await clickSegment(page, '光标形状', '方块')
   await clickSegment(page, '光标颜色', '暖金色')
   const stylePrefs = await page.evaluate(() => {

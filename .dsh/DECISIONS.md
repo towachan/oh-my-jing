@@ -888,3 +888,10 @@
 - 理由: 新增 `caretShape: 'line' | 'block'`（默认 line）与 `caretColor: 'native' | 'link' | 'warm' | 'secondary'`（默认 native），放在设置「输入框」组。方块宽度按当前字符实测（rich Range / textarea mirror，空行回退 0.6em），layer 72% 半透明 + 2px 圆角；颜色走调色板 CSS 变量随主题热更新；关闭光标滑动时通过 body tone 属性仍可给原生 caret 上色；形状控件在滑动关闭时禁用。选调色板 token 而非任意 hex，保持三套配色/明暗一致；如需任意颜色可后续加 color input。
 - 来源: 用户 2026-12-25 22:26；test/caret 21/21、settings 226/226、mobile 16/16；截图 caret-block.png。
 - 遗留风险: 非等宽/组合 emoji 方块宽度使用近似或回退；未提供任意 hex 颜色。
+
+## [2026-12-25T22:31:50+08:00] 光标颜色去重：去掉链接色，改发送按钮色
+- 状态: accepted（修正上一轮光标颜色选项）
+- 上下文: 用户反馈「默认色和链接色有时一样」。实测六组（三配色×明暗）下宿主原生光标 token `--dsw-alias-state-business-primary` 与 `--dsw-alias-link` 完全相等。
+- 理由: 移除 `caretColor='link'` 选项，改为 `'brand'`（发送按钮色 `--dsw-alias-button-primary-fill` / `--dsw-alias-brand-primary`）；旧持久化 `link` 归一化为 `native`；tone CSS 属性从 link 改为 brand。选项为跟随原生/发送按钮色/暖金色/次文字。
+- 来源: `.dsh/tmp/caret-colors.mjs` 实测输出；test/caret 23/23（4 项标签、native/brand/warm/secondary 颜色互不相同）。
+- 遗留风险: 浅色下 brand 与 native 数值不同但视觉接近。

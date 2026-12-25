@@ -25,7 +25,7 @@
 - 设置「输入框 →」三行：
   - **光标动画**：跟随滑动（默认，`caretMotion: 'typing'`）/ 直接跳到（`'off'`，原生光标）。
   - **光标形状**：竖线（默认，2px）/ 方块（`caretShape: 'block'`；覆盖当前字符宽度，当前字符宽度由 Range/mirror 实测，空行回退 `0.6em`，半透明 72%）。仅光标动画开启时可用。
-  - **光标颜色**：跟随原生（默认，`caretColor: 'native'`）/ 链接色 / 暖金色 / 次文字；跟随滑动时作用在自绘层（CSS 变量），关闭滑动时通过 `body[data-dsh-jing-caret-tone]` 给原生光标上色。
+  - **光标颜色**：跟随原生（默认，`caretColor: 'native'`）/ 发送按钮色（`'brand'`）/ 暖金色（`'warm'`）/ 次文字（`'secondary'`）；跟随滑动时作用在自绘层（CSS 变量），关闭滑动时通过 `body[data-dsh-jing-caret-tone]` 给原生光标上色。DSH 原生光标色本身等于宿主链接色（`--dsw-alias-state-business-primary`），所以不单列「链接色」，避免两项看起来完全相同；旧偏好值 `link` 归一化为 `native`。
 - 目标表面：`[data-composer-input]`（Lexical contenteditable，collapsed Range 测量，空行/BR 探针兜底）；`[data-composer-seat] textarea`、问题卡 `[data-dsh-jing-question-surface] textarea`（隐藏 mirror 测量，裁剪到 textarea 可见区）；disabled/readOnly 不接管。
 - 自绘层：2px 竖条插在 `input.parentElement`；父容器 static 时打 `data-dsh-jing-caret-host` 变 relative，`display:contents` 跳过；取原生 caret-color 后写 `--dsh-jing-caret-color`，定位成功才给 input 打 `data-dsh-jing-caret`（CSS `caret-color: transparent`）；`transition: transform 80ms`，1000ms step-end 闪烁，移动时重置闪烁当前时间，避免连续输入时闪灭。
 - 时序与边界：首帧禁用 transition 下一帧恢复；`focusin/focusout` 后 120ms 复查；rich 表面在 `contenteditable=false` 时也挂 MutationObserver + ResizeObserver，等宿主切换完成后接管；`compositionend` 后等两帧再测量（中文输入法 commit 不一定补发 selectionchange）；`beforeinput`/`keydown End`/`pointerdown` 维护 textarea 软换行 `endKeyed`；`data-composer-chip-selected`（命令芯片二段删除）时不画；Lexical `data-lexical-managed-linebreak` 的 br-after 直接用 BR 自身矩形，不额外加一行。

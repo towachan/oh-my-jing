@@ -733,6 +733,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 偏好新增 `caretShape`、`caretColor`（并入 `prefsEqual` 与 caret group 签名），`themeEnabled=false` / peer 清理 tone 属性。
 - 验证：`test/caret.mjs` 21/21（默认竖线/跟随原生、切换方块+暖金色后宽度>4px 且背景等于暖金色、关闭动画后原生 caret 变暖金色且 tone=warm、reload 持久化 motion=off/shape=block/color=warm、重置恢复 2px 竖线、问题卡 textarea 仍 2px）；`test/settings.mjs` 226/226；`test/mobile.mjs` 16/16。截图 `caret-block.png`。
 - 未验证：方块光标在超长字符/组合 emoji/非等宽字体下的精确宽度（回退 0.6em）；自定义任意 hex 颜色未提供（当前为调色板 token 选项）。
+## 2026-12-25 第一百零六轮：光标颜色选项去重（原生 vs 链接色）
+
+- 现象：用户反馈「默认色和链接色有时一样」。实测本插件三套配色 × 明暗下宿主原生光标 token `--dsw-alias-state-business-primary` 与 `--dsw-alias-link` 均相等（rgb 相同），所以「跟随原生」和「链接色」必然重复。
+- 修复：移除「链接色」选项，改为「发送按钮色」（`caretColor: 'brand'`，`var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary))`）；当前选项为跟随原生 / 发送按钮色 / 暖金色 / 次文字。旧持久化值 `link` 归一化为 `native`；CSS tone 属性由 `link` 改为 `brand`。
+- 验证：`test/caret.mjs` 23/23（新增：选项标签序列为 4 项且无「链接色」；三套配色默认态下 native/brand/warm/secondary 解析出的 4 个颜色互不相同；其余方块/上色/持久化/问题卡断言继续通过）；实测脚本 `.dsh/tmp/caret-colors.mjs` 记录六组配色明暗的 token 值。
+- 未验证：浅色下 brand 与 native 数值不同但视觉接近（仍优于完全相同的链接色）。
 
 ## 边界
 

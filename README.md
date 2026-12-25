@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 主题与视觉 | 三套配色（深海蓝/星界紫/夜曲蓝）、暗色真黑+微光点阵线绘、浅色淡彩画布+白瓷玻璃、扁平化（2px 顶部光条/零模糊投影/1px 实线）、用户气泡暖金角标、Dark Hybrid 代码块、运行行/底栏动态配色 | [docs/features/theme.md](docs/features/theme.md)、[docs/palettes.md](docs/palettes.md) |
 | 聊天区动效 | chat-follow 滑入跟随、chat-fold/思考折叠、chat-wait 运行行、chat-send/reveal/anchor、过程组摘要、长消息折叠、提问卡片重绘、process-column | [docs/features/chat.md](docs/features/chat.md)、[docs/chat-dom-contract.md](docs/chat-dom-contract.md) |
-| 输入框重绘 | 范围（首页/对话/全部）、底部间距、内联胶囊与双主按钮避让、工具栏与统计合并布局、底栏推理等级/上下文/缓存命中/tok/s 动态着色、**光标滑动动画**（跟随滑动/直接跳到、竖线/方块、原生/链接/暖金/次文字颜色） | [docs/features/composer.md](docs/features/composer.md) |
+| 输入框重绘 | 范围（首页/对话/全部）、底部间距、内联胶囊与双主按钮避让、工具栏与统计合并布局、底栏推理等级/上下文/缓存命中/tok/s 动态着色、**光标滑动动画**（跟随滑动/直接跳到、竖线/方块、原生/发送按钮/暖金/次文字颜色） | [docs/features/composer.md](docs/features/composer.md) |
 | 桌面角色（M6 首版） | 本地目录/ZIP 导入（支持 aboutme-pets `pets/<name>` 与标准 manifest/actions 包）、大图集导入期转 160×200×10 列 WebP、宿主存储、输入卡上方 canvas 播放（idle/thinking/点击/拖拽）；**不内置素材、发现角色/Gemini 自动下载不做** | [docs/mascot-packs.md](docs/mascot-packs.md) |
 | 手机端适配 | 面板/输入卡对齐、安全区、32px 触控、过程条目紧凑、横屏紧凑、运行态面板贴运行行、390 设置页；角色在手机端隐藏 | [docs/features/mobile.md](docs/features/mobile.md) |
 | 字体与排版 | 字体风格（跟随 DSH/衬线/楷体）与正文/界面/代码自定义字体栈、白名单归一化、theme off 回退 | [docs/features/fonts.md](docs/features/fonts.md) |
