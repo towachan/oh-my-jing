@@ -1838,8 +1838,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
    tinted bottom hairline. */
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase]:has(> [data-slot="conversation.header"]) {
   background-image:
-    radial-gradient(240px 64% at 0% 46%, color-mix(in srgb, var(--dsw-alias-link) 15%, transparent) 0%, transparent 72%),
-    radial-gradient(190px 50% at 0% 30%, var(--dsh-jing-dark-glow-1) 0%, transparent 72%);
+    radial-gradient(220px 60% at 0% 46%, color-mix(in srgb, var(--dsw-alias-link) 9%, transparent) 0%, transparent 72%),
+    radial-gradient(170px 46% at 0% 30%, color-mix(in srgb, var(--dsh-jing-dark-glow-1) 50%, transparent) 0%, transparent 72%);
   background-repeat: no-repeat;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
