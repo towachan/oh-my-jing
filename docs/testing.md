@@ -476,6 +476,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：三套浅色新增 `--dsh-jing-light-art-color`（同线稿改为 link 色 + stroke-opacity .14 的彩色 SVG）；活跃会话对话列 `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])` 增加背景线绘，`background-attachment: fixed`、位置 `center 44%`、尺寸 `min(820px,92%)`；该层画在面板玻璃之上、消息行之下，滚动时保持固定；hero/侧栏线绘保留。
 - 验证：`test/light-theme.mjs` 8/8（新增对话列线绘背景 + fixed 断言；gemini/kimi 线绘随主题切换）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png / light-atmosphere-gemini.png。
 - 未验证：`background-attachment: fixed` 在其他浏览器/缩放下的表现、对话列线条与较长消息重叠的观感、折叠侧栏态、0.4 运行态。
+## 2026-12-25 第六十九轮：浅色会话面板加强毛玻璃
+
+- 需求：用户给哈基米 Light Glassmorphism v2.1 设计图，要求「会话面板也加上毛玻璃」。
+- 实现：浅色 `.dsh-jing-flow-panel` 从 `rgba(255,255,255,.78)` + `blur(20px)` 改为 `rgba(255,255,255,.58)` + `blur(24px) saturate(180%)`；背景叠顶部白色 sheen `.50→.02` 与左上 link 8% 径向染；增加 `inset 0 0 0 1px rgba(255,255,255,.55)` 镜面内描边，保留顶光、主题色暖边与带色阴影；背景淡彩/点阵及线绘可透出。
+- 验证：`test/light-theme.mjs` 8/8（面板背景/模糊/镜面内描边断言更新）；`test/dark-theme.mjs` 25/25；截图 light-atmosphere-chat.png。
+- 未验证：不同桌面背景/壁纸下透出效果、低端设备 blur 24px 性能、弹窗/抽屉浅色态、0.4 运行态。
 
 ## 边界
 

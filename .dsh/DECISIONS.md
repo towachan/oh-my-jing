@@ -603,3 +603,10 @@
 - 理由: 给浅色对话列加 `--dsh-jing-light-art-color` 彩色 SVG 背景（link 色、14% 透明度），`background-attachment: fixed`、`center 44%`、`min(820px,92%)`，位于面板玻璃之上、消息文字之下；hero/侧栏线绘保留。
 - 来源: 用户 2026-12-25；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
 - 遗留风险: 旧版浏览器可能不支持 fixed background 在滚动容器内固定；线稿与长文本重叠观感按截图验收，可调透明度/位置。
+
+## [2026-12-25T19:06:50+08:00] 浅色会话面板加强毛玻璃（blur 24 + .58 透明度 + 镜面内描边）
+- 状态: accepted
+- 上下文: 用户给 Light Glassmorphism v2.1 设计图，要求会话面板也加毛玻璃；此前 .78 白色面板在浅色背景上偏实。
+- 理由: `.dsh-jing-flow-panel` 改 `rgba(255,255,255,.58)` + `blur(24px) saturate(180%)`，叠顶部 sheen + 左上 link 径向染 + `inset 0 0 0 1px rgba(255,255,255,.55)` 镜面内描边；淡彩/点阵/线绘可透出；文字对比仍达标（token 未改）。
+- 来源: 用户 2026-12-25 设计图；test/light-theme.mjs 8/8、test/dark-theme.mjs 25/25
+- 遗留风险: 背景复杂内容透出可能影响可读性；blur 24 性能与其他浅色弹窗/抽屉未测。
