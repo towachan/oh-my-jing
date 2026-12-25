@@ -1,0 +1,128 @@
+/**
+ * Generic supplemental-activity source grouping e2e:
+ * every source groups into its own parent row; configured labels (ACP,
+ * escalation-review) and generic labels are shown; single/multi children,
+ * default collapse, auto-expand for active sources and per-source details.
+ */
+import { chromium } from './node_modules/playwright/index.mjs'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+
+const checks = []
+const consoleErrors = []
+const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
+
+const now = Date.now()
+const items = [
+  { id: 'esc-1', source: 'escalation-review', status: 'done', text: '提权自检 · bash → 自动放行', time: now - 60000, statusText: '自动放行', description: ['模式: 自动放行'], lines: ['模型: deepseek', '模式: 自动放行', '来源: 权限请求'], turn: 1 },
+  { id: 'esc-2', source: 'escalation-review', status: 'done', text: '提权自检 · sudo ls', time: now - 59000, statusText: '拒绝', description: ['模式: 拒绝'], turn: 1 },
+  { id: 'acp-1', source: 'gemini-acp', status: 'done', text: 'read_file · src/foo.js', time: now - 58000, description: ['行号: 1-40'], turn: 1 },
+  { id: 'acp-2', source: 'gemini-acp', status: 'done', text: 'run_command · npm test', time: now - 57000, description: ['sandbox: workspace-write'], lines: ['npm test'], turn: 1 },
+  { id: 'custom-1', source: 'custom-source', status: 'running', text: '自定义来源条目 1', time: now - 56000, turn: 1 },
+  { id: 'custom-2', source: 'custom-source', status: 'done', text: '自定义来源条目 2', time: now - 55000, turn: 1 },
+]
+const mock = await startMockLlm()
+let host
+let browser
+try {
+  mock.setScenario('text-overflow')
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 1360, height: 920 }, locale: 'zh-CN', colorScheme: 'dark' })
+  const page = await context.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await page.route('**/session-activity/list', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    const payload = body.payload ?? {}
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      type: 'server-response', rpcId: body.rpcId,
+      result: { ok: true, value: { sessionId: payload.sessionId ?? 'x', revision: 1, runId: 'groups-e2e', turnKey: '1:1000', items } },
+    }) })
+  })
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(400)
+  await page.locator('[data-composer-input]').click()
+  await page.keyboard.type('通用来源分组')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.session-activity-flow', { timeout: 20000 })
+  await page.waitForTimeout(500)
+
+  const initial = await page.evaluate(() => {
+    const flow = document.querySelector('.session-activity-flow')
+    const groups = [...(flow?.querySelectorAll(':scope > .session-activity-flow-group') ?? [])]
+    return {
+      directItems: [...(flow?.children ?? [])].filter((el) => !el.classList.contains('session-activity-flow-group')).length,
+      groups: groups.map((group) => ({
+        source: group.getAttribute('data-session-activity-group'),
+        label: group.querySelector('.session-activity-flow-text')?.textContent ?? null,
+        expanded: group.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+        bodyOpen: group.querySelector('.session-activity-flow-group-items')?.hasAttribute('data-open') ?? false,
+        children: group.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item').length,
+        childExpanded: [...group.querySelectorAll('.session-activity-flow-group-items > .session-activity-flow-collapse-inner > .session-activity-flow-item > .session-activity-flow-summary')].map((el) => el.getAttribute('aria-expanded')),
+      })),
+      dots: document.querySelectorAll('.session-activity-flow-dot').length,
+    }
+  })
+  const labels = initial.groups.map((group) => group.label)
+  check('all sources (including escalation-review and unknown source) group by source with configured/generic labels',
+    initial.directItems === 0 && initial.groups.length === 3
+    && labels.join('|') === '提权自检（2）|ACP 工具调用（2）|custom-source（2）'
+    && initial.groups.map((group) => group.source).join('|') === 'escalation-review|gemini-acp|custom-source', initial)
+  const esc = initial.groups[0]
+  const acp = initial.groups[1]
+  const custom = initial.groups[2]
+  check('done source groups start collapsed with lazy children while an active source group auto-expands',
+    esc.expanded === 'false' && esc.bodyOpen === false && esc.children === 0
+    && acp.expanded === 'false' && acp.bodyOpen === false && acp.children === 0
+    && custom.expanded === 'true' && custom.bodyOpen === true && custom.children === 2 && custom.childExpanded.every((v) => v === 'false')
+    && initial.dots === 0, initial)
+
+  await page.locator('.session-activity-flow-group .session-activity-flow-summary').nth(0).click()
+  await page.waitForTimeout(260)
+  const opened = await page.evaluate(() => {
+    const groups = [...document.querySelectorAll('.session-activity-flow-group')]
+    const escGroup = groups.find((group) => group.getAttribute('data-session-activity-group') === 'escalation-review')
+    const rows = [...escGroup.querySelectorAll('.session-activity-flow-group-items .session-activity-flow-item')]
+    return {
+      expanded: escGroup.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+      rows: rows.map((row) => row.querySelector('.session-activity-flow-text')?.textContent ?? null),
+      childExpanded: rows.map((row) => row.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null),
+      hasEscapeText: escGroup.textContent.includes('提权自检 · bash → 自动放行'),
+    }
+  })
+  check('clicking a generic source group expands its child rows (children still default collapsed)',
+    opened.expanded === 'true' && opened.rows.length === 2
+    && opened.rows[0] === '提权自检 · bash → 自动放行' && opened.rows[1] === '提权自检 · sudo ls'
+    && opened.childExpanded.every((v) => v === 'false') && opened.hasEscapeText, opened)
+
+  await page.locator('.session-activity-flow-group[data-session-activity-group="escalation-review"] .session-activity-flow-group-items .session-activity-flow-summary').first().click()
+  await page.waitForTimeout(220)
+  const detail = await page.evaluate(() => {
+    const group = document.querySelector('.session-activity-flow-group[data-session-activity-group="escalation-review"]')
+    const child = group?.querySelector('.session-activity-flow-group-items .session-activity-flow-item')
+    const details = child?.querySelector('.session-activity-details')
+    return {
+      open: details?.hasAttribute('data-open') ?? false,
+      text: details?.textContent ?? '',
+      rows: [...(details?.querySelectorAll('.session-activity-line') ?? [])].map((el) => el.textContent),
+      hasCodeBlock: details?.querySelector('.session-activity-lines') !== null,
+      childExpanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
+    }
+  })
+  check('generic source child details keep source label, dedupe and non-code formatting for short lines',
+    detail.open === true && detail.childExpanded === 'true'
+    && detail.text.includes('来源: escalation-review') && detail.rows.filter((row) => row === '模式: 自动放行').length === 1
+    && detail.text.includes('模型: deepseek') && detail.hasCodeBlock === false, detail)
+  await context.close()
+} catch (error) {
+  console.error('ERROR', error.message)
+  checks.push({ name: 'run', ok: false, detail: error.message })
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  mock.stop?.()
+}
+const failed = checks.filter((item) => !item.ok)
+console.log(JSON.stringify({ ok: failed.length === 0 && consoleErrors.length === 0, total: checks.length, failed, consoleErrors }, null, 1))
+process.exit(failed.length === 0 && consoleErrors.length === 0 ? 0 : 1)

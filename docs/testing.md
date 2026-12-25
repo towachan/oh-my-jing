@@ -848,6 +848,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 用户要求 ACP 父条目展开高度与「思考的那个」一致；确认指**思考流窗口**（`CAP_PX = 280`）而非宿主过程组 400px/50vh。实现：`.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner` 加 `max-height:280px; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:auto; scrollbar-gutter:stable`；子条目详情仍保持 `min(260px,35vh)`（窄屏 200px）独立滚动，折叠动画仍由外层 grid `0fr↔1fr` 负责。
 - 测试：`test/embedded.mjs` 把 mock ACP 条目由 1 条扩为 20 条（两会话各 20 条），更新分组计数断言并新增「父分组高度 ≤400px、overflow-y auto、scrollHeight>clientHeight」检查；因多行增加首帧耗时，子行展开中间态等待 60→100ms；**14/14 通过**（断言高度 ≤280 且 max-height 匹配 280px）。`test/system-monitor*` 其它测试不受本次仅 `PANEL_CSS` 改动影响。
+## 2026-12-26 第一百二十三轮：ACP 父分组泛化为按 source 通用分组
+
+- 用户要求把 ACP 父分组逻辑泛化。`client.js` 移除 `renderAcpGroup`/others 平铺分支：`renderFlowBlock` 按 `source` 把同 Turn 条目分组（按 source 首条时间排序），统一 `renderSourceGroup(source, items, context)`；组 key `group|session|turn|source`、`data-session-activity-group="<source>"`；标签配置 `group.acp`（ACP 工具调用（N），星芒）、`group.escalation`（提权自检（N），闪电）、默认 `group.generic`（`<source>（N）`，首条工具图标）；自动展开/折叠、手动覆盖、懒创建子行、280px 内部滚动、详情去重/代码块规则全部复用。`escalation-review` 及未来任意 source 都会按来源成组（单条也成组，不再平铺）。
+- 验证：新增 `test/session-activity-groups.mjs` **4/4**：3 个来源（escalation-review×2 完成、gemini-acp×2 完成、custom-source×2 含 1 running）按来源成组且顺序/标签正确、无平铺行、已完成组默认折叠且子行懒创建、活跃来源组自动展开、手动展开后子行默认折叠、子详情保留 `来源:`/去重/短行非代码块。回归 `test/embedded.mjs` **14/14**（ACP 自动展开/折叠、20 子项高度 280、会话隔离等）通过。
+- 影响：`test/session-activity-acp-e2e.mjs` 旧临时探针的「提权自检在其他来源上方平铺」断言已过时（未提交）；提权自检现在也是分组，单条时摘要显示「提权自检（1）」，需展开后看到具体条目。
 
 ## 边界
 

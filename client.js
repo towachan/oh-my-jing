@@ -7135,12 +7135,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     'content.source': '来源',
     'content.empty': '暂无详情',
     'group.acp': 'ACP 工具调用（{count}）',
+    'group.escalation': '提权自检（{count}）',
+    'group.generic': '{source}（{count}）',
   }
   const SESSION_ACTIVITY_EN = {
     'section.title': 'Supplemental activity',
     'content.source': 'Source',
     'content.empty': 'No details',
     'group.acp': 'ACP tool calls ({count})',
+    'group.escalation': 'Escalation checks ({count})',
+    'group.generic': '{source} ({count})',
   }
 
   const PANEL_CSS = `
@@ -7387,6 +7391,25 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return 'bolt'
   }
 
+  const SESSION_ACTIVITY_GROUPS = {
+    [ACP_SOURCE]: { labelKey: 'group.acp', icon: 'sparkle' },
+    'escalation-review': { labelKey: 'group.escalation', icon: 'bolt' },
+  }
+
+  function sourceGroupMeta(source, items, translate) {
+    const spec = SESSION_ACTIVITY_GROUPS[source]
+    if (spec !== undefined) {
+      return {
+        icon: spec.icon,
+        label: translate(spec.labelKey).replace('{count}', String(items.length)),
+      }
+    }
+    return {
+      icon: acpToolIconKind(items[0]),
+      label: translate('group.generic').replace('{source}', source).replace('{count}', String(items.length)),
+    }
+  }
+
   function sessionActivityLeading(kind) {
     const leading = document.createElement('span')
     leading.className = 'session-activity-flow-leading'
@@ -7461,9 +7484,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return 'inactive'
   }
 
-  function renderAcpGroup(items, context) {
+  function renderSourceGroup(source, items, context) {
     const { sessionId, turnKey, expanded, translate, sourceLabel, scrollMemory } = context
-    const groupKey = `group|${sessionId}|${turnKey}|${ACP_SOURCE}`
+    const groupKey = `group|${sessionId}|${turnKey}|${source}`
     const sorted = [...items].sort((left, right) => left.time - right.time || left.id.localeCompare(right.id))
     const groupIsActive = sorted.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
     const groupOverrides = context.groupOverrides ?? new Map()
@@ -7476,24 +7499,25 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const autoAnimate = previousActive !== undefined && previousActive !== groupIsActive && override === undefined
     const initialOpen = autoAnimate ? previousActive : targetOpen
     let open = targetOpen
+    const meta = sourceGroupMeta(source, sorted, translate)
     const groupEl = document.createElement('div')
     groupEl.className = 'session-activity-flow-item session-activity-flow-group'
-    groupEl.setAttribute('data-session-activity-group', ACP_SOURCE)
+    groupEl.setAttribute('data-session-activity-group', source)
     const summary = document.createElement('button')
     summary.type = 'button'
     summary.className = 'session-activity-flow-summary'
     summary.setAttribute('aria-expanded', targetOpen ? 'true' : 'false')
-    const leading = sessionActivityLeading('sparkle')
+    const leading = sessionActivityLeading(meta.icon)
     summary.setAttribute('data-status', aggregateStatus(sorted))
     if (sorted.some(item => item.status === 'running')) summary.setAttribute('data-running', '')
     const text = document.createElement('span')
     text.className = 'session-activity-flow-text'
-    text.textContent = translate('group.acp').replace('{count}', String(sorted.length))
+    text.textContent = meta.label
     const latest = Math.max(...sorted.map(item => item.time))
-    const meta = document.createElement('span')
-    meta.className = 'session-activity-flow-meta'
-    meta.textContent = formatActivityTime(latest)
-    summary.append(leading, text, meta)
+    const metaEl = document.createElement('span')
+    metaEl.className = 'session-activity-flow-meta'
+    metaEl.textContent = formatActivityTime(latest)
+    summary.append(leading, text, metaEl)
     const body = document.createElement('div')
     body.className = 'session-activity-flow-group-items session-activity-collapse'
     const bodyInner = document.createElement('div')
@@ -7538,12 +7562,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
   function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map()) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
-    const others = items.filter(item => item.source !== ACP_SOURCE).sort((left, right) => left.time - right.time)
-    const acpItems = items.filter(item => item.source === ACP_SOURCE)
+    const grouped = new Map()
+    for (const item of [...items].sort((left, right) => left.time - right.time || left.id.localeCompare(right.id))) {
+      const list = grouped.get(item.source)
+      if (list === undefined) grouped.set(item.source, [item])
+      else list.push(item)
+    }
     const mountAnims = []
     const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims }
-    for (const item of others) fragment.appendChild(renderFlowItem(item, context))
-    if (acpItems.length > 0) fragment.appendChild(renderAcpGroup(acpItems, context))
+    for (const [source, list] of grouped) fragment.appendChild(renderSourceGroup(source, list, context))
     block.replaceChildren(fragment)
     for (const animate of mountAnims) animate()
     restoreDetailScrolls(block, scrollMemory)

@@ -1002,3 +1002,12 @@
 - 理由: 与思考流窗口 CAP_PX=280 数值一致，桌面/窄屏统一。
 - 来源: 用户 2026-12-26 追问确认；`test/embedded.mjs` 14/14（20 个 ACP 子项下高度≤280、overflow-y auto、可滚动、maxHeight 含 280px）。
 - 遗留风险: 思考流窗口用 fade mask/位移且无滚动条，ACP 父分组是 280px 内部滚动、没有渐隐遮罩；手机窄屏未单独截图验证。
+
+## [2026-12-26T02:55:00+08:00] ACP 父分组泛化为按 source 通用分组
+- 状态: accepted
+- 上下文: 用户确认希望把 ACP 的父分组能力泛化，而不是只服务 `gemini-acp`；此前 `escalation-review` 与其他 source 为平铺单条。
+- 方案: `renderFlowBlock` 按 `source` 分组（同 Turn、按 source 首条时间排序，单条也成组），统一 `renderSourceGroup`；配置标签/图标：`gemini-acp`→`group.acp` 星芒、`escalation-review`→`group.escalation` 提权自检（N）闪电、其他→`group.generic` `<source>（N）` 首条工具图标；原 ACP 的自动展收、手动覆盖、懒创建子行、280px 内部滚动、子行默认折叠全部沿用。Host 数据层早已按任意 source 通用，无需改动。
+- 备选: 只把 ACP 引擎抽函数但仍只允许 ACP/escalation 配置（不够通用，否决）；其他 source 仅在多条时成组（与 ACP 单条也成组不一致，否决）；把 ACP 保持特殊仅额外加 escalation-review（非通用，否决）。
+- 理由: 任何生产方写入的 source 都自然获得一致的父分组/折叠体验，未来新增来源无需改渲染代码。
+- 来源: 用户 2026-12-26 要求；新增 `test/session-activity-groups.mjs` 4/4、`test/embedded.mjs` 14/14。
+- 遗留风险: 行为变化——`escalation-review` 单条也不再直接平铺显示摘要，而是「提权自检（1）」父分组（子行需展开）；临时旧测试 `.dsh/tmp/session-activity-acp-e2e.mjs` 中「提权自检平铺上方」断言过时（未提交）；未知 source 的标签直接用原始 source 字符串（最多 64 字符）。
