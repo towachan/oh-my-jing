@@ -92,6 +92,9 @@ try {
       rootBg: root ? getComputedStyle(root).backgroundColor : null,
       rootColor: root ? getComputedStyle(root).color : null,
       rootFont: root ? getComputedStyle(root).fontFamily : null,
+      expectedFontSize: (() => { const probe = document.createElement('span'); probe.style.fontSize = 'var(--dsh-content-font-size, 14px)'; document.body.appendChild(probe); const value = getComputedStyle(probe).fontSize; probe.remove(); return value })(),
+      fontSizeChecks: ['.dsh-jing-mon-scroll', '.dsh-jing-mon-head h2', '.dsh-jing-mon-host', '.dsh-jing-mon-muted', '.dsh-jing-mon-card h3', '.dsh-jing-mon-card h4', '.dsh-jing-mon-table', '.dsh-jing-mon-sensor', '.dsh-jing-mon-journal', '.dsh-jing-mon-range']
+        .map((selector) => { const el = root?.querySelector(selector); return { selector, size: el ? getComputedStyle(el).fontSize : null } }),
       expectedBg: (() => { const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base)))'; document.body.appendChild(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value })(),
       expectedColor: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--dsw-alias-label-primary)'; document.body.appendChild(probe); const value = getComputedStyle(probe).color; probe.remove(); return value })(),
       bodyFont: getComputedStyle(document.body).fontFamily,
@@ -105,6 +108,7 @@ try {
   check('view uses composer-overlay layout, hides the input card and scrolls on its own', view.scrollable && view.composerDisplay === 'none' && Number.isFinite(pad) && pad < 60, { paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight, composerDisplay: view.composerDisplay })
   check('monitor cards use theme surface/border tokens instead of hardcoded dark colors', /rgb/.test(view.cardBg ?? '') && view.cardBg !== 'rgba(0, 0, 0, 0)' && /rgb/.test(view.cardBorder ?? ''), { bg: view.cardBg, border: view.cardBorder })
   check('monitor view background, text color and font follow the active theme', view.rootBg === view.expectedBg && view.rootColor === view.expectedColor && view.rootFont === view.bodyFont, { rootBg: view.rootBg, expectedBg: view.expectedBg, rootColor: view.rootColor, expectedColor: view.expectedColor, rootFont: view.rootFont, bodyFont: view.bodyFont })
+  check('monitor detail text uses the conversation body font size', view.fontSizeChecks.every((item) => item.size === view.expectedFontSize), { expected: view.expectedFontSize, values: view.fontSizeChecks })
 
   check('all four monitor API routes answer 200 from the integrated Node backend', apiResponses.get('snapshot') === 200
     && apiResponses.get('history?range=1h') === 200 && apiResponses.get('processes') === 200 && apiResponses.get('journal?lines=30') === 200, Object.fromEntries(apiResponses))
