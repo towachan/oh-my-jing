@@ -945,6 +945,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 修复 `renderSourceGroup`：自动展开（`targetOpen && override === undefined`，活跃来源组）在初次挂载与每次重绘/活跃切换后，对受限内部滚动容器 `.session-activity-flow-group-inner` 设置 `scrollTop = scrollHeight`，使新条目/运行中条目保持可见；手动展开与完成折叠行为不变。
 - 测试：`test/embedded.mjs` 新增自动展开父分组滚底断言（`scrollTop + clientHeight >= scrollHeight - 2`），并因内容滚底把 hover/展开测试目标改为最后一条可见子项；`embedded` **15/15**。
 - 待办（用户要求暂缓）：当前有其他会话在跑，**暂不重启 DSH 宿主**；宿主重启后才会加载新增 `/oh-my-jing/prefs` 路由，随后刷新页面验证 localStorage→Host 迁移。重启前客户端自动 local-only 回退。
+## 2026-12-26 第一百三十七轮：系统监控移动端适配 + 测试
+
+- 用户询问监控移动端现状并确认补适配；原状仅 ≤980/≤560 基础布局、无监控移动测试。
+- CSS：`SYSTEM_MONITOR_STYLE` 增补媒体规则：≤980 的 `grid3/grid2/tables` 用 `minmax(0,1fr)` 并给 `.dsh-jing-mon-tables > div` min-width:0 修复表格 min-content 撑破卡片（实测 390/320 页宽溢出 455px → 修复为无溢出）；≤560 范围按钮/过滤输入/开关 ≥32px、表格 cell max-width 180px、padding 收紧；横屏 ≤480 高压缩滚动区/卡片/Canvas/传感器/日志/表格高度；table-wrap 加滚动触控/overscroll-x 约束；范围按钮组允许换行。
+- 测试：新增 `test/system-monitor-mobile.mjs` **18/18**（390 浅色/深色、320、844×390 横屏：监控 tab 通过「更多会话视图」菜单打开、8 卡片/5 Canvas/≥3 表格、无水平溢出、卡片单列、表格仅内部滚动、范围/输入/开关 ≥32px、根独立滚动、无 console error；390 设置页扩展 tab 系统监控关注前缀编辑器不溢出）；回归 `system-monitor` 16/16、`mobile` 16/16。
+- 待办：Host prefs `/oh-my-jing/prefs` 路由仍需用户空闲后重启 DSH 宿主加载（此前已记 handoff/plan，未重启）。
 
 ## 边界
 
