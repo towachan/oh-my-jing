@@ -1318,3 +1318,12 @@
 - 理由: HUD 实测确认 env=0 排除了安全区归因；基准 8px 与 set 0/4/16 叠加后各档位手感合理，且安全区 env>8 时仍取 env 不贴危险区。
 - 来源: 用户 2026-12-26 HUD 截图；`$DSH_HOME/oh-my-jing/prefs.json` 的 `composerBottomGap:"roomy"`；Chromium mobile 39/39（含 CDP 34 断言仍为 seat 0）。
 - 遗留风险: 用户需硬刷新确认；未重跑 WebKit 移动子集（纯 CSS 数值改动）；如仍觉得 24px 偏大，需在设置切「默认/紧凑」或另行调整 roomy 在手机档的增量。
+
+## [2026-12-26T22:09:01+08:00] 调试读数 HUD 增加设置开关 `debugHud`（PWA 无法改 URL 时的开启方式）
+- 状态: accepted
+- 上下文: PWA 内不能编辑地址栏 hash，用户要求把 `#oh-my-jing-debug` 调试读数做成设置开关。
+- 方案: prefs 新增 `debugHud` 布尔（Host `src/prefs/schema.js` 白名单/BOOLEAN_KEYS + 客户端 normalizePrefs/prefsEqual + `prefs-unit` 30 键防漂移）；设置页新增第 10 组「调试 → 显示调试读数」（扩展 tab，主题关闭时禁用）；`installDebugHud(persistent)` 按 `prefs.debugHud===true || #oh-my-jing-debug` 启用，feature group 签名 `on|hash` 随开关重建，关闭设置开关会移除 HUD；hash 仍可临时开启。同步设置/术语/测试指南/README/handoff（10 组）。
+- 备选: 只保留 hash 参数（PWA 不可用，否）；新增独立全局悬浮按钮（常驻 UI 违背不常驻原则，否）；把调试开关塞进现有分组（语义不合，否；接受 10 组并同步测试/文档）。
+- 理由: 复用现有 prefs 持久化与 feature group 重建机制；默认关闭、不改变普通用户界面。
+- 来源: 用户 2026-12-26「PWA没法编辑URL 把debug做成一个开关放到设置吧」；测试：prefs-unit 6/6、settings 248/248（10 组 + 3 tab）、mobile 40 Chromium / 37 WebKit（含设置开关正反态）。
+- 遗留风险: 主题关闭时调试开关禁用（HUD 样式挂在主题作用域）；HUD 关闭后设置开关仍保持 on，重新打开需重新切换或刷新（符合开关即状态）。

@@ -18,7 +18,7 @@
 - **宽表与提问卡**（第一批 6、8）：宿主 0.4 `.md-table-wide` 已自带横滚与 100px 最小列宽，390 实测表头可读、不叠 `th nowrap`；提问卡手机端整卡单滚动区、footer 吸底、长文本任意断行，纯双按钮卡头悬浮到右上并扩热区，含眉标/状态时保持原 inline 流。
 - **视口与安全区**（第二批 9–10）：`pointer: coarse` 下认领 viewport meta（`viewport-fit=cover`，主题关闭/卸载还原）；frame 四边 safe-area padding，抽屉侧栏/leading seat/右侧 fullscreen 面板/窄屏设置全屏 overlay/普通 modal 补安全区，`--dsh-frame-overlay-top` 改为 `calc(env(top)+12px)`；frame bottom 安全区与 active seat 底距相加恒为 `max(8px, env(bottom))`（横屏短屏同为 `max(8px, env)`），避免双计；输入框「底部间距」设置另加 0/4/16px；`visualViewport` 可见带模型维护 `--dsh-jing-vv-height` / `--dsh-jing-vv-top` / `--dsh-jing-vh-stable`（事件驱动有限 rAF、写前比较、两帧确认、pinch-zoom 冻结），frame 按 `position: fixed` 跟随可见带、`html/body` 锁滚动；flow panel 与 follow-tail 订阅 `visualViewport`，follow-tail 基准高度改用 `clientHeight`。注：真实 iOS/Android 键盘与地址栏伸缩仍待真机验收。
 - **选区顶栏退出命中**（第二批 14）：非折叠选区在 `[data-chat-flow]` 内（排除输入域、搬迁提问卡、flow panel）时 `html[data-dsh-jing-selecting]` 让顶栏 header 与 leading seat `pointer-events:none`，清除选区恢复。
-- **测试**：`test/mobile.mjs` Chromium 39 / WebKit 36（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
+- **测试**：`test/mobile.mjs` Chromium 40 / WebKit 37（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
 
 ## 尚未处理（边角）
 

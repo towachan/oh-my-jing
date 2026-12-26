@@ -4,7 +4,7 @@
 
 ## 分组
 
-设置页当前共 9 组（另有页脚说明）：
+设置页当前共 10 组（另有页脚说明）：
 
 1. 主题外观：应用主题（总开关）
 2. 配色方案：内置深海蓝（默认）/星界紫/夜曲蓝 + Host 外部自定义主题（B1 JSON 导入/粘贴/导出/复制为自定义/编辑/删除；B2 编辑器支持「表单/JSON」双视图：颜色 seed/明暗基础色/swatch、全部 10 组 design 局部覆盖、`customCss`；`styles.*` 仍 JSON；字体不进入主题编辑。外部卡片带「自定义」徽章；错误按当前语言提示；草稿实时预览不写 Host）
@@ -15,14 +15,15 @@
 7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/features/mascot-packs.md](mascot-packs.md)
 8. 系统监控：启用系统监控（总开关，默认关）、启用 journalctl 日志（默认关，受总开关禁用；文案说明 systemd-journal/adm 组与 `journalctl --user` 回退）、关注的服务前缀（`monitorFocusServices`，默认空；按前缀筛选活动系统服务，配置后出现全选复选框）
 9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；分组 auto 按首条「item.icon→工具图标规则→bolt」解析；子条目图标由生产方 `item.icon` 提供）；工具图标规则（`activityIconRules: [{match, icon}]`，按 `item.text` 首段工具名精确匹配或以 `*` 结尾前缀匹配，列表顺序先匹配先生效；最多 32 条；用于子行及分组 auto 回退），见 [session-activity.md](session-activity.md)
+10. 调试：显示调试读数（`debugHud`，默认 false；在页面左上角显示视口/安全区/布局读数浮层，仅排障用；主题关闭时禁用；也可用 `#oh-my-jing-debug` 临时打开）
 
 ## 设置页分类 tab
 
-设置页 9 个分组按 3 个 tab 展示（当前实现，不依赖 Host 持久化）：
+设置页 10 个分组按 3 个 tab 展示（当前实现，不依赖 Host 持久化）：
 
 - **外观**：主题外观、配色方案、字体
 - **聊天与输入**：输入框、聊天区动效、阅读与滚动
-- **扩展**：桌面角色、系统监控、补充信息
+- **扩展**：桌面角色、系统监控、补充信息、调试
 
 切换 tab 只改变可见分组；未激活分组保留在 DOM（`hidden`），输入状态不丢。
 
@@ -34,6 +35,7 @@
 - 桌面角色：`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
+- 调试：`debugHud`（默认 false；显示页面内手机调试读数 HUD，设置开关与 `#oh-my-jing-debug` 任一开启即显示）
 
 偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。外部主题文件在 `$DSH_HOME/oh-my-jing/themes/<id>.json`（owner-only `/oh-my-jing/themes`，见 [theme-b-plan.md](../archive/theme-b-plan.md)）；浏览器 `localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的单个外部主题。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/archive/prefs-host-plan.md](../archive/prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 

@@ -9,10 +9,10 @@ export const PREFS_KEYS = [
   'composerScope', 'composerBottomGap', 'processRows', 'questionCard', 'runningColor',
   'mascotEnabled', 'mascotPack', 'mascotHeight', 'mascotSound',
   'caretMotion', 'caretColor', 'caretShape', 'monitorEnabled', 'monitorJournal',
-  'activitySources', 'monitorFocusServices', 'activityIconRules',
+  'activitySources', 'monitorFocusServices', 'activityIconRules', 'debugHud',
 ]
 const KEY_SET = new Set(PREFS_KEYS)
-const BOOLEAN_KEYS = new Set(['chatAnimations', 'chatSend', 'answerAnchor', 'themeEnabled', 'questionCard', 'mascotEnabled', 'mascotSound', 'monitorEnabled', 'monitorJournal'])
+const BOOLEAN_KEYS = new Set(['chatAnimations', 'chatSend', 'answerAnchor', 'themeEnabled', 'questionCard', 'mascotEnabled', 'mascotSound', 'monitorEnabled', 'monitorJournal', 'debugHud'])
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const ENUMS = {
   reasoningDisplay: new Set(['continuous', 'collapsed', 'stepped']),

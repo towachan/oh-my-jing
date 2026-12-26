@@ -65,5 +65,5 @@
 - 单测：`node --test test/system-monitor-unit.test.mjs`（5/5：snapshot 路由契约/owner 鉴权/HEAD/405/404、history/processes/journal 数据形状与参数校验、后台启停幂等且不阻塞；通用 hwmon 合成目录覆盖重复芯片/通道/异常值/自然排序；config env/plugin/非法/空闲钳制/runtime off）。
 - 移动端 e2e：`node test/system-monitor-mobile.mjs`（**18/18**：390 浅色/深色、320、844×390 横屏打开监控；无水平页面溢出/根独立滚动/卡片单列/表格内部滚动/范围按钮+输入+开关 ≥32px；390 设置页「扩展」tab 系统监控关注前缀编辑器不溢出；通过 DSH「更多会话视图」菜单打开窄屏监控 tab）。
 - e2e：`node test/system-monitor.mjs`（16/16（测试上下文显式开启总开关/日志开关）：侧栏迷你条存在且不可点击、tab 顺序「对话/轨迹/系统监控」、React 视图 8 卡片/5 Canvas/4 表格、卡片用主题 token、监控 tab 隐藏输入卡且切回对话恢复、根背景/文字色/字体跟随当前主题、根独立滚动、4 条 API 200、snapshot 字段、切回对话、详情页 10 类元素字号均等于会话正文、`themeEnabled=false` 下视图与迷你条仍可用；主题浅色+自定义字体+`monitorJournal:false` 下字体/颜色生效、日志卡片与请求消失、卡片数 7、进程仍显示；空关注列表隐藏全选控件、配置不匹配前缀时筛选为空并显示全选控件；迷你条 TEMP 在存在温度传感器时显示真实数值）。
-- 回归：`test/mobile.mjs` 16/16、`test/settings.mjs` 248/248（9 组 + 3 tab）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 15/15、`test/session-activity-groups.mjs` 7/7 通过。
+- 回归：`test/mobile.mjs` 16/16、`test/settings.mjs` 248/248（10 组 + 3 tab）、`test/mascot.mjs` 11/11、`test/embedded.mjs` 15/15、`test/session-activity-groups.mjs` 7/7 通过。
 - 对照：开发期用运行中的旧 Flask `/api/snapshot` 核对 host/memory/disks/services/containers/sensors；`services` 系统 130/user 11、磁盘与传感器数值一致；容器/历史/日志/进程形状验证。

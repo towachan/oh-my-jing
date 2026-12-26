@@ -275,7 +275,7 @@ try {
   let s = await readSettings()
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
-  check('nine groups', s?.groups === 9, s?.groups)
+  check('ten groups', s?.groups === 10, s?.groups)
   check('settings tabs split categories and show appearance by default', s?.settingsTab === 'appearance'
     && s?.tabs.length === 3 && s.tabs.every((tab) => tab.label.length > 0)
     && s?.tabs.find((tab) => tab.id === 'appearance')?.selected === true
@@ -283,7 +283,7 @@ try {
   await activateTab('extras')
   s = await readSettings()
   check('settings tabs switch to extensions', s?.settingsTab === 'extras'
-    && JSON.stringify(s?.visibleGroups) === JSON.stringify(['桌面角色', '系统监控', '补充信息']), { tabs: s?.tabs, visible: s?.visibleGroups })
+    && JSON.stringify(s?.visibleGroups) === JSON.stringify(['桌面角色', '系统监控', '补充信息', '调试']), { tabs: s?.tabs, visible: s?.visibleGroups })
   await activateTab('chat')
   s = await readSettings()
   check('settings tabs switch to chat and input', s?.settingsTab === 'chat'
@@ -466,7 +466,7 @@ try {
     && s?.segments.find((x) => x.label === '过程行布局')?.disabled === true
     && s?.segments.find((x) => x.label === '光标动画')?.disabled === true
     && s?.switches.find((x) => x.label === '重绘提问卡片')?.disabled === true, s?.fonts)
-  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 9 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
+  check('settings remains rendered', s !== null && s.title === '主题设置' && s.groups === 10 && s?.navIcon === true, { title: s?.title, groups: s?.groups, navIcon: s?.navIcon })
   await shot('01b-theme-off')
   await clickSwitch('应用主题')
   s = await readSettings()

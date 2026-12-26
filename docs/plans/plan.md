@@ -5,7 +5,7 @@
 ## 当前状态
 
 - 主题：A 阶段内置主题中央配置（`theme.config.js` + `themes/*.js` + 共享 `design.defaults`）与主题级 design 覆盖；B1 Host 外部主题 JSON 导入/导出/复制/文本编辑/删除；B2 scoped `customCss`（`@scope ... to (.dsh-jing-settings)`，词法校验与 `@scope` 降级）与可视化编辑器（颜色 + 全部 10 组 design 局部覆盖 + customCss 表单，JSON/表单双视图，独立防抖预览；字体不进入主题编辑）。
-- 设置：9 组按「外观 / 聊天与输入 / 扩展」3 个 tab 展示；用户 prefs Host 持久化（`$DSH_HOME/oh-my-jing/prefs.json`，owner-only `/oh-my-jing/prefs`），localStorage 缓存/回退/迁移。
+- 设置：10 组按「外观 / 聊天与输入 / 扩展」3 个 tab 展示；用户 prefs Host 持久化（`$DSH_HOME/oh-my-jing/prefs.json`，owner-only `/oh-my-jing/prefs`），localStorage 缓存/回退/迁移。
 - 聊天与补充信息：chat-follow / chat-fold / chat-reveal / chat-send / chat-anchor（首行锚定留 12px 顶部间距，可用 `--dsh-jing-answer-anchor-gap` 调整）/ 思考流窗口（仅顶部渐隐）/ 过程组 / 问题卡；session-activity Host 服务 + owner RPC + JSON 存储，按 source 父分组，处理中自动展开滚底、回答开始输出即折叠，历史子会话用持久化 Session 日志回退 turn 归属。
 - 输入框：重绘范围/底部间距、内联胶囊、工具栏与统计合并、底栏动态着色、光标动画。
 - 其他：桌面角色包（本地目录/ZIP，不内置素材）；系统监控 Node 采集 + 系统监控 tab + 移动端适配；手机端适配；暗色/浅色主题与字体排版。
@@ -43,7 +43,7 @@
 16. **图片灯箱缩放**：聊天图片点击打开灯箱，支持 1–4x 缩放、双击 2.5x、平移边界夹取，并修正宿主灯箱铺满全屏；验收：390/320 竖屏与横屏图片不出视口、单击关闭。
 17. **返回键历史栈**：为抽屉/弹层/菜单/面板逐层预挂 history entry，返回键逐层关闭（优先派发 Escape 走宿主关闭路径）；注意 WebView 会丢弃同任务 `pushState`，只在关闭前预推；风险最高，排在交互项最后；验收：Android 返回键逐层关闭、不退出应用，iOS PWA 行为不回退。
 18. **长会话性能评估**：先量长会话滚动与打开面板的 longtask/帧耗时，再评估聊天区子块 `content-visibility: auto` + `contain-intrinsic-size`，以及手机档降低/关闭 `backdrop-filter` 毛玻璃（当前 38 处）；需回归滚动跟随、面板延伸与高度估算。
-19. **工程与验收方法（贯穿全程）**：宿主补丁按 `@patch` 四要素（for/why/until/test）登记，可先落在 `docs/reference/chat-dom-contract.md`；结构门测试带变异自检；验收分 390 手机、桌面（含 900×700 鼠标窄桌面窗口，不开触摸仿真）、iOS 真机 + CDP safe-area 注入；手机端调试读数 HUD 已完成（`#oh-my-jing-debug`，`.dsh-jing-debug-hud`，按需显示不常驻 UI；见测试指南真机验收节）。
+19. **工程与验收方法（贯穿全程）**：宿主补丁按 `@patch` 四要素（for/why/until/test）登记，可先落在 `docs/reference/chat-dom-contract.md`；结构门测试带变异自检；验收分 390 手机、桌面（含 900×700 鼠标窄桌面窗口，不开触摸仿真）、iOS 真机 + CDP safe-area 注入；手机端调试读数 HUD 已完成（`#oh-my-jing-debug` 或设置「扩展 → 调试 → 显示调试读数」`debugHud`，`.dsh-jing-debug-hud`，按需显示不常驻 UI；见测试指南真机验收节）。
 20. **同批既有手机端遗留**（可穿插在以上项之间）：插件详情页内联设置页手机适配、320 宽度设置页、process-column 单列模式手机行高。
 
 **非目标（2026-12-26 用户定）**：

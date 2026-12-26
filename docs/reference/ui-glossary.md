@@ -80,7 +80,7 @@
 | --- | --- | --- | --- |
 | **左侧栏 / 侧栏** | 侧边栏、sidebar、左边栏 | 左侧导航/工作区/会话列表区域；主题做磨砂玻璃、激活左竖条、底部线绘 | `[data-slot="sidebar"]`；主题选择器见 docs/reference/chat-dom-contract.md 手机/主题节 |
 | **标题栏 / 顶栏** | header、顶部栏、会话标题栏、窗口顶栏 | 主会话顶部标题/标签栏；主题做顶部接触模糊、1px 底线、扁平淡染；窗口顶部还有 2px 线性光条（`body::before`） | `[data-slot="conversation.header"] header[data-window-drag]`；窗口顶线 `body::before` |
-| **主题设置页 / Oh My Jing 设置** | 设置页、主题设置、插件设置、Oh My Jing 设置 | DSH 设置弹窗里 `settings.section` id `oh-my-jing` 的整页内容（也在插件详情页内联显示）；包含主题外观/配色方案/字体/输入框/聊天区动效/阅读与滚动/桌面角色/系统监控/补充信息 9 组 | `.dsh-jing-settings`；分组 `.dsh-jing-settings-group`；导航图标 `.dsh-jing-settings-nav-icon`；详见 docs/features/settings.md |
+| **主题设置页 / Oh My Jing 设置** | 设置页、主题设置、插件设置、Oh My Jing 设置 | DSH 设置弹窗里 `settings.section` id `oh-my-jing` 的整页内容（也在插件详情页内联显示）；包含主题外观/配色方案/字体/输入框/聊天区动效/阅读与滚动/桌面角色/系统监控/补充信息/调试 10 组 | `.dsh-jing-settings`；分组 `.dsh-jing-settings-group`；导航图标 `.dsh-jing-settings-nav-icon`；详见 docs/features/settings.md |
 | **自定义主题卡片 / 主题编辑器（表单/JSON + 预览）** | 自定义主题、导入主题、配色 JSON、主题可视化编辑 | 设置页「配色方案」中的 Host 外部主题卡片；工具栏导入/复制/导出；编辑器表单视图覆盖名称/id/swatch/6 seed/darkFilled/明暗 8 基础色 + 10 组 design + customCss（`styles.*` 与字体不在表单）；JSON 视图保留完整裸主题；`design` 为局部覆盖并可逐字段恢复默认；草稿实时预览不写 Host，取消恢复；`themeEnabled=false` 停预览；保存走 Host API | `.dsh-jing-palette-card[data-theme-id]`；`.dsh-jing-theme-editor[data-theme-editor][data-theme-editor-view]`；`.dsh-jing-theme-editor-tab[data-theme-editor-tab]`；`.dsh-jing-theme-form`；`.dsh-jing-theme-design-group[data-design-group]`；`.dsh-jing-theme-custom-css`；`.dsh-jing-theme-json`；`.dsh-jing-theme-error`；`input[data-theme-file]`；prefs `palette`；缓存 `oh-my-jing:theme-cache`；运行时 `#oh-my-jing-custom-style` |
 | **设置导航图标** | 设置里的小图标、导航图标、鲸尾图标 | Oh My Jing 在设置左侧导航里的鲸尾/水波/水滴线条图标（自定义 `settings.section.icon` 槽） | `.dsh-jing-settings-nav-icon`；`settings.section.icon` id `oh-my-jing` |
 | **插件图标 / 包图标** | 插件页图标、包图标、鲸尾水花图、icon | 插件列表/详情页的包图标（`exports["./icon"]`）；当前主文件 `icon.webp`，`icon.svg` 只是旧进程兼容包装；**不是**设置导航图标 | `icon.webp`（主导出）、`icon.svg`（兼容包装）；`package.json` `exports["./icon"]` |
@@ -92,7 +92,7 @@
 | **窗口顶部光条 / 顶部光条** | 顶部 2px 线、顶线、光条 | 窗口最顶部固定 2px 线性高光条，不是 header 内的条 | `body::before` |
 | **手机安全区与可见带** | 安全区、刘海、Home Indicator、可见带、visualViewport、键盘顶起 | `pointer: coarse` 下主题认领 viewport meta（`viewport-fit=cover`）并维护可见带；`body[data-dsh-jing-safe-area]`（安全区 padding）与 `body[data-dsh-jing-vv]`（可见带）同开同关 | frame `[data-slot="root"] > div` 四边 safe-area padding；`--dsh-jing-vv-height` / `--dsh-jing-vv-top` / `--dsh-jing-vh-stable`；抽屉侧栏、`[data-shell-leading]`、fullscreen 面板、设置 overlay 安全区 |
 | **选区退让** | 选字时顶栏点不到、选区手柄拖到顶栏 | 聊天正文存在非折叠选区时顶栏与 leading seat 退出命中（防止选区手柄拖到顶栏导致视口跳顶），清除选区恢复 | `html[data-dsh-jing-selecting]` |
-| **手机调试读数 HUD** | 调试徽章、读数浮层、debug HUD | 地址带 `#oh-my-jing-debug` 时显示的页面内只读诊断浮层（meta/env/visual/css/rects），点「关闭」移除；不常驻 UI | `.dsh-jing-debug-hud`（`data-dsh-jing-debug`）、`.dsh-jing-debug-hud-text`、`.dsh-jing-debug-hud-close` |
+| **手机调试读数 HUD** | 调试徽章、读数浮层、debug HUD | 地址带 `#oh-my-jing-debug` 或设置页「调试 → 显示调试读数」（`debugHud`）开启时显示的页面内只读诊断浮层（meta/env/visual/css/rects），点「关闭」或关闭设置开关移除；不常驻 UI | `.dsh-jing-debug-hud`（`data-dsh-jing-debug`）、`.dsh-jing-debug-hud-text`、`.dsh-jing-debug-hud-close`；prefs `debugHud` |
 | **玻璃 / 扁平化** | 毛玻璃、玻璃、玻璃面板、扁平、零阴影 | 主题视觉约束：侧栏/面板保留玻璃模糊，面板/卡片/输入卡零模糊投影、1px 实线边框，focus 仅边框+顶部 1px 高光 | 见 docs/features/theme.md；样式在 `client.js` `CHAT_STYLE` |
 
 | 规范名称 | 常见口语/别名 | 指代 | 锚点 |

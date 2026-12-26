@@ -45,12 +45,12 @@ const callRoute = async (handler, method, payload, peer, headers = {}) => {
   return { status: res.status, body: res.body === '' ? null : JSON.parse(res.body), headers: res.headers }
 }
 
-test('Host prefs schema keys stay in sync with client normalizePrefs (29 keys)', () => {
+test('Host prefs schema keys stay in sync with client normalizePrefs (30 keys)', () => {
   const start = clientSource.indexOf('    const normalizePrefs = (stored) => ({')
   const end = clientSource.indexOf('    })', start)
   const body = clientSource.slice(start, end)
   const keys = [...body.matchAll(/^      ([A-Za-z][A-Za-z0-9]*):/gm)].map((match) => match[1])
-  assert.equal(keys.length, 29)
+  assert.equal(keys.length, 30)
   assert.deepEqual([...keys].sort(), [...PREFS_KEYS].sort())
 })
 

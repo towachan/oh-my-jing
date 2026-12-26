@@ -10,7 +10,7 @@
 - **聊天与输入**：滚动跟随、思考折叠/流式窗口、消息入场、回答首行定位、过程组/问题卡重绘、输入框胶囊与光标动画；见 [聊天区](docs/features/chat.md)、[输入框](docs/features/composer.md)、[DOM 契约](docs/reference/chat-dom-contract.md)。
 - **补充信息**：Host `sessionActivity` 服务与 owner RPC；主会话/embedded 子代理按 source 父分组、处理中展开滚底、回答开始输出即折叠；见 [会话补充信息](docs/features/session-activity.md)。
 - **系统监控、桌面角色与手机端**：Node 采集与监控 tab；本地目录/ZIP 角色包；移动端适配；见 [系统监控](docs/features/system-monitor.md)、[角色包](docs/features/mascot-packs.md)、[手机端](docs/features/mobile.md)。
-- **设置**：9 组按「外观 / 聊天与输入 / 扩展」分类，prefs 由 Host 持久化 + 浏览器缓存/回退；见 [设置与偏好](docs/features/settings.md)。
+- **设置**：10 组按「外观 / 聊天与输入 / 扩展」分类，prefs 由 Host 持久化 + 浏览器缓存/回退；见 [设置与偏好](docs/features/settings.md)。
 
 ## 快速开始 / 重载
 
