@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from './node_modules/playwright/index.mjs'
+import { launchBrowser } from './browser.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
@@ -94,7 +94,7 @@ let host
 let browser
 try {
   host = await startHost({ mockUrl: mock.url })
-  browser = await chromium.launch()
+  browser = await launchBrowser()
 
   // 390x844 light, active chat, scope all
   {

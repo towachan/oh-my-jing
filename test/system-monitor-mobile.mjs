@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from './node_modules/playwright/index.mjs'
+import { launchBrowser } from './browser.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { seedHostPrefs } from './prefs-helper.mjs'
@@ -109,7 +109,7 @@ let browser
 try {
   host = await startHost({ mockUrl: mock.url })
   seedHostPrefs(host.home, { monitorEnabled: true, monitorJournal: true, monitorFocusServices: ['docker'] })
-  browser = await chromium.launch()
+  browser = await launchBrowser()
 
   for (const spec of [
     { label: '390', width: 390, height: 844, scheme: 'light' },
