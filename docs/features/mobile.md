@@ -22,3 +22,6 @@
 - process-column 单列模式在手机下端行高
 - DSH 0.4 运行态
 - PWA/standalone 与 iOS 实机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的 390/320/横屏视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area、iOS 键盘、后台恢复滚动仍待真机验收
+- 安全区实际未生效（2026-12-26 调研）：宿主 `index.html` 的 viewport 为 `width=device-width, initial-scale=1`，无 `viewport-fit=cover`，所以上面 `env(safe-area-inset-bottom)` 取 0；补安全区需同时处理 top/left/right 与全屏面板
+- 自有设置输入控件字号 12–13px（`.dsh-jing-theme-input`、`.dsh-jing-theme-editor textarea`、`.dsh-jing-activity-select`、`.dsh-jing-mon-input`），iOS 聚焦可能触发整页放大（待真机验证/待修）
+- 视口/键盘：面板与「回到底部」定位用 `window.innerHeight` 且只监听 `resize`/`scroll`，未接 `visualViewport`；iOS 键盘弹起时行为待真机验证
