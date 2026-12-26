@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { browserName, launchBrowser } from './browser.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
-import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
+import { patchHostPrefs, prefsFile, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = artifactDir
@@ -740,14 +740,14 @@ try {
       const r = el.getBoundingClientRect()
       return {
         text: el.textContent,
-        top: Math.round(r.top), right: Math.round(r.right), vw: innerWidth,
+        top: Math.round(r.top), right: Math.round(r.right), width: Math.round(r.width), vw: innerWidth,
         attr: document.body.hasAttribute('data-dsh-jing-debug'),
       }
     })
-    check('390 debug HUD: hash flag shows live readings and stays inside viewport', hud !== null && hud.attr
+    check('390 debug HUD: hash flag shows live readings and stays narrow inside viewport', hud !== null && hud.attr
       && hud.text.includes('meta:') && hud.text.includes('env:') && hud.text.includes('visual:')
       && hud.text.includes('frame:') && hud.text.includes('seat:')
-      && hud.top >= 8 && hud.right <= hud.vw + 1, hud)
+      && hud.top >= 8 && hud.right <= hud.vw + 1 && hud.width <= Math.ceil(hud.vw * 0.65), hud)
     await page.locator('.dsh-jing-debug-hud-close').click()
     await page.waitForTimeout(120)
     const closed = await page.evaluate(() => ({
@@ -760,10 +760,11 @@ try {
     await patchHostPrefs(page, { debugHud: true })
     await page.waitForTimeout(600)
     const prefOn = await page.evaluate(() => document.querySelector('.dsh-jing-debug-hud') !== null)
-    await patchHostPrefs(page, { debugHud: false })
-    await page.waitForTimeout(600)
+    if (prefOn) await page.locator('.dsh-jing-debug-hud-close').click()
+    await page.waitForTimeout(800)
     const prefOff = await page.evaluate(() => document.querySelector('.dsh-jing-debug-hud') !== null)
-    check('390 debug HUD: settings pref toggles the HUD without a URL hash', prefOn && !prefOff, { prefOn, prefOff })
+    const hostDebug = JSON.parse(fs.readFileSync(prefsFile(host.home), 'utf8'))?.prefs?.debugHud
+    check('390 debug HUD: settings pref opens HUD and HUD close syncs the pref off', prefOn && !prefOff && hostDebug === false, { prefOn, prefOff, hostDebug })
     await context.close()
   }
 
