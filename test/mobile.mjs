@@ -492,6 +492,8 @@ try {
       const btn = header?.querySelector('button')
       const expand = header?.querySelector('[data-dsh-jing-question-expand]')
       const expandRect = expand?.getBoundingClientRect() ?? null
+      const actions = header?.querySelector(':scope > div:last-child')
+      const closeBtn = actions?.querySelector(':scope > button:last-of-type')
       const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
       const s = surface.getBoundingClientRect()
       const h = header?.getBoundingClientRect() ?? null
@@ -508,6 +510,8 @@ try {
         btnHitAfter: btn ? { content: cs(btn, '::after').content, position: cs(btn, '::after').position } : null,
         titleWrap: cs(titleWrap)?.overflowWrap ?? null,
         titlePadRight: cs(titleWrap)?.paddingRight ?? null,
+        headerButtonCount: header ? header.querySelectorAll(':scope > div > button').length : 0,
+        expandBeforeClose: expand != null && closeBtn != null && expand.parentElement === actions && expand.nextElementSibling === closeBtn,
         expand: expand === undefined ? null : {
           label: expand.getAttribute('aria-label'), expanded: expand.getAttribute('aria-expanded'),
           w: expandRect ? Math.round(expandRect.width) : 0, h: expandRect ? Math.round(expandRect.height) : 0,
@@ -523,7 +527,8 @@ try {
       && q.btnPosition === 'relative' && q.btnHitAfter?.content !== 'none' && q.btnHitAfter?.position === 'absolute'
       && q.titleWrap === 'anywhere' && q.titlePadRight === '104px' && q.surfaceOverflow
       && q.expand !== null && q.expand.label === '展开回答' && q.expand.expanded === 'false'
-      && q.expand.w === 24 && q.expand.h === 24, q)
+      && q.expand.w === 24 && q.expand.h === 24
+      && q.headerButtonCount === 3 && q.expandBeforeClose === true, q)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-question-card.png') })
     await context.close()
   }
@@ -567,6 +572,8 @@ try {
         attr: mount?.hasAttribute('data-dsh-jing-question-full') ?? false,
         aria: btn?.getAttribute('aria-expanded') ?? null,
         pos: surface ? getComputedStyle(surface).position : null,
+        zIndex: surface ? getComputedStyle(surface).zIndex : null,
+        maxHeight: surface ? getComputedStyle(surface).maxHeight : null,
         top: s ? Math.round(s.top) : null, bottom: s ? Math.round(s.bottom) : null,
         left: s ? Math.round(s.left) : null, width: s ? Math.round(s.width) : null,
         headerBottom: h ? Math.round(h.bottom) : null,
@@ -578,6 +585,7 @@ try {
     })
     check('390 question fullscreen: expands into the header-to-composer band and keeps its flow slot', full.attr
       && full.aria === 'true' && full.pos === 'fixed' && full.inFlow
+      && full.zIndex === '10' && full.maxHeight === 'none'
       && full.top >= full.headerBottom + 6 && full.bottom <= full.seatTop - 6
       && Math.abs((full.bottom - full.top) - (full.seatTop - full.headerBottom - 16)) <= 2
       && full.cardWidth !== null && Math.abs(full.width - full.cardWidth) <= 2
@@ -676,10 +684,18 @@ try {
       const root = document.documentElement
       const body = document.body
       const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const phase = document.querySelector('[data-phase]')
+      const shellHeader = document.querySelector('[data-slot="conversation.header"] header')
+      const mainContent = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
+      const seatEl = document.querySelector('[data-composer-seat]')
       const style = getComputedStyle(root)
       const fr = frame?.getBoundingClientRect() ?? null
       return {
         meta,
+        phaseHasHeader: phase != null && shellHeader != null && phase.contains(shellHeader),
+        phaseHasContent: phase != null && mainContent != null && phase.contains(mainContent),
+        frameExists: frame != null,
+        seatHasCard: seatEl != null && seatEl.querySelector('[data-composer-card]') != null,
         safeAttr: body.hasAttribute('data-dsh-jing-safe-area'),
         vvAttr: body.hasAttribute('data-dsh-jing-vv'),
         vvHeight: style.getPropertyValue('--dsh-jing-vv-height'),
@@ -693,6 +709,7 @@ try {
       }
     })
     check('390 viewport: meta claims viewport-fit=cover and frame follows the visible band', base.meta.includes('viewport-fit=cover')
+      && base.phaseHasHeader && base.phaseHasContent && base.frameExists && base.seatHasCard
       && base.safeAttr && base.vvAttr && base.framePos === 'fixed'
       && base.frameRect !== null && base.frameRect.top === 0 && Math.abs(base.frameRect.height - base.innerH) <= 1
       && base.vvHeight === `${base.innerH}px` && base.stable === `${base.innerH}px`
