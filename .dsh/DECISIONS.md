@@ -1237,3 +1237,12 @@
 - 理由: 根目录混放计划/参考/测试且 testing 1000+ 行；按读者与用途拆分后入口短、历史冻结、当前状态单点（测试基线在 guides/testing.md）。
 - 来源: 用户 2026-12-26 更新 doc-maintenance 后要求重跑；doc-check 通过（25 个 md、96 个链接、5 个索引条目类目；重算后跑）。
 - 遗留风险: doc-check 不检查锚点/外链/非 Markdown 引用；历史归档中的轮次内容保留当时表述（已标冻结）；`.dsh/review-notes` 等历史临时笔记中的旧路径未批量改，不作为公开 docs 入口。
+
+## [2026-12-26T19:25:00+08:00] e2e 并行 runner、lane 隔离与并发数记录
+- 状态: accepted
+- 上下文: 用户反馈 e2e 慢，16 核/30GiB 有余量；原测试共享 `.dsh/tmp/e2e/home` 必须串行，单测耗时合计约 515s（8–9 分钟）。
+- 方案: 新增 `test/run-e2e.mjs`，每用例通过 `E2E_LANE=<browser>-<runId|pid>-<test>` 使用独立 `.dsh/tmp/e2e/lanes/<lane>/{home,run,shots}`；`test/artifacts.mjs` 统一 shots 目录；`startHost` 按 lane 隔离 DSH_HOME/runtime，共享 pnpm store 与浏览器缓存；支持 Chromium/WebKit 双 runner 同时跑。推荐：Chromium 单跑 jobs 6（约 93–105s）或 4（稳定）；WebKit jobs 2（261s，31/31）；双开稳定档 Chromium 4 + WebKit 2，速度档 6+4（105s/151s，偶发时序敏感用例抖动需重跑）；WebKit 移动子集 jobs 3（47s）。
+- 备选: 继续串行（8–9 分钟，否决）；共用 home 并行（会互相删除/覆盖，否决）；仅隔离 home 不隔离产物（截图互相覆盖，用户要求加前缀，否决）。
+- 理由: 每个测试独立 home/runtime/产物后无需串行；CPU/内存余量支持双浏览器并发；高并发时序抖动通过降档或重跑处理。
+- 来源: 用户 2026-12-26 反馈与「好 这些并发数可以记一下然后收一下尾」；实测 31 用例 Chromium jobs6 93–105s、WebKit jobs2 261s（31/31）、双开 6+4 105s/151s。
+- 遗留风险: 高并发下 running-align/composer/follow/embedded hover/system-monitor 等时序敏感用例偶发超时/抖动，未逐一增加等待/重试；WebKit 全量不等同 iOS 主屏 PWA 真机。

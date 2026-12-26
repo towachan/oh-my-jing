@@ -9,7 +9,7 @@
 
 - 单测：`node --test test/*unit*.test.mjs` **42/42**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8）
 - 主题：`themes-b1` 16、`themes-css` 10、`themes-b2` 18；`themes-unit` 8
-- 交互回归：settings 248、mobile 17、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3、reason-mask 3
+- 交互回归：settings 248、mobile 17、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3
 - 会话/监控：embedded 15、session-activity-groups 10、system-monitor 16、system-monitor-mobile 18、mascot 11、prefs-host 11
 - 历史轮次归档：[docs/archive/testing/2026-12.md](../archive/testing/2026-12.md)
 
@@ -20,7 +20,7 @@
 | `test/dsh-host.mjs` | 隔离 `$DSH_HOME`（`.dsh/tmp/e2e/home`）+ 预置 `workspace.json` + `dsh plugin --profile web add <插件>` + `--patch` 把 `llm-deepseek` 的 `baseURL` 指到 mock、静默 onboarding + `dsh --profile web --port 0 --no-open --host 127.0.0.1`，从 stdout 取带 token 的 URL |
 | `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
 
-依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。已验证：Chromium 与 WebKit 的 mobile 16/16、system-monitor-mobile 18/18、mobile-stream 5/5；WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。已验证：Chromium 与 WebKit 的 mobile 17/17、system-monitor-mobile 18/18、mobile-stream 5/5；WebKit 全量 31/31（`--jobs 2`，261s）；WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
 
 ## 用法
 ```bash
@@ -38,7 +38,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 每个用例通过 `E2E_LANE` 使用独立的 `$DSH_HOME`/runtime/产物目录：`.dsh/tmp/e2e/lanes/<lane>/home`、`run`、`shots`；pnpm store 与 Playwright 浏览器缓存共享。单独运行测试（未设置 `E2E_LANE`）仍使用 `.dsh/tmp/e2e/shots/`。
 - 实测（2026-12-26，16 核/30GiB）：31 个 e2e 用例 Chromium `--jobs 6` 总墙钟约 **93–105s**（各用例耗时之和约 515s；串行约 8–9 分钟）；WebKit 全量 `--jobs 2` 总墙钟 **261s（31/31）**；双浏览器同时跑（Chromium 6 + WebKit 4）墙钟分别约 105s / 151s，高并发下个别时序敏感用例（running-align/composer/follow/embedded hover/system-monitor）会偶发超时或断言抖动，单独复跑均通过；日常双开建议降到 Chromium 4 + WebKit 2，失败用例单独重跑。WebKit 移动子集（mobile/mobile-stream/system-monitor-mobile，`--jobs 3`）墙钟 47s。
 - 测试文件不要直接用同一个 `.dsh/tmp/e2e/home` 并行启动；单独运行仍默认该目录，批量请用 runner 或设置不同的 `E2E_LANE`。
-- 两个 runner 可同时跑不同浏览器：lane 前缀自动包含浏览器名与进程号，也可用 `--run-id` 指定；例如 `E2E_BROWSER=chromium node test/run-e2e.mjs --jobs 6 --run-id c1 & E2E_BROWSER=webkit node test/run-e2e.mjs --jobs 3 --run-id w1 & wait`。实测同一 answer-anchor 用例同时跑 Chromium/WebKit 均通过；截图仍共享 `.dsh/tmp/e2e/shots/`，同名截图可能互相覆盖，不影响测试结果。
+- 两个 runner 可同时跑不同浏览器：lane 前缀自动包含浏览器名与进程号，也可用 `--run-id` 指定；例如 `E2E_BROWSER=chromium node test/run-e2e.mjs --jobs 6 --run-id c1 & E2E_BROWSER=webkit node test/run-e2e.mjs --jobs 3 --run-id w1 & wait`。实测同一 answer-anchor 用例同时跑 Chromium/WebKit 均通过；每个 lane 的产物现在写 `.dsh/tmp/e2e/lanes/<lane>/shots/`（不再共享 `.dsh/tmp/e2e/shots/`），因此双浏览器/多 run 同时跑不会覆盖截图。
 
 ## 读数说明（summary）
 - `flags`：本次采到的节点（`open` 思考行自动展开、`capped` 窗口封顶、`stepped` 文本步进、`output` 输出开始）。
