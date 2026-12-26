@@ -1449,3 +1449,13 @@
 - 理由: 子集后两字重合计 3.2MB 可接受，GB2312 覆盖日常正文，保留原名作回退兼顾已有完整字体设备；同源 Host 静态路由使手机浏览器/PWA 无需本地安装即可使用。
 - 来源: 用户 2026-12-27「1. 按你的推荐 2. 要粗体 现在你的输出也有一部分是粗体」；Sarasa Gothic v1.0.44 release；`test/fonts.mjs` 21/21、`test/mobile.mjs` Chromium 54/54 / WebKit 51/51、`doc-check`、`build-client --check`。
 - 遗留风险: 子集外生僻字（如「龘」）回退本地/系统字体；`src/fonts` 路由需重启 DSH 宿主才生效；字体 3.2MB 首次加载有 `font-display: swap` 回退过程；修改子集后需更新哈希文件名、route 白名单与客户端常量并清缓存；OFL 只允许保留许可文本下分发。
+
+
+## [2026-12-27T00:42:43+08:00] 继续内置 Fira Code 与 Noto Sans SC 可变字体
+- 状态: accepted
+- 上下文: 用户要求「把 fira code 和 noto sans sc 也搞一下」；此前内置了 Sarasa Mono SC 子集。用户当前 fontCode=`Fira Code`（会自动用内置别名）、fontUi=`MiSans`（不能打包，需要改选 `Noto Sans SC` 才能命中内置 Noto）。
+- 方案: ① `Fira Code`：采用官方 release 6.2 的未修改 `FiraCode-VF.woff2`（113,088 B，wght 300–700，含连字），放 `assets/fonts/fira-code/fira-code-vf-408e876a.woff2` + `OFL.txt`；② `Noto Sans SC`：从 google/fonts `NotoSansSC[wght].ttf`（17.77MB 变量字体）用 pyftsubset 子集为可变 WOFF2（2,080,024 B，8,126 字形，wght 100–900 保留），字符集 = ASCII/Latin-1 + 通用/CJK 标点 + 箭头/数学 + 带圈/几何/杂项符号 + 全角 + GB2312，放 `assets/fonts/noto-sans-sc/noto-sans-sc-vf-e60598ef.woff2` + `OFL.txt`；路由白名单与 `BUNDLED_FONTS` 增加两项，别名 `OhMyJing Fira Code` / `OhMyJing Noto Sans SC`，`@font-face` 支持字重范围（`font-weight: 300 700` / `100 900`），栈写 `Fira Code` / `Noto Sans SC` 时前插别名；NOTICE/README/docs 更新。测试：`fonts.mjs` 21→22（Noto/Fira 加载、模式栈命中、路由体积），`mobile.mjs` 54→55（390 手机端三字体全部加载）。
+- 备选: Noto 静态 400/700 两文件（需要 3–5MB 且缺 500/600 中间字重，否）；Fira Code 静态 Regular/Bold（约 211KB，可变单文件 113KB 更省，否）；自动把用户 `fontUi=MiSans` 改成 Noto（静默改用户偏好，否——在交付说明告知用户自行改设置）。
+- 理由: 可变字体单文件覆盖完整字重轴且体积可控（Noto 2.08MB、Fira 113KB）；Noto 补齐 GB2312+常用 UI 符号，Fira 保留官方连字；三款字体总资源约 5.2MB。
+- 来源: 用户 2026-12-27「把fira code和noto sans sc也搞一下？」；`test/fonts.mjs` 22/22、`test/mobile.mjs` Chromium 55/55 / WebKit 52/52；`doc-check`、`build-client --check`。
+- 遗留风险: 子集外符号/生僻字回退原名或系统字体；用户界面字体偏好仍是 MiSans，需手动改为 Noto Sans SC（或留空）；新增字体路由仍需重启 DSH 宿主生效；Noto 子集保留 Adobe `Source` 保留字体名条款（未使用该名称，保持 OFL.txt）。

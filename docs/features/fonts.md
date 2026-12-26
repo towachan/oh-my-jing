@@ -9,10 +9,12 @@
 - 正文：把 `[data-conversation-scroll]` 内 8 个 `--dsw-font-markdown-*` 简写 token 重绑到 `--dsh-jing-font-prose`，不动 host 的 `[data-markdown-variant]` 结构；UI/code 分别通过 `--dsh-jing-font-ui` / `--dsh-jing-font-code` 两段式 fallback 覆盖。
 - 字体风格只改正文/标题，界面与代码保留宿主字体栈；`themeEnabled=false` 或卸载时清空所有 `--dsh-jing-font-*` 与 body 属性，回退宿主。
 - 思考区代码与浅色 Dark Hybrid token 不受正文字体设置影响（字体族由代码字体栈控制）。
-## 内置字体子集（Sarasa Mono SC，OFL 1.1）
+## 内置字体（OFL 1.1：Sarasa Mono SC / Fira Code / Noto Sans SC）
 
 - 打包：`assets/fonts/sarasa-mono-sc/` 内置 Sarasa Gothic v1.0.44 的 `Sarasa Mono SC` Regular（400，1,596,412 B）与 Bold（700，1,627,660 B）WOFF2 子集（fonttools `pyftsubset`，`--layout-features='*'`，保留 hinting），字符集 = ASCII + Latin-1、通用标点 U+2000–206F、CJK 标点 U+3000–303F、全角 U+FF00–FFEF、箭头/数学符号 U+2190–22FF + GB2312（共 8,216 字形，缺字如「龘」回退）；随附 `OFL.txt`，`NOTICE.md`/README 署名。
 - Host 路由：`src/fonts/route.js` 只读 `GET/HEAD /oh-my-jing/fonts/<白名单文件>.woff2`（沿用 owner/loopback 校验；`content-type: font/woff2`、`nosniff`、`cache-control: private, max-age=31536000, immutable`；文件名含内容哈希，重新子集化需换文件名）；新增路由后需重启 DSH 宿主一次。
 - 客户端：主题开启时注入 `<style id="oh-my-jing-font-face-style" data-plugin="oh-my-jing">` 的 `@font-face`（别名 `'OhMyJing Sarasa Mono SC'`，`font-display: swap`，URL 基于 `document.baseURI` 拼 `/oh-my-jing/fonts/...`；主题关闭/卸载移除）。设置里字体栈写原 family `Sarasa Mono SC`（或别名）时，`expandBundledFonts` 在原名前插入别名，形成 `'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', …原栈`：手机/无本地字体走打包子集，装了完整 Sarasa 的设备可用本地字补齐子集缺字；正文/UI/代码三个自定义栈都适用。字重 400/700 由 `@font-face` 声明；宿主 strong 600 匹配到 700 粗体。
-- 测试：`fonts.mjs` 新增 font-face style/栈展开/Regular+Bold 加载/路由 200/正文与 strong 命中/主题关闭移除断言（17→21）；`mobile.mjs` 新增 390 手机端 Sarasa 子集加载断言（54 Chromium / 51 WebKit）。手动重做子集：downloaded TTF → `pyftsubset --unicodes-file=charset.txt --flavor=woff2 --layout-features='*'` → 更新文件名哈希与 `src/fonts/route.js` 白名单/客户端 `BUNDLED_FONTS`。
+- `assets/fonts/fira-code/`：官方 `FiraCode-VF.woff2` 原样内置（113,088 B，可变字重 300–700，含连字/编程符号），别名 `OhMyJing Fira Code`，字体栈写 `Fira Code` 时自动前插别名；附 `OFL.txt`。
+- `assets/fonts/noto-sans-sc/`：Google Fonts `NotoSansSC[wght].ttf` 子集为可变 WOFF2（2,080,024 B，8,126 字形，可变字重 100–900），字符集 = ASCII/Latin-1、通用/CJK 标点、箭头/数学、带圈/几何/杂项符号、全角 + GB2312，别名 `OhMyJing Noto Sans SC`，字体栈写 `Noto Sans SC` 时自动前插别名；附 `OFL.txt`。用户当前 `fontUi=MiSans` 不会自动换成 Noto，需要在设置里把界面字体改为 `Noto Sans SC`（或留空跟随宿主）。
+- 测试：`fonts.mjs` 新增 font-face style/栈展开/Sarasa Regular+Bold 加载/可变字体 Noto+Fira 加载/路由 200/正文与 strong 命中/主题关闭移除断言（17→22）；`mobile.mjs` 新增 390 手机端 Sarasa/Noto/Fira 加载断言（55 Chromium / 52 WebKit）。手动重做子集：downloaded TTF → `pyftsubset --unicodes-file=charset.txt --flavor=woff2 --layout-features='*'` → 更新文件名哈希与 `src/fonts/route.js` 白名单/客户端 `BUNDLED_FONTS`。
 

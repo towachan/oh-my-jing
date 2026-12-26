@@ -41,5 +41,7 @@
 - [dsh-chat-ux](https://github.com/alm-allen/dsh-chat-ux)（MIT，© 2026 Alm）：chat-fold / chat-reveal / chat-send / chat-follow 行为上游。
 - [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)（MIT，© 2026 mexiaosqwq）：手机端适配机制与排期调研参考（viewport / 安全区、visualViewport 可见带、提问卡全屏、运行行进阶、DOM 契约与变异自检等思路）；未搬用其代码，原版仅支持宿主 `<0.4.0`，本项目按 DSH 0.4 重新实现。
 - [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic)（SIL OFL 1.1，© 2015–2025 Renzhi Li / Belleve Invis 及贡献者）：内置 `Sarasa Mono SC` 的 GB2312 + 拉丁与标点子集（Regular/Bold），许可见 [NOTICE.md](NOTICE.md)。
+- [Fira Code](https://github.com/tonsky/FiraCode)（SIL OFL 1.1，© 2014 The Fira Code Project Authors）：内置官方可变字体 WOFF2（代码字体）。
+- [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC)（SIL OFL 1.1，© 2014–2021 Adobe / Google）：内置可变字体子集（GB2312 + 拉丁与符号，字重 100–900，界面/正文无衬线）。
 - Transitions.dev（© 2026 Jakub Antalik）：文字状态切换与数字滚动等动效模式参考。
 - 详细版权与许可声明见 [NOTICE.md](NOTICE.md)。

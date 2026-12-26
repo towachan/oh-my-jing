@@ -85,6 +85,28 @@ projects as references; no non-MIT assets from them are bundled here.
   `/oh-my-jing/fonts/`; no Font Software is sold separately. The subset was
   generated with fonttools/pyftsubset and the license notice is retained.
 
+## Fira Code (bundled variable WOFF2)
+
+- Source: <https://github.com/tonsky/FiraCode>, release `6.2`.
+- License: SIL Open Font License 1.1, Copyright (c) 2014, The Fira Code
+  Project Authors (<https://github.com/tonsky/FiraCode>). Full license text:
+  `assets/fonts/fira-code/OFL.txt`.
+- Use here: the unmodified official `FiraCode-VF.woff2` variable font
+  (wght 300-700, 113,088 bytes) is bundled as the code-font option and served
+  read-only at `/oh-my-jing/fonts/`.
+
+## Noto Sans SC (bundled variable subset)
+
+- Source: <https://github.com/google/fonts/tree/main/ofl/notosanssc>
+  (`NotoSansSC[wght].ttf`, wght 100-900), upstream Adobe/Google Noto CJK.
+- License: SIL Open Font License 1.1, Copyright 2014-2021 Adobe
+  (<http://www.adobe.com/>), with Reserved Font Name 'Source'. Full license
+  text: `assets/fonts/noto-sans-sc/OFL.txt`.
+- Use here: a subset WOFF2 of the variable font (2,080,024 bytes, 8,126
+  glyphs) covering ASCII/Latin-1, general/CJK punctuation, arrows/math,
+  enclosed/geometric/misc symbols, fullwidth forms and the GB2312 character
+  set; wght axis 100-900 preserved. Served read-only at `/oh-my-jing/fonts/`.
+
 ## Transitions.dev
 
 - Copyright (c) 2026 Jakub Antalik / Transitions.dev

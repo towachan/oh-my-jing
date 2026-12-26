@@ -147,6 +147,53 @@ try {
     && bundled.strongFont.startsWith('"OhMyJing Sarasa Mono SC"'), bundled)
   await page.screenshot({ path: path.join(SHOTS, 'fonts-bundled.png') })
 
+  // Bundled variable fonts: Noto Sans SC (UI, wght 100..900) and Fira Code
+  // (code, wght 300..700) expand the same way and load from the host route.
+  await setPrefs(page, { fontUi: 'Noto Sans SC', fontCode: 'Fira Code' })
+  await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
+  await page.waitForTimeout(300)
+  const bundledVf = await page.evaluate(async () => {
+    const style = document.getElementById('oh-my-jing-font-face-style')
+    const firaRegular = await document.fonts.load('400 16px "OhMyJing Fira Code"', 'const x = 1')
+    const firaBold = await document.fonts.load('700 16px "OhMyJing Fira Code"', 'const x = 1')
+    const notoRegular = await document.fonts.load('400 16px "OhMyJing Noto Sans SC"', '中文Aa')
+    const notoSemi = await document.fonts.load('600 16px "OhMyJing Noto Sans SC"', '中文Aa')
+    const faces = [...document.fonts].map((face) => ({
+      family: face.family.replace(/["']/g, ''), weight: face.weight, status: face.status,
+    }))
+    const body = getComputedStyle(document.body)
+    const inlineCode = document.querySelector('[data-conversation-scroll] :not(pre) > code')
+    const resNoto = await fetch(new URL('oh-my-jing/fonts/noto-sans-sc-vf-e60598ef.woff2', document.baseURI))
+    const notoBytes = (await resNoto.arrayBuffer()).byteLength
+    const resFira = await fetch(new URL('oh-my-jing/fonts/fira-code-vf-408e876a.woff2', document.baseURI))
+    const firaBytes = (await resFira.arrayBuffer()).byteLength
+    return {
+      styleText: style?.textContent ?? '',
+      loaded: firaRegular.length > 0 && firaBold.length > 0 && notoRegular.length > 0 && notoSemi.length > 0,
+      checkFira: document.fonts.check('700 16px "OhMyJing Fira Code"', 'const x = 1'),
+      checkNoto: document.fonts.check('600 16px "OhMyJing Noto Sans SC"', '中文Aa'),
+      faces,
+      ui: body.getPropertyValue('--dsw-font-family').trim(),
+      code: body.getPropertyValue('--ds-font-family-code').trim(),
+      inlineCodeFont: inlineCode ? getComputedStyle(inlineCode).fontFamily : null,
+      routes: [
+        { status: resNoto.status, type: resNoto.headers.get('content-type'), size: notoBytes },
+        { status: resFira.status, type: resFira.headers.get('content-type'), size: firaBytes },
+      ],
+    }
+  })
+  check('bundled variable fonts: Noto Sans SC UI and Fira Code code stacks load', bundledVf.loaded && bundledVf.checkFira && bundledVf.checkNoto
+    && bundledVf.styleText.includes("font-family: 'OhMyJing Fira Code'") && bundledVf.styleText.includes('font-weight: 300 700')
+    && bundledVf.styleText.includes("font-family: 'OhMyJing Noto Sans SC'") && bundledVf.styleText.includes('font-weight: 100 900')
+    && bundledVf.ui.replace(/["']/g, '').startsWith('OhMyJing Noto Sans SC, Noto Sans SC, ')
+    && bundledVf.code.replace(/["']/g, '').startsWith('OhMyJing Fira Code, Fira Code, ')
+    && bundledVf.faces.some((face) => face.family === 'OhMyJing Fira Code' && face.status === 'loaded')
+    && bundledVf.faces.some((face) => face.family === 'OhMyJing Noto Sans SC' && face.status === 'loaded')
+    && bundledVf.routes.every((route) => route.status === 200 && route.type === 'font/woff2')
+    && bundledVf.routes[0].size > 2000000 && bundledVf.routes[1].size > 100000
+    && bundledVf.inlineCodeFont !== null && bundledVf.inlineCodeFont.startsWith('"OhMyJing Fira Code"'), bundledVf)
+  await page.screenshot({ path: path.join(SHOTS, 'fonts-bundled-vf.png') })
+
   // Theme off: fonts return to the host stack, attributes are cleared.
   await setPrefs(page, { themeEnabled: false })
   await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })

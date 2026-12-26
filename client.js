@@ -767,6 +767,20 @@ window.__ModuleLoader__.load({
           ['700', 'sarasa-mono-sc-700-f9ba6eb7.woff2'],
         ],
       },
+      {
+        family: 'Fira Code',
+        alias: 'OhMyJing Fira Code',
+        faces: [
+          ['300 700', 'fira-code-vf-408e876a.woff2'],
+        ],
+      },
+      {
+        family: 'Noto Sans SC',
+        alias: 'OhMyJing Noto Sans SC',
+        faces: [
+          ['100 900', 'noto-sans-sc-vf-e60598ef.woff2'],
+        ],
+      },
     ]
     const FONT_FACE_STYLE_ID = 'oh-my-jing-font-face-style'
     const bundledFontFaceCss = () => {
