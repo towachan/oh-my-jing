@@ -951,6 +951,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - CSS：`SYSTEM_MONITOR_STYLE` 增补媒体规则：≤980 的 `grid3/grid2/tables` 用 `minmax(0,1fr)` 并给 `.dsh-jing-mon-tables > div` min-width:0 修复表格 min-content 撑破卡片（实测 390/320 页宽溢出 455px → 修复为无溢出）；≤560 范围按钮/过滤输入/开关 ≥32px、表格 cell max-width 180px、padding 收紧；横屏 ≤480 高压缩滚动区/卡片/Canvas/传感器/日志/表格高度；table-wrap 加滚动触控/overscroll-x 约束；范围按钮组允许换行。
 - 测试：新增 `test/system-monitor-mobile.mjs` **18/18**（390 浅色/深色、320、844×390 横屏：监控 tab 通过「更多会话视图」菜单打开、8 卡片/5 Canvas/≥3 表格、无水平溢出、卡片单列、表格仅内部滚动、范围/输入/开关 ≥32px、根独立滚动、无 console error；390 设置页扩展 tab 系统监控关注前缀编辑器不溢出）；回归 `system-monitor` 16/16、`mobile` 16/16。
 - 重启待办：**已完成**（2026-12-26 用户已重启 DSH 宿主）；`$DSH_HOME/oh-my-jing/prefs.json` 已生成（mode 600）。
+## 2026-12-26 第一百三十八轮：主题 B1（Host 外部主题 JSON + 设置页导入/导出/复制/编辑/删除）
+
+- 洛漓 Pre-flight（theme-b1-preflight.md）3 Blocker/8 Major/5 Nit，已按建议落地：共享 `src/themes/schema.js`（构建与 Host 共用；顶层/样式/颜色白名单、原型键拒绝、严格 URL 解析 + SVG 扫描、资源上限、`customCss` 拒绝、结构化错误码；build 漂移测试同步复制 schema）；`src/themes/{store,route}.js` + `index.js` prefix `/oh-my-jing/themes`（owner-only、GET 列表/坏文件 errors、POST `/import` 新建、PUT/DELETE 已有外部、内置与 `import` 保留、envelope `{schemaVersion,updatedAt,theme}`、排序 id、0600/0700、symlink/限额/路径穿越/413/409/404）；客户端外部注册表（内置顺序不变 + 外部 id 排序、内容签名重应用、`data-dsh-jing-theme-rev` 驱动 Monitor/Dock/Caret、动态本地化名称）、`oh-my-jing:theme-cache` 单主题缓存、Host 同步（启动/聚焦/可见/online/设置页 12s）、合法未知 palette 保留不写回 + 启动缺失提示/显式使用默认、删除当前外部主题回退默认并清缓存；设置页卡片/工具栏/JSON 编辑面板/文件与粘贴导入/导出下载/复制新 id/删除确认/本地化错误；B1 拒绝 customCss。
+- 测试：`themes-unit` **4/4**（schema 安全反例、store envelope/排序/坏文件隔离/限额/symlink/保留 id/409，route owner/方法/路径/413/409/404/原型键）；`themes-b1` **15/15**（内置初始列表、文件导入 envelope + token/design + 缓存、导出裸 JSON、复制新 id、同 id 编辑重应用 CSS/rev、customCss 拒绝、删除当前回退、未知 palette 保留+提示+显式恢复、390 布局、跨浏览器 context 加载与 focus 同步、reload 持久化、无 console error）；单测合计 **37/37**（themes 4 + theme-config 10 + prefs 6 + session-activity 12 + system-monitor 5）；回归 `settings` 248/248、`mobile` 16/16、prefs-host 通过；`node scripts/build-client.mjs --check` 通过。
+- 待办：`index.js` 新增 `/oh-my-jing/themes` 路由，需用户空闲时重启 DSH 宿主加载（重启前外部主题请求会失败，内置主题与设置不受影响）。
+- 未验证：DSH 0.4 运行态；真实 Firefox/Safari；B2 customCss/可视化编辑器未开始。
 
 ## 边界
 

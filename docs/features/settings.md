@@ -7,7 +7,7 @@
 设置页当前共 9 组（另有页脚说明）：
 
 1. 主题外观：应用主题（总开关）
-2. 配色方案：深海蓝（默认）/星界紫/夜曲蓝（列表/名称/swatch 来自 `theme.config.js`，加主题只改配置并运行构建）
+2. 配色方案：内置深海蓝（默认）/星界紫/夜曲蓝（列表/名称/swatch 来自 `theme.config.js`）+ Host 外部自定义主题（B1，JSON 导入/粘贴/导出/复制为自定义/编辑/删除；外部卡片带「自定义」徽章；错误按当前语言提示；`customCss` 在 B1 拒绝，B2 再开放）
 3. 字体：字体风格与正文/界面/代码自定义字体栈（见 [fonts.md](fonts.md)）
 4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字）；`dsh-chat-ux` 同场或主题关闭时禁用
 5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
@@ -35,7 +35,7 @@
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
 
-偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/prefs-host-plan.md](../prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。外部主题文件在 `$DSH_HOME/oh-my-jing/themes/<id>.json`（owner-only `/oh-my-jing/themes`，见 [theme-b-plan.md](../theme-b-plan.md)）；浏览器 `localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的单个外部主题。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/prefs-host-plan.md](../prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 
 ## 生效与回退
 

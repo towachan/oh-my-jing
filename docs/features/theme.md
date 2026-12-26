@@ -35,7 +35,7 @@
 - **构建**：`node scripts/build-client.mjs` 用 `// @theme-config:start/end` 行锚点把配置序列化内联进 `client.js`（零第三方依赖）；`node scripts/build-client.mjs --check` 只校验不写入，测试/提交前可跑。`theme.config.js` 修改后必须重新构建并刷新页面；改 `client.js` 运行时逻辑仍需按宿主热更/重启规则处理。
 - **运行时**：`applyPalette(id)` 把当前主题 id 写入 `data-dsh-jing-palette`（供 dock/monitor 观察者与测试使用），同步更新 `<style id="oh-my-jing-palette-style">`（规则作用在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-code-wrap]`，不含任何 `[data-dsh-jing-palette="id"]` 选择器），并调用 `ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))`；明暗切换由宿主属性和 CSS 变量自动响应，不需要重跑 JS；`themeEnabled=false`/卸载清空该 style 并释放 override。
 - **新增主题**：新建 `themes/<id>.js`（名称/种子/明暗基础色/样式变量，字体沿用公共方案）→ 在 `theme.config.js` import 并加入 `themes` 数组 → 运行构建 → 刷新。设置页配色列表、卡片名称与 swatch 自动出现，无需改 locale/CSS/设置组件；不需要为每个主题写 CSS。`--check` 与 `test/theme-config-unit.test.mjs` 会校验配置完整性、安全性、构建同步与派生 token 冻结。
-- **A/B 边界**：A 不支持自定义 CSS、不读取外部主题、不做运行时编辑；外部 JSON 加载/导入 UI 留到 B，复用同一 schema 和 `buildPaletteStyleCss()`。配置层预留 `schemaVersion`、`name`、可选扩展字段位，避免 B 阶段改造内置主题结构。
+- **A/B 边界**：A 仍不读取外部主题；B1（2026-12-26 已实现）支持 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除，复用同一 schema 与 `buildPaletteStyleCss()`；B2（customCss/可视化编辑器）未开始。外部主题存 `$DSH_HOME/oh-my-jing/themes/<id>.json`（envelope），API `/oh-my-jing/themes` owner-only；客户端内置+外部动态合并、单主题缓存 `oh-my-jing:theme-cache`、内容签名重应用；合法未知 palette 不自动写回，缺失时运行时回退默认并提示。B1 仍拒绝 `customCss`（`custom-css-unsupported`）。详见 [docs/theme-b-plan.md](../theme-b-plan.md)。
 
 ## 背景与层次
 

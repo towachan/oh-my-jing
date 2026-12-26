@@ -129,7 +129,7 @@ test('theme config validation rejects unsafe or malformed values', () => {
   assert.throws(() => validate(badDesignKey), /not a recognised design key/)
 })
 
-test('unknown palette/fontScheme fall back without writing localStorage', () => {
+test('valid unknown palette IDs are preserved for external themes; unknown fonts fall back without writing localStorage', () => {
   const prefsEnd = clientSource.indexOf('    let currentPrefs = null', start)
   assert.ok(prefsEnd > start)
   const store = new Map([['oh-my-jing:prefs', JSON.stringify({ palette: 'external-custom-theme', fontScheme: 'external-font', themeEnabled: false })]])
@@ -142,11 +142,12 @@ test('unknown palette/fontScheme fall back without writing localStorage', () => 
   }
   const prefsRuntime = new Function('window', `${clientSource.slice(start, prefsEnd)}; return { normalizePrefs, readStoredPrefs }`)(fakeWindow)
   const prefs = prefsRuntime.readStoredPrefs()
-  assert.equal(prefs.palette, themeConfig.defaultTheme)
+  assert.equal(prefs.palette, 'external-custom-theme')
   assert.equal(prefs.fontScheme, themeConfig.fonts.defaultScheme)
   assert.equal(prefs.themeEnabled, false)
   assert.equal(writes, 0)
   assert.equal(JSON.parse(store.get('oh-my-jing:prefs')).palette, 'external-custom-theme')
+  assert.equal(prefsRuntime.normalizePrefs({ palette: 'Bad ID' }).palette, themeConfig.defaultTheme)
 })
 
 test('validation rejects short/long hex, missing names, encoded SVG scripts and mask escape', () => {
@@ -177,7 +178,9 @@ test('build-client script checks drift, preserves $& and escapes line separators
   const temp = mkdtempSync(join(tmpdir(), 'oh-my-jing-theme-build-'))
   try {
     mkdirSync(join(temp, 'scripts'))
+    mkdirSync(join(temp, 'src', 'themes'), { recursive: true })
     copyFileSync(join(root, 'scripts/build-client.mjs'), join(temp, 'scripts/build-client.mjs'))
+    copyFileSync(join(root, 'src/themes/schema.js'), join(temp, 'src/themes/schema.js'))
     const config = structuredClone(themeConfig)
     config.meta = { probe: "$& $` $' $$ \u2028 \u2029" }
     writeFileSync(join(temp, 'theme.config.js'), `export default ${JSON.stringify(config)}\n`)

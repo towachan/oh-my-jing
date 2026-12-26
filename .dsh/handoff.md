@@ -1,5 +1,5 @@
 # 接续：Host 设置持久化、系统监控移动端适配与收尾
-> 更新于 2026-12-26 13:53
+> 更新于 2026-12-26 14:20
 
 ## 现状
 
@@ -8,16 +8,17 @@
   - **用户设置 Host 持久化**：`src/prefs/{schema,store,route}.js` + owner-only `/oh-my-jing/prefs` GET/PATCH/PUT；`$DSH_HOME/oh-my-jing/prefs.json` 主存，localStorage `oh-my-jing:prefs` 首屏缓存/离线回退/首次迁移，未确认写 `oh-my-jing:prefs:pending`；29 键 schema 与 client `normalizePrefs` 对齐；损坏隔离、symlink 500、串行队列、0600/0700、PUT onlyIfAbsent 409；客户端 leading flush、GET 叠 pending、focus/visible/online 回读、设置页 12s 轮询、pagehide keepalive；既有 e2e 改走 `test/prefs-helper.mjs`；`prefs-unit` 6/6、`prefs-host` 11/11。提交 `b874b79` + Post-flight 修正 `800afa4`（修复迁移 PUT 在途编辑、keepalive 陈旧 pending、字体换行校验、未知 palette 切回默认、数组未知键/onlyIfAbsent/413 等）。
   - **重启与真实设备验证**：用户于 2026-12-26 重启 DSH 宿主，`$DSH_HOME/oh-my-jing/prefs.json` 已生成（mode 600）；用户确认改完配置后手机端能同步，系统监控显示正常。
   - **session-activity 自动展开滚底**：`renderSourceGroup` 对活跃自动展开父分组在挂载/重绘后滚动 `.session-activity-flow-group-inner` 到底部；`embedded` 15/15（提交 `c8a5311`）。
+  - **主题 B1（2026-12-26）**：Host 外部主题 `$DSH_HOME/oh-my-jing/themes/<id>.json` envelope + owner-only `/oh-my-jing/themes`（GET/POST import/PUT/DELETE，内置/`import` 保留、409/404/413/路径穿越/symlink）；共享 `src/themes/schema.js` 与构建校验；设置页外部主题卡片 + JSON 导入（文件/粘贴）/导出/复制为自定义/文本编辑/删除、错误本地化；客户端外部注册表按内容签名重应用（`data-dsh-jing-theme-rev`）、单主题缓存 `oh-my-jing:theme-cache`、启动/聚焦/可见/online/设置页 12s 同步、合法未知 palette 保留 + 缺失提示 + 显式使用默认、删除当前外部主题回退默认；`customCss` B1 明确拒绝。测试 `themes-unit` 4/4、`themes-b1` 15/15。
   - **系统监控移动端适配**：≤980 网格 `minmax(0,1fr)` + tables 子项 `min-width:0` 修 390/320 表格撑破；≤560 触控目标 ≥32px、表格列宽/padding 收紧；横屏 ≤480 高紧凑图表/传感器/日志/表格；新增 `test/system-monitor-mobile.mjs` 18/18（390 浅/深、320、844×390 横屏、设置扩展 tab；窄屏经「更多会话视图」菜单进入），回归 `system-monitor` 16/16、`mobile` 16/16（提交 `9586592`）。
   - 前序能力保留：主题 A 阶段（`theme.config.js`/`themes/*.js` + `scripts/build-client.mjs`；B 阶段仅 `docs/theme-b-plan.md` 设计）；设置页 3 个分类 tab（外观/聊天与输入/扩展，9 组）；桌面角色包（不内置素材）；补充信息按 source 通用分组与 `activitySources`/`activityIconRules` 配置；系统监控 Node 采集/通用 hwmon/配置化参数/两个开关默认关；输入框/光标/运行行/过程列/问题卡/字体/主题等。
 - 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）。
-- 未完成/待处理：无阻塞。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测；主题 B（外部 JSON/导入 UI、customCss/可视化编辑器）未开始。
-- 本轮测试基线：`theme-config-unit` 10、`prefs-unit` 6、`prefs-host` 11、`settings` 248、`system-monitor` 16、`system-monitor-mobile` 18、`embedded` 15、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`bubble` 18、`caret` 23、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 10、`dock-colors` 32、`fonts` 17、`follow` 7、`mobile` 16、`process-column` 7、`running-color` 28、`running-roll` 7；历史基线见 `docs/testing.md` 至第一百三十七轮。
+- 未完成/待处理：**需重启 DSH 宿主加载新增 `/oh-my-jing/themes` 路由**（用户空闲时；重启前外部主题 API 不可用，内置主题/设置正常）。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测；主题 B2（customCss/可视化编辑器）未开始。
+- 本轮测试基线：`themes-unit` 4、`themes-b1` 15、`theme-config-unit` 10、`prefs-unit` 6、`prefs-host` 11、`settings` 248、`system-monitor` 16、`system-monitor-mobile` 18、`embedded` 15、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`bubble` 18、`caret` 23、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 10、`dock-colors` 32、`fonts` 17、`follow` 7、`mobile` 16、`process-column` 7、`running-color` 28、`running-roll` 7；历史基线见 `docs/testing.md` 至第一百三十七轮。
 - 关键提交：`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成；收尾文档见本次提交）。
 
 ## 下一步
 
-1. 主题 B 若启动：按 `docs/theme-b-plan.md` 做 Pre-flight；先做 B1 外部主题 Host/JSON 导入，再评估 B2 customCss/可视化编辑器；不要破坏 Host prefs 的 29 键契约与 `test/prefs-unit` 防漂移断言。
+1. **重启 DSH 宿主**加载 `/oh-my-jing/themes` 路由（其他会话空闲时），刷新后验证外部主题导入/切换/删除与跨浏览器 focus 回读。B2 若启动：按 `docs/theme-b-plan.md` 做 Pre-flight（customCss `@scope`/安全、可视化编辑器、草稿预览），不要破坏 B1 外部主题 envelope/schema 与 Host prefs 29 键契约。
 2. 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端其它遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
 3. 升级 DSH 后做 0.4 运行态复核（`apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证；如需保留旧监控历史单独规划 `history.sqlite3` 迁移。
 
@@ -27,6 +28,7 @@
 - 用户设置主存是 Host `$DSH_HOME/oh-my-jing/prefs.json`（`src/prefs/schema.js` 29 键白名单）；改 prefs 字段必须同步 schema + client `normalizePrefs` + 手写 `prefsEqual`，并跑 `node --test test/prefs-unit.test.mjs` 的 29 键防漂移测试；localStorage 只是缓存/回退，不要绕过 Host 写生产后门；e2e 种子/改动用 `test/prefs-helper.mjs`。
 - 设置页 3 tab（`data-settings-tab`：appearance / chat / extras）保留隐藏分组状态；改设置 UI 需同步 `test/settings.mjs` 与 `test/mobile.mjs`。
 - 系统监控默认关闭；`monitorFocusServices` 空=全部系统服务；`src/system-monitor/config.js` 按 `env > plugin config.monitor > defaults`；窄屏监控 tab 由 DSH 收进「更多会话视图」菜单；移动端回归看 `test/system-monitor-mobile.mjs`。
+- 外部主题：Host `$DSH_HOME/oh-my-jing/themes/<id>.json` 为 `{schemaVersion, updatedAt, theme}` envelope；内置 id 来自 `theme.config.js`，额外保留 `import`；B1 拒绝 `customCss`；客户端 `oh-my-jing:theme-cache` 只缓存当前单主题；未知合法 palette 不自动写回，用户主动删除当前主题才写回默认；`src/themes/schema.js` 是构建/Host 共享校验源，改 schema 需同步 `test/theme-config-unit` 的构建复制逻辑与 `test/themes-unit`。
 - 补充信息来源 `activitySources` / 工具图标规则 `activityIconRules` 控制 label/icon/规则；父分组自动展开滚底（活跃且无手动 override），手动展开与完成折叠不变；`source` 通用，无单来源特例。
 - 主题：`theme.config.js` + `themes/<id>.js` 是唯一主题源；改后必须 `node scripts/build-client.mjs`，`--check` 防漂移；`themeEnabled=false` 清 token/style/功能组；`dsh-chat-ux` 同场让位。
 - 公开仓库文档/提交不写本机绝对路径、用户名、hostname、私有仓库名；A 类操作做完报告，commit 后同轮 push；决策记 `.dsh/DECISIONS.md`。

@@ -1149,3 +1149,12 @@
 - 理由: 直接修复 min-content 溢出根因，补齐监控专用移动回归。
 - 来源: 用户 2026-12-26「补吧」；测试 `system-monitor-mobile` 18/18、system-monitor 16/16、mobile 16/16。
 - 遗留风险: 窄屏监控 tab 需经 DSH「更多会话视图」菜单进入（宿主行为）；320 宽表格需卡片内横向滚动；未实机真机触控；Host prefs 路由仍待空闲重启。
+
+## [2026-12-26T14:20:00+08:00] 主题 B1 落地：Host 外部主题 JSON + 设置页 JSON 管理
+- 状态: accepted
+- 上下文: 用户启动主题 B 阶段；B1 范围已由设计文档拍板（外部主题存 Host、B1 只做 JSON 导入/导出/复制/文本编辑/删除，customCss 与可视化编辑器留 B2）。洛漓 Pre-flight 报 3 Blocker/8 Major/5 Nit：共享校验可绕过/漏检；客户端切片与构建单文件复制；异步主题/同 ID 改色/动态名称断链；prefix/handler 与 `import` id 冲突；磁盘 envelope/排序/护栏；缓存配额；跨浏览器同步；删除当前主题策略；错误多语言；设置卡片 DOM/移动端；文档契约。
+- 方案: `src/themes/schema.js` 作为构建/Host 共享校验（严格 URL 扫描、原型键/键白名单/资源上限、`customCss` 拒绝、错误 code）；Host `src/themes/{store,route}.js` + `index.js` prefix `/oh-my-jing/themes` owner-only；磁盘 envelope `{schemaVersion,updatedAt,theme}`、id 排序、单文件 256KiB/最多 64、保留内置 + `import`、坏文件 errors、symlink/路径穿越拒绝、POST import 新建、PUT/DELETE 已有外部；客户端外部注册表按内容签名重应用、`data-dsh-jing-theme-rev`、单主题缓存 `oh-my-jing:theme-cache`、Host 同步（启动/focus/可见/online/设置页 12s）、未知 palette 保留+缺失提示+显式使用默认、删除当前回退默认；设置页卡片/工具栏/JSON 编辑器/导入文件或粘贴/导出下载/复制新 id/删除确认/本地化错误；B1 拒绝 customCss。测试 `themes-unit` 4/4、`themes-b1` 15/15，回归 settings 248/mobile 16，单测合计 37/37。
+- 备选: 裸主题对象直接落盘（无 schema 演进/updatedAt，选 envelope）；缓存全部外部主题列表（可能爆 localStorage 5MiB，选单主题缓存）；B1 忽略 `customCss`（用户可能误以为生效，选明确拒绝 + 错误码）；删除当前主题不写回 prefs（跨端提示反复，选用户主动删除时写回默认，被动缺失不写）。
+- 理由: 外部文件不可信输入需共享校验与严格路径；单主题缓存/签名重应用兼顾首屏与同 ID 更新；保留未知 palette 避免误删用户选择。
+- 来源: 用户 2026-12-26「开始主题 B 阶段」；设计 `docs/theme-b-plan.md`；Pre-flight `theme-b1-preflight.md`；测试见 docs/testing 第一百三十八轮。
+- 遗留风险: 新增 `/oh-my-jing/themes` 路由需重启 DSH 宿主；DSH 0.4 运行态、真实 Firefox/Safari、B2 customCss `@scope`/可视化编辑器未验证；外部主题 320 宽表格/设置卡片已测 390。
