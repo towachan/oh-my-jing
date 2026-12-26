@@ -4258,6 +4258,86 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
 }
 
+/* Mobile viewport, safe areas and selection chrome (second batch 9/10/14). */
+@media (pointer: coarse) {
+  body[data-dsh-jing-safe-area] {
+    --dsh-frame-overlay-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  }
+  body[data-dsh-jing-safe-area] [data-slot="root"] > div {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  /* Drawer sidebar and the floating opener sit outside the frame content box. */
+  body[data-dsh-jing-safe-area] [data-sidebar-drawer] [data-slot="sidebar"] > div {
+    box-sizing: border-box;
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(8px + env(safe-area-inset-left, 0px));
+  }
+  body[data-dsh-jing-safe-area] [data-slot="root"] > div[data-sidebar-drawer] > [data-shell-leading] {
+    top: calc(11px + env(safe-area-inset-top, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+  }
+  body[data-dsh-jing-safe-area] [data-sidebar-right-panel="fullscreen"] {
+    --dsh-sidebar-right-panel-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) + 1px) !important;
+  }
+  @media (max-width: 560px) {
+    body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
+      padding-bottom: 24px;
+    }
+  }
+  body[data-oh-my-jing][data-dsh-jing-safe-area]::before {
+    top: env(safe-area-inset-top, 0px);
+  }
+  @media (max-width: 767px) {
+    body[data-dsh-jing-safe-area] [role="presentation"]:has(> [data-shortcut-modal="settings"]) {
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+  }
+  @media (min-width: 768px) {
+    body[data-dsh-jing-safe-area] [data-shortcut-modal="settings"] {
+      max-width: calc(100vw - 2 * max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+    }
+  }
+  body[data-dsh-jing-safe-area] [role="presentation"]:has(> [role="dialog"][aria-modal="true"]):not(:has(> [data-shortcut-modal="settings"])) {
+    padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
+    padding-right: max(24px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(24px, env(safe-area-inset-left, 0px));
+  }
+  /* Visible band follows the soft keyboard; frame is fixed so offsetTop pans
+     the shell with the visual viewport without trapping fixed descendants. */
+  body[data-dsh-jing-vv] [data-slot="root"] > div {
+    position: fixed;
+    inset: var(--dsh-jing-vv-top, 0px) 0 auto 0;
+    height: var(--dsh-jing-vv-height, 100%) !important;
+  }
+  html:has(> body[data-dsh-jing-vv]),
+  body[data-dsh-jing-vv] {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  @media (max-width: 767px) {
+    body[data-dsh-jing-vv] [role="presentation"]:has(> [data-shortcut-modal="settings"]) {
+      position: fixed;
+      top: var(--dsh-jing-vv-top, 0px);
+      left: 0;
+      right: 0;
+      bottom: auto;
+      height: var(--dsh-jing-vv-height, 100%);
+    }
+  }
+  html[data-dsh-jing-selecting] body[data-oh-my-jing] [data-slot="conversation.header"] header,
+  html[data-dsh-jing-selecting] body[data-oh-my-jing] [data-slot="root"] > div[data-sidebar-drawer] > [data-shell-leading] {
+    pointer-events: none !important;
+  }
+}
+
 `
     const CARET_STYLE = `
 body[data-oh-my-jing] [data-composer-input][data-dsh-jing-caret],
@@ -8386,11 +8466,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       observer.observe(document.body, { childList: true, subtree: true })
       window.addEventListener('resize', schedule)
       window.addEventListener('scroll', schedule, true)
+      const viewportEvents = window.visualViewport ?? null
+      viewportEvents?.addEventListener('resize', schedule)
+      viewportEvents?.addEventListener('scroll', schedule)
       schedule()
       return () => {
         observer.disconnect()
         window.removeEventListener('resize', schedule)
         window.removeEventListener('scroll', schedule, true)
+        viewportEvents?.removeEventListener('resize', schedule)
+        viewportEvents?.removeEventListener('scroll', schedule)
         if (frame !== 0) cancelAnimationFrame(frame)
         if (resizeObserver !== null) resizeObserver.disconnect()
         for (const column of [...entries.keys()]) detach(column)
@@ -11610,9 +11695,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
         const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
         const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
+        const layoutHeight = document.documentElement.clientHeight || window.innerHeight
         const bottom = statusRect !== null && statusRect.height > 0
-          ? Math.round(Math.max(0, window.innerHeight - statusRect.top + 8))
-          : Math.round(Math.max(0, window.innerHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
+          ? Math.round(Math.max(0, layoutHeight - statusRect.top + 8))
+          : Math.round(Math.max(0, layoutHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
         button.setAttribute(ATTR, '')
         button.style.setProperty(LEFT, `${left}px`)
         button.style.setProperty(BOTTOM, `${bottom}px`)
@@ -11642,12 +11728,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const onScroll = () => queue()
       document.addEventListener('scroll', onScroll, true)
       window.addEventListener('resize', queue)
+      const viewportEvents = window.visualViewport ?? null
+      viewportEvents?.addEventListener('resize', queue)
+      viewportEvents?.addEventListener('scroll', queue)
       const observer = new MutationObserver(queue)
       observer.observe(document.body, { childList: true, subtree: true })
       queue()
       return () => {
         document.removeEventListener('scroll', onScroll, true)
         window.removeEventListener('resize', queue)
+        viewportEvents?.removeEventListener('resize', queue)
+        viewportEvents?.removeEventListener('scroll', queue)
         observer.disconnect()
         sizeObserver.disconnect()
         if (frame !== 0) cancelAnimationFrame(frame)
@@ -13663,6 +13754,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
             document.body.removeAttribute('data-dsh-jing-caret-tone')
+            document.body.removeAttribute('data-dsh-jing-safe-area')
+            document.body.removeAttribute('data-dsh-jing-vv')
+            document.documentElement.removeAttribute('data-dsh-jing-selecting')
           }
         })
 
@@ -13687,6 +13781,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
             document.body.removeAttribute('data-dsh-jing-caret-tone')
+            document.body.removeAttribute('data-dsh-jing-safe-area')
+            document.body.removeAttribute('data-dsh-jing-vv')
+            document.documentElement.removeAttribute('data-dsh-jing-selecting')
             foldBusyUntil = 0
             return
           }
@@ -13712,6 +13809,189 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           const designSig = JSON.stringify(getActiveDesign())
           const withDesign = (signature) => signature === 'off' ? 'off' : `${signature}:${designSig}`
           const withTheme = (signature) => signature === 'off' ? 'off' : `${signature}:${themeSig}`
+
+          function installMobileViewport() {
+            if (typeof document === 'undefined' || document.body === null || typeof window.matchMedia !== 'function') return () => {}
+            const media = window.matchMedia('(pointer: coarse)')
+            const root = document.documentElement
+            const VIEWPORT_CONTENT = 'width=device-width, initial-scale=1, viewport-fit=cover'
+            let armed = false
+            let originalViewport = null
+            let createdViewport = false
+            let observedViewport = null
+            let applyingViewport = false
+            let metaObserver = null
+            let headObserver = null
+            let raf = 0
+            let pendingVisible = ''
+            let pendingTop = ''
+            let pendingFrames = 0
+            let publishedHeight = ''
+            let publishedTop = ''
+            let publishedStable = ''
+            let stableHeight = 0
+            let stableWidth = 0
+            const viewportMeta = () => {
+              const metas = document.querySelectorAll('meta[name="viewport"]')
+              return metas.length > 0 ? metas[metas.length - 1] : null
+            }
+            const assertViewport = () => {
+              if (!armed) return
+              let meta = viewportMeta()
+              if (meta === null) {
+                meta = document.createElement('meta')
+                meta.setAttribute('name', 'viewport')
+                document.head.appendChild(meta)
+                createdViewport = true
+              }
+              if (originalViewport === null && !createdViewport) originalViewport = meta.getAttribute('content') ?? ''
+              if (applyingViewport || meta.getAttribute('content') === VIEWPORT_CONTENT) return
+              applyingViewport = true
+              meta.setAttribute('content', VIEWPORT_CONTENT)
+              applyingViewport = false
+            }
+            const attachMetaObserver = () => {
+              const meta = viewportMeta()
+              if (meta === observedViewport) return
+              if (metaObserver !== null) metaObserver.disconnect()
+              observedViewport = meta
+              if (meta !== null && metaObserver !== null) metaObserver.observe(meta, { attributes: true, attributeFilter: ['content'] })
+            }
+            const restoreViewport = () => {
+              if (metaObserver !== null) { metaObserver.disconnect(); metaObserver = null }
+              if (headObserver !== null) { headObserver.disconnect(); headObserver = null }
+              observedViewport = null
+              const meta = viewportMeta()
+              if (meta === null) return
+              if (createdViewport) {
+                meta.remove()
+                createdViewport = false
+                originalViewport = null
+                return
+              }
+              if (originalViewport !== null && meta.getAttribute('content') === VIEWPORT_CONTENT) meta.setAttribute('content', originalViewport)
+              originalViewport = null
+            }
+            const publish = () => {
+              raf = 0
+              if (!armed) return
+              const vv = window.visualViewport
+              if (Math.abs((vv?.scale ?? 1) - 1) > 0.02) return
+              const height = window.innerHeight
+              const width = window.innerWidth
+              if (stableHeight === 0 || height > stableHeight || width !== stableWidth) {
+                stableHeight = height
+                stableWidth = width
+                const next = `${Math.max(1, Math.round(height))}px`
+                if (next !== publishedStable) {
+                  publishedStable = next
+                  root.style.setProperty('--dsh-jing-vh-stable', next)
+                }
+              }
+              const visibleHeight = Math.max(1, Math.min(height, vv?.height ?? height))
+              const visibleValue = `${Math.round(visibleHeight)}px`
+              const topValue = `${Math.round(vv?.offsetTop ?? 0)}px`
+              const atRest = pendingFrames >= 2
+              pendingFrames = visibleValue === pendingVisible && topValue === pendingTop ? pendingFrames + 1 : 0
+              pendingVisible = visibleValue
+              pendingTop = topValue
+              if ((atRest || pendingFrames >= 2) && (visibleValue !== publishedHeight || topValue !== publishedTop)) {
+                if (visibleValue !== publishedHeight) {
+                  publishedHeight = visibleValue
+                  root.style.setProperty('--dsh-jing-vv-height', visibleValue)
+                }
+                if (topValue !== publishedTop) {
+                  publishedTop = topValue
+                  root.style.setProperty('--dsh-jing-vv-top', topValue)
+                }
+              }
+              if (pendingFrames < 2 && raf === 0) raf = requestAnimationFrame(publish)
+            }
+            const onViewport = () => { if (raf === 0) raf = requestAnimationFrame(publish) }
+            const arm = () => {
+              if (armed) return
+              armed = true
+              document.body.setAttribute('data-dsh-jing-safe-area', '')
+              document.body.setAttribute('data-dsh-jing-vv', '')
+              metaObserver = new MutationObserver(assertViewport)
+              headObserver = new MutationObserver(() => { attachMetaObserver(); assertViewport() })
+              assertViewport()
+              attachMetaObserver()
+              headObserver.observe(document.head, { childList: true })
+              window.addEventListener('resize', onViewport)
+              window.addEventListener('orientationchange', onViewport)
+              window.visualViewport?.addEventListener('resize', onViewport)
+              window.visualViewport?.addEventListener('scroll', onViewport)
+              publish()
+            }
+            const disarm = () => {
+              if (!armed) return
+              armed = false
+              if (raf !== 0) { cancelAnimationFrame(raf); raf = 0 }
+              window.removeEventListener('resize', onViewport)
+              window.removeEventListener('orientationchange', onViewport)
+              window.visualViewport?.removeEventListener('resize', onViewport)
+              window.visualViewport?.removeEventListener('scroll', onViewport)
+              restoreViewport()
+              document.body.removeAttribute('data-dsh-jing-safe-area')
+              document.body.removeAttribute('data-dsh-jing-vv')
+              root.style.removeProperty('--dsh-jing-vv-height')
+              root.style.removeProperty('--dsh-jing-vv-top')
+              root.style.removeProperty('--dsh-jing-vh-stable')
+              pendingVisible = ''
+              pendingTop = ''
+              pendingFrames = 0
+              publishedHeight = ''
+              publishedTop = ''
+              publishedStable = ''
+              stableHeight = 0
+              stableWidth = 0
+            }
+            const onMedia = () => { if (media.matches) arm(); else disarm() }
+            if (typeof media.addEventListener === 'function') media.addEventListener('change', onMedia)
+            onMedia()
+            return () => {
+              if (typeof media.removeEventListener === 'function') media.removeEventListener('change', onMedia)
+              disarm()
+            }
+          }
+
+          function installSelectionChrome() {
+            if (typeof document === 'undefined' || typeof window.getSelection !== 'function') return () => {}
+            const ATTR = 'data-dsh-jing-selecting'
+            let raf = 0
+            const toElement = (node) => node === null || node === undefined ? null : (node.nodeType === 1 ? node : node.parentElement ?? null)
+            const editable = (el) => el !== null && el.closest('input, textarea, [contenteditable]:not([contenteditable="false"])') !== null
+            const excluded = (el) => el !== null && el.closest('.dsh-jing-flow-panel, .dsh-jing-question-flow-item') !== null
+            const inFlow = (el) => el !== null && el.closest('[data-chat-flow]') !== null
+            const update = () => {
+              raf = 0
+              let on = false
+              const selection = window.getSelection()
+              if (selection !== null && !selection.isCollapsed && selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0)
+                const start = toElement(range.startContainer)
+                const end = toElement(range.endContainer)
+                on = !editable(start) && !editable(end) && !excluded(start) && !excluded(end) && (inFlow(start) || inFlow(end))
+              }
+              const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+              if (on && coarse) document.documentElement.setAttribute(ATTR, '')
+              else document.documentElement.removeAttribute(ATTR)
+            }
+            const schedule = () => { if (raf === 0) raf = requestAnimationFrame(update) }
+            document.addEventListener('selectionchange', schedule)
+            document.addEventListener('pointerup', schedule, true)
+            window.addEventListener('blur', schedule)
+            update()
+            return () => {
+              document.removeEventListener('selectionchange', schedule)
+              document.removeEventListener('pointerup', schedule, true)
+              window.removeEventListener('blur', schedule)
+              if (raf !== 0) cancelAnimationFrame(raf)
+              document.documentElement.removeAttribute(ATTR)
+            }
+          }
+
           const wanted = [
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
@@ -13785,6 +14065,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['dockColors', `on:${designSig}`, () => [
               installDockColors,
+            ]],
+            ['mobileViewport', 'on', () => [
+              installMobileViewport,
+              installSelectionChrome,
             ]],
             ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
               ? `${prefs.mascotPack}:${prefs.mascotHeight}:${prefs.mascotSound ? '1' : '0'}`
