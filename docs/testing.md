@@ -979,6 +979,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 发现并修：`installChatReveal` 在 `markParent()` 把 `getComputedStyle(parent).color` 写入父元素 `--dsh-jing-run-color` 后永久缓存；原 `chatReveal` 组签名不含 `themeSig`，切换主题/外部主题同 ID 改色时流式文字高亮保留旧主题色。现组签名加 `withTheme(...)`（含 `themeSig`），主题变化时清理并重建高亮/颜色缓存；清理函数已移除 `RUN_COLOR`。其余 JS 取色点核对：Dock `installDockColors` 每次扫描读 `getActiveDesign()` 并监听 `data-dsh-jing-theme-rev`；Monitor `monCssColor()` 随 `useMonitorThemeTick`（监听主题 rev）重绘；光标原生取色随 caret 组（签名含 `themeSig`）重建；运行行/图标/气泡/代码/字体全走 CSS 变量；未发现其它主题色静态缓存。
 - 语义确认（写进 docs/palettes.md）：brand 明暗都跟 `secondary`；link 浅色跟 `secondary`、暗色跟 `accent`（有意）；warm 跟 `warm`；`secondary` 选项是 `secondaryText` 次文字色（非顶层 `secondary`）；Dock 色阶来自 `design.dock`；`darkFilled=false` 时暗色 brand 用 `D.primaryText`。`light/dark.primaryButton`/`secondaryButton` 为兼容字段。
 - 回归：`themes-b1` **16/16**（含暗色 secondary→brand token 检查）；`running-color`、`caret`、`dock-colors`、`dark-theme`、`light-theme`、`bubble` 均通过；单测 **41/41**；`node scripts/build-client.mjs --check` 通过。
+## 2026-12-26 第一百四十二轮：session-activity 回合内默认展开滚底/回合结束折叠 + 子行右内边距 + 运行行右移对齐任务面板
+
+- 用户需求：父分组默认展开并自动滚底，当前回合结束才折叠；子条目加右内边距（避免贴滚动条）；运行行右移与任务面板对齐（参考附图）。
+- 实现：`renderSourceGroup` 自动展开条件改为 `turnActive || groupIsActive`，以回合级 `turnIsActive(turnKey)`（过程组 running shimmer / `[data-streaming]` / 最近回合的非 holding `[data-chat-running]` / 最近回合未出现 assistant 回答）为准；渲染 key 纳入 `turnActive`，并让流程 MutationObserver 关注 `data-chat-running`/`data-streaming`/`data-shimmer`/`data-holding`/`data-chat-flow-kind` 属性变化；回合内所有父分组默认展开并沿用自动滚底，回合结束统一折叠，手动覆盖仅在自动状态切换时清除；`group-inner` 加 `padding-right:12px`（窄屏 10px）。运行行容器改 `width/max-width: calc(100% - 32px)` + `max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px))`，左内边距 26px：实测 1400/658/390 宽下运行行图标/文字与 `[data-testid="todo-panel"]` 头部 lead/title 偏移 ≤3px，且盒子仍与输入卡左右对齐。
+- 测试：`session-activity-groups` **10/10**（回合内默认展开、手动折叠/展开、子行右内边距 12px、回合结束自动折叠）；`embedded` **15/15**（回合内保持展开并更新断言/手动展开保护）；新增 `running-align` **5/5**（1400 桌面 + 390 手机：状态行与输入卡盒对齐、图标/文字对齐任务面板、无 console error）；`mobile` 16/16、`running-roll` 7/7、`caret` 23/23 回归通过；`node scripts/build-client.mjs --check` 通过；单测 41/41。
+- 说明：回合结束判定依赖 DSH DOM 的运行/流式/回答信号；若宿主 DOM 契约变化需同步 `turnIsActive()` 与流程 observer 属性表。
 
 ## 边界
 

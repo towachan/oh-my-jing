@@ -4,7 +4,7 @@
 
 ## 已完成
 
-- **列/面板对齐**：≤560px 用负边距抵消宿主滚动容器 32px 横向 padding，让会话面板与输入卡同宽；正文侧边距收紧；active seat 加底部安全区；dock 上边距 8px 并隐藏 activity 统计（保留 usage/context）；状态行与输入卡左右对齐。
+- **列/面板对齐**：≤560px 用负边距抵消宿主滚动容器 32px 横向 padding，让会话面板与输入卡同宽；正文侧边距收紧；active seat 加底部安全区；dock 上边距 8px 并隐藏 activity 统计（保留 usage/context）；状态行与输入卡左右对齐（状态行内部左内边距 26px，右 2px，使图标/文字与任务面板头部对齐；390/320 实测不溢出）。
 - **触控**：添加/发送/停止 28→32px（圆角 9px），`_trigger` 最小高 32px；输入胶囊右侧留白与双主按钮左移同步调整。
 - **线绘**：活跃会话隐藏主内容 `::after` 线绘（首屏 hero 与侧栏保留）。
 - **过程条目紧凑**：turn 标题 33→28px、activity 标题 32→24px + 上距 16→8；思考/运行/上下文行高 24→20px、成员间距 4→2px；折叠思考根 `[data-variant="think"]:not([data-expanded])` 24→20px（修上窄下宽）；思考正文 padding 4/22→2/16px、compact Markdown 段距 4→2px；展开正文左侧保持 2px secondary 竖线。

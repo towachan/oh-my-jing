@@ -2481,10 +2481,10 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  max-width: var(--dsh-composer-card-max-width, 100%);
+  width: calc(100% - 32px);
+  max-width: min(var(--dsh-composer-card-max-width, 100%), calc(100% - 32px));
   margin: 0 auto 6px;
-  padding: 0 2px;
+  padding: 0 2px 0 26px;
   min-height: var(--dsh-design-running-min-height);
   color: var(--dsh-jing-running-color, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
   font-size: var(--dsh-content-font-size, 14px);
@@ -3951,7 +3951,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 }
 @media (max-width: 768px), (orientation: landscape) and (max-height: 480px) {
   body[data-oh-my-jing] .dsh-jing-mascot { display: none !important; }
-  body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] { padding-right: 2px; }
+  body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] { padding-right: 2px; padding-left: 26px; }
 }
 `
     const MASCOT_SETTINGS_STYLE = `
@@ -8932,7 +8932,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
 .session-activity-flow-group-items { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
 .session-activity-flow-group-items[data-open] { grid-template-rows: 1fr; opacity: 1; }
-.session-activity-flow-group-inner { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-left: 18px; }
+.session-activity-flow-group-inner { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-left: 18px; padding-right: 12px; }
 .session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner { max-height: var(--dsh-design-session-group-max); overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
 .session-activity-flow-group-items .session-activity-flow-summary { min-height: var(--dsh-design-session-sub-min-height); padding: var(--dsh-design-session-sub-padding); }
 .session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
@@ -8979,7 +8979,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-summary { min-height: 36px; box-sizing: border-box; padding-block: 6px; }
 body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] > .session-activity-flow .session-activity-flow-item + .session-activity-flow-item { border-top: 0.5px solid var(--dsw-alias-border-l1, transparent); }
 @media (max-width: 560px) {
-  .session-activity-flow-group-inner { padding-left: 10px; }
+  .session-activity-flow-group-inner { padding-left: 10px; padding-right: 10px; }
   .session-activity-flow .session-activity-details-inner { padding-left: 14px; }
   .session-activity-lines { max-height: 200px; }
 }
@@ -9269,14 +9269,18 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const sorted = [...items].sort((left, right) => left.time - right.time || left.id.localeCompare(right.id))
     const groupIsActive = sorted.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
     const groupOverrides = context.groupOverrides ?? new Map()
-    const groupActive = context.groupActive ?? new Map()
-    const previousActive = groupActive.get(groupKey)
-    if (previousActive !== undefined && previousActive !== groupIsActive) groupOverrides.delete(groupKey)
-    groupActive.set(groupKey, groupIsActive)
+    const groupAuto = context.groupActive ?? new Map()
+    // Parent groups stay expanded for the entire active turn (even after their
+    // own items finish); they collapse only when the turn ends. Active items
+    // still force-open a group when the turn signal is unavailable.
+    const autoOpen = context.turnActive === true || groupIsActive
+    const previousAuto = groupAuto.get(groupKey)
+    if (previousAuto !== undefined && previousAuto !== autoOpen) groupOverrides.delete(groupKey)
+    groupAuto.set(groupKey, autoOpen)
     const override = groupOverrides.get(groupKey)
-    const targetOpen = override === undefined ? groupIsActive : override
-    const autoAnimate = previousActive !== undefined && previousActive !== groupIsActive && override === undefined
-    const initialOpen = autoAnimate ? previousActive : targetOpen
+    const targetOpen = override === undefined ? autoOpen : override
+    const autoAnimate = previousAuto !== undefined && previousAuto !== autoOpen && override === undefined
+    const initialOpen = autoAnimate ? previousAuto : targetOpen
     let open = targetOpen
     const meta = sourceGroupMeta(source, sorted, translate, context.activitySources, context.activityIconRules)
     const groupEl = document.createElement('div')
@@ -9315,8 +9319,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const autoScroll = targetOpen && override === undefined
     const scrollToLatest = () => {
       if (!bodyInner.isConnected || !body.hasAttribute('data-open')) return
-      // Parent groups have a capped internal scroller; when they auto-open for
-      // active items, keep the newest/running child visible at the bottom.
+      // Parent groups have a capped internal scroller; while the turn is active
+      // and the group is auto-expanded, keep the newest child visible at the bottom.
       bodyInner.scrollTop = bodyInner.scrollHeight
     }
     if (autoAnimate) {
@@ -9349,7 +9353,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return groupEl
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = [], activityIconRules = []) {
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = [], activityIconRules = [], turnActive = false) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
     const grouped = new Map()
@@ -9359,7 +9363,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       else list.push(item)
     }
     const mountAnims = []
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources, activityIconRules }
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources, activityIconRules, turnActive }
     for (const [source, list] of grouped) fragment.appendChild(renderSourceGroup(source, list, context))
     block.replaceChildren(fragment)
     for (const animate of mountAnims) animate()
@@ -9420,7 +9424,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       let relevant = false
       for (const record of records) {
         if (record.type === 'attributes') {
-          if (record.attributeName === 'data-conversation-session') { relevant = true; break }
+          if (['data-conversation-session', 'data-chat-running', 'data-streaming', 'data-shimmer', 'data-holding', 'data-chat-flow-kind'].includes(record.attributeName)) { relevant = true; break }
           continue
         }
         const target = record.target instanceof Element ? record.target : record.target.parentElement
@@ -9460,6 +9464,32 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const turnNumbers = new Set()
       for (const item of allItems) {
         if (Number.isInteger(item.turn) && item.turn >= 0) turnNumbers.add(item.turn)
+      }
+      const turnKeys = new Set([...turnNumbers].map(String))
+      for (const el of structural) {
+        const value = el.getAttribute('data-chat-turn')
+        if (value !== null) turnKeys.add(value)
+      }
+      let latestTurnKey = null
+      let latestTurnNumber = Number.NEGATIVE_INFINITY
+      for (const key of turnKeys) {
+        const num = Number(key)
+        if (Number.isFinite(num) && num > latestTurnNumber) { latestTurnNumber = num; latestTurnKey = key }
+      }
+      if (latestTurnKey === null && turnKeys.size > 0) latestTurnKey = [...turnKeys][turnKeys.size - 1]
+      const ANSWER_SELECTOR = '[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])'
+      const turnIsActive = (turnKey) => {
+        const turnElements = structural.filter((el) => el.getAttribute('data-chat-turn') === turnKey)
+        const processGroups = groups.filter((group) => (group.getAttribute('data-chat-turn') ?? group.getAttribute('data-chat-group-key') ?? group.getAttribute('data-chat-flow-key') ?? '') === turnKey)
+        if (processGroups.some((group) => {
+          const header = group.querySelector('button[data-process-activity]')
+          return header !== null && header.querySelector('[data-shimmer]') !== null
+        })) return true
+        if (turnElements.some((el) => el.matches('[data-streaming]') || el.querySelector('[data-streaming]') !== null)) return true
+        if (latestTurnKey === turnKey && content.querySelector('[data-chat-running]:not([data-holding])') !== null) return true
+        const answered = turnElements.some((el) => el.matches(ANSWER_SELECTOR) || el.querySelector(ANSWER_SELECTOR) !== null)
+        if (latestTurnKey === turnKey && !answered) return true
+        return false
       }
       const wanted = new Map()
       for (const turnNumber of turnNumbers) {
@@ -9521,12 +9551,13 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             flow.appendChild(state.block)
           }
         }
-        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.generic')}`
+        const activeTurn = turnIsActive(turnKey)
+        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.generic')}|${activeTurn ? '1' : '0'}`
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
           const activityConfig = typeof getActivityConfig === 'function' ? getActivityConfig() : {}
-          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, activityConfig.activitySources ?? [], activityConfig.activityIconRules ?? [])
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, activityConfig.activitySources ?? [], activityConfig.activityIconRules ?? [], activeTurn)
         }
       }
     }

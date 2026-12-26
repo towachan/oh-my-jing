@@ -1175,3 +1175,12 @@
 - 理由: 单一二级色种子驱动明暗 brand/运行行/品牌光标，行为可预测且内置主题零视觉变化（哈希测试证明）。
 - 来源: 用户 2026-12-26 实测反馈（prefs palette kimi-copy, secondary #68736C, runningColor/caretColor=brand）；themes-b1 16/16、单测 41/41。
 - 遗留风险: `light/dark.primaryButton`/`secondaryButton` 字段现不参与 brand 派生，外部 JSON 用户需按文档只改种子；DSH 0.4/真实多浏览器未测。
+
+## [2026-12-26T16:20:00+08:00] session-activity 父分组回合内默认展开滚底；父分组子行右内边距；运行行对齐任务面板
+- 状态: accepted
+- 上下文: 用户反馈当前父分组只在有活跃条目时展开/条目结束即折叠，滚动条贴子条目；运行行比任务面板偏左。
+- 方案: 回合级 `turnIsActive(turnKey)`（过程 shimmer、streaming、最近回合非 holding running 行、最近回合尚无 assistant 回答）驱动所有父组自动展开；回合内默认展开并自动滚底，回合结束折叠；手动覆盖仅在自动状态切换时清除；`group-inner` padding-right 12px（窄屏 10px）。运行行宽度对齐输入卡（calc 100%-32px 与 cap 取 min），左内边距 26px 对齐 DSH 任务面板头部。
+- 备选: 保持仅活跃组展开（用户要求改为回合内默认展开，否）；用条目 done 就折叠（用户要求回合结束才折叠，否）；仅给整个运行行加 margin-left（盒子不再与输入卡同宽，且窄屏溢出风险，否）。
+- 理由: 回合级展开让同轮多个来源的分组稳定可见，自动滚底跟随最新条目；回合结束才折叠符合用户阅读节奏；26px 内边距在 1400/658/390 实测与任务面板头部对齐 ≤3px。
+- 来源: 用户 2026-12-26 反馈/附图；tests session-activity-groups 10/10、embedded 15/15、running-align 5/5。
+- 遗留风险: 回合结束判定依赖 DSH DOM 的运行/流式/回答信号，升级后需复核；真机触控滚动观感未实测。
