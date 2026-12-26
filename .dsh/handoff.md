@@ -1,5 +1,5 @@
-# 接续：oh-my-jing 当前状态（手机端两批完成，剩余交互项后续再做）
-> 更新于 2026-12-27 00:02
+# 接续：oh-my-jing 当前状态（手机端两批 + 内置字体与默认值完成）
+> 更新于 2026-12-27 01:02
 
 ## 现状
 
@@ -13,9 +13,10 @@
   - 第二批 20（`76614ec`）：设置行手机换行（文案 100px 保底、宽控件下沉、≤360px 分段收窄）覆盖 320 设置弹窗与插件详情内联设置页；`process-column` 手机端 36px 行节奏与无缝分隔。
   - 收尾微调：调试 HUD 收窄并同步设置开关/跟随 `--dsh-jing-vv-*`（`bd8d143`、`6a9ed07`）；发送按钮 32px 在单行胶囊内上下各 5px 居中（手机 `bottom: row-h + 11px`）、dock 上边距 8→4px（`875171d`）；运行行文本改 flex，长活动词自身 shrink+ellipsis（`2d1c948`）。
 - 字体默认值（2026-12-27）：`theme.config.js` `fonts.defaultScheme = builtin`（新方案「内置默认」= `OhMyJing Sarasa Mono SC` + 原名 + 宿主回退），`fonts.defaults = { ui: 'Noto Sans SC', code: 'Fira Code' }`；`normalizePrefs` 把空的 `fontUi`/`fontCode` 归一化为内置默认，正文 `fontProse` 空仍跟随字体方案；`host/serif/kai` 方案保持可用；`tests/settings.mjs` 与 `theme-config-unit` 同步（`mascot.mjs` 设置组计数 9→10，`system-monitor` 字体断言改为跟随 `--dsh-jing-font-prose`）。当前用户 Host prefs 仍是 `fontUi=MiSans`，不受默认值影响。
-- 内置字体（2026-12-27）：打包三款 OFL 字体子集 WOFF2——`Sarasa Mono SC` Regular/Bold（1.60/1.63MB，GB2312+拉丁标点）、`Noto Sans SC` 可变字体 100–900（2.08MB，GB2312+符号）、`Fira Code` 官方可变字体 300–700（113KB）放 `assets/fonts/`；Host 新路由 `GET /oh-my-jing/fonts/<白名单>.woff2`（`src/fonts/route.js`）需**重启 DSH 宿主一次**才生效；客户端主题开启时注入 `@font-face` 别名 `OhMyJing <family>`，自定义栈写原名自动排别名在前（后接原名与系统回退）；正文/界面/代码三栈均适用，设置里 `fontUi` 若仍为 MiSans 需改成 `Noto Sans SC` 才会用内置 Noto。
+- 内置字体（2026-12-27）：打包三款 OFL 字体子集 WOFF2——`Sarasa Mono SC` Regular/Bold（1.60/1.63MB，GB2312+拉丁标点）、`Noto Sans SC` 可变字体 100–900（2.08MB，GB2312+符号）、`Fira Code` 官方可变字体 300–700（113KB）放 `assets/fonts/`；Host 新路由 `GET /oh-my-jing/fonts/<白名单>.woff2`（`src/fonts/route.js`，用户已于 2026-12-27 重启 DSH 宿主，已生效；以后改此路由/资产仍需重启）；客户端主题开启时注入 `@font-face` 别名 `OhMyJing <family>`，自定义栈写原名自动排别名在前（后接原名与系统回退）；正文/界面/代码三栈均适用，设置里 `fontUi` 若仍为 MiSans 需改成 `Noto Sans SC` 才会用内置 Noto。
 - 测试基线（详见 `docs/guides/testing.md`）：`mobile` Chromium **55/55**、WebKit **52/52**（CDP 安全区 3 项仅 Chromium）；`mobile-stream` 5、`system-monitor-mobile` 18、`process-column` 8、`settings` 248、`question-card` 20、`composer` 45、`fonts` 22、`running-align` 7、`running-color` 28、`running-roll` 7；单测 42/42（prefs-unit 6，31 键防漂移）；`doc-check`、`build-client --check` 通过。
-- 文档：README/NOTICE 已增补 `dsh-web-mobile`（MIT，© 2026 mexiaosqwq）鸣谢；字体默认值与内置字体见 `docs/features/fonts.md`；本会话归档见 `docs/sessions/2026-12-26-mobile-adaptation.md`；近期决策在 `.dsh/DECISIONS.md`（手机端两批、PWA 底距、HUD、第 19 小步/第 20 项、发送按钮/dock、运行行长活动词）。
+- 文档：README/NOTICE 已增补 `dsh-web-mobile`（MIT，© 2026 mexiaosqwq）鸣谢；字体默认值与内置字体见 `docs/features/fonts.md`；归档见 `docs/sessions/2026-12-26-mobile-adaptation.md` 与 `docs/sessions/2026-12-27-fonts.md`；近期决策在 `.dsh/DECISIONS.md`（手机端两批、PWA 底距、HUD、第 19 小步/第 20 项、发送按钮/dock、运行行长活动词、内置字体与默认值）。
+- 全量回归备注：默认字体变更后全量 Chromium 首轮 28/31，修正过时断言（`mascot` 设置组 9→10、`system-monitor` 根字体跟随 `--dsh-jing-font-prose`）并单跑通过；`running-align` 并发超时（已知偶发）单跑通过。
 - 未完成 / 暂缓（2026-12-27 用户定后续再做）：手机端 13 四键会话跳转、15 底部弹层化、16 图片灯箱缩放、17 返回键历史栈、18 长会话性能评估；19 剩余全量历史依赖补登/全量变异自检按需。
 - 真机待验收：iOS/Android 键盘与安全区、PWA standalone 键盘/Home Indicator 观感、选区手柄、提问卡键盘动画期间可见带、设置行换行观感。
 

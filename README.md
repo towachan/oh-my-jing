@@ -6,7 +6,7 @@
 
 ## 能力概览
 
-- **主题与视觉**：三套内置配色 + Host 外部主题（JSON 管理、`@scope` customCss、可视化编辑器/实时预览）、明暗主题、字体排版与运行行/底栏/气泡/代码块样式；见 [主题与视觉](docs/features/theme.md)、[配色/token](docs/reference/palettes.md)。
+- **主题与视觉**：三套内置配色 + Host 外部主题（JSON 管理、`@scope` customCss、可视化编辑器/实时预览）、明暗主题、字体排版与运行行/底栏/气泡/代码块样式；内置三款 OFL 字体子集（默认正文 `Sarasa Mono SC`、界面 `Noto Sans SC`、代码 `Fira Code`，Host 同源路由 `/oh-my-jing/fonts/` 供手机使用）；见 [字体](docs/features/fonts.md)、[主题与视觉](docs/features/theme.md)、[配色/token](docs/reference/palettes.md)。
 - **聊天与输入**：滚动跟随、思考折叠/流式窗口、消息入场、回答首行定位、过程组/问题卡重绘、输入框胶囊与光标动画；见 [聊天区](docs/features/chat.md)、[输入框](docs/features/composer.md)、[DOM 契约](docs/reference/chat-dom-contract.md)。
 - **补充信息**：Host `sessionActivity` 服务与 owner RPC；主会话/embedded 子代理按 source 父分组、处理中展开滚底、回答开始输出即折叠；见 [会话补充信息](docs/features/session-activity.md)。
 - **系统监控、桌面角色与手机端**：Node 采集与监控 tab；本地目录/ZIP 角色包；移动端适配；见 [系统监控](docs/features/system-monitor.md)、[角色包](docs/features/mascot-packs.md)、[手机端](docs/features/mobile.md)。
