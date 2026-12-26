@@ -107,6 +107,31 @@ try {
     && imported.cache !== null && JSON.parse(imported.cache).theme.id === 'ocean'
     && JSON.parse(fs.readFileSync(hostFile, 'utf8')).theme.id === 'ocean', imported)
 
+  // Dark mode: changing only the top-level secondary seed must update brand
+  // tokens, which drive the running row and the brand caret colour.
+  {
+    const darkContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
+    const darkPage = await darkContext.newPage()
+    darkPage.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(`dark: ${msg.text()}`) })
+    await darkPage.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await darkPage.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await waitFor(() => darkPage.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'ocean'), 8000, 150)
+    const before = await darkPage.evaluate(() => getComputedStyle(document.body).getPropertyValue('--dsw-alias-button-primary-fill').trim())
+    const green = { ...ocean, secondary: '#2E7D32' }
+    await page.evaluate(async (theme) => {
+      const response = await fetch(new URL('oh-my-jing/themes/ocean', document.baseURI), {
+        method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(theme),
+      })
+      if (!response.ok) throw new Error(`PUT theme failed: ${response.status}`)
+    }, green)
+    await darkPage.reload({ waitUntil: 'domcontentloaded' })
+    await darkPage.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await waitFor(() => darkPage.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'ocean'), 8000, 150)
+    const after = await darkPage.evaluate(() => getComputedStyle(document.body).getPropertyValue('--dsw-alias-button-primary-fill').trim())
+    check('dark-mode brand token follows the secondary seed of an external theme', before !== '' && after !== '' && before !== after, { before, after })
+    await darkContext.close()
+  }
+
   // Export the selected external theme.
   const [download] = await Promise.all([
     page.waitForEvent('download'),

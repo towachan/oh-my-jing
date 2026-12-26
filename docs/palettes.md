@@ -91,7 +91,7 @@
 
 **不覆盖**宿主语义状态色里的 error / success / done / diff 等、代码高亮、图表、滚动条与遮罩；`state-warn-*` 用金色映射作提醒/徽章点缀（暖金本就是色板的 Alert Highlights 角色）。
 
-品牌色与按钮极性：明暗主按钮都改为**主题饱和色 + 白字**（`darkFilled: true`，`label-primary-foreground` 明暗均为白）：亮色用主题次色经 `ensureContrast(secondary, white, 4.5)`，暗色用 `primaryButton` 经同样修正。强调色 `accent` 用于暗色链接、焦点环（`state-business-primary`）、选中/激活强调与高亮；浅色链接用主题次色经 `ensureContrast`；accent 不作浅底正文/链接色。
+品牌色与按钮极性：明暗主按钮都改为**主题饱和色 + 白字**（`darkFilled: true`，`label-primary-foreground` 明暗均为白）：明暗都用主题顶层 `secondary` 种子经 `ensureContrast(secondary, white, 4.5)`（2026-12-26 修正：此前暗色取 `dark.primaryButton`，导致外部主题只改 `secondary` 时暗色 brand/运行行/光标不跟随；内置三套两值原本相同，token 快照不变）。强调色 `accent` 用于暗色链接、焦点环（`state-business-primary`）、选中/激活强调与高亮；浅色链接用主题次色经 `ensureContrast`；accent 不作浅底正文/链接色。
 
 ## 对比度修正（相对原始色板）
 

@@ -967,6 +967,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - **storage/UI**：同浏览器 `storage` 事件监听 `THEME_CACHE_KEY` 触发 themesHost 刷新；`deleteTheme` 用 `getPrefs()` 判断当前选中；外部卡片编辑/删除按钮随 `themeBusy` 禁用；通知文案改 `{name}` 模板（不再硬编码全角冒号）。
   - 测试：`themes-unit` **8/8**（新增 dir symlink/坏 envelope/客户端校验负例/错误码字典）；单测合计 **41/41**；`themes-b1` **15/15** 复跑通过；`node scripts/build-client.mjs --check` 通过。文档修正 plan 重复计数；handoff 更新 B1/测试轮次/提交。
 - 重启待办：**已完成**（2026-12-26 用户已重启 DSH 宿主加载 `/oh-my-jing/themes` 路由）；B2 未开始。未验证：DSH 0.4 运行态、真实 Firefox/Safari。
+## 2026-12-26 第一百四十轮：外部主题改 `secondary` 后光标/运行行颜色不跟随
+
+- 现象（用户实测）：复制外部主题后只改 `theme.secondary`，暗色下运行行与品牌光标颜色不变（prefs `runningColor: brand`、`caretColor: brand`）。
+- 根因：`buildThemeTokens()` 的 `dBrand` 在暗色取 `D.primaryButton`，而亮色取 `p.secondary`；外部复制主题只改顶层 `secondary`，`dark.primaryButton` 保留旧值；运行行（`--dsh-jing-running-color: var(--dsw-alias-button-primary-fill)`）与品牌光标都读 `--dsw-alias-button-primary-fill`，故暗色不变。内置三套两值相同所以此前未暴露。
+- 修复：`dBrand` 与亮色统一从顶层 `p.secondary` 派生（`darkFilled=false` 仍用 `D.primaryText`）；内置 token 快照哈希不变；`docs/palettes.md` 同步说明；`themes-b1` 新增暗色外部主题改 `secondary` 的 brand token 回归（**16/16**）；单测 **41/41**、`node scripts/build-client.mjs --check` 通过。
+- 说明：`light/dark.primaryButton`、`secondaryButton` 等保留为外部主题 schema 兼容字段；品牌/按钮填充以顶层 `secondary` 种子为准。
 
 ## 边界
 

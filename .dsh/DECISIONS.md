@@ -1166,3 +1166,12 @@
 - 理由: 修复目录穿透删除/缓存注入/错误体验与跨标签同步；保持 B1 主干与 Host prefs/A 阶段不变。
 - 来源: 洛漓 Post-flight `theme-b1-postflight.md`；测试 themes-unit 8/8、单测合计 41/41、themes-b1 15/15（docs/testing 第一百三十九轮）。
 - 遗留风险: `/oh-my-jing/themes` 路由仍需用户重启 DSH 宿主加载；B2 未开始；DSH 0.4/真实 Firefox/Safari 未实测。
+
+## [2026-12-26T15:30:00+08:00] 主题暗色 brand 跟随顶层 secondary 种子；外部主题改 secondary 修复
+- 状态: accepted
+- 上下文: 用户复制外部主题后只改 `secondary`，暗色下运行行/品牌光标颜色不变。根因是 `buildThemeTokens()` 明暗不对称：亮色 brand 取 `p.secondary`，暗色 brand 取 `D.primaryButton`；运行行和 brand 光标都读 `--dsw-alias-button-primary-fill`；内置三套两值相同所以未暴露。
+- 方案: `dBrand` 统一改为从顶层 `p.secondary` 经 `ensureContrast` 派生（`darkFilled=false` 仍取 `D.primaryText`）；保留 `light/dark.primaryButton`、`secondaryButton` 为 schema 兼容字段并在 docs/palettes 说明品牌/按钮填充以 `secondary` 为准；内置 token 快照哈希不变；新增 themes-b1 暗色 secondary 回归检查。
+- 备选: 编辑 UI/导入时自动同步 dark.primaryButton（外部 JSON 手动编辑/其他工具绕过时仍不一致，否）；暗色保留 primaryButton 语义并提示用户改两处（违背“改 secondary 即跟随”的直觉，否）；只改运行行 CSS 读 secondary（光标等其它 brand 仍不一致，否）。
+- 理由: 单一二级色种子驱动明暗 brand/运行行/品牌光标，行为可预测且内置主题零视觉变化（哈希测试证明）。
+- 来源: 用户 2026-12-26 实测反馈（prefs palette kimi-copy, secondary #68736C, runningColor/caretColor=brand）；themes-b1 16/16、单测 41/41。
+- 遗留风险: `light/dark.primaryButton`/`secondaryButton` 字段现不参与 brand 派生，外部 JSON 用户需按文档只改种子；DSH 0.4/真实多浏览器未测。
