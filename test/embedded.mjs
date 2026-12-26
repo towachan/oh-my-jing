@@ -11,6 +11,7 @@ import { deflateRawSync } from 'node:zlib'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -126,6 +127,11 @@ const openSettings = async (page) => {
   }
   await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click()
   await page.waitForSelector('.dsh-jing-settings', { timeout: 10000 })
+  const tab = page.locator('.dsh-jing-settings-tab[data-settings-tab="extras"]')
+  if (await tab.count() > 0 && (await tab.getAttribute('aria-selected')) !== 'true') {
+    await tab.click()
+    await page.waitForTimeout(100)
+  }
   await page.waitForTimeout(200)
 }
 
@@ -158,7 +164,7 @@ try {
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)
-  await page.evaluate(() => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', mascotEnabled: false })) })
+  await replaceHostPrefs(page, { composerScope: 'all', mascotEnabled: false })
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)

@@ -6,6 +6,7 @@
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,13 +20,7 @@ const checks = []
 const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }) }
 const storePrefs = async (page, patch) => {
-  await page.evaluate((p) => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    Object.assign(prefs, p)
-    const next = JSON.stringify(prefs)
-    localStorage.setItem('oh-my-jing:prefs', next)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: next }))
-  }, patch)
+  await patchHostPrefs(page, patch)
   await page.waitForTimeout(320)
 }
 
@@ -41,7 +36,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
-  await page.evaluate(() => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ processRows: 'column' })) })
+  await replaceHostPrefs(page, { processRows: 'column' })
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(700)

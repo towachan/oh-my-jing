@@ -23,6 +23,8 @@ import { createRpcHandler, RPC_CHANNEL } from './src/session-activity/rpc.js'
 import { createSessionActivityStore } from './src/session-activity/store.js'
 import { createTurnEnricher } from './src/session-activity/turns.js'
 import { createSystemMonitor } from './src/system-monitor/service.js'
+import { createPrefsStore, resolvePrefsDir } from './src/prefs/store.js'
+import { createPrefsHandler, PREFS_ROUTE } from './src/prefs/route.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
 const MAX_IMPORT = 256 * 1024 * 1024
@@ -659,5 +661,43 @@ export function apply(ctx, pluginConfig) {
     }
   } else {
     mountMonitor(ctx)
+  }
+
+  // User preferences persistence (owner-only same-origin JSON store):
+  // localStorage remains the client's first-paint cache/fallback; Host is primary.
+  const mountPrefs = (scope) => {
+    const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
+    if (!server || typeof server.register !== 'function') {
+      ctx?.logger?.warn?.('oh-my-jing: web server unavailable; prefs routes not registered')
+      return
+    }
+    let store = null
+    let disposeRoute = null
+    try {
+      store = createPrefsStore({ dir: resolvePrefsDir(ctx), logger: ctx?.logger })
+      disposeRoute = server.register({
+        path: PREFS_ROUTE,
+        kind: 'exact',
+        handler: createPrefsHandler(store),
+      })
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: prefs route unavailable: ${error instanceof Error ? error.message : String(error)}`)
+      try { store?.close?.() } catch {}
+      return
+    }
+    const dispose = () => {
+      try { if (typeof disposeRoute === 'function') disposeRoute() } catch {}
+      try { store?.close?.() } catch {}
+    }
+    if (typeof scope?.effect === 'function') scope.effect(() => dispose, 'oh-my-jing: prefs')
+  }
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['webServer'], mountPrefs)
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: prefs webServer inject failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    mountPrefs(ctx)
   }
 }

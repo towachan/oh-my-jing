@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -42,6 +43,7 @@ try {
       try { snapshotPayload = await response.json() } catch {}
     }
   })
+  seedHostPrefs(host.home, { monitorEnabled: true, monitorJournal: true })
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)
@@ -148,6 +150,7 @@ try {
   await page2.addInitScript(() => {
     try { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ themeEnabled: false, monitorEnabled: true, monitorJournal: true })) } catch {}
   })
+  seedHostPrefs(host.home, { themeEnabled: false, monitorEnabled: true, monitorJournal: true })
   await page2.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page2.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page2.waitForTimeout(500)
@@ -187,6 +190,10 @@ try {
         themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
       }))
     } catch {}
+  })
+  seedHostPrefs(host.home, {
+    themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono',
+    monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
   })
   await page3.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page3.waitForSelector('[data-composer-input]', { timeout: 60000 })

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { startMockLlm, SCENARIOS } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
@@ -48,6 +49,9 @@ try {
   mock = await startMockLlm()
   mock.setScenario(scenarioName)
   host = await startHost({ mockUrl: mock.url, plugin: process.env.E2E_PLUGIN || undefined })
+  if (process.env.E2E_PREFS) {
+    try { seedHostPrefs(host.home, JSON.parse(process.env.E2E_PREFS)) } catch {}
+  }
   browser = await chromium.launch()
   const height = Number(process.env.E2E_VIEWPORT_HEIGHT ?? 1000)
   const width = Number(process.env.E2E_VIEWPORT_WIDTH ?? 1440)

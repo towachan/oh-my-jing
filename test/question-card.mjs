@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
@@ -20,13 +21,7 @@ const checks = []
 const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
 const storePrefs = async (page, patch) => {
-  await page.evaluate((p) => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    Object.assign(prefs, p)
-    const next = JSON.stringify(prefs)
-    localStorage.setItem('oh-my-jing:prefs', next)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: next }))
-  }, patch)
+  await patchHostPrefs(page, patch)
   await page.waitForTimeout(450)
 }
 

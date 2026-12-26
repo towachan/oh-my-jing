@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -69,7 +70,7 @@ try {
       await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
       await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
       await page.waitForTimeout(300)
-      await page.evaluate((palette) => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette })) }, palette)
+      await replaceHostPrefs(page, { composerScope: 'all', palette })
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
       await page.waitForTimeout(300)
@@ -86,9 +87,7 @@ try {
       await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
       await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
       await page.waitForTimeout(400)
-      await page.evaluate(({ palette, runningColor }) => {
-        localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette, runningColor }))
-      }, { palette, runningColor: option.value })
+      await replaceHostPrefs(page, { composerScope: 'all', palette, runningColor: option.value })
       await page.reload({ waitUntil: 'domcontentloaded' })
       await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
       await page.waitForTimeout(400)
@@ -124,7 +123,7 @@ try {
     await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(300)
-    await page.evaluate((palette) => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette })) }, extra.palette)
+    await replaceHostPrefs(page, { composerScope: 'all', palette: extra.palette })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(300)

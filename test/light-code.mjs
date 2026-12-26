@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 import themeConfig from '../theme.config.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -31,7 +32,7 @@ try {
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(600)
-  await page.evaluate(() => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all' })) })
+  await replaceHostPrefs(page, { composerScope: 'all' })
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)
@@ -76,13 +77,7 @@ try {
     return `rgb(${parseInt(value.slice(0, 2), 16)}, ${parseInt(value.slice(2, 4), 16)}, ${parseInt(value.slice(4, 6), 16)})`
   }
   for (const theme of themeConfig.themes) {
-    await page.evaluate((id) => {
-      const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-      prefs.palette = id
-      const raw = JSON.stringify(prefs)
-      localStorage.setItem('oh-my-jing:prefs', raw)
-      window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: raw }))
-    }, theme.id)
+    await patchHostPrefs(page, { palette: theme.id })
     await page.waitForTimeout(350)
     const block = await readBlock('[data-code-wrap]')
     const expectedBg = theme.styles.lightCode['--dsw-alias-markdown-code-block']
@@ -91,13 +86,7 @@ try {
       && block.wrap.bg === rgbFromHex(expectedBg) && block.banner.bg === rgbFromHex(expectedBanner), { theme: theme.id, block, expectedBg, expectedBanner })
   }
   // Return to the default theme for the thinking-block checks below.
-  await page.evaluate((defaultTheme) => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    prefs.palette = defaultTheme
-    const raw = JSON.stringify(prefs)
-    localStorage.setItem('oh-my-jing:prefs', raw)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: raw }))
-  }, themeConfig.defaultTheme)
+  await patchHostPrefs(page, { palette: themeConfig.defaultTheme })
   await page.waitForTimeout(300)
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 }).catch(() => {})
   await page.waitForTimeout(400)

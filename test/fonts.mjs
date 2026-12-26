@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
@@ -21,11 +22,7 @@ const check = (name, ok, detail) => {
   if (!ok) console.error(`FAIL ${name}: ${JSON.stringify(detail)}`)
 }
 const setPrefs = async (page, patch) => {
-  await page.evaluate((p) => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    Object.assign(prefs, p)
-    localStorage.setItem('oh-my-jing:prefs', JSON.stringify(prefs))
-  }, patch)
+  await patchHostPrefs(page, patch)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(800)
