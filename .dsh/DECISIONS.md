@@ -1158,3 +1158,11 @@
 - 理由: 外部文件不可信输入需共享校验与严格路径；单主题缓存/签名重应用兼顾首屏与同 ID 更新；保留未知 palette 避免误删用户选择。
 - 来源: 用户 2026-12-26「开始主题 B 阶段」；设计 `docs/theme-b-plan.md`；Pre-flight `theme-b1-preflight.md`；测试见 docs/testing 第一百三十八轮。
 - 遗留风险: 新增 `/oh-my-jing/themes` 路由需重启 DSH 宿主；DSH 0.4 运行态、真实 Firefox/Safari、B2 customCss `@scope`/可视化编辑器未验证；外部主题 320 宽表格/设置卡片已测 390。
+
+## [2026-12-26T14:21:00+08:00] 主题 B1 Post-flight 修正
+- 状态: accepted
+- 上下文: 洛漓 Post-flight 复核 `024efd8` 报 1 Blocker/4 Major/5 Nit：delete 未检查 themes 目录 symlink、客户端 mask/design/reserved id 校验缺口、错误码与翻译失配、schema SVG style/@import 与 envelope 外层校验、storage 跨标签监听/选中判断/按钮禁用、通知文案冒号与文档漂移。
+- 方案: store import/put/delete 先 `inspectDir()`；客户端 strictUrl mask、拒绝 `import`、safeDesignValue 补 timing/数值/textMix/dock、bubble 键数上限；补全 themeErr 文案 + schema design 错误码/field；shared schema 拦截 SVG style/@import/url( 并限制 envelope 外层；storage 监听到 THEME_CACHE_KEY 时刷新 themesHost；deleteTheme 用 getPrefs；按钮 busy 禁用；通知用 `{name}` 翻译模板；补单测并更新文档。
+- 理由: 修复目录穿透删除/缓存注入/错误体验与跨标签同步；保持 B1 主干与 Host prefs/A 阶段不变。
+- 来源: 洛漓 Post-flight `theme-b1-postflight.md`；测试 themes-unit 8/8、单测合计 41/41、themes-b1 15/15（docs/testing 第一百三十九轮）。
+- 遗留风险: `/oh-my-jing/themes` 路由仍需用户重启 DSH 宿主加载；B2 未开始；DSH 0.4/真实 Firefox/Safari 未实测。

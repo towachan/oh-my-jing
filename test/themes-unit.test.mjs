@@ -2,15 +2,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import themeConfig from '../theme.config.js'
 import { validateTheme, validateThemeConfig } from '../src/themes/schema.js'
 import { createThemesStore, ThemeStoreError } from '../src/themes/store.js'
 import { createThemesHandler } from '../src/themes/route.js'
 import { MAX_THEME_FILE_BYTES } from '../src/themes/store.js'
 
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const clientSource = readFileSync(join(root, 'client.js'), 'utf8')
 const builtInIds = themeConfig.themes.map((theme) => theme.id)
 const defaults = themeConfig.design.defaults
 const baseTheme = () => { const theme = structuredClone(themeConfig.themes[0]); theme.id = 'custom-ocean'; return theme }
@@ -187,4 +190,78 @@ test('theme route enforces owner, paths, methods, limits and structured errors',
     assert.equal(del.body.deleted, 'custom-ocean')
     assert.equal((await callRoute(handler, 'DELETE', '/oh-my-jing/themes/custom-ocean', undefined, owner)).status, 404)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('theme store rejects a symlinked themes directory for list/import/put/delete', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'oh-my-jing-themes-dir-'))
+  const victim = join(base, 'victim')
+  const dir = join(base, 'themes')
+  try {
+    mkdirSync(victim, { recursive: true })
+    writeFileSync(join(victim, 'keepme.json'), JSON.stringify({ schemaVersion: 1, updatedAt: null, theme: baseTheme() }), { mode: 0o600 })
+    symlinkSync(victim, dir)
+    const store = createThemesStore({ dir, builtInIds, designDefaults: defaults })
+    await assert.rejects(() => store.list(), (error) => error.status === 500 && error.code === 'invalid-themes-dir')
+    const theme = baseTheme(); theme.id = 'keepme'
+    await assert.rejects(() => store.import(theme), (error) => error.status === 500 && error.code === 'invalid-themes-dir')
+    await assert.rejects(() => store.put('keepme', theme), (error) => error.status === 500 && error.code === 'invalid-themes-dir')
+    await assert.rejects(() => store.delete('keepme'), (error) => error.status === 500 && error.code === 'invalid-themes-dir')
+    assert.equal(existsSync(join(victim, 'keepme.json')), true)
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+test('theme store rejects malformed envelopes and SVG style/@import payloads', async () => {
+  const { dir, store } = makeStore()
+  try {
+    const good = baseTheme()
+    const badStyle = baseTheme(); badStyle.id = 'svg-style'
+    badStyle.styles.light['--x'] = 'url("data:image/svg+xml,%3Csvg%3E%3Cstyle%3E@import%20url%28https://evil.example/a.css%29%3C/style%3E%3C/svg%3E")'
+    await assert.rejects(() => store.import(badStyle), (error) => error.status === 400 && (error.code === 'invalid-svg' || error.code === 'invalid-style'))
+    await assert.rejects(() => store.import({ schemaVersion: 2, theme: good }), (error) => error.status === 400 && error.code === 'unsupported-schema')
+    await assert.rejects(() => store.import({ ...good, extra: 1 }), (error) => error.code === 'invalid-theme' || error.code === 'invalid-envelope')
+    const proto = JSON.parse('{"schemaVersion":1,"updatedAt":null,"theme":null,"__proto__":{"polluted":true}}')
+    await assert.rejects(() => store.import(proto), (error) => error.status === 400 && error.code === 'forbidden-key')
+    process.env.THEME_TEST_UNUSED = ''
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('client external-theme validator rejects the Post-flight bypass negatives', () => {
+  const start = clientSource.indexOf('    // @theme-client-validation:start')
+  const end = clientSource.indexOf('    // @theme-client-validation:end')
+  assert.ok(start >= 0 && end > start)
+  const merge = (base, override) => {
+    if (override === undefined) return base
+    if (Array.isArray(base) || Array.isArray(override)) return override
+    if (base !== null && typeof base === 'object' && override !== null && typeof override === 'object') {
+      const out = { ...base }
+      for (const [key, value] of Object.entries(override)) if (value !== undefined) out[key] = key in base ? merge(base[key], value) : value
+      return out
+    }
+    return override
+  }
+  const resolveDesign = (theme) => merge(themeConfig.design.defaults, theme?.design)
+  const runtime = new Function('THEME_ID_PATTERN', 'BUILTIN_THEME_IDS', 'resolveDesign', `${clientSource.slice(start, end)}; return { isSafeExternalTheme }`)(
+    /^[a-z0-9][a-z0-9_-]{0,47}$/, new Set(builtInIds), resolveDesign,
+  )
+  const base = baseTheme()
+  assert.equal(runtime.isSafeExternalTheme(base), true)
+  const enc = baseTheme(); enc.styles.runningIcon = { kind: 'mask', mask: 'data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E', animation: 'dsh-jing-icon-float 2.6s ease-in-out infinite' }
+  assert.equal(runtime.isSafeExternalTheme(enc), false)
+  const quote = baseTheme(); quote.styles.runningIcon = { kind: 'mask', mask: 'data:image/svg+xml,<svg/>") foo("bar', animation: 'dsh-jing-icon-float 2.6s ease-in-out infinite' }
+  assert.equal(runtime.isSafeExternalTheme(quote), false)
+  const reserved = baseTheme(); reserved.id = 'import'
+  assert.equal(runtime.isSafeExternalTheme(reserved), false)
+  const badDesign = baseTheme(); badDesign.design = { motion: { rowEnterMs: 0, rowEnterEase: 'not-an-easing' } }
+  assert.equal(runtime.isSafeExternalTheme(badDesign), false)
+  const badDock = baseTheme(); badDock.design = { dock: { cacheHitStops: [99, 95] } }
+  assert.equal(runtime.isSafeExternalTheme(badDock), false)
+  const bubble = baseTheme(); bubble.styles.bubble = { light: Object.fromEntries(Array.from({ length: 200 }, (_value, index) => [`--x-${index}`, '1px'])), dark: {} }
+  assert.equal(runtime.isSafeExternalTheme(bubble), false)
+})
+
+test('client themeErr dictionary covers Host/schema error codes', () => {
+  const keys = new Set([...clientSource.matchAll(/'themeErr\.([a-z0-9-]+)':/g)].map((match) => match[1]))
+  for (const code of ['invalid-theme', 'custom-css-unsupported', 'reserved-id', 'theme-exists', 'id-mismatch', 'theme-not-found', 'not-found', 'payload-too-large', 'theme-too-large', 'too-many-themes', 'invalid-svg', 'invalid-style', 'invalid-name', 'invalid-design', 'forbidden-key', 'invalid-id', 'unsupported-schema', 'invalid-envelope', 'invalid-json', 'request-aborted', 'unsupported-media-type', 'method-not-allowed', 'forbidden', 'theme-error']) {
+    assert.equal(keys.has(code), true, `missing themeErr.${code}`)
+  }
 })

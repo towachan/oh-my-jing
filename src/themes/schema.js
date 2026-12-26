@@ -15,16 +15,21 @@ export class ThemeValidationError extends Error {
   }
 }
 const fail = (message, code = 'invalid-theme', field = null) => { throw new ThemeValidationError(message, code, field) }
-const hasDangerousKeys = (value, seen = new WeakSet()) => {
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const hasDangerousKeys = (value, seen = new Set()) => {
   if (value === null || typeof value !== 'object') return false
-  if (seen.has(value)) return false
+  if (seen.has(value)) return true
   seen.add(value)
-  if (Array.isArray(value)) return value.some((entry) => hasDangerousKeys(entry, seen))
-  for (const key of Object.keys(value)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') return true
-    if (hasDangerousKeys(value[key], seen)) return true
+  let found = false
+  if (Array.isArray(value)) {
+    if (value.some((entry) => hasDangerousKeys(entry, seen))) found = true
+  } else {
+    for (const key of Object.getOwnPropertyNames(value)) {
+      if (DANGEROUS_KEYS.has(key) || hasDangerousKeys(value[key], seen)) { found = true; break }
+    }
   }
-  return false
+  seen.delete(value)
+  return found
 }
 const DESIGN_SHAPE = {
   codeBlock: { radius: 0, borderWidth: 0, padding: '', bannerBorderWidth: 0, shadow: '' },
@@ -167,7 +172,7 @@ function validateDesignValue(shape, value, where, partial) {
 function checkDecodedSvg(encoded, where) {
   let decoded = encoded
   try { decoded = decodeURIComponent(encoded) } catch { fail(`${where} has malformed percent-encoded SVG data`, 'invalid-svg', where) }
-  if (/<\/?(?:script|foreignObject|iframe|object|embed)|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) {
+  if (/<\/?(?:script|style|foreignObject|iframe|object|embed)|@import|url\s*\(|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) {
     fail(`${where} contains a forbidden SVG fragment`, 'invalid-svg', where)
   }
 }
@@ -177,7 +182,7 @@ function checkStyleValue(value, where, { strictUrl = false } = {}) {
   if (/[{};]/.test(value)) fail(`${where} contains a forbidden CSS delimiter ({} or ;)`, 'invalid-style', where)
   if (/[\r\n\\]/.test(value) || value.includes('/*') || value.includes('*/') || /@import/i.test(value)) fail(`${where} contains forbidden CSS escapes or comments`, 'invalid-style', where)
   if (/<\/?(?:script|style)|<!--|javascript:|\bon[a-z]+\s*=|expression\s*\(/i.test(value)) fail(`${where} contains a forbidden CSS fragment`, 'invalid-style', where)
-  if (/\b(?:image-set|-webkit-image-set|image|src)\s*\(/i.test(value)) fail(`${where} uses a forbidden CSS image function`, 'invalid-style', where)
+  if (/(?:^|[^a-z0-9_-])(?:-webkit-image-set|image-set|image|src)\s*\(/i.test(value)) fail(`${where} uses a forbidden CSS image function`, 'invalid-style', where)
   if (strictUrl) {
     if (!value.startsWith('data:image/svg+xml,')) fail(`${where} must be a data:image/svg+xml URL`, 'invalid-svg', where)
     if (/["\\\r\n]/.test(value.slice('data:image/svg+xml,'.length))) fail(`${where} contains characters not allowed in an SVG data URL`, 'invalid-svg', where)
@@ -284,8 +289,16 @@ function validateTheme(theme, { designDefaults = null, where = 'theme' } = {}) {
     if (typeof running.animation !== 'string' || !/^[a-zA-Z0-9_-]+\s+\d+(?:\.\d+)?s\s+ease-in-out\s+infinite$/.test(running.animation)) fail(`${where}.styles.runningIcon.animation must look like "name 2.2s ease-in-out infinite"`, 'invalid-theme', `${where}.styles.runningIcon.animation`)
   } else fail(`${where}.styles.runningIcon.kind must be "host" or "mask"`, 'invalid-theme', `${where}.styles.runningIcon.kind`)
   if (theme.design !== undefined) {
-    validateDesignValue(DESIGN_SHAPE, theme.design, `${where}.design`, true)
-    if (designDefaults !== null) validateDock(mergeDesign(designDefaults, theme.design), `${where}.design`)
+    try {
+      validateDesignValue(DESIGN_SHAPE, theme.design, `${where}.design`, true)
+      if (designDefaults !== null) validateDock(mergeDesign(designDefaults, theme.design), `${where}.design`)
+    } catch (error) {
+      if (error instanceof ThemeValidationError) {
+        if (error.code === 'invalid-theme') error.code = 'invalid-design'
+        if (!error.field) error.field = `${where}.design`
+      }
+      throw error
+    }
   }
 }
 
