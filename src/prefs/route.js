@@ -63,8 +63,8 @@ export function createPrefsHandler(store) {
         sendJson(res, 405, { ok: false, error: 'method-not-allowed' }, method, { allow: 'GET, HEAD, PATCH, PUT' })
         return
       }
-      const contentType = String(req.headers?.['content-type'] ?? '').toLowerCase()
-      if (!contentType.startsWith('application/json')) {
+      const contentType = String(req.headers?.['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase()
+      if (contentType !== 'application/json') {
         sendJson(res, 415, { ok: false, error: 'unsupported-media-type' }, method)
         return
       }
@@ -100,6 +100,7 @@ export function createPrefsHandler(store) {
       const saved = await store.put(parsed.prefs, { onlyIfAbsent: parsed.onlyIfAbsent === true })
       sendJson(res, 200, saved, method)
     } catch (error) {
+      if (res.headersSent || res.destroyed || res.writableEnded) return
       if (error instanceof PrefsError) {
         if (error.status === 409 && error.extra?.snapshot !== undefined) {
           sendJson(res, 409, { ok: false, error: error.code, ...error.extra.snapshot }, req.method)
