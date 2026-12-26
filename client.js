@@ -4458,7 +4458,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         questionCardTitle: '重绘提问卡片',
         questionCardDesc: '把模型提问卡片重绘为卡片样式并移到对话末尾；已回答的提问块同步重绘。',
         answerAnchorTitle: '回答首行定位',
-        answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部；滚动后自动释放。',
+        answerAnchorDesc: '回答开始生成时把首行对齐到对话区顶部并留出小间距；滚动后自动释放。',
         foot: '设置保存在 Host，改动即时生效。',
         peerBanner: '检测到 dsh-chat-ux 已启用：聊天区动效与输入框光标动画由它接管，下面的相关开关暂不生效。',
         themeGroup: '主题外观',
@@ -4688,7 +4688,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         questionCardTitle: 'Question card restyle',
         questionCardDesc: 'Restyle model question cards and place them at the end of the conversation; answered question blocks are restyled too.',
         answerAnchorTitle: "Anchor at the answer's first line",
-        answerAnchorDesc: 'Align the first line of the answer to the top of the conversation when generation begins; scrolling releases it.',
+        answerAnchorDesc: 'Align the first line of the answer below the top bar with a small gap when generation begins; scrolling releases it.',
         foot: 'Saved in this browser. Changes apply immediately.',
         peerBanner: 'dsh-chat-ux is enabled: it takes over chat-area motion and the composer caret, so those switches below have no effect.',
         themeGroup: 'Theme',
@@ -7881,8 +7881,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           release()
           return
         }
+        // Leave a small breathing gap below the top bar; customCss can tune
+        // it with --dsh-jing-answer-anchor-gap.
+        let gap = 12
+        try {
+          const raw = getComputedStyle(scroller).getPropertyValue('--dsh-jing-answer-anchor-gap').trim()
+          const parsed = raw === '' ? Number.NaN : parseFloat(raw)
+          if (Number.isFinite(parsed)) gap = Math.max(0, Math.min(96, parsed))
+        } catch {}
         const top = scroller.scrollTop + row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-        const target = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight))
+        const target = Math.max(0, Math.min(top - gap, scroller.scrollHeight - scroller.clientHeight))
         if (Math.abs(scroller.scrollTop - target) > 1) {
           lastWritten = target
           scroller.scrollTop = target
