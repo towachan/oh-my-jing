@@ -4286,7 +4286,12 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
   @media (max-width: 560px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-      padding-bottom: 24px;
+      padding-bottom: max(0px, calc(24px - env(safe-area-inset-bottom, 0px)));
+    }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
+      padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
     }
   }
   body[data-oh-my-jing][data-dsh-jing-safe-area]::before {
