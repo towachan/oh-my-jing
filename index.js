@@ -25,6 +25,9 @@ import { createTurnEnricher } from './src/session-activity/turns.js'
 import { createSystemMonitor } from './src/system-monitor/service.js'
 import { createPrefsStore, resolvePrefsDir } from './src/prefs/store.js'
 import { createPrefsHandler, PREFS_ROUTE } from './src/prefs/route.js'
+import { createThemesStore, resolveThemesDir, THEMES_ROUTE } from './src/themes/store.js'
+import { createThemesHandler } from './src/themes/route.js'
+import themeConfig from './theme.config.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
 const MAX_IMPORT = 256 * 1024 * 1024
@@ -699,5 +702,48 @@ export function apply(ctx, pluginConfig) {
     }
   } else {
     mountPrefs(ctx)
+  }
+
+  // External themes (owner-only same-origin JSON store under
+  // $DSH_HOME/oh-my-jing/themes). Built-in ids stay read-only from theme.config.js.
+  const mountThemes = (scope) => {
+    const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
+    if (!server || typeof server.register !== 'function') {
+      ctx?.logger?.warn?.('oh-my-jing: web server unavailable; themes routes not registered')
+      return
+    }
+    let store = null
+    let disposeRoute = null
+    try {
+      store = createThemesStore({
+        dir: resolveThemesDir(ctx),
+        builtInIds: Array.isArray(themeConfig.themes) ? themeConfig.themes.map((theme) => theme.id) : [],
+        designDefaults: themeConfig.design?.defaults ?? null,
+        logger: ctx?.logger,
+      })
+      disposeRoute = server.register({
+        path: THEMES_ROUTE,
+        kind: 'prefix',
+        handler: createThemesHandler(store),
+      })
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: themes route unavailable: ${error instanceof Error ? error.message : String(error)}`)
+      try { store?.close?.() } catch {}
+      return
+    }
+    const dispose = () => {
+      try { if (typeof disposeRoute === 'function') disposeRoute() } catch {}
+      try { store?.close?.() } catch {}
+    }
+    if (typeof scope?.effect === 'function') scope.effect(() => dispose, 'oh-my-jing: themes')
+  }
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['webServer'], mountThemes)
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: themes webServer inject failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    mountThemes(ctx)
   }
 }

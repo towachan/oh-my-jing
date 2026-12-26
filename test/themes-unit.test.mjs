@@ -1,0 +1,190 @@
+// Theme B1: shared schema guards, Host external-theme store and owner route.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import themeConfig from '../theme.config.js'
+import { validateTheme, validateThemeConfig } from '../src/themes/schema.js'
+import { createThemesStore, ThemeStoreError } from '../src/themes/store.js'
+import { createThemesHandler } from '../src/themes/route.js'
+import { MAX_THEME_FILE_BYTES } from '../src/themes/store.js'
+
+const builtInIds = themeConfig.themes.map((theme) => theme.id)
+const defaults = themeConfig.design.defaults
+const baseTheme = () => { const theme = structuredClone(themeConfig.themes[0]); theme.id = 'custom-ocean'; return theme }
+const owner = { principal: { kind: 'owner' }, signal: { aborted: false } }
+const guest = { principal: { kind: 'user' }, signal: { aborted: false } }
+const makeStore = (options = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'oh-my-jing-themes-'))
+  return { dir, store: createThemesStore({ dir, builtInIds, designDefaults: defaults, ...options }) }
+}
+const makeReq = (method = 'GET', body = '', headers = {}) => {
+  const req = new EventEmitter()
+  req.method = method
+  req.headers = headers
+  req.complete = true
+  req.resume = () => {}
+  setImmediate(() => {
+    if (body !== '') req.emit('data', Buffer.from(body))
+    req.emit('end')
+  })
+  return req
+}
+const makeRes = () => ({
+  headersSent: false, status: 0, headers: null, body: null,
+  writeHead(status, headers) { this.status = status; this.headers = headers },
+  end(body) { this.body = body === undefined ? '' : body.toString() },
+})
+const callRoute = async (handler, method, url, payload, peer, headers = {}) => {
+  const res = makeRes()
+  const body = payload === undefined ? '' : (typeof payload === 'string' ? payload : JSON.stringify(payload))
+  const req = makeReq(method, body, { 'content-type': 'application/json', ...headers })
+  req.url = url
+  await handler(req, res, peer)
+  return { status: res.status, body: res.body === '' ? null : JSON.parse(res.body), headers: res.headers }
+}
+
+test('shared theme schema rejects the preflight bypasses and resource abuse', () => {
+  assert.doesNotThrow(() => validateThemeConfig(themeConfig))
+  const valid = baseTheme()
+  assert.doesNotThrow(() => validateTheme(valid, { designDefaults: defaults }))
+  const custom = baseTheme()
+  custom.customCss = 'body { color: red }'
+  assert.throws(() => validateTheme(custom, { designDefaults: defaults }), (error) => error.code === 'custom-css-unsupported')
+  const proto = JSON.parse(JSON.stringify(baseTheme()))
+  Object.defineProperty(proto, '__proto__', { value: { polluted: true }, enumerable: true })
+  assert.throws(() => validateTheme(proto, { designDefaults: defaults }), (error) => error.code === 'invalid-theme')
+  for (const bad of [
+    'url("data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E\')',
+    'url("data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E',
+    'url(data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E)',
+    'url(https://example.com/x.css)',
+  ]) {
+    const theme = baseTheme()
+    theme.styles.light['--bad'] = bad
+    assert.throws(() => validateTheme(theme, { designDefaults: defaults }), (error) => error.code === 'invalid-style' || error.code === 'invalid-svg', bad)
+  }
+  const unknown = baseTheme()
+  unknown.extra = true
+  assert.throws(() => validateTheme(unknown, { designDefaults: defaults }), (error) => error.code === 'invalid-theme')
+  const unknownStyle = baseTheme()
+  unknownStyle.styles.extra = {}
+  assert.throws(() => validateTheme(unknownStyle, { designDefaults: defaults }), (error) => error.code === 'invalid-theme')
+  const bigSwatch = baseTheme()
+  bigSwatch.swatch = Array.from({ length: 9 }, () => '#111111')
+  assert.throws(() => validateTheme(bigSwatch, { designDefaults: defaults }), (error) => error.code === 'invalid-theme')
+  const designUnknown = baseTheme()
+  designUnknown.design = { codeBlock: { bogus: 1 } }
+  assert.throws(() => validateTheme(designUnknown, { designDefaults: defaults }))
+  const designArray = baseTheme()
+  designArray.design = { dock: { cacheHitStops: Array.from({ length: 65 }, (_value, index) => index) } }
+  assert.throws(() => validateTheme(designArray, { designDefaults: defaults }))
+})
+
+test('theme store writes envelopes, lists sorted valid themes and isolates bad files', async () => {
+  const { dir, store } = makeStore()
+  try {
+    assert.deepEqual(await store.list(), { themes: [], errors: [] })
+    const theme = baseTheme()
+    const saved = await store.import(theme)
+    assert.equal(saved.id, 'custom-ocean')
+    const file = join(dir, 'custom-ocean.json')
+    const envelope = JSON.parse(readFileSync(file, 'utf8'))
+    assert.equal(envelope.schemaVersion, 1)
+    assert.equal(envelope.theme.id, 'custom-ocean')
+    assert.equal(statSync(file).mode & 0o777, 0o600)
+    assert.equal(statSync(dir).mode & 0o777, 0o700)
+    assert.equal(readdirSync(dir).some((name) => name.endsWith('.tmp')), false)
+    const second = baseTheme(); second.id = 'alpha-theme'
+    await store.import(second)
+    const listed = await store.list()
+    assert.deepEqual(listed.themes.map((entry) => entry.id), ['alpha-theme', 'custom-ocean'])
+    assert.deepEqual(listed.errors, [])
+    await assert.rejects(() => store.import(theme), (error) => error instanceof ThemeStoreError && error.status === 409 && error.code === 'theme-exists')
+    const reserved = baseTheme(); reserved.id = 'deepseek'
+    await assert.rejects(() => store.import(reserved), (error) => error.status === 400 && error.code === 'reserved-id')
+    const imported = baseTheme(); imported.id = 'import'
+    await assert.rejects(() => store.import(imported), (error) => error.status === 400 && error.code === 'reserved-id')
+    const mismatch = baseTheme(); mismatch.id = 'other-id'
+    await assert.rejects(() => store.put('custom-ocean', mismatch), (error) => error.status === 400 && error.code === 'id-mismatch')
+    const updated = baseTheme(); updated.name = { zh: '海蓝', en: 'Ocean' }
+    assert.equal((await store.put('custom-ocean', updated)).name.zh, '海蓝')
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).theme.name.zh, '海蓝')
+    writeFileSync(join(dir, 'broken.json'), '{bad json', { mode: 0o600 })
+    writeFileSync(join(dir, 'wrong-name.json'), JSON.stringify({ schemaVersion: 1, updatedAt: null, theme: { ...baseTheme(), id: 'mismatch' } }), { mode: 0o600 })
+    const afterBad = await store.list()
+    assert.deepEqual(afterBad.themes.map((entry) => entry.id), ['alpha-theme', 'custom-ocean'])
+    assert.equal(afterBad.errors.length, 2)
+    assert.ok(afterBad.errors.every((entry) => !JSON.stringify(entry).includes(dir)))
+    await assert.rejects(() => store.delete('missing'), (error) => error.status === 404)
+    await store.delete('custom-ocean')
+    assert.equal(readdirSync(dir).includes('custom-ocean.json'), false)
+    await assert.rejects(() => store.delete('deepseek'), (error) => error.status === 400 && error.code === 'reserved-id')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('theme store enforces limits and rejects sym linked theme files', async () => {
+  const { dir, store } = makeStore({ maxThemes: 3 })
+  const target = join(dir, 'target.json')
+  try {
+    const big = baseTheme()
+    for (let index = 0; index < 20; index += 1) big.styles.light[`--large-${index}`] = 'a'.repeat(19000)
+    await assert.rejects(() => store.import(big), (error) => error.status === 413)
+    writeFileSync(target, '{"schemaVersion":1,"updatedAt":null,"theme":{}}', { mode: 0o600 })
+    symlinkSync(target, join(dir, 'linked.json'))
+    const listed = await store.list()
+    assert.equal(listed.themes.length, 0)
+    assert.equal(listed.errors.some((entry) => entry.file === 'linked.json'), true)
+    await assert.rejects(() => store.delete('linked'), (error) => error.status === 500)
+    const one = baseTheme(); await store.import(one)
+    const two = baseTheme(); two.id = 'second'
+    await assert.rejects(() => store.import(two), (error) => error.status === 409 && error.code === 'too-many-themes')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('theme route enforces owner, paths, methods, limits and structured errors', async () => {
+  const { dir, store } = makeStore()
+  try {
+    const handler = createThemesHandler(store)
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes', undefined, guest)).status, 403)
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes', undefined, undefined)).status, 403)
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes', undefined, { ...owner, signal: { aborted: true } })).status, 403)
+    const empty = await callRoute(handler, 'GET', '/oh-my-jing/themes', undefined, owner)
+    assert.equal(empty.status, 200)
+    assert.deepEqual(empty.body.themes, [])
+    const noType = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', baseTheme(), owner, { 'content-type': 'text/plain' })
+    assert.equal(noType.status, 415)
+    const imported = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', baseTheme(), owner)
+    assert.equal(imported.status, 200)
+    assert.equal(imported.body.theme.id, 'custom-ocean')
+    assert.equal((await callRoute(handler, 'POST', '/oh-my-jing/themes/import', baseTheme(), owner)).status, 409)
+    const customCss = baseTheme(); customCss.customCss = 'body{}'
+    const customRes = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', { ...customCss, id: 'with-css' }, owner)
+    assert.equal(customRes.status, 400)
+    assert.equal(customRes.body.error, 'custom-css-unsupported')
+    const badJson = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', '{bad', owner)
+    assert.equal(badJson.status, 400)
+    assert.equal(badJson.body.error, 'invalid-json')
+    const proto = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', '{"__proto__":{"x":1}}', owner)
+    assert.equal(proto.status, 400)
+    assert.equal(proto.body.error, 'forbidden-key')
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes/custom-ocean', undefined, owner)).status, 404)
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes/../etc', undefined, owner)).status, 404)
+    assert.equal((await callRoute(handler, 'GET', '/oh-my-jing/themes/%2e%2e', undefined, owner)).status, 404)
+    assert.equal((await callRoute(handler, 'PATCH', '/oh-my-jing/themes/custom-ocean', {}, owner)).status, 405)
+    assert.equal((await callRoute(handler, 'POST', '/oh-my-jing/themes', baseTheme(), owner)).status, 405)
+    const updated = baseTheme(); updated.name = { zh: '新海', en: 'New Ocean' }
+    const put = await callRoute(handler, 'PUT', '/oh-my-jing/themes/custom-ocean', updated, owner)
+    assert.equal(put.status, 200)
+    assert.equal(put.body.theme.name.zh, '新海')
+    { const missing = baseTheme(); missing.id = 'missing'; assert.equal((await callRoute(handler, 'PUT', '/oh-my-jing/themes/missing', missing, owner)).status, 404) }
+    const huge = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', { ...baseTheme(), id: 'huge', pad: 'x'.repeat(MAX_THEME_FILE_BYTES + 1) }, owner)
+    assert.equal(huge.status, 413)
+    const del = await callRoute(handler, 'DELETE', '/oh-my-jing/themes/custom-ocean', undefined, owner)
+    assert.equal(del.status, 200)
+    assert.equal(del.body.deleted, 'custom-ocean')
+    assert.equal((await callRoute(handler, 'DELETE', '/oh-my-jing/themes/custom-ocean', undefined, owner)).status, 404)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
