@@ -1045,6 +1045,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 定位：不是 session-activity（其样式无 mask/blur/gradient 叠加）；是 `[data-dsh-jing-reason-window]` 思考流窗口的底部 `mask-image` 淡出，且未封顶（uncapped）窗口也会套用 12px 底部渐隐，导致最后一行被模糊。
 - 修复：基态窗口不再设 mask；仅 `[data-dsh-jing-reason-capped]`（思考流超过 280px 且运行中）保留顶部 28px 渐隐，底部/最新一行保持清晰。
 - 测试：新增 `test/reason-mask.mjs` **3/3**（运行中展开思考窗口存在、计算样式无底部 transparent mask、无 console error）；`build-client --check` 通过。
+## 2026-12-26 第一百五十四轮：session-activity 父分组回答开始输出即折叠
+
+- 需求：父分组自动折叠触发从「回合结束」提前到「回答开始输出」。
+- 实现：`turnIsActive()` 新增最先判定：当前 turn 出现非 process-member 的 assistant-step 且内含 `[data-streaming]` 或非空文本 → 返回 false；其余（过程 shimmer、其他流式、running、最近回合未回答）保持不变；任一条目 running/attention/waiting 仍由 `groupIsActive` 强制展开该组。
+- 测试：`session-activity-groups` **10/10**（场景改为长流式输出，断言在 assistant 仍 streaming 时所有父分组已折叠）；`embedded` **15/15** 回归通过；`build-client --check` 通过。文档同步 session-activity/ui-glossary。
 
 ## 边界
 
