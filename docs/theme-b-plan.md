@@ -1,6 +1,6 @@
 # 主题 B 阶段设计（外部主题 + Host 设置迁移）
 
-> 状态：**B1 与 B2 均已实现**（2026-12-26）。字体方案 **C**：不做主题字体编辑（继续用现有「字体」设置组）；可视化编辑器覆盖**颜色 + 全部 10 组 design + customCss**，`styles.*` 仍走 JSON。B2 已按 B2a customCss + B2b 可视化编辑器落地。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
+> 状态：**B1 与 B2 均已实现并经用户重启验证**（2026-12-26）。字体方案 **C**：不做主题字体编辑（继续用现有「字体」设置组）；可视化编辑器覆盖**颜色 + 全部 10 组 design + customCss**，`styles.*` 仍走 JSON。B2 已按 B2a customCss + B2b 可视化编辑器落地。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
 > 相关：A 阶段见 [docs/features/theme.md](features/theme.md)；当前设置说明见 [docs/features/settings.md](features/settings.md)。
 
 ## 拍板结论

@@ -1030,6 +1030,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：设置页主题编辑器里点颜色字段空白/标签区域也会弹出系统选色器。
 - 原因：`ThemeForm` 把 seed/明暗基础色的颜色输入包在 `<label class="dsh-jing-theme-field">` 里，点击 label 任意位置会激活内部的 `input[type=color]`；改为 `div` 容器（输入保留 `aria-label`），`darkFilled` 也改为 `div` 以避免空白误触。
 - 测试：`themes-b2` **18/18**（新增 `secondary`/`light.background` 不再被 `label` 包裹断言），`build-client --check` 通过；其余主题回归沿用第一百四十九轮基线（themes-unit 8、themes-b1 16、themes-css 10、单测 41）。
+## 2026-12-26 第一百五十一轮：用户重启验收
+
+- 用户重启 DSH 宿主加载 B2 Host 校验/`store.js` 后，实测 `customCss` 示例（`:scope` 变量 + `[data-composer-card]` 外发光 + 暗色 `:scope[data-ds-dark-theme]` 换色）通过，确认 B2 全链路可用；重启待办结清。
+- B2 最终测试：themes-unit 8/8、themes-b1 16/16、themes-css 10/10、themes-b2 18/18、全量单测 41/41、settings 248、mobile 16、build check 通过。
 
 ## 边界
 
