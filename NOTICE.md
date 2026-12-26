@@ -69,6 +69,22 @@ projects as references; no non-MIT assets from them are bundled here.
   re-implemented for DSH 0.4 in this repository, and the MIT copyright and
   permission notice are retained here.
 
+## Sarasa Gothic (bundled subset)
+
+- Source: <https://github.com/be5invis/Sarasa-Gothic>
+- License: SIL Open Font License 1.1, Copyright (c) 2015-2025, Renzhi Li
+  (aka. Belleve Invis); portions (c) 2016 The Inter Project Authors,
+  (c) 2014-2021 Adobe Systems Incorporated (Reserved Font Name 'Source'),
+  (c) 2012 Google Inc. Full license text:
+  `assets/fonts/sarasa-mono-sc/OFL.txt`.
+- Use here: `Sarasa Mono SC` Regular (400) and Bold (700) are bundled as
+  **subset** WOFF2 files (`assets/fonts/sarasa-mono-sc/`) covering ASCII/Latin,
+  common punctuation, and the GB2312 character set (8,216 glyphs); glyphs
+  outside the subset fall back to the original family (if locally installed)
+  or the platform stack. The subset is served read-only by the Host at
+  `/oh-my-jing/fonts/`; no Font Software is sold separately. The subset was
+  generated with fonttools/pyftsubset and the license notice is retained.
+
 ## Transitions.dev
 
 - Copyright (c) 2026 Jakub Antalik / Transitions.dev

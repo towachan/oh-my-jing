@@ -40,5 +40,6 @@
 - [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（MIT，© 2026 Nwflower）：架构、功能清单、聊天区动效与角色包模型参考。
 - [dsh-chat-ux](https://github.com/alm-allen/dsh-chat-ux)（MIT，© 2026 Alm）：chat-fold / chat-reveal / chat-send / chat-follow 行为上游。
 - [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)（MIT，© 2026 mexiaosqwq）：手机端适配机制与排期调研参考（viewport / 安全区、visualViewport 可见带、提问卡全屏、运行行进阶、DOM 契约与变异自检等思路）；未搬用其代码，原版仅支持宿主 `<0.4.0`，本项目按 DSH 0.4 重新实现。
+- [Sarasa Gothic](https://github.com/be5invis/Sarasa-Gothic)（SIL OFL 1.1，© 2015–2025 Renzhi Li / Belleve Invis 及贡献者）：内置 `Sarasa Mono SC` 的 GB2312 + 拉丁与标点子集（Regular/Bold），许可见 [NOTICE.md](NOTICE.md)。
 - Transitions.dev（© 2026 Jakub Antalik）：文字状态切换与数字滚动等动效模式参考。
 - 详细版权与许可声明见 [NOTICE.md](NOTICE.md)。

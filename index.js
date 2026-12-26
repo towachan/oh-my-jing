@@ -7,6 +7,7 @@
  *   GET    /oh-my-jing/mascots?id&rev[&file]  pack metadata or media
  *   POST   /oh-my-jing/mascots                multipart import (normalized pack)
  *   DELETE /oh-my-jing/mascots?id&rev         remove an imported pack
+ *   GET    /oh-my-jing/fonts/<file>.woff2     bundled subset web fonts (read-only)
  *
  * Pack files live under $DSH_HOME/oh-my-jing/mascots/<id>/; no third-party
  * artwork is shipped by this package.
@@ -27,6 +28,7 @@ import { createPrefsStore, resolvePrefsDir } from './src/prefs/store.js'
 import { createPrefsHandler, PREFS_ROUTE } from './src/prefs/route.js'
 import { createThemesStore, resolveThemesDir, THEMES_ROUTE } from './src/themes/store.js'
 import { createThemesHandler } from './src/themes/route.js'
+import { createFontsHandler, FONTS_ROUTE } from './src/fonts/route.js'
 import themeConfig from './theme.config.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
@@ -702,6 +704,39 @@ export function apply(ctx, pluginConfig) {
     }
   } else {
     mountPrefs(ctx)
+  }
+
+  // Bundled web-font subsets (same-origin, owner/local read-only). Font files
+  // are static assets in the package; no user data or writes are involved.
+  const mountFonts = (scope) => {
+    const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
+    if (!server || typeof server.register !== 'function') {
+      ctx?.logger?.warn?.('oh-my-jing: web server unavailable; font routes not registered')
+      return
+    }
+    let disposeRoute = null
+    try {
+      disposeRoute = server.register({
+        path: FONTS_ROUTE,
+        kind: 'prefix',
+        handler: createFontsHandler({ refusal: (req, peer) => refusalOf(ctx, req, peer) }),
+      })
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: fonts route unavailable: ${error instanceof Error ? error.message : String(error)}`)
+      return
+    }
+    const dispose = () => { try { if (typeof disposeRoute === 'function') disposeRoute() } catch {} }
+    if (typeof scope?.effect === 'function') scope.effect(() => dispose, 'oh-my-jing: fonts')
+    else dispose()
+  }
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['webServer'], mountFonts)
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: fonts webServer inject failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    mountFonts(ctx)
   }
 
   // External themes (owner-only same-origin JSON store under

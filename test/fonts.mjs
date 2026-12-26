@@ -47,6 +47,7 @@ const readFonts = (page) => page.evaluate(() => {
     td: pick('[data-conversation-scroll] td'),
     inlineCode: pick('[data-conversation-scroll] :not(pre) > code'),
     blockCode: pick('[data-conversation-scroll] pre code'),
+    faceStyle: document.getElementById('oh-my-jing-font-face-style') !== null,
   }
 })
 let mock
@@ -101,6 +102,51 @@ try {
   check('UI keeps host user list + CJK fallback', hostFallback.ui.includes("'Inter', 'HostText'") && hostFallback.ui.includes('PingFang SC'), hostFallback.ui)
   check('code keeps host user list + fallback', hostFallback.code.includes("'JetBrains Mono', 'HostCode'") && hostFallback.code.includes('SF Mono'), hostFallback.code)
 
+  // Bundled Sarasa Mono SC subset: original family name expands to the bundled
+  // alias first, both weights load from the host route, rare glyphs fall back.
+  await setPrefs(page, { fontProse: 'Sarasa Mono SC' })
+  await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
+  await page.waitForTimeout(300)
+  const bundled = await page.evaluate(async () => {
+    const style = document.getElementById('oh-my-jing-font-face-style')
+    const loadedRegular = await document.fonts.load('16px "OhMyJing Sarasa Mono SC"', '中文Aa')
+    const loadedBold = await document.fonts.load('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa')
+    const faces = [...document.fonts]
+      .filter((face) => face.family.replace(/["']/g, '') === 'OhMyJing Sarasa Mono SC')
+      .map((face) => ({ weight: face.weight, status: face.status }))
+    const p = document.querySelector('[data-conversation-scroll] p')
+    const strong = document.querySelector('[data-conversation-scroll] strong')
+    const body = getComputedStyle(document.body)
+    const res = await fetch(new URL('oh-my-jing/fonts/sarasa-mono-sc-400-52308bdd.woff2', document.baseURI))
+    const bytes = await res.arrayBuffer()
+    return {
+      styleExists: style !== null,
+      styleText: style?.textContent ?? '',
+      loaded: loadedRegular.length > 0 && loadedBold.length > 0,
+      checkRegular: document.fonts.check('16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
+      checkBold: document.fonts.check('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
+      faces,
+      proseVar: body.getPropertyValue('--dsh-jing-font-prose').trim(),
+      pFont: p ? getComputedStyle(p).fontFamily : null,
+      strongWeight: strong ? getComputedStyle(strong).fontWeight : null,
+      strongFont: strong ? getComputedStyle(strong).fontFamily : null,
+      route: { status: res.status, type: res.headers.get('content-type'), size: bytes.byteLength },
+    }
+  })
+  check('bundled font face style and expanded stack', bundled.styleExists
+    && bundled.styleText.includes("font-family: 'OhMyJing Sarasa Mono SC'")
+    && bundled.styleText.includes('font-weight: 400') && bundled.styleText.includes('font-weight: 700')
+    && bundled.proseVar.startsWith("'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', Georgia"), bundled)
+  check('bundled Sarasa subset loads Regular and Bold from host route', bundled.loaded && bundled.checkRegular && bundled.checkBold
+    && bundled.faces.some((face) => face.weight === '400' && face.status === 'loaded')
+    && bundled.faces.some((face) => face.weight === '700' && face.status === 'loaded')
+    && bundled.route.status === 200 && bundled.route.type === 'font/woff2' && bundled.route.size > 1500000, bundled)
+  check('bundled prose stack drives paragraph and bold text', bundled.pFont !== null
+    && bundled.pFont.startsWith('"OhMyJing Sarasa Mono SC", "Sarasa Mono SC", Georgia')
+    && Number(bundled.strongWeight) >= 600 && bundled.strongFont !== null
+    && bundled.strongFont.startsWith('"OhMyJing Sarasa Mono SC"'), bundled)
+  await page.screenshot({ path: path.join(SHOTS, 'fonts-bundled.png') })
+
   // Theme off: fonts return to the host stack, attributes are cleared.
   await setPrefs(page, { themeEnabled: false })
   await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
@@ -110,6 +156,7 @@ try {
   check('theme off returns paragraph font', off.p !== null && !off.p.font.includes('LXGW WenKai') && off.p.font.includes('-apple-system'), off.p)
   check('theme off returns heading font', off.h1 !== null && !off.h1.font.includes('LXGW WenKai'), off.h1)
   check('theme off returns code font', off.blockCode !== null && off.blockCode.font.startsWith('"SF Mono"'), off.blockCode)
+  check('theme off removes bundled font-face style', off.faceStyle === false, { faceStyle: off.faceStyle })
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   fs.writeFileSync(path.join(SHOTS, 'fonts-summary.json'), JSON.stringify({ checks, on, off, consoleErrors }, null, 2))
   const failed = checks.filter((c) => !c.ok)

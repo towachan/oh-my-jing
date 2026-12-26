@@ -16,6 +16,7 @@
     "client.js",
     "theme.config.js",
     "themes",
+    "assets/fonts",
     "src",
     "cordis.patch.yml",
     "locale/*.json",

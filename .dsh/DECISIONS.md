@@ -1439,3 +1439,13 @@
 - 理由: 让可伸缩的词承担截断，前缀时间与尾部点保持可见，文本行填满可用宽度；不改变镜像数据源与换词动画结构。
 - 来源: 用户 2026-12-26 截图 IMG_0338 / IMG_0339 与「运行行手机上右边还有空间但很早就截断了 / 应该是后面的文本很长」；复现 probe：`mirrorText` 337px → 词收缩 222px，修复前截图只显示「用时 1秒，…」，修复后「用时 1秒，正在运行命令：sleep 1.5 && ech… ···」。
 - 遗留风险: 极长活动词会带两层省略（词自身「…」+ 尾部「 ···」），属预期视觉；真机 iOS Safari 需刷新确认背景裁剪（background-clip:text）下的省略号可见性；桌面运行行文本行同样 flex 填满（已实跑 running-align/color/roll 通过）。
+
+
+## [2026-12-27T00:33:05+08:00] 内置正文子集字体：Sarasa Mono SC（OFL 1.1，GB2312 + 拉丁与标点，Regular/Bold）
+- 状态: accepted
+- 上下文: 用户希望手机也能用上当前自定义正文 `Sarasa Mono SC`，并确认小米 MiSans 不能打包；Sarasa Mono SC 原版 TTF 25.5MB/字重、全量 WOFF2 约 5–7MB/字重，直接打包过大；用户选择推荐字符集（GB2312 6763 汉字 + 拉丁 + 标点）并要求 Regular + Bold（其正文输出含粗体 strong 600）。
+- 方案: 从 Sarasa Gothic v1.0.44 `SarasaMonoSC-TTF-1.0.44.7z` 抽 Regular/Bold，用 fonttools `pyftsubset --layout-features='*' --flavor=woff2`（保留 hinting）子集化为 ASCII+Latin-1+U+2000–206F/U+3000–303F/U+FF00–FFEF/U+2190–22FF+GB2312（8,216 字形），产物 1,596,412B / 1,627,660B，文件名带内容哈希放 `assets/fonts/sarasa-mono-sc/` 并附 `OFL.txt`；`package.json files` 加 `assets/fonts`，NOTICE/README 署名；`src/fonts/route.js` 提供只读 `GET/HEAD /oh-my-jing/fonts/<白名单>.woff2`（owner/loopback 校验、`font/woff2`、`nosniff`、`private, max-age=31536000, immutable`）并在 `index.js` 注册（需重启 DSH 宿主）；客户端主题开启时注入 `#oh-my-jing-font-face-style` 的 `@font-face`（别名 `OhMyJing Sarasa Mono SC`，400/700，`font-display: swap`），`expandBundledFonts` 对正文/UI/代码三个自定义栈把 `Sarasa Mono SC` 前插别名并保留原名和系统回退（本地完整字体可补子集缺字）；主题关闭/卸载移除 style。测试：`test/fonts.mjs` 17→21（font-face/栈展开/Regular+Bold 加载+路由 200/正文与 strong 命中/主题关闭移除）、`test/mobile.mjs` 53→54（390 手机端加载 Regular+Bold 与栈命中；WebKit 50→51）。
+- 备选: 全量 Sarasa woff2（5–7MB/字重，手机首次下载过大，否）；只做 Regular 单字重（strong 600 会缺失粗体，用户要求粗体，否）；用 Noto Serif SC/朱雀仿宋/WenKai 替换（用户明确选 Sarasa 子集，否）；不改 Host 用 base64 内嵌进 client.js（首屏 bundle 膨胀 3MB+，否）；用第三方 CDN（离线/隐私/可用性不可控，否）。
+- 理由: 子集后两字重合计 3.2MB 可接受，GB2312 覆盖日常正文，保留原名作回退兼顾已有完整字体设备；同源 Host 静态路由使手机浏览器/PWA 无需本地安装即可使用。
+- 来源: 用户 2026-12-27「1. 按你的推荐 2. 要粗体 现在你的输出也有一部分是粗体」；Sarasa Gothic v1.0.44 release；`test/fonts.mjs` 21/21、`test/mobile.mjs` Chromium 54/54 / WebKit 51/51、`doc-check`、`build-client --check`。
+- 遗留风险: 子集外生僻字（如「龘」）回退本地/系统字体；`src/fonts` 路由需重启 DSH 宿主才生效；字体 3.2MB 首次加载有 `font-display: swap` 回退过程；修改子集后需更新哈希文件名、route 白名单与客户端常量并清缓存；OFL 只允许保留许可文本下分发。

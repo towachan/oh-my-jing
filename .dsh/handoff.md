@@ -12,7 +12,8 @@
   - 第二批 19 小步（`47b7382`）：`docs/reference/chat-dom-contract.md` 更新 0.4.0-alpha.2 运行态验证版本并新增手机端第二批宿主依赖节；`test/mobile.mjs` 补结构门断言（`[data-phase]`、frame、seat→card、expand 在 close 前/3 按钮、全屏 z-index/max-height）并做变异自检；`docs/guides/testing.md` 新增「结构门与验收矩阵」。
   - 第二批 20（`76614ec`）：设置行手机换行（文案 100px 保底、宽控件下沉、≤360px 分段收窄）覆盖 320 设置弹窗与插件详情内联设置页；`process-column` 手机端 36px 行节奏与无缝分隔。
   - 收尾微调：调试 HUD 收窄并同步设置开关/跟随 `--dsh-jing-vv-*`（`bd8d143`、`6a9ed07`）；发送按钮 32px 在单行胶囊内上下各 5px 居中（手机 `bottom: row-h + 11px`）、dock 上边距 8→4px（`875171d`）；运行行文本改 flex，长活动词自身 shrink+ellipsis（`2d1c948`）。
-- 测试基线（详见 `docs/guides/testing.md`）：`mobile` Chromium **53/53**、WebKit **50/50**（CDP 安全区 3 项仅 Chromium）；`mobile-stream` 5、`system-monitor-mobile` 18、`process-column` 8、`settings` 248、`question-card` 20、`composer` 45、`running-align` 7、`running-color` 28、`running-roll` 7；单测 42/42（prefs-unit 6，31 键防漂移）；`doc-check`、`build-client --check` 通过。
+- 内置字体（2026-12-27）：打包 Sarasa Mono SC Regular/Bold 的 GB2312+拉丁标点子集 WOFF2（`assets/fonts/sarasa-mono-sc/`，共约 3.2MB，OFL 1.1，NOTICE/README 已署名），Host 新路由 `GET /oh-my-jing/fonts/<白名单>.woff2`（`src/fonts/route.js`）需**重启 DSH 宿主一次**才生效；客户端主题开启时注入 `@font-face` 别名 `OhMyJing Sarasa Mono SC`，自定义栈写 `Sarasa Mono SC` 自动排别名在前（后接原名与系统回退）。
+- 测试基线（详见 `docs/guides/testing.md`）：`mobile` Chromium **54/54**、WebKit **51/51**（CDP 安全区 3 项仅 Chromium）；`mobile-stream` 5、`system-monitor-mobile` 18、`process-column` 8、`settings` 248、`question-card` 20、`composer` 45、`fonts` 21、`running-align` 7、`running-color` 28、`running-roll` 7；单测 42/42（prefs-unit 6，31 键防漂移）；`doc-check`、`build-client --check` 通过。
 - 文档：README/NOTICE 已增补 `dsh-web-mobile`（MIT，© 2026 mexiaosqwq）鸣谢；本会话归档见 `docs/sessions/2026-12-26-mobile-adaptation.md`；近期决策在 `.dsh/DECISIONS.md`（手机端两批、PWA 底距、HUD、第 19 小步/第 20 项、发送按钮/dock、运行行长活动词）。
 - 未完成 / 暂缓（2026-12-27 用户定后续再做）：手机端 13 四键会话跳转、15 底部弹层化、16 图片灯箱缩放、17 返回键历史栈、18 长会话性能评估；19 剩余全量历史依赖补登/全量变异自检按需。
 - 真机待验收：iOS/Android 键盘与安全区、PWA standalone 键盘/Home Indicator 观感、选区手柄、提问卡键盘动画期间可见带、设置行换行观感。
@@ -25,7 +26,7 @@
 
 ## 关键约束
 
-- 本插件在 `web` profile 为 linked + dsh-hmr：改 `client.js` 刷新即可；改 `index.js`/`src/**` 必须重启 DSH 宿主；不要每轮 install/重载。
+- 本插件在 `web` profile 为 linked + dsh-hmr：改 `client.js` 刷新即可；改 `index.js`/`src/**`（含内置字体路由 `src/fonts/` 与 `assets/fonts/`）必须重启 DSH 宿主；不要每轮 install/重载。
 - 用户设置主存是 Host `$DSH_HOME/oh-my-jing/prefs.json`（`src/prefs/schema.js` **31 键**白名单，含 `debugHud`、`mobileEnterNewline`）；改 prefs 字段必须同步 schema + client `normalizePrefs` + `prefsEqual`，并跑 `node --test test/prefs-unit.test.mjs`；e2e 种子/改动用 `test/prefs-helper.mjs`。
 - 设置页 3 tab（`data-settings-tab`：appearance / chat / extras）保留隐藏分组状态；改设置 UI 需同步 `test/settings.mjs` 与 `test/mobile.mjs`（390 设置实页行、320 三 tab、插件详情内联设置）。
 - 手机端测试：`test/mobile.mjs` 发送一律点发送按钮（`mobileEnterNewline` 默认开）；`mobile.mjs` 结构门断言（`phaseHasHeader`/`phaseHasContent`/`frameExists`/`seatHasCard`、`expandBeforeClose`/`headerButtonCount`、全屏 z-index/max-height、发送按钮居中、运行行长活动词）不要随意删；改宿主选择器需更新契约表并做一次变异自检。
