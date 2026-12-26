@@ -130,17 +130,23 @@ fs.writeFileSync(path.join(FIX, 'test-big.zip'), bigZip)
 fs.writeFileSync(path.join(FIX, 'bad.zip'), badZip)
 
 const openSettings = async (page) => {
-  if (await page.locator('.dsh-jing-settings').count() > 0) return
-  if (await page.locator('nav button', { hasText: 'Oh My Jing' }).count() === 0) {
-    if (await page.locator('button[aria-label="设置"]').count() > 0) {
-      await page.locator('button[aria-label="设置"]').first().click()
-    } else {
-      await page.locator('button[aria-label="账号菜单"]').click()
-      await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+  if (await page.locator('.dsh-jing-settings').count() === 0) {
+    if (await page.locator('nav button', { hasText: 'Oh My Jing' }).count() === 0) {
+      if (await page.locator('button[aria-label="设置"]').count() > 0) {
+        await page.locator('button[aria-label="设置"]').first().click()
+      } else {
+        await page.locator('button[aria-label="账号菜单"]').click()
+        await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+      }
     }
+    await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click()
   }
-  await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click()
   await page.waitForSelector('.dsh-jing-settings', { timeout: 10000 })
+  const tab = page.locator('.dsh-jing-settings-tab[data-settings-tab="extras"]')
+  if (await tab.count() > 0 && (await tab.getAttribute('aria-selected')) !== 'true') {
+    await tab.click()
+    await page.waitForTimeout(100)
+  }
   await page.waitForTimeout(200)
 }
 const closeSettings = async (page) => {

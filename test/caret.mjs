@@ -66,6 +66,11 @@ const closeSettings = async (page) => {
   await page.waitForTimeout(250)
 }
 const clickSegment = async (page, label, option) => {
+  const tab = page.locator('.dsh-jing-settings-tab[data-settings-tab="chat"]')
+  if (await tab.count() > 0 && (await tab.getAttribute('aria-selected')) !== 'true') {
+    await tab.click()
+    await page.waitForTimeout(90)
+  }
   await page.locator(`.dsh-jing-segment[aria-label="${label}"] button`, { hasText: option }).click()
   await page.waitForTimeout(220)
 }
