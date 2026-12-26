@@ -15,6 +15,98 @@ const ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 const fail = (message) => { throw new Error(`theme.config.js: ${message}`) }
+const DESIGN_SHAPE = {
+  codeBlock: { radius: 0, borderWidth: 0, padding: '', bannerBorderWidth: 0, shadow: '' },
+  thinking: { textMix: [0, 0], ruleWidth: 0, ruleMix: 0, rulePadding: 0, chipBgMix: 0, chipBorderMix: 0 },
+  bubble: { maxWidth: 0, padding: '', radius: '', accentWidth: 0, accentSize: 0, accentRadius: 0 },
+  glass: {
+    headerFadeHeight: 0, headerFadeBlur: 0, headerFadeSaturate: 0,
+    panelLightOpacity: 0, panelLightBlur: 0, panelLightSaturate: 0,
+    panelDarkMix: 0, panelDarkBlur: 0, panelDarkSaturate: 0,
+    headerLightBgOpacity: 0,
+    lightGlassBlur: 0, lightGlassSaturate: 0,
+    darkGlassBlur: 0, darkGlassSaturate: 0,
+    sidebarDarkBlur: 0, sidebarDarkSaturate: 0,
+    stickyLightBlur: 0, stickyLightSaturate: 0,
+    stickyDarkBlur: 0, stickyDarkSaturate: 0,
+    seatBlur: 0,
+  },
+  shape: { panelRadius: 0, cardRadius: 0, borderWidth: 0, topLine: 0 },
+  runningRow: { lineHeight: 0, minHeight: 0, shimmerSeconds: 0 },
+  sessionActivity: { groupMaxHeight: 0, rowMinHeight: 0, rowPadding: '', rowRadius: 0, subRowMinHeight: 0, subRowPadding: '', shimmerSeconds: 0 },
+  dock: {
+    contextStops: { light: [{ at: 0, color: '#000000' }], dark: [{ at: 0, color: '#000000' }] },
+    statToneColors: { light: ['#000000'], dark: ['#000000'] },
+    cacheHitStops: [0], speedStops: [0],
+  },
+  settings: { cardPadding: '', cardBorder: '', cardRadius: '', rowGap: 0, rowPadding: '', titleSize: 0, titleLineHeight: 0, titleWeight: 0, descSize: 0, descLineHeight: 0, disabledOpacity: 0 },
+  motion: {
+    followSlideMs: 0, followDenseGapMs: 0, followCalmGapMs: 0,
+    reasoningHoldMs: 0, reasoningStepMs: 0,
+    foldGlideMs: 0, foldGlideEase: '', revealFadeMs: 0, revealStaggerMs: 0,
+    summaryRollMs: 0, summaryRollEase: '', rowEnterMs: 0, rowEnterEase: '',
+    sendGrowMs: 0, sendGrowEase: '', sendFlightMs: 0, sendFlightEase: '',
+    sendLandMs: 0, sendLandEase: '', sendRescueMs: 0,
+    wordOutMs: 0, wordInMs: 0, wordEase: '',
+    badgeOutMs: 0, badgeOutEase: '', badgeInMs: 0, badgeInEase: '',
+    focusSettleMs: 0, caretSlideMs: 0, caretSlideEase: '',
+    caretBlinkMs: 0, caretBlinkTiming: '', overtimeMs: 0,
+  },
+}
+const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const isHex = (value) => typeof value === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
+
+function validateDesignValue(shape, value, where, partial) {
+  if (Array.isArray(shape)) {
+    if (!Array.isArray(value) || value.length === 0) fail(`${where} must be a non-empty array`)
+    if (where.endsWith('textMix')) {
+      if (value.length !== 2 || value.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry) || entry < 0 || entry > 100)) fail(`${where} must be two numbers in 0..100`)
+      if (value[0] + value[1] !== 100) fail(`${where} must sum to 100`)
+      return
+    }
+    if (shape.length > 0 && isPlainObject(shape[0])) {
+      for (const [index, entry] of value.entries()) {
+        if (!isPlainObject(entry)) fail(`${where}[${index}] must be an object`)
+        const keys = Object.keys(entry)
+        if (keys.some((key) => !(key in shape[0]))) fail(`${where}[${index}] has unknown key`)
+        if (!('at' in entry) || typeof entry.at !== 'number' || !Number.isFinite(entry.at) || entry.at < 0 || entry.at > 100) fail(`${where}[${index}].at must be 0..100`)
+        if (!isHex(entry.color)) fail(`${where}[${index}].color must be a hex colour`)
+      }
+      return
+    }
+    if (typeof shape[0] === 'string') {
+      if (value.some((entry) => !isHex(entry))) fail(`${where} must contain hex colours`)
+      return
+    }
+    if (value.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry) || entry < 0)) fail(`${where} must contain non-negative numbers`)
+    return
+  }
+  if (typeof shape === 'number') {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) fail(`${where} must be a non-negative number`)
+    if (/Opacity$/.test(where) && value > 1) fail(`${where} must be 0..1`)
+    return
+  }
+  if (typeof shape === 'string') {
+    if (typeof value !== 'string' || value === '') fail(`${where} must be a non-empty string`)
+    if (isHex(shape)) {
+      if (!isHex(value)) fail(`${where} must be a hex colour`)
+    } else {
+      checkStyleValue(value, where)
+    }
+    return
+  }
+  if (!isPlainObject(value)) fail(`${where} must be an object`)
+  for (const key of Object.keys(value)) {
+    if (!(key in shape)) fail(`${where}.${key} is not a recognised design key`)
+    validateDesignValue(shape[key], value[key], `${where}.${key}`, partial)
+  }
+  if (!partial) {
+    for (const key of Object.keys(shape)) {
+      if (!(key in value)) fail(`${where}.${key} is required in design.defaults`)
+    }
+  }
+}
+
 
 function checkDecodedSvg(value, where, { strictUrl = false } = {}) {
   const scan = (encoded) => {
@@ -103,6 +195,11 @@ function validate(config) {
     } else fail(`${where}.styles.runningIcon.kind must be "host" or "mask"`)
   }
   if (typeof config.defaultTheme !== 'string' || !ids.has(config.defaultTheme)) fail('defaultTheme must reference a theme id')
+  if (!isPlainObject(config.design) || !isPlainObject(config.design.defaults)) fail('design.defaults must be an object')
+  validateDesignValue(DESIGN_SHAPE, config.design.defaults, 'design.defaults', false)
+  for (const [index, theme] of config.themes.entries()) {
+    if (theme.design !== undefined) validateDesignValue(DESIGN_SHAPE, theme.design, `themes[${index}].design`, true)
+  }
   const fonts = config.fonts
   if (fonts === null || typeof fonts !== 'object' || Array.isArray(fonts)) fail('fonts must be an object')
   if (!Array.isArray(fonts.schemes) || fonts.schemes.length === 0) fail('fonts.schemes must be a non-empty array')

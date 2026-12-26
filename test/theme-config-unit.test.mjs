@@ -15,7 +15,7 @@ const clientSource = readFileSync(join(root, 'client.js'), 'utf8')
 const start = clientSource.indexOf('    // @theme-config:start')
 const end = clientSource.indexOf('    // A fold is rolling', start)
 assert.ok(start >= 0 && end > start)
-const runtime = new Function(`${clientSource.slice(start, end)}; return { THEME_CONFIG, PALETTE_IDS, FONT_SCHEMES, resolveTheme, buildThemeTokens, buildPaletteStyleCss }`)()
+const runtime = new Function(`${clientSource.slice(start, end)}; return { THEME_CONFIG, PALETTE_IDS, FONT_SCHEMES, resolveTheme, resolveDesign, buildThemeTokens, buildPaletteStyleCss }`)()
 const expectedHashes = JSON.parse(readFileSync(join(root, 'test/fixtures/theme-token-hashes.json'), 'utf8'))
 const ids = themeConfig.themes.map((theme) => theme.id)
 
@@ -94,6 +94,15 @@ test('theme config validation rejects unsafe or malformed values', () => {
   const badAnimation = structuredClone(themeConfig)
   badAnimation.themes[1].styles.runningIcon.animation = 'evil; animation: none'
   assert.throws(() => validate(badAnimation), /animation/)
+  const goodDesign = structuredClone(themeConfig)
+  goodDesign.themes[0].design = { codeBlock: { radius: 12 }, thinking: { textMix: [60, 40] } }
+  assert.doesNotThrow(() => validate(goodDesign))
+  const badDesign = structuredClone(themeConfig)
+  badDesign.themes[0].design = { codeBlock: { radius: -1 } }
+  assert.throws(() => validate(badDesign), /non-negative number/)
+  const badDesignKey = structuredClone(themeConfig)
+  badDesignKey.themes[0].design = { codeBlock: { radius: 8, bogus: 1 } }
+  assert.throws(() => validate(badDesignKey), /not a recognised design key/)
 })
 
 test('unknown palette/fontScheme fall back without writing localStorage', () => {
@@ -164,4 +173,28 @@ test('build-client script checks drift, preserves $& and escapes line separators
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
+})
+
+test('theme-level design overrides merge with shared defaults and emit CSS variables', () => {
+  const base = runtime.resolveTheme('deepseek')
+  const defaults = themeConfig.design.defaults
+  assert.equal(runtime.resolveDesign(base).codeBlock.radius, defaults.codeBlock.radius)
+  const custom = {
+    ...base,
+    design: { codeBlock: { radius: 12 }, thinking: { textMix: [60, 40] }, glass: { panelDarkBlur: 28 } },
+  }
+  const merged = runtime.resolveDesign(custom)
+  assert.equal(merged.codeBlock.radius, 12)
+  assert.equal(merged.codeBlock.borderWidth, defaults.codeBlock.borderWidth)
+  assert.deepEqual(merged.thinking.textMix, [60, 40])
+  assert.equal(merged.glass.panelDarkBlur, 28)
+  assert.equal(merged.glass.panelLightBlur, defaults.glass.panelLightBlur)
+  const css = runtime.buildPaletteStyleCss(custom)
+  assert.ok(css.includes('--dsh-design-code-radius: 12px;'))
+  assert.ok(css.includes('--dsh-design-think-text-p: 60%;'))
+  assert.ok(css.includes('--dsh-design-think-text-s: 40%;'))
+  assert.ok(css.includes('--dsh-design-panel-dark-filter: blur(28px) saturate(160%);'))
+  const customBase = runtime.buildPaletteStyleCss(base)
+  assert.ok(customBase.includes('--dsh-design-code-radius: 8px;'))
+  assert.ok(customBase.includes('--dsh-design-panel-dark-filter: blur(24px) saturate(160%);'))
 })

@@ -44,6 +44,192 @@ window.__ModuleLoader__.load({
       "code": "var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)"
     }
   },
+  "design": {
+    "defaults": {
+      "codeBlock": {
+        "radius": 8,
+        "borderWidth": 1,
+        "padding": "12px 22px 18px",
+        "bannerBorderWidth": 1,
+        "shadow": "none"
+      },
+      "thinking": {
+        "textMix": [
+          72,
+          28
+        ],
+        "ruleWidth": 2,
+        "ruleMix": 72,
+        "rulePadding": 20,
+        "chipBgMix": 9,
+        "chipBorderMix": 26
+      },
+      "bubble": {
+        "maxWidth": 78,
+        "padding": "10px 14px",
+        "radius": "10px 10px 2px 10px",
+        "accentWidth": 2,
+        "accentSize": 12,
+        "accentRadius": 10
+      },
+      "glass": {
+        "headerFadeHeight": 24,
+        "headerFadeBlur": 12,
+        "headerFadeSaturate": 140,
+        "panelLightOpacity": 0.48,
+        "panelLightBlur": 24,
+        "panelLightSaturate": 180,
+        "panelDarkMix": 58,
+        "panelDarkBlur": 24,
+        "panelDarkSaturate": 160,
+        "headerLightBgOpacity": 0.54,
+        "lightGlassBlur": 20,
+        "lightGlassSaturate": 180,
+        "darkGlassBlur": 20,
+        "darkGlassSaturate": 150,
+        "sidebarDarkBlur": 18,
+        "sidebarDarkSaturate": 140,
+        "stickyLightBlur": 18,
+        "stickyLightSaturate": 160,
+        "stickyDarkBlur": 18,
+        "stickyDarkSaturate": 150,
+        "seatBlur": 20
+      },
+      "shape": {
+        "panelRadius": 18,
+        "cardRadius": 14,
+        "borderWidth": 1,
+        "topLine": 2
+      },
+      "runningRow": {
+        "lineHeight": 22,
+        "minHeight": 28,
+        "shimmerSeconds": 2.2
+      },
+      "sessionActivity": {
+        "groupMaxHeight": 280,
+        "rowMinHeight": 28,
+        "rowPadding": "4px 0",
+        "rowRadius": 4,
+        "subRowMinHeight": 24,
+        "subRowPadding": "2px 0",
+        "shimmerSeconds": 2.2
+      },
+      "dock": {
+        "contextStops": {
+          "light": [
+            {
+              "at": 40,
+              "color": "#46784e"
+            },
+            {
+              "at": 62,
+              "color": "#af784e"
+            },
+            {
+              "at": 80,
+              "color": "#af514d"
+            }
+          ],
+          "dark": [
+            {
+              "at": 40,
+              "color": "#6faf73"
+            },
+            {
+              "at": 62,
+              "color": "#cb936c"
+            },
+            {
+              "at": 80,
+              "color": "#d5746a"
+            }
+          ]
+        },
+        "statToneColors": {
+          "light": [
+            "#af514d",
+            "#af784e",
+            "#8b6d42",
+            "#779756",
+            "#6da173",
+            "#46784e"
+          ],
+          "dark": [
+            "#d5746a",
+            "#cb936c",
+            "#c09f66",
+            "#b0c988",
+            "#a2dda4",
+            "#6faf73"
+          ]
+        },
+        "cacheHitStops": [
+          90,
+          92,
+          94,
+          96,
+          98,
+          99
+        ],
+        "speedStops": [
+          20,
+          40,
+          70,
+          100,
+          130
+        ]
+      },
+      "settings": {
+        "cardPadding": "0 16px",
+        "cardBorder": "0.5px",
+        "cardRadius": "var(--dsw-radius-xl)",
+        "rowGap": 16,
+        "rowPadding": "14px 0",
+        "titleSize": 13,
+        "titleLineHeight": 20,
+        "titleWeight": 500,
+        "descSize": 12,
+        "descLineHeight": 18,
+        "disabledOpacity": 0.45
+      },
+      "motion": {
+        "followSlideMs": 240,
+        "followDenseGapMs": 40,
+        "followCalmGapMs": 100,
+        "reasoningHoldMs": 840,
+        "reasoningStepMs": 500,
+        "foldGlideMs": 180,
+        "foldGlideEase": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "revealFadeMs": 240,
+        "revealStaggerMs": 4.8,
+        "summaryRollMs": 160,
+        "summaryRollEase": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "rowEnterMs": 180,
+        "rowEnterEase": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        "sendGrowMs": 320,
+        "sendGrowEase": "cubic-bezier(0.34, 1.3, 0.64, 1)",
+        "sendFlightMs": 400,
+        "sendFlightEase": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        "sendLandMs": 150,
+        "sendLandEase": "ease-out",
+        "sendRescueMs": 2200,
+        "wordOutMs": 120,
+        "wordInMs": 150,
+        "wordEase": "ease-in-out",
+        "badgeOutMs": 120,
+        "badgeOutEase": "ease-in",
+        "badgeInMs": 180,
+        "badgeInEase": "cubic-bezier(0.34, 1.3, 0.64, 1)",
+        "focusSettleMs": 120,
+        "caretSlideMs": 80,
+        "caretSlideEase": "cubic-bezier(0.2, 0, 0, 1)",
+        "caretBlinkMs": 1000,
+        "caretBlinkTiming": "step-end",
+        "overtimeMs": 10000
+      }
+    }
+  },
   "themes": [
     {
       "id": "deepseek",
@@ -388,6 +574,98 @@ window.__ModuleLoader__.load({
     const FONT_SCHEMES = Array.isArray(FONT_CONFIG.schemes) ? FONT_CONFIG.schemes : []
     const FONT_SCHEME_BY_ID = new Map(FONT_SCHEMES.map((scheme) => [scheme.id, scheme]))
     const FONT_DEFAULT_SCHEME = FONT_SCHEME_BY_ID.has(FONT_CONFIG.defaultScheme) ? FONT_CONFIG.defaultScheme : (FONT_SCHEMES[0]?.id ?? 'host')
+
+    // Shared design tokens live in theme.config.js under design.defaults; each
+    // theme may override any subset through theme.design. Merge is deep for
+    // plain objects and replaces arrays wholesale.
+    const DESIGN_DEFAULTS = THEME_CONFIG.design?.defaults ?? {}
+    const mergeDesign = (base, override) => {
+      if (override === undefined) return base
+      if (Array.isArray(base) || Array.isArray(override)) return override
+      if (base !== null && typeof base === 'object' && override !== null && typeof override === 'object') {
+        const out = { ...base }
+        for (const [key, value] of Object.entries(override)) {
+          if (value === undefined) continue
+          out[key] = key in base ? mergeDesign(base[key], value) : value
+        }
+        return out
+      }
+      return override
+    }
+    const resolveDesign = (theme) => mergeDesign(DESIGN_DEFAULTS, theme?.design)
+    let activeDesign = resolveDesign(resolveTheme(DEFAULT_THEME_ID))
+    const getActiveDesign = () => activeDesign
+    const designCssVariables = (design) => {
+      const d = design
+      return {
+        '--dsh-design-code-radius': `${d.codeBlock.radius}px`,
+        '--dsh-design-code-border': `${d.codeBlock.borderWidth}px`,
+        '--dsh-design-code-padding': d.codeBlock.padding,
+        '--dsh-design-code-banner-border': `${d.codeBlock.bannerBorderWidth}px`,
+        '--dsh-design-code-shadow': d.codeBlock.shadow,
+        '--dsh-design-think-text-p': `${d.thinking.textMix[0]}%`,
+        '--dsh-design-think-text-s': `${d.thinking.textMix[1]}%`,
+        '--dsh-design-think-rule-width': `${d.thinking.ruleWidth}px`,
+        '--dsh-design-think-rule-mix': `${d.thinking.ruleMix}%`,
+        '--dsh-design-think-rule-padding': `${d.thinking.rulePadding}px`,
+        '--dsh-design-think-chip-bg': `${d.thinking.chipBgMix}%`,
+        '--dsh-design-think-chip-border': `${d.thinking.chipBorderMix}%`,
+        '--dsh-design-bubble-max-width': `${d.bubble.maxWidth}%`,
+        '--dsh-design-bubble-padding': d.bubble.padding,
+        '--dsh-design-bubble-radius': d.bubble.radius,
+        '--dsh-design-bubble-accent-width': `${d.bubble.accentWidth}px`,
+        '--dsh-design-bubble-accent-size': `${d.bubble.accentSize}px`,
+        '--dsh-design-bubble-accent-radius': `${d.bubble.accentRadius}px`,
+        '--dsh-design-fade-height': `${d.glass.headerFadeHeight}px`,
+        '--dsh-design-fade-filter': `blur(${d.glass.headerFadeBlur}px) saturate(${d.glass.headerFadeSaturate}%)`,
+        '--dsh-design-panel-light-bg': `rgba(255, 255, 255, ${d.glass.panelLightOpacity})`,
+        '--dsh-design-panel-light-filter': `blur(${d.glass.panelLightBlur}px) saturate(${d.glass.panelLightSaturate}%)`,
+        '--dsh-design-panel-dark-mix': `${d.glass.panelDarkMix}%`,
+        '--dsh-design-panel-dark-filter': `blur(${d.glass.panelDarkBlur}px) saturate(${d.glass.panelDarkSaturate}%)`,
+        '--dsh-design-header-light-bg': `rgba(255, 255, 255, ${d.glass.headerLightBgOpacity})`,
+        '--dsh-design-light-glass-filter': `blur(${d.glass.lightGlassBlur}px) saturate(${d.glass.lightGlassSaturate}%)`,
+        '--dsh-design-dark-glass-filter': `blur(${d.glass.darkGlassBlur}px) saturate(${d.glass.darkGlassSaturate}%)`,
+        '--dsh-design-sidebar-dark-filter': `blur(${d.glass.sidebarDarkBlur}px) saturate(${d.glass.sidebarDarkSaturate}%)`,
+        '--dsh-design-sticky-light-filter': `blur(${d.glass.stickyLightBlur}px) saturate(${d.glass.stickyLightSaturate}%)`,
+        '--dsh-design-sticky-dark-filter': `blur(${d.glass.stickyDarkBlur}px) saturate(${d.glass.stickyDarkSaturate}%)`,
+        '--dsh-design-seat-blur': `blur(${d.glass.seatBlur}px)`,
+        '--dsh-design-panel-radius': `${d.shape.panelRadius}px`,
+        '--dsh-design-card-radius': `${d.shape.cardRadius}px`,
+        '--dsh-design-border-width': `${d.shape.borderWidth}px`,
+        '--dsh-design-top-line': `${d.shape.topLine}px`,
+        '--dsh-design-running-line-height': `${d.runningRow.lineHeight}px`,
+        '--dsh-design-running-min-height': `${d.runningRow.minHeight}px`,
+        '--dsh-design-running-shimmer': `${d.runningRow.shimmerSeconds}s`,
+        '--dsh-design-session-group-max': `${d.sessionActivity.groupMaxHeight}px`,
+        '--dsh-design-session-row-min-height': `${d.sessionActivity.rowMinHeight}px`,
+        '--dsh-design-session-row-padding': d.sessionActivity.rowPadding,
+        '--dsh-design-session-row-radius': `${d.sessionActivity.rowRadius}px`,
+        '--dsh-design-session-sub-min-height': `${d.sessionActivity.subRowMinHeight}px`,
+        '--dsh-design-session-sub-padding': d.sessionActivity.subRowPadding,
+        '--dsh-design-session-shimmer': `${d.sessionActivity.shimmerSeconds}s`,
+        '--dsh-design-settings-card-padding': d.settings.cardPadding,
+        '--dsh-design-settings-card-border': d.settings.cardBorder,
+        '--dsh-design-settings-card-radius': d.settings.cardRadius,
+        '--dsh-design-settings-row-gap': `${d.settings.rowGap}px`,
+        '--dsh-design-settings-row-padding': d.settings.rowPadding,
+        '--dsh-design-settings-title-size': `${d.settings.titleSize}px`,
+        '--dsh-design-settings-title-line': `${d.settings.titleLineHeight}px`,
+        '--dsh-design-settings-title-weight': String(d.settings.titleWeight),
+        '--dsh-design-settings-desc-size': `${d.settings.descSize}px`,
+        '--dsh-design-settings-desc-line': `${d.settings.descLineHeight}px`,
+        '--dsh-design-settings-disabled-opacity': String(d.settings.disabledOpacity),
+        '--dsh-design-motion-summary-roll': `${d.motion.summaryRollMs}ms`,
+        '--dsh-design-motion-summary-ease': d.motion.summaryRollEase,
+        '--dsh-design-motion-caret-slide': `${d.motion.caretSlideMs}ms`,
+        '--dsh-design-motion-caret-ease': d.motion.caretSlideEase,
+        '--dsh-design-motion-caret-blink': `${d.motion.caretBlinkMs}ms`,
+        '--dsh-design-motion-caret-blink-timing': d.motion.caretBlinkTiming,
+      }
+    }
+    const buildDesignRootCss = (design) => {
+      const vars = designCssVariables(design)
+      return `:root {\n${Object.entries(vars).map(([key, value]) => `  ${key}: ${value};`).join('\n')}\n}`
+    }
     const hexToRgb = (hex) => {
       const value = String(hex).replace('#', '')
       const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value
@@ -672,7 +950,7 @@ window.__ModuleLoader__.load({
     function buildPaletteStyleCss(theme) {
       if (theme === null || typeof theme !== 'object') return ''
       const styles = theme.styles ?? {}
-      const rules = []
+      const rules = [buildDesignRootCss(resolveDesign(theme))]
       const declarations = (selector, vars) => {
         if (vars === null || typeof vars !== 'object' || Array.isArray(vars)) return
         const entries = Object.entries(vars).filter(([key, value]) => /^--[a-zA-Z0-9_-]+$/.test(key) && typeof value === 'string' && value !== '')
@@ -908,11 +1186,11 @@ window.__ModuleLoader__.load({
       if (typeof document === 'undefined' || document.body === null) return () => {}
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-      const SLIDE_MS = 240
+      const SLIDE_MS = getActiveDesign().motion.followSlideMs
       const GLIDE = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
       const MAX_LEAD = 1200
-      const DENSE_GAP_MS = 40
-      const CALM_GAP_MS = 100
+      const DENSE_GAP_MS = getActiveDesign().motion.followDenseGapMs
+      const CALM_GAP_MS = getActiveDesign().motion.followCalmGapMs
 
       let column = null
       let scroller = null
@@ -1395,8 +1673,8 @@ body[data-oh-my-jing] .dsh-jing-process-summary-words { white-space: pre; }
 body[data-oh-my-jing] .dsh-jing-process-summary-roll { position: relative; display: inline-flex; flex-shrink: 0; justify-content: center; overflow: hidden; font-variant-numeric: tabular-nums; }
 body[data-oh-my-jing] .dsh-jing-process-summary-sizer { visibility: hidden; }
 body[data-oh-my-jing] .dsh-jing-process-summary-digit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="exit"] { animation: dsh-jing-summary-roll-out 160ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="enter"] { animation: dsh-jing-summary-roll-in 160ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="exit"] { animation: dsh-jing-summary-roll-out var(--dsh-design-motion-summary-roll) var(--dsh-design-motion-summary-ease) forwards; }
+body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="enter"] { animation: dsh-jing-summary-roll-in var(--dsh-design-motion-summary-roll) var(--dsh-design-motion-summary-ease) forwards; }
 @keyframes dsh-jing-summary-roll-out { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
 @keyframes dsh-jing-summary-roll-in { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -1457,8 +1735,8 @@ body[data-oh-my-jing] .dsh-jing-flow-panel {
   pointer-events: none;
   box-sizing: border-box;
   background: var(--dsh-jing-flow-bg, transparent);
-  border: 1px solid var(--dsw-alias-border-l2, transparent);
-  border-radius: 18px;
+  border: var(--dsh-design-border-width) solid var(--dsw-alias-border-l2, transparent);
+  border-radius: var(--dsh-design-panel-radius);
 }
 
 /* Right sidebar file previews share the conversation flow surface. The
@@ -1533,10 +1811,10 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   max-width: var(--dsh-composer-card-max-width, 100%);
   margin: 0 auto 6px;
   padding: 0 2px;
-  min-height: 28px;
+  min-height: var(--dsh-design-running-min-height);
   color: var(--dsh-jing-running-color, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
   font-size: var(--dsh-content-font-size, 14px);
-  line-height: calc(22px + var(--dsh-content-font-delta, 0px));
+  line-height: calc(var(--dsh-design-running-line-height) + var(--dsh-content-font-delta, 0px));
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-icon {
   display: inline-flex;
@@ -1568,7 +1846,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: dsh-jing-running-shimmer 2.2s linear infinite;
+  animation: dsh-jing-running-shimmer var(--dsh-design-running-shimmer) linear infinite;
 }
 @keyframes dsh-jing-running-shimmer {
   0% { background-position: 100% 50%; }
@@ -1675,8 +1953,8 @@ body[data-oh-my-jing] [role="tooltip"] kbd[data-dsh-jing-keycap-repeat]::after {
 
 /* Composer restyle v1: applies only to cards marked by installComposerMarks. */
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
-  --dsw-radius-panel: 18px;
-  border-radius: 18px;
+  --dsw-radius-panel: var(--dsh-design-panel-radius);
+  border-radius: var(--dsh-design-panel-radius);
   border: 1px solid var(--dsw-alias-border-l2, transparent);
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
   box-shadow: var(--dsw-shadow-lv2, none);
@@ -1762,8 +2040,8 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   height: auto;
   padding: 8px 48px 8px 14px;
   box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-border-l2, transparent);
-  border-radius: 14px;
+  border: var(--dsh-design-border-width) solid var(--dsw-alias-border-l2, transparent);
+  border-radius: var(--dsh-design-card-radius);
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
   box-shadow: var(--dsw-shadow-lv1, none);
   overflow-y: auto;
@@ -1888,8 +2166,8 @@ body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item 
    only the window controls in the common case, so it leaves the layout; a
    minimized card keeps its header because the question then lives there. */
 body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
-  border-radius: 14px;
-  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsh-design-card-radius);
+  border: var(--dsh-design-border-width) solid var(--dsw-alias-border-l1);
   background: var(--dsw-specific-input-major);
   padding-bottom: 0;
 }
@@ -2221,7 +2499,7 @@ body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surfa
 body[data-oh-my-jing][data-ds-dark-theme] {
   /* Opaque approximation of the frosted conversation panel over the canvas,
      used by sticky rows that must hide scrolling transcript beneath them. */
-  --dsh-jing-panel-surface: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, var(--dsw-alias-bg-base));
+  --dsh-jing-panel-surface: color-mix(in srgb, var(--dsw-alias-bg-layer-2) var(--dsh-design-panel-dark-mix), var(--dsw-alias-bg-base));
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conversation-variant="main"] {
   isolation: isolate;
@@ -2234,10 +2512,10 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 /* The frosted conversation panel: lower opacity + stronger blur so the palette
    aurora and faint dot grid behind it actually read as glass. */
 body[data-oh-my-jing][data-ds-dark-theme] .dsh-jing-flow-panel {
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #1e2028) 58%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #1e2028) var(--dsh-design-panel-dark-mix), transparent);
   background-image: none;
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: var(--dsh-design-panel-dark-filter);
+  backdrop-filter: var(--dsh-design-panel-dark-filter);
   border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
   box-shadow: none;
 }
@@ -2271,8 +2549,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   background-image: linear-gradient(180deg,
     color-mix(in srgb, var(--dsw-alias-link) 3%, transparent) 0%,
     color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: var(--dsh-design-dark-glass-filter);
+  backdrop-filter: var(--dsh-design-dark-glass-filter);
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
   box-shadow: none;
 }
@@ -2282,11 +2560,11 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
   left: 0;
   right: 0;
   top: 100%;
-  height: 24px;
+  height: var(--dsh-design-fade-height);
   pointer-events: none;
   background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) 0%, transparent 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: var(--dsh-design-fade-filter);
+  backdrop-filter: var(--dsh-design-fade-filter);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
@@ -2300,8 +2578,8 @@ body[data-oh-my-jing][data-ds-dark-theme] div:has(> [data-slot="sidebar"]) {
 body[data-oh-my-jing][data-ds-dark-theme] [data-slot="sidebar"] > div {
   background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 56%, transparent);
   background-image: none;
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: var(--dsh-design-sidebar-dark-filter);
+  backdrop-filter: var(--dsh-design-sidebar-dark-filter);
   box-shadow: inset -1px 0 0 0 color-mix(in srgb, var(--dsw-alias-border-l2) 80%, transparent);
 }
 /* Active conversation: anchor the fading dot grid at the bottom of the pure
@@ -2331,8 +2609,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content][data-conve
 body[data-oh-my-jing][data-ds-dark-theme] [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
   position: relative;
   background: var(--dsh-jing-dark-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: var(--dsh-design-dark-glass-filter);
+  backdrop-filter: var(--dsh-design-dark-glass-filter);
   box-shadow: none;
   transition: border-color 160ms ease;
 }
@@ -2363,8 +2641,8 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] {
   position: relative;
   background: var(--dsh-jing-dark-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: var(--dsh-design-dark-glass-filter);
+  backdrop-filter: var(--dsh-design-dark-glass-filter);
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"]:focus-within {
@@ -2373,8 +2651,8 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
   background: var(--dsh-jing-dark-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: var(--dsh-design-dark-glass-filter);
+  backdrop-filter: var(--dsh-design-dark-glass-filter);
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]:focus-within {
@@ -2386,21 +2664,21 @@ body[data-oh-my-jing][data-ds-dark-theme][data-dsh-jing-composer-scope] [data-co
    and a pastel-on-dark Shiki palette (warm gold reserved for strings/constants). */
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content] [data-code-wrap],
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] {
-  --dsl-code-block-border-radius: 8px;
+  --dsl-code-block-border-radius: var(--dsh-design-code-radius);
   box-sizing: border-box;
-  border: 1px solid var(--dsh-jing-code-border);
-  border-radius: 8px;
+  border: var(--dsh-design-code-border) solid var(--dsh-jing-code-border);
+  border-radius: var(--dsh-design-code-radius);
   background: var(--dsw-alias-markdown-code-block);
-  box-shadow: none;
+  box-shadow: var(--dsh-design-code-shadow);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] > [class*="_bannerWrap"] {
   background-color: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: var(--dsh-design-code-radius);
+  border-top-right-radius: var(--dsh-design-code-radius);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] [data-code-block-banner] {
   background: var(--dsw-alias-markdown-code-block-banner);
-  border-bottom: 1px solid var(--dsh-jing-code-border);
+  border-bottom: var(--dsh-design-code-banner-border) solid var(--dsh-jing-code-border);
   color: var(--dsh-jing-code-header-text);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] [data-code-block-banner] [class*="_language"],
@@ -2413,7 +2691,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] [class*="_plain"] {
   color: var(--shiki-foreground);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-code-wrap] pre {
-  padding: 12px 22px 18px;
+  padding: var(--dsh-design-code-padding);
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-menu-material="translucent"] > div[aria-hidden="true"]:first-child {
   box-shadow: inset 0 1px 0 0 var(--dsh-jing-top-highlight);
@@ -2425,8 +2703,8 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-menu-material="translucent"] > d
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
 body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
   background: transparent;
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: var(--dsh-design-sticky-dark-filter);
+  backdrop-filter: var(--dsh-design-sticky-dark-filter);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
@@ -2483,10 +2761,10 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content][data
 }
 /* White porcelain conversation panel with tinted diffused shadow. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
-  background-color: rgba(255, 255, 255, 0.48);
+  background-color: var(--dsh-design-panel-light-bg);
   background-image: none;
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-panel-light-filter);
+  backdrop-filter: var(--dsh-design-panel-light-filter);
   border-color: var(--dsh-jing-light-border);
   box-shadow: none;
 }
@@ -2494,8 +2772,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) .dsh-jing-flow-panel {
    not read as a flat grey rectangle against the palette-washed canvas. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
   background: transparent;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: var(--dsh-design-seat-blur);
+  backdrop-filter: var(--dsh-design-seat-blur);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]::before {
   background: none;
@@ -2504,12 +2782,12 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content]:is([
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag] {
   position: relative;
   z-index: 6;
-  background-color: rgba(255, 255, 255, 0.54);
+  background-color: var(--dsh-design-header-light-bg);
   background-image: linear-gradient(180deg,
     color-mix(in srgb, var(--dsw-alias-link) 3%, transparent) 0%,
     color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-panel-light-filter);
+  backdrop-filter: var(--dsh-design-panel-light-filter);
   border-bottom: 1px solid var(--dsh-jing-light-border);
   box-shadow: none;
 }
@@ -2519,11 +2797,11 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="convers
   left: 0;
   right: 0;
   top: 100%;
-  height: 24px;
+  height: var(--dsh-design-fade-height);
   pointer-events: none;
   background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-base) 82%, transparent) 0%, transparent 100%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: var(--dsh-design-fade-filter);
+  backdrop-filter: var(--dsh-design-fade-filter);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
@@ -2536,8 +2814,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div {
   position: relative;
   background-color: var(--dsh-jing-light-sidebar);
   background-image: none;
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-light-glass-filter);
+  backdrop-filter: var(--dsh-design-light-glass-filter);
   box-shadow: inset -1px 0 0 0 var(--dsh-jing-light-border);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::after {
@@ -2561,8 +2839,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-slot="sidebar"] > div::aft
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-composer-card]:not([data-dsh-jing-composer="conversation"]) {
   position: relative;
   background: var(--dsh-jing-light-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-light-glass-filter);
+  backdrop-filter: var(--dsh-design-light-glass-filter);
   border-color: var(--dsh-jing-light-border);
   box-shadow: none;
   transition: border-color 160ms ease;
@@ -2594,8 +2872,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] {
   position: relative;
   background: var(--dsh-jing-light-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-light-glass-filter);
+  backdrop-filter: var(--dsh-design-light-glass-filter);
   border-color: var(--dsh-jing-light-border);
   box-shadow: none;
 }
@@ -2605,8 +2883,8 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll] {
   background: var(--dsh-jing-light-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-light-glass-filter);
+  backdrop-filter: var(--dsh-design-light-glass-filter);
   border-color: var(--dsh-jing-light-border);
   box-shadow: none;
 }
@@ -2618,16 +2896,16 @@ body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-composer-scope] [d
 body[data-oh-my-jing]:not([data-ds-dark-theme])[data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
   background-color: var(--dsh-jing-light-glass);
   border-color: var(--dsh-jing-light-border);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--dsh-design-light-glass-filter);
+  backdrop-filter: var(--dsh-design-light-glass-filter);
   box-shadow: none;
 }
 /* Sticky rows over the light frosted panel stay transparent + blurred. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
   background: transparent;
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: var(--dsh-design-sticky-light-filter);
+  backdrop-filter: var(--dsh-design-sticky-light-filter);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-scroll] [data-chat-flow] [data-chat-running][data-dsh-jing-pin],
@@ -2641,21 +2919,21 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-menu-material="translucent
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-conversation-content] [data-code-wrap],
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] {
-  --dsl-code-block-border-radius: 8px;
+  --dsl-code-block-border-radius: var(--dsh-design-code-radius);
   box-sizing: border-box;
-  border: 1px solid var(--dsh-jing-code-border);
-  border-radius: 8px;
+  border: var(--dsh-design-code-border) solid var(--dsh-jing-code-border);
+  border-radius: var(--dsh-design-code-radius);
   background: var(--dsw-alias-markdown-code-block);
-  box-shadow: none;
+  box-shadow: var(--dsh-design-code-shadow);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] > [class*="_bannerWrap"] {
   background-color: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: var(--dsh-design-code-radius);
+  border-top-right-radius: var(--dsh-design-code-radius);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] {
   background: var(--dsw-alias-markdown-code-block-banner);
-  border-bottom: 1px solid var(--dsh-jing-code-border);
+  border-bottom: var(--dsh-design-code-banner-border) solid var(--dsh-jing-code-border);
   color: var(--dsh-jing-code-header-text);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [data-code-block-banner] [class*="_language"],
@@ -2668,7 +2946,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] [class*="_plain
   color: var(--shiki-foreground);
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-code-wrap] pre {
-  padding: 12px 22px 18px;
+  padding: var(--dsh-design-code-padding);
 }
 /* Thinking compact markdown forces color: inherit !important on code spans;
    restore the dark-module foreground and token colours so thinking code stays
@@ -2691,32 +2969,32 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-cod
    it to a deeper primary/secondary mix for comfortable reading against the
    frosted panel (code blocks/chips keep their own colours above). */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] [data-markdown-variant="compact"] {
-  color: color-mix(in srgb, var(--dsw-alias-label-primary) 72%, var(--dsw-alias-label-secondary) 28%);
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) var(--dsh-design-think-text-p), var(--dsw-alias-label-secondary) var(--dsh-design-think-text-s));
 }
 body[data-oh-my-jing] [data-variant="think"][data-expanded] [class*="_thinkBody"] {
-  border-left: 2px solid color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 72%, transparent);
-  padding-left: calc(20px + var(--dsh-content-font-delta, 0px));
+  border-left: var(--dsh-design-think-rule-width) solid color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) var(--dsh-design-think-rule-mix), transparent);
+  padding-left: calc(var(--dsh-design-think-rule-padding) + var(--dsh-content-font-delta, 0px));
 }
 /* Thinking inline code: high-contrast light chip + primary ink instead of
    muted thinking ink on the darker shared inline-code fill. */
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-variant="think"] :not(pre) > code {
   color: var(--dsw-alias-label-primary);
-  background-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 9%, #FFFFFF);
-  border-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) 26%, transparent);
+  background-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) var(--dsh-design-think-chip-bg), #FFFFFF);
+  border-color: color-mix(in srgb, var(--dsh-jing-secondary-accent, var(--dsw-alias-link)) var(--dsh-design-think-chip-border), transparent);
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
 }
 body[data-oh-my-jing] div:has(> [data-message-bubble]) {
-  max-width: 78%;
+  max-width: var(--dsh-design-bubble-max-width);
 }
 body[data-oh-my-jing] [data-message-bubble] {
   position: relative;
   max-width: 100%;
   margin-left: auto;
-  padding: 10px 14px;
+  padding: var(--dsh-design-bubble-padding);
   background-color: var(--dsh-jing-bubble-bg);
   color: var(--dsh-jing-bubble-text);
-  border: 1px solid var(--dsh-jing-bubble-border);
-  border-radius: 10px 10px 2px 10px;
+  border: var(--dsh-design-border-width) solid var(--dsh-jing-bubble-border);
+  border-radius: var(--dsh-design-bubble-radius);
   font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.6;
   box-shadow: none;
@@ -2728,13 +3006,13 @@ body[data-oh-my-jing] [data-message-bubble]::after {
   top: -1px;
   right: auto;
   bottom: auto;
-  width: 12px;
-  height: 12px;
+  width: var(--dsh-design-bubble-accent-size);
+  height: var(--dsh-design-bubble-accent-size);
   box-sizing: border-box;
   pointer-events: none;
-  border-left: 2px solid var(--dsh-jing-bubble-accent);
-  border-top: 2px solid var(--dsh-jing-bubble-accent);
-  border-top-left-radius: 10px;
+  border-left: var(--dsh-design-bubble-accent-width) solid var(--dsh-jing-bubble-accent);
+  border-top: var(--dsh-design-bubble-accent-width) solid var(--dsh-jing-bubble-accent);
+  border-top-left-radius: var(--dsh-design-bubble-accent-radius);
 }
 body[data-oh-my-jing] [data-message-bubble] code {
   padding: 1px 5px;
@@ -2757,7 +3035,7 @@ body[data-oh-my-jing]::before {
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
+  height: var(--dsh-design-top-line);
   z-index: 100;
   pointer-events: none;
   background: linear-gradient(90deg,
@@ -2947,7 +3225,7 @@ body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer] {
   visibility: hidden;
   pointer-events: none;
   background: var(--dsh-jing-caret-color, var(--dsw-alias-state-business-primary, currentColor));
-  transition: transform 80ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--dsh-design-motion-caret-slide) var(--dsh-design-motion-caret-ease);
 }
 body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][data-dsh-jing-caret-shape="block"] {
   border-radius: 2px;
@@ -2965,7 +3243,7 @@ body[data-oh-my-jing][data-dsh-jing-caret-tone="secondary"] :is([data-composer-i
 body[data-oh-my-jing] [data-dsh-jing-caret-layer][data-dsh-jing-caret-layer][data-dsh-jing-caret-visible] {
   visibility: visible;
   will-change: transform;
-  animation: dsh-jing-caret-blink 1000ms step-end infinite;
+  animation: dsh-jing-caret-blink var(--dsh-design-motion-caret-blink) var(--dsh-design-motion-caret-blink-timing) infinite;
 }
 @keyframes dsh-jing-caret-blink {
   50% { opacity: 0; }
@@ -3071,18 +3349,18 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-settings-banner { padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 14%, transparent); }
 .dsh-jing-settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .dsh-jing-settings-group-title { margin: 0; font-size: 13px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
-.dsh-jing-settings-card { min-width: 0; padding: 0 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
+.dsh-jing-settings-card { min-width: 0; padding: var(--dsh-design-settings-card-padding); border: var(--dsh-design-settings-card-border) solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsh-design-settings-card-radius); background: var(--dsw-alias-settings-card-fill); }
 .dsh-jing-settings-card-top,
-.dsh-jing-settings-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; min-width: 0; }
+.dsh-jing-settings-row { display: flex; align-items: center; gap: var(--dsh-design-settings-row-gap); padding: var(--dsh-design-settings-row-padding); min-width: 0; }
 .dsh-jing-settings-card-top { border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-settings-row + .dsh-jing-settings-row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .dsh-jing-settings-row-sub .dsh-jing-settings-row-text { padding-left: 14px; }
 .dsh-jing-settings-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dsh-jing-settings-row-title { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
-.dsh-jing-settings-row-desc { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-settings-row-title { font-size: var(--dsh-design-settings-title-size); line-height: var(--dsh-design-settings-title-line); font-weight: var(--dsh-design-settings-title-weight); color: var(--dsw-alias-label-primary); }
+.dsh-jing-settings-row-desc { font-size: var(--dsh-design-settings-desc-size); line-height: var(--dsh-design-settings-desc-line); color: var(--dsw-alias-label-secondary); }
 .dsh-jing-settings-row-control { flex: none; display: flex; align-items: center; }
 .dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-text,
-.dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
+.dsh-jing-settings-row[data-disabled] .dsh-jing-settings-row-control { opacity: var(--dsh-design-settings-disabled-opacity); }
 .dsh-jing-settings-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
 .dsh-jing-settings-palettes { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .dsh-jing-settings-palette-desc { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
@@ -4899,8 +5177,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const HEIGHT_PROP = '--dsh-jing-reason-window-height'
       const STEP_LINES = 2
       const CAP_PX = 280
-      const HOLD_MS = 840
-      const STEP_MS = 500
+      const HOLD_MS = getActiveDesign().motion.reasoningHoldMs
+      const STEP_MS = getActiveDesign().motion.reasoningStepMs
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const windows = new Map()
@@ -5135,8 +5413,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       if (typeof document === 'undefined' || document.body === null) return () => {}
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-      const GLIDE_MS = 180
-      const GLIDE_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
+      const GLIDE_MS = getActiveDesign().motion.foldGlideMs
+      const GLIDE_EASE = getActiveDesign().motion.foldGlideEase
       // Longer folds take longer: 180ms for a small one, up to 380ms for a tall
       // block (about 270ms for the ~170px turn-process fold).
       const durationFor = (distance) => Math.round(Math.min(380, Math.max(180, 260 * Math.sqrt(Math.max(distance, 1) / 150))))
@@ -5672,7 +5950,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         if (row.getBoundingClientRect().height <= 0) return
         const anim = row.animate(
           [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0px)' }],
-          { duration: 180, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' },
+          { duration: getActiveDesign().motion.rowEnterMs, easing: getActiveDesign().motion.rowEnterEase },
         )
         running.add(anim)
         const done = () => running.delete(anim)
@@ -5788,7 +6066,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         }
         const anim = target.animate(
           [{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
-          { duration: 320, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)', transformOrigin: '100% 100%' },
+          { duration: getActiveDesign().motion.sendGrowMs, easing: getActiveDesign().motion.sendGrowEase, transformOrigin: '100% 100%' },
         )
         state.anims.push(anim)
         anim.onfinish = () => finish(state)
@@ -5840,10 +6118,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             { left: `${origin.left}px`, top: `${origin.top}px`, width: `${origin.width}px`, height: `${origin.height}px`, opacity: 0.65 },
             { left: `${destination.left}px`, top: `${destination.top}px`, width: `${destination.width}px`, height: `${destination.height}px`, opacity: 1 },
           ],
-          { duration: 400, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+          { duration: getActiveDesign().motion.sendFlightMs, easing: getActiveDesign().motion.sendFlightEase, fill: 'forwards' },
         )
         state.anims.push(flight)
-        rescue = setTimeout(() => finish(state), 2200)
+        rescue = setTimeout(() => finish(state), getActiveDesign().motion.sendRescueMs)
         const land = () => {
           if (active !== state || state.landed) return
           state.landed = true
@@ -5863,7 +6141,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               { left: `${destination.left}px`, top: `${destination.top}px`, width: `${destination.width}px`, height: `${destination.height}px`, opacity: 1 },
               { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, opacity: 1 },
             ],
-            { duration: 150, easing: 'ease-out', fill: 'forwards' },
+            { duration: getActiveDesign().motion.sendLandMs, easing: getActiveDesign().motion.sendLandEase, fill: 'forwards' },
           )
           state.anims.push(landing)
           landing.onfinish = () => finish(state)
@@ -6294,7 +6572,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
             { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
           ],
-          { duration: 120, easing: 'ease-in-out', fill: 'forwards' },
+          { duration: getActiveDesign().motion.wordOutMs, easing: getActiveDesign().motion.wordEase, fill: 'forwards' },
         )
         swap.outAnim.finished.then(() => {
           if (state.mirror !== mirror || mirror.swap !== swap || state.textEl === null || !state.textEl.isConnected) return undefined
@@ -6309,7 +6587,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
             ],
-            { duration: 150, easing: 'ease-in-out' },
+            { duration: getActiveDesign().motion.wordInMs, easing: getActiveDesign().motion.wordEase },
           )
           return swap.inAnim.finished
         }).then(() => {
@@ -7324,7 +7602,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const VISIBLE_ATTR = 'data-dsh-jing-caret-visible'
       const COLOR_PROP = '--dsh-jing-caret-color'
       const BLINK_NAME = 'dsh-jing-caret-blink'
-      const FOCUS_SETTLE_MS = 120
+      const FOCUS_SETTLE_MS = getActiveDesign().motion.focusSettleMs
       const motionQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
       let reducedMotion = motionQuery ? motionQuery.matches : false
       let disposed = false
@@ -7643,14 +7921,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow { display: flex; flex-direction: column; min-width: 0; }
 .session-activity-flow[hidden] { display: none !important; }
 .session-activity-flow-item { min-width: 0; }
-.session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: 28px; padding: 4px 0; border: 0; border-radius: 4px; background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
+.session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: var(--dsh-design-session-row-min-height); padding: var(--dsh-design-session-row-padding); border: 0; border-radius: var(--dsh-design-session-row-radius); background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
 .session-activity-flow-summary:hover, .session-activity-flow-summary:focus-visible { color: var(--dsw-alias-label-primary); }
 .session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
 .session-activity-flow-group-items { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
 .session-activity-flow-group-items[data-open] { grid-template-rows: 1fr; opacity: 1; }
 .session-activity-flow-group-inner { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding-left: 18px; }
-.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner { max-height: 280px; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
-.session-activity-flow-group-items .session-activity-flow-summary { min-height: 24px; padding: 2px 0; }
+.session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner { max-height: var(--dsh-design-session-group-max); overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-gutter: stable; }
+.session-activity-flow-group-items .session-activity-flow-summary { min-height: var(--dsh-design-session-sub-min-height); padding: var(--dsh-design-session-sub-padding); }
 .session-activity-flow[data-session-activity-standalone] { padding: 2px 0 4px; }
 .session-activity-flow-leading { position: relative; flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-tertiary); }
 .session-activity-flow-leading > * { position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; }
@@ -7671,7 +7949,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: session-activity-shimmer 2.2s linear infinite;
+  animation: session-activity-shimmer var(--dsh-design-session-shimmer) linear infinite;
 }
 @keyframes session-activity-shimmer {
   0% { background-position: 100% 50%; }
@@ -8555,16 +8833,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
     const EFFORT_TIER_ATTR = 'data-dsh-jing-effort-tier'
     const CONTEXT_TIER_ATTR = 'data-dsh-jing-context-tier'
-    const CONTEXT_STOPS = {
-      light: [{ at: 40, color: '#46784e' }, { at: 62, color: '#af784e' }, { at: 80, color: '#af514d' }],
-      dark: [{ at: 40, color: '#6faf73' }, { at: 62, color: '#cb936c' }, { at: 80, color: '#d5746a' }],
-    }
-    const STAT_TONE_COLORS = {
-      light: ['#af514d', '#af784e', '#8b6d42', '#779756', '#6da173', '#46784e'],
-      dark: ['#d5746a', '#cb936c', '#c09f66', '#b0c988', '#a2dda4', '#6faf73'],
-    }
-    const CACHE_HIT_STOPS = [90, 92, 94, 96, 98, 99]
-    const SPEED_STOPS = [20, 40, 70, 100, 130]
     const effortTierOf = (label) => {
       const text = String(label || '').trim().toLowerCase()
       if (text === '') return null
@@ -8575,7 +8843,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       return null
     }
     const contextRampPaint = (percent, dark) => {
-      const stops = dark ? CONTEXT_STOPS.dark : CONTEXT_STOPS.light
+      const stops = dark ? getActiveDesign().dock.contextStops.dark : getActiveDesign().dock.contextStops.light
       if (percent <= stops[0].at) return { color: stops[0].color, tier: 'calm' }
       if (percent >= stops[stops.length - 1].at) return { color: stops[stops.length - 1].color, tier: 'danger' }
       let i = 0
@@ -8590,7 +8858,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
     }
     const statRampPaint = (value, thresholds, dark) => {
-      const colors = dark ? STAT_TONE_COLORS.dark : STAT_TONE_COLORS.light
+      const colors = dark ? getActiveDesign().dock.statToneColors.dark : getActiveDesign().dock.statToneColors.light
       if (value <= thresholds[0]) return { color: colors[0], tier: 'low' }
       if (value >= thresholds[thresholds.length - 1]) return { color: colors[colors.length - 1], tier: 'high' }
       let i = 0
@@ -8707,13 +8975,13 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               if (m === null) { clearStatLabel(label); continue }
               const value = Number(m[1].replace(',', '.'))
               if (!Number.isFinite(value)) { clearStatLabel(label); continue }
-              applyStatLabel(label, 'speed', node, statRampPaint(value, SPEED_STOPS, dark))
+              applyStatLabel(label, 'speed', node, statRampPaint(value, getActiveDesign().dock.speedStops, dark))
             } else {
               const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(text)
               if (m === null) { clearStatLabel(label); continue }
               const value = Number(m[1].replace(',', '.'))
               if (!Number.isFinite(value)) { clearStatLabel(label); continue }
-              applyStatLabel(label, 'cache', node, statRampPaint(value, CACHE_HIT_STOPS, dark))
+              applyStatLabel(label, 'cache', node, statRampPaint(value, getActiveDesign().dock.cacheHitStops, dark))
             }
           }
         }
@@ -9687,7 +9955,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const SUMMARY_CLASS = 'dsh-jing-process-summary'
       const REPLACED = 'data-dsh-jing-summary-replaced'
       const ROLL_ATTR = 'data-dsh-jing-roll'
-      const ROLL_MS = 160
+      const ROLL_MS = getActiveDesign().motion.summaryRollMs
       const FIGURES = ['thinking', 'output', 'tool', 'record']
       const states = new WeakMap()
       const active = new Map()
@@ -9905,8 +10173,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       if (reduceMotion.matches) return () => {}
       const STEPS = 8
-      const FADE_MS = 240
-      const STAGGER_MS = 4.8
+      const FADE_MS = getActiveDesign().motion.revealFadeMs
+      const STAGGER_MS = getActiveDesign().motion.revealStaggerMs
       const FIRST_SIGHT_LIMIT = 200
       const REWRITE_LIMIT = 64
       const PREFIX = 'dsh-jing-tok-'
@@ -10170,7 +10438,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       // Conversation so main and embedded subagent rows do not share a phrase.
       const lastWords = new Map()
       // Overtime badge: the model has said nothing for this long while the turn waits on it.
-      const OVERTIME_MS = 10000
+      const OVERTIME_MS = getActiveDesign().motion.overtimeMs
       const baseTextNode = (running) => {
         const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
         let node = walker.nextNode()
@@ -10239,7 +10507,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
               { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
             ],
-            { duration: 120, easing: 'ease-in-out', fill: 'forwards' },
+            { duration: getActiveDesign().motion.wordOutMs, easing: getActiveDesign().motion.wordEase, fill: 'forwards' },
           ),
           inAnim: null,
         }
@@ -10255,7 +10523,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
             ],
-            { duration: 150, easing: 'ease-in-out' },
+            { duration: getActiveDesign().motion.wordInMs, easing: getActiveDesign().motion.wordEase },
           )
           return swap.inAnim.finished
         }).then(() => {
@@ -10339,7 +10607,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
             { transform: 'translate(-6px, 6px) scale(0)', opacity: 0, filter: 'blur(2px)' },
           ],
-          { duration: 120, easing: 'ease-in' },
+          { duration: getActiveDesign().motion.badgeOutMs, easing: getActiveDesign().motion.badgeOutEase },
         )
         const done = () => {
           if (state.badgeAnim === anim) state.badgeAnim = null
@@ -10368,7 +10636,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               { transform: 'translate(-8px, 8px) scale(0)', opacity: 0, filter: 'blur(2px)' },
               { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
             ],
-            { duration: 180, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' },
+            { duration: getActiveDesign().motion.badgeInMs, easing: getActiveDesign().motion.badgeInEase },
           )
         }
       }
@@ -11372,12 +11640,14 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               paletteDispose = null
             }
             appliedPalette = null
+            activeDesign = resolveDesign(resolveTheme(DEFAULT_THEME_ID))
             if (paletteStyleElement !== null) paletteStyleElement.textContent = ''
             return
           }
           const theme = resolveTheme(id)
           const resolvedId = theme?.id ?? id
           if (resolvedId === appliedPalette && paletteDispose !== null && paletteStyleElement !== null) return
+          activeDesign = resolveDesign(theme)
           if (paletteStyleElement !== null) paletteStyleElement.textContent = buildPaletteStyleCss(theme)
           // overrideTokens replaces the previous same-source layer atomically, so
           // there is no intermediate host-token frame while switching themes.
@@ -11395,6 +11665,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           settingsStyle.setAttribute('data-plugin', 'oh-my-jing')
           settingsStyle.textContent = SETTINGS_STYLE + MASCOT_SETTINGS_STYLE
           document.head.appendChild(settingsStyle)
+          const designStyle = document.createElement('style')
+          designStyle.id = 'oh-my-jing-design-style'
+          designStyle.setAttribute('data-plugin', 'oh-my-jing')
+          designStyle.textContent = buildDesignRootCss(DESIGN_DEFAULTS)
+          document.head.appendChild(designStyle)
           const paletteStyle = document.createElement('style')
           paletteStyle.id = 'oh-my-jing-palette-style'
           paletteStyle.setAttribute('data-plugin', 'oh-my-jing')
@@ -11404,6 +11679,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           return () => {
             style.remove()
             settingsStyle.remove()
+            designStyle.remove()
             paletteStyle.remove()
             paletteStyleElement = null
             clearTypography()
@@ -11458,8 +11734,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
           else document.body.removeAttribute('data-dsh-jing-chat-anim')
           if (!prefs.chatAnimations || peer) foldBusyUntil = 0
+          const designSig = JSON.stringify(getActiveDesign())
+          const withDesign = (signature) => signature === 'off' ? 'off' : `${signature}:${designSig}`
           const wanted = [
-            ['core', !peer && prefs.chatAnimations ? 'on' : 'off', () => [
+            ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
               installProcessFollow,
               installFollowTail,
@@ -11470,20 +11748,20 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               installProcessSummary,
               installRowEnter,
             ]],
-            ['reasoning', !peer && prefs.chatAnimations ? prefs.reasoningDisplay : 'off', () => [
+            ['reasoning', withDesign(!peer && prefs.chatAnimations ? prefs.reasoningDisplay : 'off'), () => [
               () => installReasoningAutoFold(prefs),
               () => installReasoningStream(prefs),
             ]],
-            ['chatSend', !peer && prefs.chatAnimations ? `${prefs.chatSend ? 'on' : 'off'}:${prefs.messageEnter}` : 'off', () => [
+            ['chatSend', withDesign(!peer && prefs.chatAnimations ? `${prefs.chatSend ? 'on' : 'off'}:${prefs.messageEnter}` : 'off'), () => [
               () => installChatSend(prefs),
             ]],
-            ['chatReveal', !peer && prefs.chatAnimations && prefs.chatReveal !== 'off' ? 'on' : 'off', () => [
+            ['chatReveal', withDesign(!peer && prefs.chatAnimations && prefs.chatReveal !== 'off' ? 'on' : 'off'), () => [
               installChatReveal,
             ]],
             ['answerAnchor', !peer && prefs.answerAnchor ? 'on' : 'off', () => [
               () => installAnswerAnchor(prefs),
             ]],
-            ['runningStatus', peer ? 'off' : 'on', () => [
+            ['runningStatus', withDesign(peer ? 'off' : 'on'), () => [
               installRunningStatus,
               installComposerRunningStatus,
             ]],
@@ -11512,9 +11790,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ['keycapDedup', 'on', () => [
               installKeycapDedup,
             ]],
-            ['caret', !peer && prefs.caretMotion !== 'off'
+            ['caret', withDesign(!peer && prefs.caretMotion !== 'off'
               ? `${prefs.palette}:${prefs.fontScheme}:${prefs.fontUi}:${prefs.fontProse}:${prefs.composerScope}:${prefs.caretColor}:${prefs.caretShape}`
-              : 'off', () => [
+              : 'off'), () => [
               () => installCaretMotion(prefs),
             ]],
             ['caretTone', !peer && prefs.caretColor !== 'native'
@@ -11529,7 +11807,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                 }
               },
             ]],
-            ['dockColors', 'on', () => [
+            ['dockColors', `on:${designSig}`, () => [
               installDockColors,
             ]],
             ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
