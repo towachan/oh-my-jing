@@ -4291,6 +4291,12 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
       padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
     }
   }
+  /* Safe-area mode already reserves env(bottom) on the frame; shrink the
+     composer-gap padding too so roomy/default never stack on top of the
+     Home Indicator inset (total gap = max(8px + gap, env(bottom))). */
+  body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-safe-area] [data-dsh-jing-composer-root="conversation"] {
+    padding-bottom: max(0px, calc(8px + var(--dsh-jing-composer-gap-px, 4px) - max(8px, env(safe-area-inset-bottom, 0px)))) !important;
+  }
   @media (orientation: landscape) and (max-height: 480px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
       padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));

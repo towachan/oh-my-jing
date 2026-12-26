@@ -1336,3 +1336,12 @@
 - 理由: HUD 宽度只需容纳换行后的 11px 读数；关闭按钮应同时成为设置开关的关闭动作，状态单一来源是 prefs。
 - 来源: 用户 2026-12-26「debug窗口窄一点 它覆盖住设置的关闭按钮 还有就是debug窗口自己关闭按钮按了不会把状态同步回设置里」；Chromium mobile 40/40、WebKit 37/37。
 - 遗留风险: HUD 在设置页打开时仍占左上部分区域，但不再遮右上关闭；hash 与设置同时开启时关闭会同时清两者。
+
+## [2026-12-26T22:16:14+08:00] PWA 底部空白：standalone env=34 与「底部间距 roomy」叠加
+- 状态: accepted
+- 上下文: 用户浏览器已正常，但 PWA standalone 底部仍有空白；HUD 读数：`standalone=true`、`env B=34px`、`frame padB=34px`、`seat padB=0px`、`dock 74,736 253×26`（dock 底 762、frame 底 812 → 50px = frame 34 + 输入框根容器 roomy 16）。
+- 方案: 安全区武装时给 `[data-dsh-jing-composer-root="conversation"]` 加 `padding-bottom: max(0px, calc(8px + var(--dsh-jing-composer-gap-px, 4px) - max(8px, env(safe-area-inset-bottom, 0px)))) !important`；与 frame bottom env、seat `max(0,8-env)` 合计恒为 `max(8px + 底部间距, env(bottom))`：浏览器 env=0 → 12/24px，PWA env=34 → 34px（只留 Home Indicator 安全区，不再叠 16px roomy）。
+- 备选: 忽略 PWA 的 env 直接贴底（会压 Home Indicator，否）；只改 roomy 规则不处理 default/theme（env 34 仍叠加 4px 及未来档位，否）；保持 50px 让用户切紧凑（34+0 仍 34，且需用户手动，否）。
+- 理由: 安全区与设计留白是同一底边，应该取 max 而不是相加；安全区较大时由 env 主导。
+- 来源: 用户 2026-12-26 PWA HUD 截图（standalone=true、env B=34、padB=34、dock 736..762）；mobile Chromium 40/40（CDP 断言 seat/root 在 env=34 下均为 0、roomy 下 root 仍 0）。
+- 遗留风险: PWA 仍会保留 34px Home Indicator 安全区（这是系统区域，不是多余留白）；真机需硬刷新确认。
