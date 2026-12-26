@@ -4269,19 +4269,11 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-right: env(safe-area-inset-right, 0px);
-    /* Cap the bottom inset at 16px so standalone PWA sits close to the edge
-       while still clearing the Home Indicator bar. */
-    padding-bottom: min(env(safe-area-inset-bottom, 0px), 16px);
+    /* Bottom inset lives on the composer seat instead of the frame, so the
+       seat's transparent/backdrop-blur surface and the conversation gradient
+       cover the strip to the screen edge (no flat band underneath). */
+    padding-bottom: 0;
     padding-left: env(safe-area-inset-left, 0px);
-  }
-  /* Light theme: the bottom safe-area strip sits under the conversation root's
-     gradient (base + 10% link at the bottom). Paint that strip with the same
-     bottom colour so it blends instead of showing as an extra flat band. */
-  body[data-oh-my-jing][data-dsh-jing-safe-area]:not([data-ds-dark-theme]) [data-slot="root"] > div {
-    background-image: linear-gradient(to top,
-      color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-base)) 0,
-      color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-base)) 16px,
-      transparent 16px);
   }
   /* Drawer sidebar and the floating opener sit outside the frame content box. */
   body[data-dsh-jing-safe-area] [data-sidebar-drawer] [data-slot="sidebar"] > div {
@@ -4296,21 +4288,22 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
   body[data-dsh-jing-safe-area] [data-sidebar-right-panel="fullscreen"] {
     --dsh-sidebar-right-panel-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) + 1px) !important;
+    padding-bottom: min(env(safe-area-inset-bottom, 0px), 16px);
   }
   @media (max-width: 560px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-      padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
+      padding-bottom: calc(min(16px, env(safe-area-inset-bottom, 0px)) + max(0px, calc(8px - env(safe-area-inset-bottom, 0px))));
     }
   }
-  /* Safe-area mode already reserves capped env(bottom) on the frame; shrink the
-     seat and composer-gap padding against raw env too, so with a large real
-     inset the total gap is the 16px cap instead of stacking the preference. */
+  /* The seat now carries the capped env(bottom) too. Shrink the composer-gap
+     padding against raw env so with a large real inset the total gap is the
+     16px cap instead of stacking the preference. */
   body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-safe-area] [data-dsh-jing-composer-root="conversation"] {
     padding-bottom: max(0px, calc(8px + var(--dsh-jing-composer-gap-px, 4px) - max(8px, env(safe-area-inset-bottom, 0px)))) !important;
   }
   @media (orientation: landscape) and (max-height: 480px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-      padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
+      padding-bottom: calc(min(16px, env(safe-area-inset-bottom, 0px)) + max(0px, calc(8px - env(safe-area-inset-bottom, 0px))));
     }
   }
   body[data-oh-my-jing][data-dsh-jing-safe-area]::before {
