@@ -1220,3 +1220,10 @@
 - 理由: 未引号 URL 在 CSS Syntax 中与注释/预剥离分歧是根因；强制引号是简单、可验证的收紧；CSSStyleSheet 纵深防御覆盖未来解析差异。
 - 来源: Post-flight theme-b2-postflight.md；themes-unit 8/8、themes-b2 17/17、themes-css 10/10、settings 248、mobile 16。
 - 遗留风险: 仍仅本地高级功能：`*`/祖先选择器可能隐藏设置页外层容器（Donut 只排除 settings 子树），清空/删除主题可恢复；Host 需重启；真实 Firefox/Safari 未测；B2 文档和测试补齐后仍待 Post-flight 复验。
+
+## [2026-12-26T17:25:00+08:00] 主题 B2 最终验收结果
+- 状态: accepted
+- 上下文: B2 经四轮独立 Post-flight（紧邻 url()/未引号 URL/注释逃逸、CSSNestedDeclarations 误杀、表单边界和文档失配）；最后一轮 HEAD `53e422d` 复核成立，0 Blocker / 0 Major / 仅 handoff 文案收口 Nit；测试 41/41 单测、themes-b1 16/16、themes-css 10/10、themes-b2 17/17、build check 通过。
+- 方案: 保留 B2 实现（scoped customCss + 可视化编辑器/预览），收口 handoff/plan/testing 状态；提醒用户重启 DSH 宿主加载 `src/themes/schema.js`/`store.js`；真实 Firefox/Safari 与设置/移动端由主会话基线覆盖。
+- 来源: `theme-b2-postflight-4.md`、提交 `53e422d`、docs/testing 第149轮。
+- 遗留风险: Host 重启前旧进程仍拒绝 `customCss`；Firefox/Safari `@scope`/CSSNestedDeclarations 未实测。

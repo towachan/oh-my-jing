@@ -1021,6 +1021,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - Nit：删除重复 `themeErr.not-found`；编辑标题改「编辑主题」；design 字段 aria-label 用完整路径（shape.cardRadius vs settings.cardRadius 不再撞名）；文档修正「单遍」表述与「隐藏外层容器」文案。
   - 三轮 Post-flight 补修：`CSSNestedDeclarations` 加入 scope 内规则白名单（合法 CSS Nesting/`@scope` 顶层声明不再被误拦）；补 `myurl()/--url()/0url()` 正向边界单测 + `themes-css` 嵌套 `@media` 声明注入断言；文档同步。
 - 测试：themes-unit 8/8、themes-b1 16/16、themes-css 10/10、themes-b2 17/17、全量单测 41/41、build check 通过；settings 248/mobile 16 在主会话通过（子代理沙箱同类 e2e 受阻，记录在复核笔记）。
+## 2026-12-26 第一百四十九轮：主题 B2 终验
+
+- 独立 Post-flight 终验（theme-b2-postflight-4.md，HEAD `53e422d`）：**成立**，0 Blocker / 0 Major / 仅 handoff 收口 Nit；Chromium 153 实跑合法 CSS Nesting/@scope 顶层声明 9/9、恶意规则 15/15 三层拒绝、Host/Client 38 项边界 0 漂移；`build-client --check`、单测 41/41、themes-b1 16/16、themes-css 10/10、themes-b2 17/17 通过；脱敏 0 命中。
+- 收口：handoff/plan 状态改为终验通过；`src/themes/schema.js`/`store.js` 仍需用户重启 DSH 宿主加载；settings 248/mobile 16 主会话通过（终验轮 diff 未触及，沿用基线）。
 
 ## 边界
 
