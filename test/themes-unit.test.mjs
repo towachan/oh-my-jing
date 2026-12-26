@@ -67,6 +67,7 @@ test('shared theme schema rejects the preflight bypasses and resource abuse', ()
     ':scope { background: url("data:image/svg+xml;base64,PHN2Zz4="); }',
     ':scope { background: url("data:image/svg+xml,%3Csvg%3E%3Cstyle%3E@import%20url%28https://evil.example/a.css%29%3C/style%3E%3C/svg%3E"); }',
     ':scope { color: red; /* unterminated',
+    '.a { background: url(data:image/svg+xml,/*); } } html { --escaped-root: 1; background: url(https://evil.example/leak.png); } .dsh-jing-settings { display: none !important; } @property --pwn { syntax: "<color>"; initial-value: rgb(1,2,3); } .b { x: url(data:image/svg+xml,*/); }',
   ]) {
     const theme = baseTheme(); theme.customCss = badCss
     assert.throws(() => validateTheme(theme, { designDefaults: defaults, allowCustomCss: true }), (error) => error.code === 'invalid-custom-css' || error.code === 'custom-css-too-large', badCss)
@@ -287,6 +288,7 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
   assert.equal(runtime.isSafeExternalTheme(withCss), true)
   assert.equal(runtime.sanitizeExternalTheme(withCss).customCss, withCss.customCss)
   const badCssTheme = baseTheme(); badCssTheme.customCss = '@import url("https://evil.example/x.css");'
+  assert.equal(runtime.isSafeExternalTheme(badCssTheme), false)
   const sanitized = runtime.sanitizeExternalTheme(badCssTheme)
   assert.equal(sanitized.id, badCssTheme.id)
   assert.equal(Object.hasOwn(sanitized, 'customCss'), false)
@@ -299,6 +301,7 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
     'a { color: red; } } body { display: none; } a {',
     ':scope { background: url("data:image/svg+xml;base64,PHN2Zz4="); }',
     ':scope { color: red; /* unterminated',
+    '.a { background: url(data:image/svg+xml,/*); } } html { --escaped-root: 1; background: url(https://evil.example/leak.png); } .dsh-jing-settings { display: none !important; } @property --pwn { syntax: "<color>"; initial-value: rgb(1,2,3); } .b { x: url(data:image/svg+xml,*/); }',
   ]) assert.notEqual(runtime.customCssError(badCss), null, badCss)
 })
 

@@ -73,7 +73,7 @@ try {
   await page.waitForTimeout(500)
   await openSettings(page)
 
-  const css = ':scope { --dsh-jing-css-probe: rgb(7, 8, 9); }\n@media (min-width: 1px) { :scope { --dsh-jing-css-media: rgb(10, 20, 30); } }'
+  const css = ':scope { --dsh-jing-css-probe: rgb(7, 8, 9); }\n@media (min-width: 1px) { :scope { --dsh-jing-css-media: rgb(10, 20, 30); } }\n.dsh-jing-settings { display: none !important; }'
   await page.locator('input[data-theme-file]').setInputFiles({ name: 'css-theme.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(makeTheme('css-theme', css))) })
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="import"]')
   await page.locator('.dsh-jing-theme-save').click()
@@ -83,7 +83,8 @@ try {
   check('customCss is injected in a scoped, settings-excluded style after importing an external theme', injected.exists
     && injected.palette === 'css-theme'
     && injected.text.startsWith('@scope (body[data-oh-my-jing][data-dsh-jing-palette="css-theme"]) to (.dsh-jing-settings) {')
-    && injected.probe === 'rgb(7, 8, 9)' && injected.media === 'rgb(10, 20, 30)', injected)
+    && injected.probe === 'rgb(7, 8, 9)' && injected.media === 'rgb(10, 20, 30)'
+    && await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-jing-settings')).display !== 'none'), injected)
 
   // Switching to a built-in theme removes the custom style; switching back re-injects it.
   await page.locator('.dsh-jing-palette[data-palette="deepseek"]').click()
@@ -95,7 +96,7 @@ try {
   check('switching back re-injects the scoped customCss', back.exists && back.probe === 'rgb(7, 8, 9)')
 
   // Same-id update changes the injected CSS.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="css-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="css-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await showJsonEditor(page)
   const updated = makeTheme('css-theme', ':scope { --dsh-jing-css-probe: rgb(11, 12, 13); }')
@@ -105,7 +106,7 @@ try {
   check('same-id edit updates the injected customCss', (await readCssState(page)).text.includes('rgb(11, 12, 13)'))
 
   // Invalid customCss is rejected client-side and keeps the previous preview/theme.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="css-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="css-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await showJsonEditor(page)
   await page.locator('.dsh-jing-theme-json').fill(JSON.stringify(makeTheme('css-theme', '@property --x { syntax: "<color>"; initial-value: red; }')))

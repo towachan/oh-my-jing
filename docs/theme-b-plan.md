@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | 全部用户设置/偏好 | Host `$DSH_HOME/oh-my-jing/prefs.json`，浏览器 `localStorage['oh-my-jing:prefs']` 为首屏缓存/回退 | 29 个字段；Host 主存与 localStorage 缓存/迁移见 [docs/prefs-host-plan.md](prefs-host-plan.md)。 |
 | 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；运行时不从 Host 读取。 |
-| 外部主题定义 | 尚无 | B1 计划存 `$DSH_HOME/oh-my-jing/themes/<id>.json`。 |
+| 外部主题定义 | **已实现（B1/B2）** | 存 `$DSH_HOME/oh-my-jing/themes/<id>.json`（envelope）；外部主题可选 `customCss`。 |
 | 用户设置 Host 持久化 | 已实现（独立） | 见 [docs/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 分开。 |
 | 角色包 | Host `$DSH_HOME/oh-my-jing/mascots/<id>/` | 已由 `/oh-my-jing/mascots` owner-only 路由管理；prefs 只保存选中的 pack id/开关。 |
 | 系统监控历史 | Host `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 运行数据，不是设置。 |
@@ -54,7 +54,7 @@
   - **导入 JSON**：文件选择或粘贴文本；解析→校验→显示错误或保存；
   - **导出 JSON**：当前主题（内置/外部都可）导出，便于复制改；
   - **复制为自定义**：以内置或外部主题为模板，生成新 id（用户可改）并保存；
-  - **编辑 JSON**：文本编辑已有外部主题，保存前校验；
+  - **编辑主题**：表单/JSON 双视图编辑已有外部主题，保存前校验；
   - **删除**：仅外部主题，删除当前项时回退默认。
 - 所有错误用当前语言提示；导入/保存成功立即刷新列表并应用；不改动内置主题文件。
 - B1 **不实现**可视化颜色/字段编辑器、不实现 `customCss`；`customCss` 字段在 B1 校验中拒绝或忽略（实现时选一种并写明，建议 schema 预留但明确提示仅 B2 支持）。
@@ -76,7 +76,7 @@
   - 错误 `{ ok:false, error:<code>, field? }`；客户端按 code 走当前语言提示，不暴露磁盘路径。
 - **共享校验**：`src/themes/schema.js` 供 `scripts/build-client.mjs` 与 Host 共用；对外部主题做顶层/样式键白名单、危险原型键拒绝、严格 `url(...)` 解析与 SVG data URL 扫描、资源上限、`customCss` 明确拒绝（`custom-css-unsupported`）；客户端缓存/Host 返回值再做轻量防御校验。
 - **客户端**：内置 + Host 外部主题动态合并（内置顺序不变，外部按 id 排序）；`localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的**单个外部主题**（`{ schemaVersion:1, sig, theme }`）；启动先读缓存后 GET，聚焦/可见/online/设置页 12s 轮询回读；`applyPalette` 按内容签名去重，同 id 更新重应用 palette CSS/design/功能组；`data-dsh-jing-theme-rev` 变化驱动 Monitor/Dock/Caret 刷新；合法未知 palette 保留在 prefs 不自动写回，运行时回退默认并提示，用户主动点「使用默认主题」才写回；用户主动删除当前外部主题才写回默认并清缓存。
-- **设置页**：配色方案卡片列内置 + 外部（外部徽章/编辑 JSON/删除）；工具栏导入 JSON（文件或粘贴文本）、复制为自定义（自动新 id）、导出当前主题（下载裸 JSON）；JSON 编辑保存走 Host 校验；错误/提示使用当前语言；布局保持 390px 移动端不横向溢出。
+- **设置页**：配色方案卡片列内置 + 外部（外部徽章/编辑主题/删除）；工具栏导入 JSON（文件或粘贴文本）、复制为自定义（自动新 id）、导出当前主题（下载裸 JSON）；JSON 编辑保存走 Host 校验；错误/提示使用当前语言；布局保持 390px 移动端不横向溢出。
 - **测试**：`test/themes-unit.test.mjs` 覆盖共享 schema 绕过/原型键/上限、envelope/列表隔离/排序/symlink/限额/路由 owner/409/404/405/413；`test/themes-b1.mjs` 覆盖 UI 导入/导出/复制/同 id 编辑重应用/非法 customCss/删除当前回退/未知 palette 提示/390 布局/跨浏览器 context 加载与聚焦同步；见 `docs/testing.md` 第一百三十八轮。
 
 ## B2：自定义 CSS + 可视化编辑器
@@ -101,13 +101,13 @@
 
 ### B2a：customCss（已实现 2026-12-26）
 
-- **Schema/Host**：外部主题可选 `customCss`（UTF-8 字节 ≤64 KiB；仅 external；内置 `themeConfig` 校验仍拒绝）；共享 `src/themes/schema.js` 增加 CSS 安全校验（平衡括号/字符串/注释；拒绝 `@import`、`@font-face`/`@namespace`/外部 url、`javascript:`、`<script`/`</style`、`expression()`、`-moz-binding`、`behavior` 等；data:image/svg+xml 走现有解码安全扫描；拒绝会越界的全局根选择器 `html`/`:root`/`:scope` 直接命中或按 `@scope` 实测收紧）；Host 文件 256 KiB 总限保持不变；错误码结构化并补客户端翻译。客户端轻量校验 mirror（缓存也过校验）；B1 的 `custom-css-unsupported` 拒绝逻辑/测试更新为 B2 接受。
-- **运行时**：仅当前外部主题且 `themeEnabled` 时注入 `<style id="oh-my-jing-custom-style" data-plugin="oh-my-jing">`；内容 `@scope (body[data-oh-my-jing][data-dsh-jing-palette="<id>"]) to (.dsh-jing-settings) { ... }`（Donut Scope 排除设置页自身，防止 `*` 规则锁死设置弹窗；`:scope`/`&` 允许用于锚定主题 body；`@keyframes` 禁止避免全局动画名泄漏，仅允许 `@media`/`@supports`/`@container`/`@layer`）；`@scope` 支持检测（`CSSScopeRule` + `replaceSync` 探针；实测目标 Playwright Chromium 153 支持；不支持时跳过注入 + 只 warn 一次 + UI 提示，绝不裸注入）；切换/关闭/删除/同 ID 更新/编辑器草稿预览时同步更新或清空移除；非法/超长 CSS 在 Host 保存时拒绝，客户端运行时/缓存仅剥离非法 `customCss` + warn（保留主题其余部分），注入前复检；样式注入失败不影响主题。
+- **Schema/Host**：外部主题可选 `customCss`（UTF-8 字节 ≤64 KiB；仅 external；内置 `themeConfig` 校验仍拒绝）；共享 `src/themes/schema.js` 增加 CSS 安全校验（单遍语义：禁反斜杠/控制符/HTML；平衡括号；at-rule 白名单；拒绝 `@import`/`@font-face`/`@namespace`/外部 url/未加引号 `url()`/`javascript:`/`<script`/`</style`/`expression()`/`-moz-binding`/`behavior`；data:image/svg+xml 走现有解码安全扫描；`:scope`/`&` 在 `@scope body` 内合法；注入前用 `CSSStyleSheet.replaceSync` 纵深验证只产生单个 `CSSScopeRule`）；Host 文件 256 KiB 总限保持不变；错误码结构化并补客户端翻译。客户端轻量校验 mirror（缓存也过校验）；B1 的 `custom-css-unsupported` 拒绝逻辑/测试更新为 B2 接受。
+- **运行时**：仅当前外部主题且 `themeEnabled` 时注入 `<style id="oh-my-jing-custom-style" data-plugin="oh-my-jing">`；内容 `@scope (body[data-oh-my-jing][data-dsh-jing-palette="<id>"]) to (.dsh-jing-settings) { ... }`（Donut Scope 排除 `.dsh-jing-settings` 子树；注意它不能阻止 `*`/祖先选择器打开设置页外层容器，仍是本地高级功能，清除/删除主题可恢复；`:scope`/`&` 允许用于锚定主题 body；`@keyframes`/`@property` 禁止避免全局动画名/自定义属性泄漏，仅允许 `@media`/`@supports`/`@container`/`@layer`；`url()` 必须加引号且仅允许安全 `data:image/svg+xml,`）；`@scope` 支持检测（`CSSScopeRule` + `replaceSync` 探针；实测目标 Playwright Chromium 153 支持；不支持时跳过注入 + 只 warn 一次 + UI 提示，绝不裸注入）；切换/关闭/删除/同 ID 更新/编辑器草稿预览时同步更新或清空移除；非法/超长 CSS 在 Host 保存时拒绝，客户端运行时/缓存仅剥离非法 `customCss` + warn（保留主题其余部分），注入前复检；样式注入失败不影响主题。
 - **UI**：JSON 编辑器允许/校验 `customCss`；可视化编辑器的 customCss 文本区（B2b 共用）。
 
 ### B2b：可视化编辑器（已实现 2026-12-26）
 
-- **入口/布局**：B1 主题编辑器增加「表单 / JSON」双视图（同一草稿）；JSON 视图保留完整裸主题对象；表单视图字段：`name.zh/en`、id（编辑锁 id）、`swatch`、7 个 seed 色 + `darkFilled`、`light`/`dark` 各 8 个基础色、全部 10 组 `design`、`customCss`。`styles.*` 不在表单中，提示用 JSON 编辑；**不含字体字段**。
+- **入口/布局**：B1 主题编辑器增加「表单 / JSON」双视图（同一草稿）；JSON 视图保留完整裸主题对象；表单视图字段：`name.zh/en`、id（编辑模式锁定，copy/import 可改）、`swatch`、6 个 seed 色 + `darkFilled`、`light`/`dark` 各 8 个基础色、全部 10 组 `design`、`customCss`。`styles.*` 不在表单中，提示用 JSON 编辑；**不含字体字段**。
 - **Design 表单**：按 `DESIGN_SHAPE` 类型生成控件（数字/单行文本/颜色/文本域/时间函数）；`thinking.textMix` 两项百分比和 100；`dock` 的 `contextStops`（at/color 行）、`statToneColors`、`cacheHitStops`/`speedStops` 用可增删列表；主题 `design` 保持**局部覆盖**：表单显示生效值，只有修改/显式设置才写入 `design` override，提供单字段/组「恢复默认」；表单校验与 JSON 校验同源（客户端轻量 + Host 共享 schema）。
 - **实时预览（已实现语义）**：表单/JSON 草稿在设置页临时应用为当前页面主题（独立 `previewTheme` 槽，不写 Host/prefs/cache、不进正式 registry）；取消/关闭/卸载恢复已保存主题；Host themes 刷新期间预览不被覆盖；预览 90ms 防抖；`themeEnabled=false` 时暂停预览并提示但可编辑保存；保存成功按 `refreshNow → 新 id writePrefs → 清预览 → 关编辑器` 零闪交接；保存失败保留草稿与错误：内容校验失败（400/413）清预览回退已保存主题，409 重名/网络错误保持当前有效预览；主题 off 时禁用预览；点击其它主题卡片会先关闭编辑器/清预览。
 - **测试**：B2a `themes-unit`（customCss 接受/拒绝、scope 越界、HTML/URL 绕过、字节上限、错误码）；e2e customCss 注入/清理/切主题/同 ID 更新/主题关闭/删除/不支持 @scope 模拟/非法 CSS；B2b e2e 表单编辑字段、设计覆盖局部写入、恢复默认、预览取消回滚、JSON/表单同步、保存失败、390 移动端、无 console error；回归 themes-b1 16/16、settings 248、mobile 16 等。
@@ -118,6 +118,6 @@
 2. 主要风险：启动异步/首屏闪主题、prefs 迁移覆盖、并发写入 revision、Host 与构建校验漂移、外部主题删除时当前选中回退、B2 `@scope` 兼容与 CSS 注入面、DSH 0.4 API 未实测。
 3. 主题 B1/B2 实现前需按项目规则做 Pre-flight 复核；完成后做 Post-flight 验收与全量主题/设置回归。
 
-## 待确认（B2 实现前）
+## 已确认（B2 实现前已拍板；实现完成）
 
 - B1 已按推荐拒绝 `customCss`（明确错误码 `custom-css-unsupported`，不静默忽略）；B2 范围已定（C 字体不做；颜色+全部 design+customCss 表单；styles JSON），实现前做 Pre-flight。

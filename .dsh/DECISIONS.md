@@ -1211,3 +1211,12 @@
 - 理由: Donut Scope + 词法校验闭合已知穿透面；独立预览避免污染 Host/cache；局部 design 覆盖保留继承；表单只覆盖用户需要的颜色/design/customCss，复杂 styles 保留 JSON。
 - 来源: 用户 2026-12-26「1. C 2. 按你建议的来」；Pre-flight `theme-b2-preflight.md`；测试 themes-unit 8/8、themes-b1 16/16、themes-css 10/10、themes-b2 13/13、settings 248/248、mobile 16/16、单测 41/41。
 - 遗留风险: B2 修改 `src/themes/schema.js`/`store.js` 需重启 DSH 宿主加载；真实 Firefox/Safari @scope 未测；公式/字段标签仅用 key 名（中文分组标签），后续可补字段级文案；B2 实现尚未做 Post-flight。
+
+## [2026-12-26T17:20:00+08:00] 主题 B2 Post-flight 修复：未引号 URL 逃逸与非引号限制
+- 状态: accepted
+- 上下文: 独立 Post-flight 在 Chromium 153 复现未加引号 `url(data:image/svg+xml,/*)` 让预剥离注释吞掉 `}` 及后续规则，逃出 `@scope`/Donut Scope 并注入外链/@property；另发现 copy/import 表单 id 被锁、非法 JSON 可切表单丢编辑、嵌套 design 无标题/无组级重置、本地校验失败未清预览、isSafeExternalTheme 漏检 customCss、文档多处失配。
+- 方案: 两端 `validateCustomCss`/`customCssError` 拒绝所有未加引号 `url()`（只允许引号形式且仅 data:image/svg+xml, + 解码扫描）；`buildCustomStyleCss` 用 `CSSStyleSheet.replaceSync` 验证顶层仅单个 `CSSScopeRule`；ThemeForm id 仅 edit 锁定；jsonError 阻止切表单；嵌套 design 加标题/完整路径 aria/组级恢复默认；本地 customCss 校验失败清预览；isSafeExternalTheme 校验 customCss；表单清空 customCss 删键；按钮改「编辑主题」；文档按独立复核修正。
+- 备选: 单遍词法器（工作量更大）；只禁注释绕过（仍可被其他 URL 字符边界绕，不选）；保留未引号 URL 仅做后校验（浏览器解析与预剥离分歧不可靠，否决）。
+- 理由: 未引号 URL 在 CSS Syntax 中与注释/预剥离分歧是根因；强制引号是简单、可验证的收紧；CSSStyleSheet 纵深防御覆盖未来解析差异。
+- 来源: Post-flight theme-b2-postflight.md；themes-unit 8/8、themes-b2 17/17、themes-css 10/10、settings 248、mobile 16。
+- 遗留风险: 仍仅本地高级功能：`*`/祖先选择器可能隐藏设置页外层容器（Donut 只排除 settings 子树），清空/删除主题可恢复；Host 需重启；真实 Firefox/Safari 未测；B2 文档和测试补齐后仍待 Post-flight 复验。

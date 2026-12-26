@@ -180,7 +180,7 @@ try {
   await waitFor(async () => (await readThemeUi(page)).bodyPalette === 'ocean')
   const revBefore = (await readThemeUi(page)).bodyRev
   const card = page.locator('.dsh-jing-palette-card[data-theme-id="ocean"]')
-  await card.locator('.dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await card.locator('.dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await showJsonEditor(page)
   const edited = makeTheme('ocean', {

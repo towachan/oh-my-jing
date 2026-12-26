@@ -1004,8 +1004,15 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 实现：主题编辑器「表单 / JSON」双视图；表单覆盖名称/id/swatch、6 seed 色+darkFilled、明暗 8 基础色、全部 10 组 `design`（按 `DESIGN_DEFAULTS` 类型生成数字/文本/颜色/数组；`textMix` 和 100；`dock.contextStops`/`statToneColors`/`cacheHitStops`/`speedStops` 列表 + 联动提示；逐字段/组恢复默认；保持局部覆盖不物化默认值）、`customCss` 文本区；`styles.*` 提示走 JSON；不含字体（C）。JSON/表单同一草稿，非法 JSON 不允许切表单；颜色输入 #RGB 自动展开 #rrggbb；数字输入保留字符串态。
 - 预览：独立 `previewTheme` 槽 + 90ms 防抖；不写 Host/prefs/cache；`buildThemeTokens(theme|id)` 支持草稿对象，applyPalette/设计签名/`data-dsh-jing-theme-rev`（`preview:` 前缀）/customCss 同步；取消/关闭/Esc/组件卸载恢复；Host 轮询不覆盖；themeEnabled=false 暂停并提示；保存成功 `refreshNow → 新 id writePrefs → 清预览 → 关编辑器`；400/413 清预览，409/网络保持预览；点击其他主题卡片先关编辑器。
-- 测试：新增 `themes-b2` 13/13（表单默认视图、颜色实时预览不动 Host 文件、取消恢复、保存种子色、design 局部覆盖保存/恢复默认、JSON↔表单同步、表单 customCss 预览、390 展开 dock 表单不溢出、无 console error）；`themes-b1` 16/16、`themes-css` 10/10、单测 41/41、`settings` 248/248、`mobile` 16/16 回归通过；build check 通过。
+- 测试：新增 `themes-b2` 13/13（后续第一百四十七轮补到 17/17）（表单默认视图、颜色实时预览不动 Host 文件、取消恢复、保存种子色、design 局部覆盖保存/恢复默认、JSON↔表单同步、表单 customCss 预览、390 展开 dock 表单不溢出、无 console error）；`themes-b1` 16/16、`themes-css` 10/10、单测 41/41、`settings` 248/248、`mobile` 16/16 回归通过；build check 通过。
 - 待办：`src/themes/*` 修改需重启 DSH 宿主；Post-flight 待做。
+## 2026-12-26 第一百四十七轮：主题 B2 Post-flight 修复
+
+- 独立 Post-flight（theme-b2-postflight.md）报 1 Blocker/4 Major/多 Nit，已修：
+  - Blocker：未加引号 `url(data:image/svg+xml,/*)` 被预剥离注释误吞、可使 `}` 逃出 `@scope` 并注入外链/`@property`；两端校验改为拒绝未加引号 `url()`（只允许引号 URL + 安全 data:image/svg+xml），注入前用 `CSSStyleSheet.replaceSync` 校验顶层仅单个 `CSSScopeRule`；themes-unit 加 payload 负例。
+  - Major：`ThemeForm` id 仅 edit 模式锁定、copy/import 可改；非法 JSON 时禁切表单（tab disabled + switch 守卫）；design 嵌套对象（contextStops/statToneColors）显示分组标题、数组 aria-label 带完整路径、每组提供「恢复本组默认」；客户端拦截非法 customCss 保存失败也清预览；`isSafeExternalTheme` 补 customCss 校验；表单清空 customCss 时删键；文案「编辑主题」；`themeErr.custom-css-unsupported` 提示需重启旧宿主。
+  - 文档：修正 plan/handoff/theme-b-plan/ui-glossary 的 B2 状态、测试数字、按钮/锚点/seed 6/Donut 实测限制（`*` 仍可能命中设置页祖先容器，属本地高级功能残留风险）；theme-b-plan 明确 `url()` 必须引号。
+- 测试：`themes-unit` 8/8（新增 client/Host 逃逸 payload、isSafe 负例）；`themes-b2` **17/17**（新增非法 JSON 禁切表单、本地非法 customCss 清预览、copy 表单改 id、reset 按钮断言）；`themes-css` 10/10（新增 `.dsh-jing-settings` 不被 customCss 隐藏断言）；`themes-b1` 16/16 待复跑；`settings` 248/248、`mobile` 16/16 已在主会话通过；build check 通过。
 
 ## 边界
 
