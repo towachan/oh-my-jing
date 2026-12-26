@@ -1131,3 +1131,12 @@
 - 理由: 修复真实数据丢失/远端覆盖与校验漂移；保持 Host 主存和 e2e 真实路径。
 - 来源: 洛漓 Post-flight `prefs-host-postflight.md`；测试：prefs-unit 6/6、prefs-host 11/11、单测合计 33/33（见 docs/testing 第 135 轮）。
 - 遗留风险: 未做 DSH 0.4 运行态/反代子路径/Firefox-Safari/弱网 keepalive 实机；主题 B 仍仅设计文档。
+
+## [2026-12-26T13:35:00+08:00] session-activity 自动展开父分组滚动到底部；Host prefs 待空闲重启
+- 状态: accepted
+- 上下文: 用户反馈子条目多的 session-activity 父条目自动展开时不会滚动到底部；同时要求重启 Host 路由加载记待办，当前有其他会话在跑暂不重启。
+- 方案: `renderSourceGroup` 在自动展开（活跃来源、无手动 override）初始/每次重绘及活跃切换后，对 `bodyInner` 置 `scrollTop = scrollHeight`；手动展开不变。待办记录在 handoff/plan：空闲后重启 DSH 宿主加载 `/oh-my-jing/prefs` 并刷新验证迁移；重启前客户端 local-only 回退。
+- 备选: 仅首次展开滚底（新条目到来仍停顶部，否）；手动展开也强制滚底（改变既有行为，否）；立即重启（用户明确其他会话在跑，暂缓）。
+- 理由: 自动展开的目的就是跟随运行中的最新子项；与嵌入测试的 280px 内部滚动一致。
+- 来源: 用户 2026-12-26 反馈；`test/embedded.mjs` 新增断言 15/15。
+- 遗留风险: 自动展开期间用户手动上滚后，下一次重绘仍会回到到底部（当前未记忆用户上滚意图）；重启 Host 路由待用户空闲执行。

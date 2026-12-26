@@ -246,6 +246,7 @@ try {
     const group = block?.querySelector('.session-activity-flow-group')
     const groupSummary = group?.querySelector('.session-activity-flow-summary')
     const groupBody = group?.querySelector('.session-activity-flow-group-items')
+    const groupInner = groupBody?.querySelector('.session-activity-flow-group-inner')
     const child = groupBody?.querySelector('.session-activity-flow-item')
     const childSummary = child?.querySelector('.session-activity-flow-summary')
     const childText = child?.querySelector('.session-activity-flow-text')
@@ -257,6 +258,9 @@ try {
       groupExpanded: groupSummary?.getAttribute('aria-expanded') ?? null,
       groupBodyOpen: groupBody?.hasAttribute('data-open') ?? false,
       groupChildren: groupBody?.querySelectorAll('.session-activity-flow-item').length ?? 0,
+      groupScrollTop: groupInner?.scrollTop ?? null,
+      groupClientHeight: groupInner?.clientHeight ?? null,
+      groupScrollHeight: groupInner?.scrollHeight ?? null,
       groupRunning: groupSummary?.hasAttribute('data-running') ?? false,
       groupShimmer: (groupStyle?.animationName ?? '').includes('session-activity-shimmer') && (groupStyle?.backgroundImage ?? '').includes('linear-gradient'),
       childRunning: childSummary?.hasAttribute('data-running') ?? false,
@@ -275,17 +279,25 @@ try {
   check('running source group auto-expands with shimmer and no status dot', runningState.dots === 0 && runningState.groupExpanded === 'true'
     && runningState.groupBodyOpen === true && runningState.groupChildren === 20
     && runningState.groupRunning && runningState.groupShimmer && runningState.childRunning && runningState.childShimmer, runningState)
+  check('auto-expanded running source group scrolls its capped body to the latest child', runningState.groupScrollHeight !== null
+    && runningState.groupClientHeight !== null && runningState.groupScrollHeight > runningState.groupClientHeight
+    && runningState.groupScrollTop !== null
+    && runningState.groupScrollTop + runningState.groupClientHeight >= runningState.groupScrollHeight - 2, {
+      scrollTop: runningState.groupScrollTop,
+      clientHeight: runningState.groupClientHeight,
+      scrollHeight: runningState.groupScrollHeight,
+    })
   check('source-group child rows stay collapsed by default', runningState.childExpanded === 'false' && runningState.childDetailsOpen === false && runningState.childDetailsInert === true, runningState)
   check('source group/child rows show icons with flow-style arrows (expanded up, collapsed icon)', runningState.leadingIcons >= 2 && runningState.oldChevrons === 0
     && runningState.groupIconOpacity === '0' && runningState.groupUpOpacity === '1'
     && runningState.childIconOpacity === '1' && runningState.childDownOpacity === '0', runningState)
 
-  const embeddedChildSummary = page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item .session-activity-flow-summary').first()
+  const embeddedChildSummary = page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item:last-child .session-activity-flow-summary')
   const childBox = await embeddedChildSummary.boundingBox()
   if (childBox) await page.mouse.move(childBox.x + childBox.width / 2, childBox.y + childBox.height / 2)
   await page.waitForTimeout(180)
   const hoverState = await page.evaluate(() => {
-    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item:last-child')
     const summary = child?.querySelector('.session-activity-flow-summary')
     return {
       icon: summary?.querySelector('.session-activity-flow-icon') ? getComputedStyle(summary.querySelector('.session-activity-flow-icon')).opacity : null,
@@ -297,13 +309,13 @@ try {
   await embeddedChildSummary.click()
   await page.waitForTimeout(100)
   const childMid = await page.evaluate(() => {
-    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item:last-child')
     const details = child?.querySelector('.session-activity-details')
     return { height: details ? details.getBoundingClientRect().height : 0, transition: details ? getComputedStyle(details).transitionProperty : '' }
   })
   await page.waitForTimeout(220)
   const childOpen = await page.evaluate(() => {
-    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item:last-child')
     const details = child?.querySelector('.session-activity-details')
     return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, display: details ? getComputedStyle(details).display : null, height: details ? Math.round(details.getBoundingClientRect().height) : 0, text: details?.textContent ?? '', hasMono: details?.querySelector('.session-activity-lines') !== null }
   })
@@ -314,7 +326,7 @@ try {
   await embeddedChildSummary.click()
   await page.waitForTimeout(260)
   const childClosed = await page.evaluate(() => {
-    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item')
+    const child = document.querySelector('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group-items .session-activity-flow-item:last-child')
     const details = child?.querySelector('.session-activity-details')
     return { expanded: child?.querySelector('.session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null, open: details?.hasAttribute('data-open') ?? false, inert: details?.inert ?? null, height: details ? Math.round(details.getBoundingClientRect().height) : null, opacity: details ? getComputedStyle(details).opacity : null }
   })

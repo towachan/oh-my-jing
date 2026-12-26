@@ -940,6 +940,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 文档：修正 `prefs-host-plan.md` 未落地/鉴权/GET updatedAt/debounce 矛盾、`theme-b-plan.md` localStorage 旧表述；README 补 src/prefs。
   - 测试：`prefs-unit` 仍 6/6（增补 aborted/HEAD/嵌套未知键/rev0 onlyIfAbsent/超限等断言）；`prefs-host` **11/11**（新增未知 palette 显式切回默认、字体换行迁移归一）；单测合计 33/33；`node scripts/build-client.mjs --check` 通过。
 - 未验证：DSH 0.4 运行态；反代子路径；Firefox/Safari 与弱网 keepalive 实机；主题 B 仍未落地。
+## 2026-12-26 第一百三十六轮：session-activity 自动展开父分组滚动到底部 + 重启待办
+
+- 修复 `renderSourceGroup`：自动展开（`targetOpen && override === undefined`，活跃来源组）在初次挂载与每次重绘/活跃切换后，对受限内部滚动容器 `.session-activity-flow-group-inner` 设置 `scrollTop = scrollHeight`，使新条目/运行中条目保持可见；手动展开与完成折叠行为不变。
+- 测试：`test/embedded.mjs` 新增自动展开父分组滚底断言（`scrollTop + clientHeight >= scrollHeight - 2`），并因内容滚底把 hover/展开测试目标改为最后一条可见子项；`embedded` **15/15**。
+- 待办（用户要求暂缓）：当前有其他会话在跑，**暂不重启 DSH 宿主**；宿主重启后才会加载新增 `/oh-my-jing/prefs` 路由，随后刷新页面验证 localStorage→Host 迁移。重启前客户端自动 local-only 回退。
 
 ## 边界
 
