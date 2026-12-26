@@ -2104,7 +2104,8 @@ window.__ModuleLoader__.load({
 
       const scrollerCanScroll = () => scroller !== null && scroller.scrollHeight - scroller.clientHeight > 1
       const startSlide = (distance) => {
-        if (performance.now() < readerHoldUntil || column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || answerAnchorHold || !scrollerCanScroll()) {
+        if (performance.now() < readerHoldUntil || column === null || reduceMotion.matches || !following() || !isStreaming() || foldIsBusy() || submissionHeld() || answerAnchorHold || !scrollerCanScroll()
+          || column.querySelector('[data-dsh-jing-question-full]') !== null) {
           stopGlide()
           return
         }
@@ -3020,6 +3021,13 @@ body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item 
   min-width: 0;
   margin-left: 0;
   padding: 8px 0;
+}
+
+/* Manual fullscreen expand/collapse control: only the phone layout shows it
+   (JS injects it only while the phone breakpoint matches); desktop keeps the
+   host's two-button header. */
+body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand] {
+  display: none;
 }
 
 /* The question owns the grey heading band. The host's expanded header carries
@@ -4259,6 +4267,62 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
   body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface]:not(:has(> header.dsh-jing-question-titled)):not(:has(> header span)):not(:has(> header > div + div)) [data-question-scroll] > div:first-child {
     padding-right: 72px;
+  }
+  /* The expand button joins the floating header, so the title copy keeps a
+     wider right inset only on cards that actually carry the button. */
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface]:not(:has(> header.dsh-jing-question-titled)):not(:has(> header span)):not(:has(> header > div + div)):has(> header [data-dsh-jing-question-expand]) [data-question-scroll] > div:first-child {
+    padding-right: 104px;
+  }
+  /* Manual fullscreen: the flow item keeps its place in the transcript and its
+     original height, while the surface lifts into the band between the
+     conversation header and the composer seat. */
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dsw-alias-label-secondary);
+    cursor: pointer;
+    flex: 0 0 auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand] svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand][aria-expanded="true"] .dsh-jing-question-full-enter-icon {
+    display: none;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand]:not([aria-expanded="true"]) .dsh-jing-question-full-exit-icon {
+    display: none;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand]::after {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+    border-radius: 999px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item[data-dsh-jing-question-full] > [data-dsh-jing-question-surface] {
+    position: fixed;
+    top: var(--dsh-jing-question-full-top, 0px);
+    left: var(--dsh-jing-question-full-left, 0px);
+    width: var(--dsh-jing-question-full-width, 100vw);
+    height: var(--dsh-jing-question-full-height, 0px);
+    max-height: none !important;
+    box-sizing: border-box;
+    margin: 0;
+    z-index: 10;
+  }
+  body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item[data-dsh-jing-question-full] > [data-dsh-jing-question-surface] > [data-question-scroll] {
+    flex: 1 0 auto !important;
   }
 }
 
@@ -11150,11 +11214,23 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const FLOW_ITEM = 'dsh-jing-question-flow-item'
       const TITLED = 'dsh-jing-question-titled'
       const PAGER_IDLE = 'dsh-jing-question-pager-idle'
+      const FULL = 'data-dsh-jing-question-full'
+      const EXPAND = 'data-dsh-jing-question-expand'
+      const EXPAND_BTN = 'dsh-jing-question-expand-btn'
+      const FULL_TOP = '--dsh-jing-question-full-top'
+      const FULL_LEFT = '--dsh-jing-question-full-left'
+      const FULL_WIDTH = '--dsh-jing-question-full-width'
+      const FULL_HEIGHT = '--dsh-jing-question-full-height'
       const CUSTOM_ROW = ':is([role="radiogroup"], [role="group"]) > div:has(textarea)'
       const FREE_TEXT = ':is([role="radiogroup"], [role="group"]) > div:has(> textarea)'
       const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+      const mobileMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 560px), (orientation: landscape) and (max-height: 480px)') : null
       let released = false
+      let geometryFrame = 0
+      let bandObserver = null
       const placements = new Map()
+      const surfacePlacements = new WeakMap()
+      const bandTargets = new Set()
       const labels = new Map()
       let customSelected = new WeakSet()
       const pendingFrames = new Set()
@@ -11202,13 +11278,203 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         surface.setAttribute(SURFACE, '')
         flow.parentElement.insertBefore(mount, flow.nextSibling)
         mount.append(surface)
-        placements.set(frame, { surface, mount, seat })
-        return placements.get(frame)
+        const placement = { surface, mount, seat, content, full: false, button: null, origLeft: 0, origWidth: 0 }
+        placements.set(frame, placement)
+        surfacePlacements.set(surface, placement)
+        return placement
+      }
+      const resetFull = (placement) => {
+        placement.full = false
+        placement.mount.removeAttribute(FULL)
+        for (const prop of [FULL_TOP, FULL_LEFT, FULL_WIDTH, FULL_HEIGHT]) placement.mount.style.removeProperty(prop)
+        placement.mount.style.removeProperty('height')
+      }
+      const headerOf = (placement) => {
+        const phase = placement.content instanceof Element ? placement.content.closest('[data-phase]') : null
+        return phase instanceof Element ? phase.querySelector('[data-slot="conversation.header"] header') : null
+      }
+      const measureFull = (placement) => {
+        if (released || !placement.full) return
+        const vv = window.visualViewport ?? null
+        if (vv !== null && Math.abs((vv.scale ?? 1) - 1) > 0.02) return
+        const mount = placement.mount
+        const seat = placement.seat
+        const seatRect = seat instanceof Element ? seat.getBoundingClientRect() : null
+        const header = headerOf(placement)
+        const headerRect = header instanceof Element ? header.getBoundingClientRect() : null
+        const vvTop = vv?.offsetTop ?? 0
+        const vvHeight = vv?.height ?? window.innerHeight
+        const bandTop = vvTop
+        const bandBottom = vvTop + vvHeight
+        const topEdge = headerRect !== null && headerRect.height > 0 ? headerRect.bottom : bandTop
+        const bottomEdge = seatRect !== null && seatRect.height > 0 ? seatRect.top : bandBottom
+        const top = Math.max(topEdge, bandTop) + 8
+        const bottom = Math.min(bottomEdge, bandBottom) - 8
+        const height = Math.max(0, Math.round(bottom - top))
+        let left = placement.origLeft
+        let width = placement.origWidth
+        const card = seat instanceof Element ? seat.querySelector('[data-composer-card]') : null
+        if (card instanceof Element) {
+          const rect = card.getBoundingClientRect()
+          if (rect.width > 0) {
+            left = rect.left
+            width = rect.width
+          }
+        }
+        const values = [
+          [FULL_TOP, `${Math.round(top)}px`],
+          [FULL_LEFT, `${Math.round(left)}px`],
+          [FULL_WIDTH, `${Math.round(width)}px`],
+          [FULL_HEIGHT, `${height}px`],
+        ]
+        for (const [prop, value] of values) {
+          if (mount.style.getPropertyValue(prop) !== value) mount.style.setProperty(prop, value)
+        }
+      }
+      const disposeBands = () => {
+        if (bandObserver !== null) {
+          bandObserver.disconnect()
+          bandObserver = null
+        }
+        bandTargets.clear()
+      }
+      const syncBandTargets = () => {
+        const wanted = new Set()
+        let anyFull = false
+        for (const placement of placements.values()) {
+          if (!placement.full) continue
+          anyFull = true
+          if (placement.seat instanceof Element) wanted.add(placement.seat)
+          const header = headerOf(placement)
+          if (header instanceof Element) wanted.add(header)
+          const card = placement.seat instanceof Element ? placement.seat.querySelector('[data-composer-card]') : null
+          if (card instanceof Element) wanted.add(card)
+        }
+        if (!anyFull) {
+          disposeBands()
+          return
+        }
+        const frame = document.querySelector('#root > [data-slot="root"] > div')
+        if (frame instanceof Element) wanted.add(frame)
+        if (bandObserver === null) {
+          if (typeof ResizeObserver !== 'function') return
+          bandObserver = new ResizeObserver(() => scheduleGeometry())
+        }
+        for (const target of [...bandTargets]) {
+          if (wanted.has(target)) continue
+          bandObserver.unobserve(target)
+          bandTargets.delete(target)
+        }
+        for (const target of wanted) {
+          if (bandTargets.has(target)) continue
+          bandObserver.observe(target, { box: 'border-box' })
+          bandTargets.add(target)
+        }
+      }
+      const buildExpandIcon = (className, d) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('viewBox', '0 0 16 16')
+        svg.setAttribute('width', '16')
+        svg.setAttribute('height', '16')
+        svg.setAttribute('aria-hidden', 'true')
+        svg.setAttribute('class', className)
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('d', d)
+        path.setAttribute('fill', 'none')
+        path.setAttribute('stroke', 'currentColor')
+        path.setAttribute('stroke-width', '1.4')
+        path.setAttribute('stroke-linecap', 'round')
+        path.setAttribute('stroke-linejoin', 'round')
+        svg.append(path)
+        return svg
+      }
+      const focusedField = () => {
+        const active = document.activeElement
+        if (!(active instanceof HTMLElement)) return null
+        if (active.matches('textarea') === false && active.isContentEditable === false) return null
+        const surface = active.closest(`[${SURFACE}]`)
+        if (surface === null) return null
+        return { active, surface }
+      }
+      const keepAnswerVisible = () => {
+        if (released) return
+        if (mobileMedia === null || !mobileMedia.matches) return
+        const vv = window.visualViewport ?? null
+        if (vv !== null && Math.abs((vv.scale ?? 1) - 1) > 0.02) return
+        const target = focusedField()
+        if (target === null) return
+        const { active, surface } = target
+        const placement = surfacePlacements.get(surface) ?? null
+        const overflowY = getComputedStyle(surface).overflowY
+        const container = overflowY === 'auto' || overflowY === 'scroll'
+          ? surface
+          : surface.querySelector(':scope > [data-question-scroll]')
+        if (!(container instanceof HTMLElement)) return
+        const seat = placement?.seat ?? surface.closest(COMPOSER)
+        const header = placement !== null ? headerOf(placement) : null
+        const footer = surface.querySelector(':scope > footer')
+        const vvTop = vv?.offsetTop ?? 0
+        const bandBottom = vvTop + (vv?.height ?? window.innerHeight)
+        const headerRect = header instanceof Element ? header.getBoundingClientRect() : null
+        const headerBottom = headerRect !== null && headerRect.height > 0 ? headerRect.bottom : vvTop
+        const visibleBox = () => {
+          const rect = container.getBoundingClientRect()
+          const seatRect = seat instanceof Element ? seat.getBoundingClientRect() : null
+          const footerRect = footer instanceof Element ? footer.getBoundingClientRect() : null
+          let bottom = Math.min(rect.bottom, bandBottom)
+          if (seatRect !== null) bottom = Math.min(bottom, seatRect.top)
+          if (footerRect !== null && footerRect.height > 0) bottom = Math.min(bottom, footerRect.top)
+          return { top: Math.max(rect.top, vvTop, headerBottom), bottom }
+        }
+        const deltaFor = () => {
+          const box = visibleBox()
+          const room = box.bottom - box.top
+          if (room < 4) return 0
+          const margin = Math.min(8, room / 2)
+          const field = active.getBoundingClientRect()
+          if (field.height >= room - margin * 2) return field.top < box.top + margin ? field.top - (box.top + margin) : 0
+          if (field.bottom > box.bottom - margin) return field.bottom - (box.bottom - margin)
+          if (field.top < box.top + margin) return field.top - (box.top + margin)
+          return 0
+        }
+        let delta = deltaFor()
+        if (Math.abs(delta) < 0.5) return
+        const maxInner = Math.max(0, container.scrollHeight - container.clientHeight)
+        if (maxInner > 0) {
+          const next = Math.min(Math.max(container.scrollTop + delta, 0), maxInner)
+          if (Math.abs(next - container.scrollTop) >= 0.5) container.scrollTop = next
+        }
+        if (placement?.full === true) return
+        delta = deltaFor()
+        if (Math.abs(delta) < 0.5) return
+        const outer = surface.closest('[data-conversation-scroll]')
+        if (!(outer instanceof HTMLElement)) return
+        const maxOuter = Math.max(0, outer.scrollHeight - outer.clientHeight)
+        const nextOuter = Math.min(Math.max(outer.scrollTop + delta, 0), maxOuter)
+        if (Math.abs(nextOuter - outer.scrollTop) >= 0.5) outer.scrollTop = nextOuter
+      }
+      const scheduleGeometry = () => {
+        if (released || geometryFrame !== 0) return
+        geometryFrame = requestAnimationFrame(() => {
+          geometryFrame = 0
+          if (released) return
+          for (const placement of placements.values()) {
+            if (placement.full) measureFull(placement)
+          }
+          keepAnswerVisible()
+        })
       }
       const releasePlacement = (frame, placement) => {
+        if (placement.button !== null) {
+          placement.button.removeEventListener('click', placement.onToggle)
+          placement.button.remove()
+          placement.button = null
+        }
+        resetFull(placement)
         if (placement.surface.parentElement === placement.mount) frame.append(placement.surface)
         placement.surface.removeAttribute(SURFACE)
         placement.surface.removeAttribute(CUSTOM_CHOICE)
+        surfacePlacements.delete(placement.surface)
         placement.surface.querySelector(':scope > header')?.classList.remove(TITLED)
         placement.surface.querySelector(':scope > footer > div:first-child')?.classList.remove(PAGER_IDLE)
         for (const shortcut of placement.surface.querySelectorAll(`.${SHORTCUT}`)) shortcut.remove()
@@ -11256,9 +11522,70 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         }
         surface.toggleAttribute(CUSTOM_CHOICE, customChoice)
       }
-      const syncSurfaceChrome = (surface) => {
+      const syncSurfaceChrome = (placement) => {
+        const surface = placement.surface
         const header = surface.querySelector(':scope > header')
-        if (header !== null) header.classList.toggle(TITLED, header.querySelector('h2') !== null)
+        const titled = header !== null && header.querySelector('h2') !== null
+        if (header !== null) header.classList.toggle(TITLED, titled)
+        const hasScroll = surface.querySelector(':scope > [data-question-scroll]') !== null
+        const canExpand = mobileMedia !== null && mobileMedia.matches && !titled && hasScroll
+        let actions = null
+        let closeBtn = null
+        if (canExpand && header !== null) {
+          actions = header.querySelector(':scope > div:last-child')
+          if (actions !== null) closeBtn = actions.querySelector(':scope > button:last-of-type')
+        }
+        if (!canExpand || actions === null) {
+          if (placement.button !== null && placement.button.parentElement !== null) placement.button.remove()
+          if (placement.full) {
+            resetFull(placement)
+            syncBandTargets()
+          }
+        } else {
+          let button = placement.button
+          if (button === null) {
+            button = document.createElement('button')
+            button.type = 'button'
+            button.className = EXPAND_BTN
+            button.setAttribute(EXPAND, '')
+            button.append(
+              buildExpandIcon('dsh-jing-question-full-enter-icon', 'M6 2H2v4M2 2l4.5 4.5M10 14h4v-4M14 14l-4.5-4.5'),
+              buildExpandIcon('dsh-jing-question-full-exit-icon', 'M2 6h4V2M6 6L2 2M14 10h-4v4M10 10l4 4'),
+            )
+            placement.button = button
+            placement.onToggle = () => {
+              if (released) return
+              if (!placement.full) {
+                if (mobileMedia === null || !mobileMedia.matches) return
+                const surfaceRect = surface.getBoundingClientRect()
+                const mountRect = placement.mount.getBoundingClientRect()
+                placement.origLeft = surfaceRect.left
+                placement.origWidth = surfaceRect.width
+                placement.full = true
+                placement.mount.setAttribute(FULL, '')
+                if (mountRect.height > 0) placement.mount.style.height = `${Math.round(mountRect.height)}px`
+                measureFull(placement)
+              } else {
+                resetFull(placement)
+              }
+              syncBandTargets()
+              syncSurfaceChrome(placement)
+              scheduleGeometry()
+            }
+            button.addEventListener('click', placement.onToggle)
+          }
+          const placed = button.parentElement === actions
+            && (closeBtn !== null ? button.nextElementSibling === closeBtn : button.nextElementSibling === null)
+          if (!placed) {
+            if (closeBtn !== null) actions.insertBefore(button, closeBtn)
+            else actions.append(button)
+          }
+          const expanded = placement.full ? 'true' : 'false'
+          if (button.getAttribute('aria-expanded') !== expanded) button.setAttribute('aria-expanded', expanded)
+          const label = zh() ? (placement.full ? '收起回答' : '展开回答') : (placement.full ? 'Collapse answer' : 'Expand answer')
+          if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label)
+          if (button.getAttribute('title') !== label) button.setAttribute('title', label)
+        }
         const pager = surface.querySelector(':scope > footer > div:first-child')
         let pagerIdle = false
         if (pager !== null) {
@@ -11308,7 +11635,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           if (placement === null) continue
           seenFrames.add(frame)
           syncCustomAnswers(placement.surface, seenRows, placement)
-          syncSurfaceChrome(placement.surface)
+          syncSurfaceChrome(placement)
         }
         for (const [frame, placement] of [...placements]) {
           if (seenFrames.has(frame)) continue
@@ -11323,6 +11650,11 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           customSelected.delete(row)
           labels.delete(row)
         }
+        for (const placement of placements.values()) {
+          if (placement.full) measureFull(placement)
+        }
+        syncBandTargets()
+        scheduleGeometry()
       }
       const scopeOf = (el) => el instanceof Element && (
         el.closest(QUESTION) !== null
@@ -11358,13 +11690,43 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       })
       document.addEventListener('click', onChoice)
       document.addEventListener('input', onInput)
+      const onViewportChange = () => scheduleGeometry()
+      const onFocusChange = () => scheduleGeometry()
+      const onMediaChange = () => {
+        sync()
+        scheduleGeometry()
+      }
+      window.addEventListener('resize', onViewportChange)
+      window.addEventListener('orientationchange', onViewportChange)
+      document.addEventListener('focusin', onFocusChange, true)
+      document.addEventListener('focusout', onFocusChange, true)
+      const viewport = window.visualViewport ?? null
+      if (viewport !== null) {
+        viewport.addEventListener('resize', onViewportChange)
+        viewport.addEventListener('scroll', onViewportChange)
+      }
+      if (mobileMedia !== null) mobileMedia.addEventListener('change', onMediaChange)
       sync()
       return () => {
         released = true
         for (const id of pendingFrames) cancelAnimationFrame(id)
         pendingFrames.clear()
+        if (geometryFrame !== 0) {
+          cancelAnimationFrame(geometryFrame)
+          geometryFrame = 0
+        }
+        disposeBands()
         document.removeEventListener('click', onChoice)
         document.removeEventListener('input', onInput)
+        document.removeEventListener('focusin', onFocusChange, true)
+        document.removeEventListener('focusout', onFocusChange, true)
+        window.removeEventListener('resize', onViewportChange)
+        window.removeEventListener('orientationchange', onViewportChange)
+        if (viewport !== null) {
+          viewport.removeEventListener('resize', onViewportChange)
+          viewport.removeEventListener('scroll', onViewportChange)
+        }
+        if (mobileMedia !== null) mobileMedia.removeEventListener('change', onMediaChange)
         observer.disconnect()
         for (const [frame, placement] of placements) releasePlacement(frame, placement)
         placements.clear()
