@@ -33,7 +33,7 @@ const DESIGN_SHAPE = {
   },
   shape: { panelRadius: 0, cardRadius: 0, borderWidth: 0, topLine: 0 },
   runningRow: { lineHeight: 0, minHeight: 0, shimmerSeconds: 0 },
-  sessionActivity: { groupMaxHeight: 0, rowMinHeight: 0, rowPadding: '', rowRadius: 0, subRowMinHeight: 0, subRowPadding: '', shimmerSeconds: 0 },
+  sessionActivity: { groupMaxHeight: 0, rowMinHeight: 0, rowLineHeight: 0, rowPadding: '', rowRadius: 0, subRowMinHeight: 0, subRowPadding: '', shimmerSeconds: 0 },
   dock: {
     contextStops: { light: [{ at: 0, color: '#000000' }], dark: [{ at: 0, color: '#000000' }] },
     statToneColors: { light: ['#000000'], dark: ['#000000'] },
@@ -41,8 +41,8 @@ const DESIGN_SHAPE = {
   },
   settings: { cardPadding: '', cardBorder: '', cardRadius: '', rowGap: 0, rowPadding: '', titleSize: 0, titleLineHeight: 0, titleWeight: 0, descSize: 0, descLineHeight: 0, disabledOpacity: 0 },
   motion: {
-    followSlideMs: 0, followDenseGapMs: 0, followCalmGapMs: 0,
-    reasoningHoldMs: 0, reasoningStepMs: 0,
+    followSlideMs: 0, followDenseGapMs: 0, followCalmGapMs: 0, followGlideEase: '',
+    reasoningHoldMs: 0, reasoningStepMs: 0, reasoningStepEase: '',
     foldGlideMs: 0, foldGlideEase: '', revealFadeMs: 0, revealStaggerMs: 0,
     summaryRollMs: 0, summaryRollEase: '', rowEnterMs: 0, rowEnterEase: '',
     sendGrowMs: 0, sendGrowEase: '', sendFlightMs: 0, sendFlightEase: '',
@@ -55,20 +55,59 @@ const DESIGN_SHAPE = {
 }
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const isHex = (value) => typeof value === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
+const TIMING_KEYWORDS = new Set(['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'step-start', 'step-end'])
+function validateTiming(value, where) {
+  if (TIMING_KEYWORDS.has(value)) return
+  const cubic = /^cubic-bezier\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)$/.exec(value)
+  if (cubic !== null) {
+    const nums = cubic.slice(1).map(Number)
+    if (nums.some((n) => !Number.isFinite(n)) || nums[0] < 0 || nums[0] > 1 || nums[2] < 0 || nums[2] > 1) fail(`${where} must have x1/x2 in 0..1`)
+    return
+  }
+  const steps = /^steps\(\s*(\d+)\s*(?:,\s*(start|end))?\s*\)$/.exec(value)
+  if (steps !== null && Number(steps[1]) >= 1) return
+  fail(`${where} must be a valid CSS timing function`)
+}
+const mergeDesign = (base, override) => {
+  if (override === undefined) return base
+  if (Array.isArray(base) || Array.isArray(override)) return override
+  if (isPlainObject(base) && isPlainObject(override)) {
+    const out = { ...base }
+    for (const [key, value] of Object.entries(override)) if (value !== undefined) out[key] = key in base ? mergeDesign(base[key], value) : value
+    return out
+  }
+  return override
+}
+function validateDock(design, where) {
+  const dock = design.dock
+  for (const mode of ['light', 'dark']) {
+    const stops = dock.contextStops[mode]
+    if (!Array.isArray(stops) || stops.length < 2) fail(`${where}.dock.contextStops.${mode} needs at least 2 stops`)
+    for (let i = 1; i < stops.length; i += 1) if (!(stops[i].at > stops[i - 1].at)) fail(`${where}.dock.contextStops.${mode} must be strictly increasing`)
+    if (dock.statToneColors[mode].length < Math.max(dock.cacheHitStops.length, dock.speedStops.length)) {
+      fail(`${where}.dock.statToneColors.${mode} needs at least as many colours as the longest threshold list`)
+    }
+  }
+  for (const key of ['cacheHitStops', 'speedStops']) {
+    const list = dock[key]
+    if (!Array.isArray(list) || list.length < 2) fail(`${where}.dock.${key} needs at least 2 thresholds`)
+    for (let i = 1; i < list.length; i += 1) if (!(list[i] > list[i - 1])) fail(`${where}.dock.${key} must be strictly increasing`)
+  }
+}
 
 function validateDesignValue(shape, value, where, partial) {
   if (Array.isArray(shape)) {
     if (!Array.isArray(value) || value.length === 0) fail(`${where} must be a non-empty array`)
     if (where.endsWith('textMix')) {
       if (value.length !== 2 || value.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry) || entry < 0 || entry > 100)) fail(`${where} must be two numbers in 0..100`)
-      if (value[0] + value[1] !== 100) fail(`${where} must sum to 100`)
+      if (Math.abs(value[0] + value[1] - 100) > 1e-6) fail(`${where} must sum to 100`)
       return
     }
     if (shape.length > 0 && isPlainObject(shape[0])) {
       for (const [index, entry] of value.entries()) {
         if (!isPlainObject(entry)) fail(`${where}[${index}] must be an object`)
         const keys = Object.keys(entry)
-        if (keys.some((key) => !(key in shape[0]))) fail(`${where}[${index}] has unknown key`)
+        if (keys.some((key) => !Object.hasOwn(shape[0], key))) fail(`${where}[${index}] has unknown key`)
         if (!('at' in entry) || typeof entry.at !== 'number' || !Number.isFinite(entry.at) || entry.at < 0 || entry.at > 100) fail(`${where}[${index}].at must be 0..100`)
         if (!isHex(entry.color)) fail(`${where}[${index}].color must be a hex colour`)
       }
@@ -84,12 +123,16 @@ function validateDesignValue(shape, value, where, partial) {
   if (typeof shape === 'number') {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) fail(`${where} must be a non-negative number`)
     if (/Opacity$/.test(where) && value > 1) fail(`${where} must be 0..1`)
+    if (/(?:Mix$|maxWidth$)/.test(where) && value > 100) fail(`${where} must be 0..100`)
+    if (/(?:Ms|Seconds)$/.test(where) && value <= 0) fail(`${where} must be greater than 0`)
     return
   }
   if (typeof shape === 'string') {
     if (typeof value !== 'string' || value === '') fail(`${where} must be a non-empty string`)
     if (isHex(shape)) {
       if (!isHex(value)) fail(`${where} must be a hex colour`)
+    } else if (/(?:Ease|Timing)$/.test(where)) {
+      validateTiming(value, where)
     } else {
       checkStyleValue(value, where)
     }
@@ -97,12 +140,12 @@ function validateDesignValue(shape, value, where, partial) {
   }
   if (!isPlainObject(value)) fail(`${where} must be an object`)
   for (const key of Object.keys(value)) {
-    if (!(key in shape)) fail(`${where}.${key} is not a recognised design key`)
+    if (!Object.hasOwn(shape, key)) fail(`${where}.${key} is not a recognised design key`)
     validateDesignValue(shape[key], value[key], `${where}.${key}`, partial)
   }
   if (!partial) {
     for (const key of Object.keys(shape)) {
-      if (!(key in value)) fail(`${where}.${key} is required in design.defaults`)
+      if (!Object.hasOwn(value, key)) fail(`${where}.${key} is required in design.defaults`)
     }
   }
 }
@@ -197,8 +240,13 @@ function validate(config) {
   if (typeof config.defaultTheme !== 'string' || !ids.has(config.defaultTheme)) fail('defaultTheme must reference a theme id')
   if (!isPlainObject(config.design) || !isPlainObject(config.design.defaults)) fail('design.defaults must be an object')
   validateDesignValue(DESIGN_SHAPE, config.design.defaults, 'design.defaults', false)
+  validateDock(config.design.defaults, 'design.defaults')
   for (const [index, theme] of config.themes.entries()) {
-    if (theme.design !== undefined) validateDesignValue(DESIGN_SHAPE, theme.design, `themes[${index}].design`, true)
+    if (theme.design !== undefined) {
+      validateDesignValue(DESIGN_SHAPE, theme.design, `themes[${index}].design`, true)
+      const merged = mergeDesign(config.design.defaults, theme.design)
+      validateDock(merged, `themes[${index}].design`)
+    }
   }
   const fonts = config.fonts
   if (fonts === null || typeof fonts !== 'object' || Array.isArray(fonts)) fail('fonts must be an object')
