@@ -3,6 +3,7 @@
  * mirrored running row's icon/title line up with the task panel header content.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
@@ -10,7 +11,7 @@ import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
+const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 const checks = []
 const consoleErrors = []

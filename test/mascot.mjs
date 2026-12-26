@@ -4,6 +4,7 @@
  * mascot player, persistence, invalid-pack error and removal.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
@@ -13,7 +14,7 @@ import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
+const SHOTS = artifactDir
 const FIX = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'mascot-fixtures')
 fs.mkdirSync(SHOTS, { recursive: true })
 fs.mkdirSync(FIX, { recursive: true })

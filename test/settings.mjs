@@ -5,6 +5,7 @@
  * Artifacts: .dsh/tmp/e2e/shots/settings-*.png and settings-summary.json.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -13,7 +14,7 @@ import { startHost } from './dsh-host.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
-const SHOTS = path.join(E2E, 'shots')
+const SHOTS = artifactDir
 
 const checks = []
 const check = (name, ok, detail) => {

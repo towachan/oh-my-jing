@@ -5,6 +5,7 @@
  * Artifacts: .dsh/tmp/e2e/shots/composer-*.png and composer-summary.json.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
@@ -14,7 +15,7 @@ import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
-const SHOTS = path.join(E2E, 'shots')
+const SHOTS = artifactDir
 const consoleErrors = []
 let lastStep = 'init'
 const checks = []

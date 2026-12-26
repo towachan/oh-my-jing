@@ -4,6 +4,7 @@
  * Artifacts: .dsh/tmp/e2e/shots/dark-code-*.png.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
@@ -13,7 +14,7 @@ import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
-const SHOTS = path.join(E2E, 'shots')
+const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 const checks = []
 const consoleErrors = []

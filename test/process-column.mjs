@@ -4,6 +4,7 @@
  * and its separators, then live-switches back to flat without a reload.
  */
 import { chromium } from './node_modules/playwright/index.mjs'
+import { artifactDir } from './artifacts.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
-const SHOTS = path.join(E2E, 'shots')
+const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 
 const checks = []

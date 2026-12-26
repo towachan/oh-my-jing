@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TEST = path.join(ROOT, 'test')
-const EXCLUDE = new Set(['browser.mjs', 'dsh-host.mjs', 'mock-llm.mjs', 'prefs-helper.mjs', 'run.mjs', 'run-e2e.mjs'])
+const EXCLUDE = new Set(['artifacts.mjs', 'browser.mjs', 'dsh-host.mjs', 'mock-llm.mjs', 'prefs-helper.mjs', 'run.mjs', 'run-e2e.mjs'])
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
   const index = args.indexOf(name)
