@@ -850,7 +850,7 @@ window.__ModuleLoader__.load({
       // both modes (darkFilled keeps this polarity for dark too); the bright
       // accent hue is reserved for highlights, links, focus and selection.
       const lBrand = ensureContrast(p.secondary, white, 4.5)
-      const dBrand = p.darkFilled ? ensureContrast(D.primaryButton, white, 4.5) : D.primaryText
+      const dBrand = p.darkFilled ? ensureContrast(p.secondary, white, 4.5) : D.primaryText
       const lBrandHover = ensureContrast(mix(lBrand, '#000000', 0.10), white, 4.5)
       const dBrandHover = p.darkFilled
         ? ensureContrast(mix(dBrand, white, 0.14), white, 4.5)
