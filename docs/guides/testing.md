@@ -9,7 +9,7 @@
 
 - 单测：`node --test test/*unit*.test.mjs` **42/42**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8）
 - 主题：`themes-b1` 16、`themes-css` 10、`themes-b2` 18；`themes-unit` 8
-- 交互回归：settings 248、mobile 16、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3、reason-mask 3
+- 交互回归：settings 248、mobile 17、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3、reason-mask 3
 - 会话/监控：embedded 15、session-activity-groups 10、system-monitor 16、system-monitor-mobile 18、mascot 11、prefs-host 11
 - 历史轮次归档：[docs/archive/testing/2026-12.md](../archive/testing/2026-12.md)
 

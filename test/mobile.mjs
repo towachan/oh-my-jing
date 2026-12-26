@@ -258,6 +258,26 @@ try {
     await context.close()
   }
 
+  // Short running transcript: the flow panel must stay content-sized instead
+  // of painting a large empty card above the running row.
+  {
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '短内容运行态面板', 'running-hold')
+    await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
+    await page.waitForTimeout(500)
+    const g = await page.evaluate(() => {
+      const R = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { y: Math.round(b.y), bottom: Math.round(b.bottom), h: Math.round(b.height) } }
+      return {
+        panel: R(document.querySelector('.dsh-jing-flow-panel')),
+        status: R(document.querySelector('[data-dsh-jing-composer-status]')),
+        col: R(document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')),
+      }
+    })
+    check('390: short running transcript keeps the panel content-sized (no giant empty panel)', g.panel !== null && g.status !== null && g.col !== null
+      && g.panel.bottom <= g.col.bottom + 2 && g.panel.bottom < g.status.y - 80, g)
+    await context.close()
+  }
+
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
   console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
