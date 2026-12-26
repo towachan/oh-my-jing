@@ -1327,3 +1327,12 @@
 - 理由: 复用现有 prefs 持久化与 feature group 重建机制；默认关闭、不改变普通用户界面。
 - 来源: 用户 2026-12-26「PWA没法编辑URL 把debug做成一个开关放到设置吧」；测试：prefs-unit 6/6、settings 248/248（10 组 + 3 tab）、mobile 40 Chromium / 37 WebKit（含设置开关正反态）。
 - 遗留风险: 主题关闭时调试开关禁用（HUD 样式挂在主题作用域）；HUD 关闭后设置开关仍保持 on，重新打开需重新切换或刷新（符合开关即状态）。
+
+## [2026-12-26T22:13:26+08:00] 调试 HUD 收窄并让 HUD 关闭按钮同步设置开关
+- 状态: accepted
+- 上下文: 用户反馈 HUD 太宽遮住设置右上关闭按钮；HUD 自带「关闭」只移除浮层，不同步 `debugHud` 开关（设置仍显示 on）。
+- 方案: `.dsh-jing-debug-hud` 改 `right:auto; max-width: min(64vw, 280px)`（不再铺满 92vw），位于左上不遮设置关闭按钮；HUD 关闭按钮：`persistent`（设置开启）时 `writePrefs({ debugHud:false })`，并清理 URL hash 中的 `oh-my-jing-debug` 标记（保留 path/search/token）后 unmount；仅在 hash 打开时清 hash 关闭。测试新增宽度 ≤65vw 与「设置开启 HUD → 点关闭 → Host prefs.debugHud=false 且 HUD 消失」断言。
+- 备选: 只缩窄不同步开关（用户明确反馈，否）；把 HUD 放右下/底部（遮输入卡，否）；关闭按钮只改 DOM 不改 prefs（会与设置开关不一致，否）。
+- 理由: HUD 宽度只需容纳换行后的 11px 读数；关闭按钮应同时成为设置开关的关闭动作，状态单一来源是 prefs。
+- 来源: 用户 2026-12-26「debug窗口窄一点 它覆盖住设置的关闭按钮 还有就是debug窗口自己关闭按钮按了不会把状态同步回设置里」；Chromium mobile 40/40、WebKit 37/37。
+- 遗留风险: HUD 在设置页打开时仍占左上部分区域，但不再遮右上关闭；hash 与设置同时开启时关闭会同时清两者。

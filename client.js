@@ -4351,8 +4351,8 @@ body[data-oh-my-jing] .dsh-jing-debug-hud {
   z-index: 2147483000;
   top: calc(env(safe-area-inset-top, 0px) + 8px);
   left: 8px;
-  right: 8px;
-  max-width: min(92vw, 420px);
+  right: auto;
+  max-width: min(64vw, 280px);
   max-height: 58vh;
   overflow: auto;
   box-sizing: border-box;
@@ -14120,7 +14120,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               close.type = 'button'
               close.className = 'dsh-jing-debug-hud-close'
               close.textContent = '关闭'
-              close.addEventListener('click', () => unmount())
+              close.addEventListener('click', () => {
+                if (persistent === true) writePrefs({ debugHud: false })
+                try {
+                  if (location.hash.includes('oh-my-jing-debug')) {
+                    const url = new URL(location.href)
+                    const rest = url.hash.replace(/^#/, '').split(/[&;]/).filter((part) => !part.includes('oh-my-jing-debug'))
+                    history.replaceState(null, '', `${url.pathname}${url.search}${rest.length > 0 ? `#${rest.join('&')}` : ''}`)
+                  }
+                } catch {}
+                unmount()
+              })
               pre = document.createElement('pre')
               pre.className = 'dsh-jing-debug-hud-text'
               hud.append(pre, close)
