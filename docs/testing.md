@@ -1039,6 +1039,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 反馈：回答首行定位后首行贴着顶部栏；需求：滚动/流式锚定时往下一点点。
 - 实现：`installAnswerAnchor.align()` 的 scrollTop 目标改为 `top - gap`，默认 12px；读取 `--dsh-jing-answer-anchor-gap`（0–96px）可覆盖；设置描述同步。
 - 测试：新增 `test/answer-anchor.mjs` **3/3**（长历史后流式回答行距 scroller 顶部 12px±2、不贴底、无 console error）；`build-client --check` 通过；截图 `.dsh/tmp/e2e/shots/answer-anchor.png`。
+## 2026-12-26 第一百五十三轮：展开思考底部模糊
+
+- 反馈：展开的思考底部文字发虚，怀疑是下方 session-activity 造成。
+- 定位：不是 session-activity（其样式无 mask/blur/gradient 叠加）；是 `[data-dsh-jing-reason-window]` 思考流窗口的底部 `mask-image` 淡出，且未封顶（uncapped）窗口也会套用 12px 底部渐隐，导致最后一行被模糊。
+- 修复：基态窗口不再设 mask；仅 `[data-dsh-jing-reason-capped]`（思考流超过 280px 且运行中）保留顶部 28px 渐隐，底部/最新一行保持清晰。
+- 测试：新增 `test/reason-mask.mjs` **3/3**（运行中展开思考窗口存在、计算样式无底部 transparent mask、无 console error）；`build-client --check` 通过。
 
 ## 边界
 

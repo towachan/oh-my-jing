@@ -2389,15 +2389,14 @@ window.__ModuleLoader__.load({
     const CHAT_STYLE = `
 body[data-oh-my-jing] [data-dsh-jing-reason-window] {
   --dsh-jing-reason-fade: 28px;
-  --dsh-jing-reason-fade-near: 12px;
   overflow: hidden;
   height: var(--dsh-jing-reason-window-height, auto);
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-jing-reason-fade-near)), transparent 100%);
-  mask-image: linear-gradient(to bottom, black calc(100% - var(--dsh-jing-reason-fade-near)), transparent 100%);
 }
+/* Only the moving top edge fades while the window is capped; the newest
+   (bottom) line must stay crisp so an expanded thinking row is readable. */
 body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped] {
-  -webkit-mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade), black calc(100% - var(--dsh-jing-reason-fade)), transparent 100%);
-  mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade), black calc(100% - var(--dsh-jing-reason-fade)), transparent 100%);
+  -webkit-mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade));
+  mask-image: linear-gradient(transparent 0, black var(--dsh-jing-reason-fade));
 }
 body[data-oh-my-jing] [data-dsh-jing-reason-window] [data-dsh-jing-reason-text] {
   transform: translateY(0);
