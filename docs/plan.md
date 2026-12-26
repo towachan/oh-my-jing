@@ -141,6 +141,6 @@
 - 已完成确认（2026-12-26）：设置页「补充信息 → 来源显示配置 / 工具图标规则」与本机监控已刷新验证；运维仓 已停用旧 Flask 监控服务（旧监控服务 inactive/disabled、9091 无监听）并清理 UFW；用户重启 DSH 宿主后确认 Host 配置手机端可同步、系统监控显示正常。
 - 共享设计参数（2026-12-26）：`design.defaults` + 主题级 `design` 覆盖接入（代码块/思考/气泡/玻璃/形状/运行行/补充信息/底栏/设置/动效）；静态 CSS 变量化与 JS 常量读取 `getActiveDesign()`；测试见 docs/testing 第一百三十一轮。
 - 主题 A 阶段（2026-12-26）：新增 `theme.config.js`（三套主题的名称/swatch/明暗基础色/字体预设/样式变量与 SVG/运行图标）与 `scripts/build-client.mjs`（`--check` 防漂移）；`client.js` 保留 `buildThemeTokens()` 泛化派生（77 token/主题冻结哈希），新增 `buildPaletteStyleCss()` 生成当前主题样式（无按 palette id 的 CSS、明暗自动响应、浅色代码局部作用域、host/mask 运行图标）；设置页主题/字体名称动态来自配置；无自定义 CSS/外部主题（B 阶段再做）；测试与 Post-flight 修正见 docs/testing 第一百二十八至一百二十九轮。
-- 未验证项：DSH 0.4 运行态、Podman/nerdctl 字段、旧历史库迁移、真实长 IME/Firefox/Safari；系统监控移动端已补 390/320/横屏 e2e（用户确认显示正常）；主题 B1 已实现（新增 `/oh-my-jing/themes` 路由需重启 DSH 宿主加载），B2（customCss/可视化编辑器）未开始。
-- 待办：用户空闲时重启 DSH 宿主加载 `/oh-my-jing/themes` 路由并刷新验证外部主题导入；B2 customCss/可视化编辑器实现前 Pre-flight。
+- 未验证项：DSH 0.4 运行态、Podman/nerdctl 字段、旧历史库迁移、真实长 IME/Firefox/Safari；系统监控移动端已补 390/320/横屏 e2e（用户确认显示正常）；主题 B1 已实现并已由用户重启加载 `/oh-my-jing/themes` 路由；B2（customCss/可视化编辑器）未开始。
+- 待办：B2 customCss/可视化编辑器实现前 Pre-flight；主题 B1 重启已完成，可验证外部主题导入/切换/删除。
 - 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。

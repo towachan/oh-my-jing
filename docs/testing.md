@@ -955,7 +955,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 洛漓 Pre-flight（theme-b1-preflight.md）3 Blocker/8 Major/5 Nit，已按建议落地：共享 `src/themes/schema.js`（构建与 Host 共用；顶层/样式/颜色白名单、原型键拒绝、严格 URL 解析 + SVG 扫描、资源上限、`customCss` 拒绝、结构化错误码；build 漂移测试同步复制 schema）；`src/themes/{store,route}.js` + `index.js` prefix `/oh-my-jing/themes`（owner-only、GET 列表/坏文件 errors、POST `/import` 新建、PUT/DELETE 已有外部、内置与 `import` 保留、envelope `{schemaVersion,updatedAt,theme}`、排序 id、0600/0700、symlink/限额/路径穿越/413/409/404）；客户端外部注册表（内置顺序不变 + 外部 id 排序、内容签名重应用、`data-dsh-jing-theme-rev` 驱动 Monitor/Dock/Caret、动态本地化名称）、`oh-my-jing:theme-cache` 单主题缓存、Host 同步（启动/聚焦/可见/online/设置页 12s）、合法未知 palette 保留不写回 + 启动缺失提示/显式使用默认、删除当前外部主题回退默认并清缓存；设置页卡片/工具栏/JSON 编辑面板/文件与粘贴导入/导出下载/复制新 id/删除确认/本地化错误；B1 拒绝 customCss。
 - 测试：`themes-unit` **4/4**（schema 安全反例、store envelope/排序/坏文件隔离/限额/symlink/保留 id/409，route owner/方法/路径/413/409/404/原型键）；`themes-b1` **15/15**（内置初始列表、文件导入 envelope + token/design + 缓存、导出裸 JSON、复制新 id、同 id 编辑重应用 CSS/rev、customCss 拒绝、删除当前回退、未知 palette 保留+提示+显式恢复、390 布局、跨浏览器 context 加载与 focus 同步、reload 持久化、无 console error）；单测合计 **37/37**（themes 4 + theme-config 10 + prefs 6 + session-activity 12 + system-monitor 5）；回归 `settings` 248/248、`mobile` 16/16、prefs-host 通过；`node scripts/build-client.mjs --check` 通过。
-- 待办：`index.js` 新增 `/oh-my-jing/themes` 路由，需用户空闲时重启 DSH 宿主加载（重启前外部主题请求会失败，内置主题与设置不受影响）。
+- 重启待办：**已完成**（2026-12-26 用户已重启 DSH 宿主加载 `/oh-my-jing/themes` 路由）。
 - 未验证：DSH 0.4 运行态；真实 Firefox/Safari；B2 customCss/可视化编辑器未开始。
 ## 2026-12-26 第一百三十九轮：主题 B1 Post-flight 修正
 
@@ -966,7 +966,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - **schema/信封**：`checkDecodedSvg` 追加拦截 `<style`/`@import`/`url(`；`store.normalizeInput` 在解包前检查危险键并限制 envelope 外层键；`hasDangerousKeys` 对齐 prefs（ownPropertyNames/循环判危险）。
   - **storage/UI**：同浏览器 `storage` 事件监听 `THEME_CACHE_KEY` 触发 themesHost 刷新；`deleteTheme` 用 `getPrefs()` 判断当前选中；外部卡片编辑/删除按钮随 `themeBusy` 禁用；通知文案改 `{name}` 模板（不再硬编码全角冒号）。
   - 测试：`themes-unit` **8/8**（新增 dir symlink/坏 envelope/客户端校验负例/错误码字典）；单测合计 **41/41**；`themes-b1` **15/15** 复跑通过；`node scripts/build-client.mjs --check` 通过。文档修正 plan 重复计数；handoff 更新 B1/测试轮次/提交。
-- 待办：新增 `/oh-my-jing/themes` 路由仍需用户空闲重启 DSH 宿主加载；B2 未开始。未验证：DSH 0.4 运行态、真实 Firefox/Safari。
+- 重启待办：**已完成**（2026-12-26 用户已重启 DSH 宿主加载 `/oh-my-jing/themes` 路由）；B2 未开始。未验证：DSH 0.4 运行态、真实 Firefox/Safari。
 
 ## 边界
 

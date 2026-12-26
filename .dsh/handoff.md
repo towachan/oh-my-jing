@@ -12,13 +12,13 @@
   - **系统监控移动端适配**：≤980 网格 `minmax(0,1fr)` + tables 子项 `min-width:0` 修 390/320 表格撑破；≤560 触控目标 ≥32px、表格列宽/padding 收紧；横屏 ≤480 高紧凑图表/传感器/日志/表格；新增 `test/system-monitor-mobile.mjs` 18/18（390 浅/深、320、844×390 横屏、设置扩展 tab；窄屏经「更多会话视图」菜单进入），回归 `system-monitor` 16/16、`mobile` 16/16（提交 `9586592`）。
   - 前序能力保留：主题 A 阶段（`theme.config.js`/`themes/*.js` + `scripts/build-client.mjs`；B2 仅 `docs/theme-b-plan.md` 设计）；设置页 3 个分类 tab（外观/聊天与输入/扩展，9 组）；桌面角色包（不内置素材）；补充信息按 source 通用分组与 `activitySources`/`activityIconRules` 配置；系统监控 Node 采集/通用 hwmon/配置化参数/两个开关默认关；输入框/光标/运行行/过程列/问题卡/字体/主题等。
 - 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）。
-- 未完成/待处理：**需重启 DSH 宿主加载新增 `/oh-my-jing/themes` 路由**（用户空闲时；重启前外部主题 API 不可用，内置主题/设置正常）。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测；主题 B2（customCss/可视化编辑器）未开始。
+- 未完成/待处理：**主题 B1 重启已完成**（2026-12-26 用户已重启 DSH 宿主加载 `/oh-my-jing/themes` 路由）；外部主题 API 已可用。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测；主题 B2（customCss/可视化编辑器）未开始。
 - 本轮测试基线：`themes-unit` 8、`themes-b1` 15、`theme-config-unit` 10、`prefs-unit` 6、`prefs-host` 11、`settings` 248、`system-monitor` 16、`system-monitor-mobile` 18、`embedded` 15、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`bubble` 18、`caret` 23、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 10、`dock-colors` 32、`fonts` 17、`follow` 7、`mobile` 16、`process-column` 7、`running-color` 28、`running-roll` 7；历史基线见 `docs/testing.md` 至第一百三十九轮。
 - 关键提交：`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
 
 ## 下一步
 
-1. **重启 DSH 宿主**加载 `/oh-my-jing/themes` 路由（其他会话空闲时），刷新后验证外部主题导入/切换/删除与跨浏览器 focus 回读。B2 若启动：按 `docs/theme-b-plan.md` 做 Pre-flight（customCss `@scope`/安全、可视化编辑器、草稿预览），不要破坏 B1 外部主题 envelope/schema 与 Host prefs 29 键契约。
+1. 主题 B1 重启已完成；可在页面验证外部主题导入/切换/删除与跨浏览器 focus 回读。B2 若启动：按 `docs/theme-b-plan.md` 做 Pre-flight（customCss `@scope`/安全、可视化编辑器、草稿预览），不要破坏 B1 外部主题 envelope/schema 与 Host prefs 29 键契约。
 2. 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端其它遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
 3. 升级 DSH 后做 0.4 运行态复核（`apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证；如需保留旧监控历史单独规划 `history.sqlite3` 迁移。
 
