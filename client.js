@@ -2680,9 +2680,14 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   min-width: 24px;
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text {
+  /* Flex row so the animatable inline-block wording can shrink inside the
+     remaining space instead of being dropped whole by an ellipsis on the
+     parent (which left the rest of the row empty for long activity details). */
+  display: flex;
+  align-items: baseline;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* Shimmer lives on each leaf span, never on the parent: a parent
@@ -2709,10 +2714,15 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
   100% { background-position: -60% 50%; }
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-part {
+  flex: none;
   white-space: pre;
 }
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-word {
-  display: inline-block;
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: pre;
 }
 @media (prefers-reduced-motion: reduce) {
