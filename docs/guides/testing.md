@@ -35,8 +35,8 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 ## 并行运行全部 e2e
 
 - 运行：`node test/run-e2e.mjs --jobs 6`（或 `npm run test:e2e -- --jobs 6`）；`--filter mobile` 只选文件名含该片段的用例；`E2E_BROWSER=webkit` 可切换到 WebKit。
-- 每个用例通过 `E2E_LANE` 使用独立的 `$DSH_HOME`/runtime：`.dsh/tmp/e2e/lanes/<test>/home` 与 `.dsh/tmp/e2e/lanes/<test>/run`；pnpm store 与 Playwright 浏览器缓存共享；截图仍写 `.dsh/tmp/e2e/shots/`（各测试文件名前缀不同）。
-- 实测（2026-12-26，16 核/30GiB）：31 个 e2e 用例 `--jobs 6` 总墙钟 **93s**（各用例耗时之和 514.7s；串行约 8–9 分钟）。WebKit 移动子集（mobile/mobile-stream/system-monitor-mobile，`--jobs 3`）墙钟 47s。
+- 每个用例通过 `E2E_LANE` 使用独立的 `$DSH_HOME`/runtime/产物目录：`.dsh/tmp/e2e/lanes/<lane>/home`、`run`、`shots`；pnpm store 与 Playwright 浏览器缓存共享。单独运行测试（未设置 `E2E_LANE`）仍使用 `.dsh/tmp/e2e/shots/`。
+- 实测（2026-12-26，16 核/30GiB）：31 个 e2e 用例 Chromium `--jobs 6` 总墙钟约 **93–105s**（各用例耗时之和约 515s；串行约 8–9 分钟）；WebKit 全量 `--jobs 2` 总墙钟 **261s（31/31）**；双浏览器同时跑（Chromium 6 + WebKit 4）墙钟分别约 105s / 151s，高并发下个别时序敏感用例（running-align/composer/follow/embedded hover/system-monitor）会偶发超时或断言抖动，单独复跑均通过；日常双开建议降到 Chromium 4 + WebKit 2，失败用例单独重跑。WebKit 移动子集（mobile/mobile-stream/system-monitor-mobile，`--jobs 3`）墙钟 47s。
 - 测试文件不要直接用同一个 `.dsh/tmp/e2e/home` 并行启动；单独运行仍默认该目录，批量请用 runner 或设置不同的 `E2E_LANE`。
 - 两个 runner 可同时跑不同浏览器：lane 前缀自动包含浏览器名与进程号，也可用 `--run-id` 指定；例如 `E2E_BROWSER=chromium node test/run-e2e.mjs --jobs 6 --run-id c1 & E2E_BROWSER=webkit node test/run-e2e.mjs --jobs 3 --run-id w1 & wait`。实测同一 answer-anchor 用例同时跑 Chromium/WebKit 均通过；截图仍共享 `.dsh/tmp/e2e/shots/`，同名截图可能互相覆盖，不影响测试结果。
 

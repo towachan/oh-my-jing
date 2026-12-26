@@ -3,6 +3,7 @@
  * the conversation scroller top instead of sticking to the top bar.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
@@ -11,7 +12,7 @@ import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs } from './prefs-helper.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const shots = path.join(root, '.dsh', 'tmp', 'e2e', 'shots')
+const shots = artifactDir
 fs.mkdirSync(shots, { recursive: true })
 const checks = []
 const consoleErrors = []

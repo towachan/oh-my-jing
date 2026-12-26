@@ -4,6 +4,7 @@
  * code tokens, and thinking inline code switches to a high-contrast light chip.
  */
 import fs from 'node:fs'
+import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
@@ -13,7 +14,7 @@ import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.
 import themeConfig from '../theme.config.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
+const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 const checks = []
 const consoleErrors = []
