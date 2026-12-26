@@ -471,7 +471,104 @@ try {
     check('390 settings: hover paint is gated off on touch while press feedback stays', probes !== null
       && hover.hoverNone === true && hover.bg === 'rgba(0, 0, 0, 0)'
       && active.active === true && active.filter.includes('brightness'), { probes, hover, active })
+    const realRows = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      const rr = root.getBoundingClientRect()
+      const rows = [...root.querySelectorAll('.dsh-jing-settings-row')].filter((row) => row.getBoundingClientRect().width > 0)
+      return {
+        docSw: document.documentElement.scrollWidth, vw: innerWidth,
+        rootSw: root.scrollWidth, rootCw: root.clientWidth,
+        minText: Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
+        overflow: rows.filter((row) => {
+          const control = row.querySelector('.dsh-jing-settings-row-control').getBoundingClientRect()
+          return control.right > rr.right + 1 || control.left < rr.left - 1
+        }).length,
+      }
+    })
+    check('390 settings: rows keep readable copy and controls inside the card', realRows.docSw <= realRows.vw
+      && realRows.rootSw <= realRows.rootCw + 1 && realRows.minText >= 80 && realRows.overflow === 0, realRows)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-settings-polish.png') })
+    await context.close()
+  }
+
+  // Item 20: 320 settings page and the plugin-detail inline settings page.
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 320, height: 760, scheme: 'light' })
+    await page.locator('[data-sidebar-opener]').first().click()
+    await page.waitForTimeout(350)
+    await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
+    await page.waitForTimeout(300)
+    await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    await page.waitForTimeout(350)
+    await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
+    await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
+    await page.waitForTimeout(300)
+    const modalTabs = []
+    for (let i = 0; i < 3; i += 1) {
+      await page.locator('.dsh-jing-settings-tab').nth(i).click()
+      await page.waitForTimeout(180)
+      modalTabs.push(await page.evaluate(() => {
+        const root = document.querySelector('.dsh-jing-settings')
+        const rr = root.getBoundingClientRect()
+        const rows = [...root.querySelectorAll('.dsh-jing-settings-row')].filter((row) => row.getBoundingClientRect().width > 0)
+        return {
+          group: root.querySelector('.dsh-jing-settings-group:not([hidden]) .dsh-jing-settings-group-title')?.textContent ?? null,
+          docSw: document.documentElement.scrollWidth, vw: innerWidth,
+          rootSw: root.scrollWidth, rootCw: root.clientWidth,
+          minText: Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
+          overflow: rows.filter((row) => {
+            const control = row.querySelector('.dsh-jing-settings-row-control').getBoundingClientRect()
+            return control.right > rr.right + 1 || control.left < rr.left - 1
+          }).length,
+        }
+      }))
+    }
+    check('320 settings: all tabs keep copy readable, controls inside the card and no page overflow', modalTabs.length === 3
+      && modalTabs.every((tab) => tab.group !== null && tab.docSw <= tab.vw && tab.rootSw <= tab.rootCw + 1
+        && tab.minText >= 80 && tab.overflow === 0), modalTabs)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-settings-320.png') })
+    await context.close()
+  }
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await page.locator('[data-sidebar-opener]').first().click()
+    await page.waitForTimeout(400)
+    await page.locator('button[aria-label="插件"]').first().click({ force: true })
+    await page.waitForTimeout(1000)
+    await page.locator('button, [role="button"], a').filter({ hasText: /Oh My Jing|oh-my-jing/i }).first().click({ force: true })
+    await page.waitForTimeout(800)
+    await page.locator('button[aria-label="配置 Oh My Jing"]').first().click({ force: true })
+    await page.waitForSelector('[data-plugin-config] .dsh-jing-settings', { timeout: 10000 })
+    await page.waitForTimeout(400)
+    const scanInline = () => page.evaluate(() => {
+      const root = document.querySelector('[data-plugin-config] .dsh-jing-settings')
+      if (!root) return null
+      const rr = root.getBoundingClientRect()
+      const rows = [...root.querySelectorAll('.dsh-jing-settings-row')].filter((row) => row.getBoundingClientRect().width > 0)
+      return {
+        docSw: document.documentElement.scrollWidth, vw: innerWidth,
+        rootSw: root.scrollWidth, rootCw: root.clientWidth,
+        group: root.querySelector('.dsh-jing-settings-group:not([hidden]) .dsh-jing-settings-group-title')?.textContent ?? null,
+        tab: root.querySelector('.dsh-jing-settings-tab[aria-selected="true"]')?.textContent ?? null,
+        minText: Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
+        overflow: rows.filter((row) => {
+          const control = row.querySelector('.dsh-jing-settings-row-control').getBoundingClientRect()
+          return control.right > rr.right + 1 || control.left < rr.left - 1
+        }).length,
+      }
+    })
+    const inlineAppearance = await scanInline()
+    await page.locator('[data-plugin-config] .dsh-jing-settings-tab').nth(1).click({ force: true })
+    await page.waitForTimeout(250)
+    const inlineChat = await scanInline()
+    check('390 plugin detail: inline settings tabs switch and stay free of overflow or squeezed rows', inlineAppearance !== null && inlineChat !== null
+      && inlineAppearance.tab === '外观' && inlineChat.tab === '聊天与输入'
+      && inlineAppearance.group === '主题外观' && inlineChat.group === '输入框'
+      && [inlineAppearance, inlineChat].every((scan) => scan.docSw <= scan.vw && scan.rootSw <= scan.rootCw + 1
+        && scan.minText >= 80 && scan.overflow === 0), { inlineAppearance, inlineChat })
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-plugin-inline-settings.png') })
     await context.close()
   }
 

@@ -20,14 +20,12 @@
 - **选区顶栏退出命中**（第二批 14）：非折叠选区在 `[data-chat-flow]` 内（排除输入域、搬迁提问卡、flow panel）时 `html[data-dsh-jing-selecting]` 让顶栏 header 与 leading seat `pointer-events:none`，清除选区恢复。
 - **手机回车换行**（第二批 11）：触屏 `pointer: coarse` 下普通 Enter 插入换行、不发送，发送走发送按钮；Ctrl/Cmd/Alt/Shift+Enter、IME 组字、候选菜单打开时交回宿主；设置「输入框 → 手机回车换行」开关 `mobileEnterNewline` 默认开，桌面键盘不受影响。
 - **提问卡手动全屏与回答框可见区**（第二批 12）：手机断点下卡头 close 前多一个 24×24 展开/收起按钮（`[data-dsh-jing-question-expand]`，标题化/最小化/桌面不出现）；展开后 flow item 保留占位高度，卡片 surface 固定在顶栏底 → 输入卡座位顶之间（`--dsh-jing-question-full-*`，z-index 10，宽度对齐输入卡，`[data-question-scroll]` 撑满使 footer 沉底），「收起回答」复位；回答框聚焦、键盘弹起/视口变化或输入时 `keepAnswerVisible` 把它滚回可见区（交集 `header.bottom`/`seat.top`/`footer.top`，先滚卡内滚动区，非全屏再增量滚会话滚动容器；pinch-zoom 冻结；点击展开不触发列滑动动画）。标题右 padding 在带展开按钮的悬浮卡头为 104px，其余保持 72px。
-- **测试**：`test/mobile.mjs` Chromium 48 / WebKit 45（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
+- **设置页 320 与插件详情内联设置、单列过程行**（第 20 项）：手机断点下设置行可换行（文案保底 `100px`，宽控件/分段自动落到下一行并右对齐，≤360px 分段选项收窄横向 padding），320/390 下设置弹窗与插件详情「配置 Oh My Jing」内联设置页三 tab 均不挤文案、不溢出；`process-column` 单列卡片在手机端保持 36px 行节奏（disclosure `padding-block:6px`，disclosure/think/subcall `calc(36px + delta)`，成员 `margin-top:0`），与行间分隔线齐平，不再混用平铺紧凑 20px 行。
+- **测试**：`test/mobile.mjs` Chromium 51 / WebKit 48（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）、`test/process-column.mjs` 8（含 390 单列行高）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
 
 ## 尚未处理（边角）
 
-排期见 [手机端适配计划](../plans/plan.md#手机端适配计划2026-12-26-调研排期)（第一批 1–8 与第二批 9/10/11/12/14 已完成）。以下为剩余项：
+排期见 [手机端适配计划](../plans/plan.md#手机端适配计划2026-12-26-调研排期)（第一批 1–8 与第二批 9/10/11/12/14/20 已完成，19 已完成小步）。以下为剩余项：
 
-- 插件详情页内联设置页手机适配
-- 320 宽度设置页
-- process-column 单列模式在手机下端行高
 - 横屏多行输入展开：2026-12-26 用户定不做（与调研项「横屏键盘 composer 压实」一并搁置）
 - PWA/standalone 与 iOS 实机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area 刘海/Home Indicator、iOS 键盘、后台恢复滚动仍待真机验收
