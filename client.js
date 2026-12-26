@@ -12777,6 +12777,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           if (!prefs.chatAnimations || peer) foldBusyUntil = 0
           const designSig = JSON.stringify(getActiveDesign())
           const withDesign = (signature) => signature === 'off' ? 'off' : `${signature}:${designSig}`
+          const withTheme = (signature) => signature === 'off' ? 'off' : `${signature}:${themeSig}`
           const wanted = [
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
@@ -12796,7 +12797,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ['chatSend', withDesign(!peer && prefs.chatAnimations ? `${prefs.chatSend ? 'on' : 'off'}:${prefs.messageEnter}` : 'off'), () => [
               () => installChatSend(prefs),
             ]],
-            ['chatReveal', withDesign(!peer && prefs.chatAnimations && prefs.chatReveal !== 'off' ? 'on' : 'off'), () => [
+            ['chatReveal', withTheme(withDesign(!peer && prefs.chatAnimations && prefs.chatReveal !== 'off' ? 'on' : 'off')), () => [
               installChatReveal,
             ]],
             ['answerAnchor', !peer && prefs.answerAnchor ? 'on' : 'off', () => [
