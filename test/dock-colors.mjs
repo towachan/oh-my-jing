@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -92,7 +93,7 @@ try {
     await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)
-    await page.evaluate(() => { localStorage.setItem('oh-my-jing:prefs', JSON.stringify({ composerScope: 'all', palette: 'deepseek' })) })
+    await replaceHostPrefs(page, { composerScope: 'all', palette: 'deepseek' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)

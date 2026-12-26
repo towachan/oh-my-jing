@@ -1,12 +1,12 @@
 # Host 设置持久化 + 配置 UI 分类 tab 设计
 
-> 状态：**设计稿，未落地**（2026-12-26）；与主题 B 阶段相互独立，可单独实施。主题 B 见 [docs/theme-b-plan.md](theme-b-plan.md)。
-> B 主题外部主题 Host 存储与 JSON 导入/导出仍按主题 B 文档推进；本文只处理用户设置从 localStorage 迁到 Host，以及设置页分类 tab。
+> 状态：**Host prefs 已实现**（2026-12-26；Host `src/prefs/*` + 客户端同步 + e2e helper + 回归测试）；设置页分类 tab 也已实现。主题 B（外部主题/JSON 导入）仍是独立设计稿，见 [docs/theme-b-plan.md](theme-b-plan.md)。
+> 本文记录 Host 设置持久化实现与设置页分类 tab；Host 外部主题存储/JSON 导入导出仍按主题 B 文档推进。
 
 ## 拍板结论
 
-- 用户设置主存储从浏览器 localStorage 迁到 **Host**：`$DSH_HOME/oh-my-jing/prefs.json`。
-- localStorage 保留为**首屏缓存 + 失败回退 + 首次迁移来源**，不再作为唯一来源。
+- 用户设置主存储从浏览器 localStorage 迁到 **Host**：`$DSH_HOME/oh-my-jing/prefs.json`。**已实现**。
+- localStorage 保留为**首屏缓存 + 失败回退 + 首次迁移来源**，不再作为唯一来源；未确认补丁另存 `oh-my-jing:prefs:pending`。
 - 设置页当前 9 组拆成 **tab 分类**（已先落地当前 UI；Host 持久化尚未实现）：
   - **外观**：主题外观、配色方案、字体
   - **聊天与输入**：输入框、聊天区动效、阅读与滚动
@@ -17,7 +17,7 @@
 
 | 数据 | 当前存放 | 说明 |
 | --- | --- | --- |
-| 全部用户设置/偏好 | 浏览器 `localStorage['oh-my-jing:prefs']` | 主题开关、配色、字体、动效、输入框、角色包选择、监控开关/关注前缀、补充信息来源/工具图标规则等；每浏览器独立，无 Host 同步。旧键 `dsh-cetacean-ui:prefs` 首次读取迁移到新键。 |
+| 全部用户设置/偏好 | Host `$DSH_HOME/oh-my-jing/prefs.json`，浏览器 `localStorage['oh-my-jing:prefs']` 为缓存 | 主题开关、配色、字体、动效、输入框、角色包选择、监控开关/关注前缀、补充信息来源/工具图标规则等（29 个字段）；Host 为主，localStorage 首屏缓存/离线回退；旧键 `dsh-cetacean-ui:prefs` 首次读取迁移到新键。未确认补丁在 `oh-my-jing:prefs:pending`。 |
 | 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；不随 UI 变化，不属于用户 prefs。 |
 | 角色包 | Host `$DSH_HOME/oh-my-jing/mascots/<id>/` | prefs 只存选中的 pack id/开关。 |
 | 系统监控历史 | Host `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 运行数据，不是设置。 |
@@ -25,7 +25,7 @@
 | Host 运行参数 | env / DSH plugin config（`monitor.*`、`sessionActivity`） | 部署级配置，不随浏览器 UI 变化；不搬入 prefs。 |
 | 外部主题 | 尚无（主题 B 设计） | `$DSH_HOME/oh-my-jing/themes/<id>.json`，见主题 B 文档。 |
 
-## Host 设置迁移（设计，未实现）
+## Host 设置迁移（已实现）
 
 ### 目标
 
@@ -59,12 +59,14 @@
 4. **回读同步**：同浏览器标签页继续用 `storage` 事件；跨浏览器在窗口聚焦/可见性变化时重新 GET，并可在设置页打开时低频轮询；不要求毫秒级实时。
 5. **回退/兼容**：Host 路由不可用（旧 Host/重启中）时继续 localStorage-only；恢复后补同步。旧 `dsh-cetacean-ui:prefs` 先按现有逻辑归一化到新键，再参与迁移。文件损坏/非法时保留缓存并 warn，不覆盖原文件（或写入 `.corrupt-*` 备份后按默认启动）。
 
-### 测试计划（实现时）
+### 测试与实现落点
 
-- Host 单测：GET 空/存在、PATCH 合并与并发 revision、非法 body/超限/原型键、原子写与权限、路径/鉴权。
-- 客户端：首次迁移不丢 key、Host 优先、PATCH 失败回退、跨标签页、旧键迁移、theme off/各功能开关；e2e 隔离 `$DSH_HOME` 验证 prefs 文件生成。
+- 实现落点：Host `src/prefs/schema.js`（29 键白名单/类型/安全校验）、`src/prefs/store.js`（串行队列、磁盘读取、原子写/0600/0700、损坏隔离、PUT onlyIfAbsent）、`src/prefs/route.js`（严格 owner-only、GET/PATCH/PUT、请求体上限、反原型键）；`index.js` 挂载 `/oh-my-jing/prefs`；客户端 `createPrefsHostSync`（缓存/迁移/pending/leading flush/请求串行/聚焦与可见回读/设置页 12s 轮询/pagehide keepalive）；测试 helper `test/prefs-helper.mjs`。
+- Host 单测 `test/prefs-unit.test.mjs` **6/6**：schema 与 client `normalizePrefs` 29 键一致；patch 合并/revision/权限/非法键/原型键；并发串行；PUT onlyIfAbsent 409；损坏隔离；symlink 拒绝；路由 owner/content-type/大小/冲突。
+- 客户端 e2e `test/prefs-host.mjs` **10/10**：空本地不建 Host 文件；旧 localStorage 迁移（历史枚举归一、未知 palette/fontScheme 保留、冗余键丢弃）；Host 覆盖旧 local 缓存；另一浏览器 context 读取 Host；聚焦回读远端改动；离线失败保留 local+pending，恢复后补同步；themeEnabled=false 跨 reload 持久化。
+- 既有 19 个直接写 localStorage 的 e2e 全部改走 `test/prefs-helper.mjs` 的真实 Host 路由/seed，并回归通过（设置 248、caret 23、mascot 11、mobile 16、monitor 16 等，见 docs/testing 第一百三十四轮）；`run.mjs` 的 `E2E_PREFS` 也会 seed Host。
 
-## 设置页分类 tab（当前 UI 已实现，Host 持久化未实现）
+## 设置页分类 tab（已实现）
 
 - 现状：`client.js` 的 `SettingsSection` 已把 9 个分组拆成 3 个 tab：
   - 外观：主题外观 / 配色方案 / 字体
@@ -72,10 +74,10 @@
   - 扩展：桌面角色 / 系统监控 / 补充信息
 - 交互：根节点写 `data-settings-tab`；tab 按钮 `role="tab"` + `data-settings-tab="appearance|chat|extras"` + `aria-selected`；分组保留在 DOM 并带 `data-settings-group` 与 `hidden`（切回保留输入状态，测试仍可统计 9 组）。
 - 测试：`test/settings.mjs` 适配 tab 切换（原 245 项 + 3 项 tab 断言 = **248/248**）；`caret.mjs`、`mascot.mjs`、`mobile.mjs` 的模拟点击/390 布局回归通过。
-- Host 持久化完成后，tab 不需要结构性改动；只需替换 prefs 读写来源。
+- Host 持久化与 tab 已一起落地；tab 只改可见分组，不改变 prefs 读写来源。
 
-## 待确认（实现前）
+## 实现取舍（按推荐执行）
 
-- 是否同时支持跨浏览器自动刷新：推荐聚焦回读 + 设置页低频轮询，不做 SSE/WebSocket。
-- prefs 写冲突：推荐按键 patch 合并、同 key 最后写入生效；若要求严格冲突提示需另加 UI。
-- 现有 e2e 大量直接写 localStorage，实现 Host prefs 时要提供测试隔离方式（Host 文件种子/测试 API）或调整测试写入路径，避免迁移后 Host 覆盖测试 prefs。
+- 跨浏览器同步：窗口聚焦/可见 + 设置页 12s 轮询，不做 SSE/WebSocket。
+- 写冲突：按键 patch 合并、同 key 最后写入生效；并发双 PATCH 在 Host 串行队列内处理。
+- e2e：共享 `test/prefs-helper.mjs` 走真实 Host API/文件种子；未给生产客户端增加 localStorage 覆盖后门。

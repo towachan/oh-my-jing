@@ -1114,3 +1114,12 @@
 - 理由: 配置持久化与主题外部加载无耦合；tab 分类降低设置页长度并保持现有分组状态与测试可迁移；Host prefs 独立可先做。
 - 来源: 用户 2026-12-26「配置这个单独分出来吧 跟主题可以独立做…配置UI有点长了 改成tab分开不同类别」；`test/settings.mjs` 248/248、caret 23、mascot 11、mobile 16；设计文档 `docs/prefs-host-plan.md`、`docs/theme-b-plan.md`。
 - 遗留风险: Host prefs 未实现，现有 e2e 有 30 处直接写 localStorage，迁移时需测试隔离/种子方案；Host prefs 并发/首屏/跨端同步待实现前 Pre-flight；主题 B 仍未实现。
+
+## [2026-12-26T13:00:00+08:00] Host 用户设置持久化落地（prefs，独立于主题 B）
+- 状态: accepted
+- 上下文: 用户要求配置持久化落地、待确认项按推荐执行并派洛漓 Pre-flight；Pre-flight 报 4 Blocker/7 Major/4 Nit（离线/防抖竞态、19 个 e2e 直接写 localStorage、Host schema 与未知 palette/fontScheme/历史值冲突、首次迁移空本地竞态等）。
+- 方案: Host `src/prefs/schema.js`（29 键白名单，palette/fontScheme ID 正则放行、caretColor 等枚举/数组/原型键校验）、`store.js`（串行队列、每次读盘、原子写 0600/目录 0700、损坏 `.corrupt-*` 隔离、symlink/IO 500、PUT onlyIfAbsent 409）、`route.js`（严格 owner、无 peer 拒绝、GET/PATCH/PUT、application/json、128KiB、abort 处理）；客户端 localStorage 首屏缓存 + `oh-my-jing:prefs:pending` + leading flush 串行队列 + GET 叠加 pending + 迁移 PUT onlyIfAbsent（空本地不建文件，保留合法未知 palette/fontScheme）+ focus/visible/online 回读 + 设置页 12s 轮询 + pagehide keepalive；storage 事件不回写 Host；测试 helper `test/prefs-helper.mjs` 走真实 Host 路由/seed，19 个既有 e2e 全量迁移；新增 prefs-unit 6/6、prefs-host 10/10。
+- 备选: 保留 localStorage 主存（用户要求迁 Host，否决）；仅 Host 存储无本地缓存（首屏闪/离线失败，否决）；在测试里给生产客户端加 localStorage 覆盖后门（破坏 Host 主存语义，否决）；用 DSH configForms/插件 config 存 UI prefs（浏览器写 API/兼容性差，按 Pre-flight 否决）。
+- 理由: Host 持久化跨浏览器/可备份；缓存/pending/串行队列避免丢最近修改与竞态；schema 与 29 键冻结；测试不绕过真实 Host 路径。
+- 来源: 用户 2026-12-26「把配置持久化也做了…e2e也加 派洛漓pre-flight」；洛漓 Pre-flight `prefs-host-preflight.md`；测试见 docs/testing 第一百三十四轮。
+- 遗留风险: DSH 0.4 运行态与反代子路径未实测；跨浏览器不做实时推送（聚焦/可见/12s 轮询）；主题 B1/B2 仍未实现。

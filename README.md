@@ -9,7 +9,7 @@
 - UI 术语与组件名（口语 ↔ 规范名称 ↔ DOM 锚点）：[docs/ui-glossary.md](docs/ui-glossary.md)
 - 规划与历史：[docs/plan.md](docs/plan.md)
 - 主题 B 阶段设计（未落地）：[docs/theme-b-plan.md](docs/theme-b-plan.md)
-- Host 设置持久化 + 设置页分类 tab 设计：[docs/prefs-host-plan.md](docs/prefs-host-plan.md)
+- Host 设置持久化 + 设置页分类 tab：[docs/prefs-host-plan.md](docs/prefs-host-plan.md)
 - 测试设施与各轮验证：[docs/testing.md](docs/testing.md)
 - 配色/token 精确值：[docs/palettes.md](docs/palettes.md)
 - 宿主 DOM 契约：[docs/chat-dom-contract.md](docs/chat-dom-contract.md)
@@ -29,7 +29,7 @@
 | 系统监控（通用 System Monitor） | Node Host 采集器（`/oh-my-jing/monitor/api/{snapshot,history,processes,journal}`，owner 鉴权、只读、无第三方依赖、`node:sqlite` 历史；通用 hwmon 传感器扫描、可配置容器运行时/采样参数）；「对话 / 轨迹」旁新增「系统监控」React tab（主机/通用传感器/CPU/内存/磁盘/网络/服务/进程/日志/容器，主题 token + Canvas 亮暗重绘，composer overlay 布局）；左侧栏不可点击迷你状态条；插件设置第 8 组含「启用系统监控」「启用 journalctl 日志」两个开关（默认都关闭）与「关注的服务前缀」（默认空=全部）（日志开关说明 systemd-journal/adm 组权限与 user journal 回退）；监控 tab 激活时隐藏输入卡；字体/配色/背景跟随主题与自定义字体；`themeEnabled=false` 仍可用；通用命名，不依赖主机名 | [docs/features/system-monitor.md](docs/features/system-monitor.md) |
 | 手机端适配 | 面板/输入卡对齐、安全区、32px 触控、过程条目紧凑、横屏紧凑、运行态面板贴运行行、390 设置页；角色在手机端隐藏 | [docs/features/mobile.md](docs/features/mobile.md) |
 | 字体与排版 | 字体风格（跟随 DSH/衬线/楷体）与正文/界面/代码自定义字体栈、白名单归一化、theme off 回退 | [docs/features/fonts.md](docs/features/fonts.md) |
-| 设置与偏好 | 9 个设置分组（按「外观 / 聊天与输入 / 扩展」3 个 tab 展示）、localStorage 偏好键（Host 持久化设计见 prefs-host-plan）、差量热更新、主题总开关回退 | [docs/features/settings.md](docs/features/settings.md) |
+| 设置与偏好 | 9 个设置分组（按「外观 / 聊天与输入 / 扩展」3 个 tab 展示）、Host `$DSH_HOME/oh-my-jing/prefs.json` 主存 + localStorage 缓存/回退/迁移、差量热更新、主题总开关回退 | [docs/features/settings.md](docs/features/settings.md) |
 
 ## 工程结构
 

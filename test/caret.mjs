@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SHOTS = path.join(HERE, '..', '.dsh', 'tmp', 'e2e', 'shots')
@@ -157,13 +158,7 @@ try {
   await page.waitForSelector('[data-composer-input][data-dsh-jing-caret]', { timeout: 5000 })
   await page.screenshot({ path: path.join(SHOTS, 'caret-composer.png') })
 
-  await page.evaluate(() => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    prefs.themeEnabled = false
-    const next = JSON.stringify(prefs)
-    localStorage.setItem('oh-my-jing:prefs', next)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: next }))
-  })
+  await patchHostPrefs(page, { themeEnabled: false })
   await page.waitForTimeout(350)
   const themeOff = await page.evaluate(() => ({
     marked: document.querySelector('[data-composer-input]')?.hasAttribute('data-dsh-jing-caret') ?? false,
@@ -174,13 +169,7 @@ try {
   }))
   check('theme off removes caret layers and restores native caret', themeOff.theme === false && themeOff.marked === false
     && themeOff.layers === 0 && themeOff.hosts === 0 && themeOff.caretColor !== 'rgba(0, 0, 0, 0)', themeOff)
-  await page.evaluate(() => {
-    const prefs = JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}')
-    prefs.themeEnabled = true
-    const next = JSON.stringify(prefs)
-    localStorage.setItem('oh-my-jing:prefs', next)
-    window.dispatchEvent(new StorageEvent('storage', { key: 'oh-my-jing:prefs', newValue: next }))
-  })
+  await patchHostPrefs(page, { themeEnabled: true })
   await page.waitForSelector('[data-composer-input][data-dsh-jing-caret]', { timeout: 5000 })
 
   const warm = await resolveVar(page, '--dsw-alias-state-warn-label')

@@ -1,6 +1,6 @@
 # 主题 B 阶段设计（外部主题 + Host 设置迁移）
 
-> 状态：**设计稿，未落地**（2026-12-26）。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成并推送；本文只记录主题 B 阶段方案；用户设置 Host 持久化已拆到独立文档 [docs/prefs-host-plan.md](prefs-host-plan.md)，可独立于主题实施。
+> 状态：**设计稿，未落地**（2026-12-26）。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成并推送；本文只记录主题 B 阶段方案；用户设置 Host 持久化已拆到独立文档 [docs/prefs-host-plan.md](prefs-host-plan.md) 并已实现，与主题 B 分开。
 > 相关：A 阶段见 [docs/features/theme.md](features/theme.md)；当前设置说明见 [docs/features/settings.md](features/settings.md)。
 
 ## 拍板结论
@@ -8,7 +8,7 @@
 - 外部主题存 **Host**：`$DSH_HOME/oh-my-jing/themes/<id>.json`，不放浏览器 localStorage。
 - 设置页 **可视化主题编辑器放到 B2**；B1 只做 JSON 导入/导出/复制/文本编辑/删除。
 - 主题 `customCss` 放到 **B2**；B1 只开放与内置主题相同的结构化 `styles` / `design` 覆盖。
-- 用户设置从 localStorage 迁移到 Host 持久化已拆到 [docs/prefs-host-plan.md](prefs-host-plan.md)（独立设计，未落地）；不依赖主题 B。
+- 用户设置从 localStorage 迁移到 Host 持久化已拆到 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现）；不依赖主题 B。
 - B 阶段先写文档、不落地；实现前按 Pre-flight 流程复核。
 
 ## 当前存储现状（2026-12-26 核对）
@@ -18,7 +18,7 @@
 | 全部用户设置/偏好 | 浏览器 `localStorage['oh-my-jing:prefs']` | 主题开关、配色、字体、动效、输入框、角色包选择、监控开关/关注前缀、补充信息来源/工具图标规则等；每浏览器独立，无 Host 同步。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移到新键。 |
 | 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；运行时不从 Host 读取。 |
 | 外部主题定义 | 尚无 | B1 计划存 `$DSH_HOME/oh-my-jing/themes/<id>.json`。 |
-| 用户设置 Host 持久化 | 设计独立 | 见 [docs/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 可分别实施。 |
+| 用户设置 Host 持久化 | 已实现（独立） | 见 [docs/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 分开。 |
 | 角色包 | Host `$DSH_HOME/oh-my-jing/mascots/<id>/` | 已由 `/oh-my-jing/mascots` owner-only 路由管理；prefs 只保存选中的 pack id/开关。 |
 | 系统监控历史 | Host `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 运行数据，不是设置。 |
 | 补充信息条目 | Host `$DSH_HOME/state/session-activity/` | 运行数据，不是设置。 |

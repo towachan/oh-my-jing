@@ -7,6 +7,7 @@
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
 const checks = []
 const consoleErrors = []
@@ -53,6 +54,17 @@ try {
         ],
       }))
     } catch {}
+  })
+  seedHostPrefs(host.home, {
+    activitySources: [
+      { source: 'alpha', label: '阿尔法', icon: 'sparkle' },
+      { source: 'beta', label: '贝塔', icon: 'bolt' },
+    ],
+    activityIconRules: [
+      { match: 'read_*', icon: 'file' },
+      { match: 'run_command', icon: 'terminal' },
+      { match: '工具*', icon: 'file' },
+    ],
   })
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })

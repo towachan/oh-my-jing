@@ -26,7 +26,7 @@
 
 切换 tab 只改变可见分组；未激活分组保留在 DOM（`hidden`），输入状态不丢。
 
-## 偏好键（`localStorage['oh-my-jing:prefs']`）
+## 偏好键（Host 主存 + localStorage 缓存）
 
 - 主题/外观：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`
 - 动效/阅读：`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`processRows`、`questionCard`
@@ -35,7 +35,7 @@
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
 
-旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。**当前**偏好按浏览器保存在 localStorage；计划迁移到 Host（`$DSH_HOME/oh-my-jing/prefs.json`）并保留 localStorage 缓存/回退，独立设计见 [docs/prefs-host-plan.md](../prefs-host-plan.md)（未落地）。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/prefs-host-plan.md](../prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 
 ## 生效与回退
 

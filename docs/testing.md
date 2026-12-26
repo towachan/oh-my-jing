@@ -924,6 +924,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 用户要求配置 Host 持久化从主题 B 阶段单独拆出（可独立实施），并把过长的设置页改成分类 tab。
 - 设置页：`SettingsSection` 9 个分组拆成 3 tab（外观：主题外观/配色方案/字体；聊天与输入：输入框/聊天区动效/阅读与滚动；扩展：桌面角色/系统监控/补充信息）；根 `data-settings-tab`，tab 按钮 `role="tab"`/`data-settings-tab`/`aria-selected`，分组保留 DOM 并带 `hidden` 以保留状态；新增样式与中英文文案；`test/settings.mjs` 加 3 项 tab 断言（**248/248**），`caret` 23、`mascot` 11、`mobile` 16 适配后通过。
 - 文档拆分：新增 `docs/prefs-host-plan.md`（Host prefs 持久化 + 设置页分类 tab，未落地，与主题独立）；`docs/theme-b-plan.md` 只保留主题 B1/B2（外部主题 Host/JSON 导入、B2 customCss/可视化编辑器）；README/settings/plan/handoff/DECISIONS 同步。prefs Host 迁移仍未实现。
+## 2026-12-26 第一百三十四轮：Host 用户设置持久化（prefs）落地
+
+- 洛漓 Pre-flight（prefs-host-preflight.md）4 Blocker/7 Major/4 Nit，按建议实现/修正：Host `$DSH_HOME/oh-my-jing/prefs.json` 主存、owner-only `GET/PATCH/PUT /oh-my-jing/prefs`（GET 无文件 200 + prefs null；PATCH 按键合并 revision+1；PUT onlyIfAbsent 409 快照；严格 owner 无 loopback 回退；content-type/128KiB/原型键/危险键校验；损坏文件 `.corrupt-*` 隔离；symlink/权限错误 500；串行队列与原子写/0600/0700）；客户端 localStorage 首屏缓存 + `oh-my-jing:prefs:pending` 未确认补丁 + leading flush 串行合并 + GET 叠加 pending + 首次迁移 PUT onlyIfAbsent（空本地不建文件）+ 旧键归一/未知 palette/fontScheme 保留 + focus/visibility/online 回读 + 设置页 12s 轮询 + pagehide keepalive；跨标签 storage 事件不回写 Host。
+- 测试：新增 `test/prefs-unit.test.mjs` **6/6**（29 键与 client normalizePrefs 对齐、patch 合并/revision/权限/原型键、并发串行、PUT 409、损坏隔离、symlink、路由 owner/content-type/大小/冲突）；新增 `test/prefs-host.mjs` **10/10**（空本地不建文件、旧 localStorage 迁移归一/未知 ID 保留/冗余键丢弃、Host 覆盖 stale local、另一 context 读取 Host、focus 回读远端改动、离线失败保留 local+pending 恢复补同步、themeEnabled=false 跨 reload）；既有直接写 localStorage 的 19 个 e2e 改走 `test/prefs-helper.mjs` 的真实 Host 路由/seed，回归：settings 248、bubble 18、caret 23、composer 45、dark-code 8、dark-theme 25、dock-colors 32、embedded 14、follow 7、fonts 17、light-code 10、light-theme 9、mascot 11、mobile 16、process-column 7、question-card 20、running-color 28、session-activity-groups 7、system-monitor 16；`node --test test/prefs-unit.test.mjs` 6/6、theme-config-unit 10/10、monitor-unit 5/5、session-activity-unit 12/12（合计 33/33）。`node scripts/build-client.mjs --check` 通过。
+- 文档：`docs/prefs-host-plan.md` 状态改为已实现并补实现落点；`docs/features/settings.md`、README、docs/theme-b-plan.md（仅标注 prefs 独立已实现，主题 B 仍未落地）、plan/handoff/DECISIONS 同步。
+- 未验证：DSH 0.4 运行态；反代子路径部署；跨浏览器实时推送不做（聚焦/可见/轮询）；离线恢复 e2e 依赖 focus 回读（不是毫秒级）。
 
 ## 边界
 

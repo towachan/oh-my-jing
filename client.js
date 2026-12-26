@@ -1107,6 +1107,42 @@ window.__ModuleLoader__.load({
       return normalizePrefs(stored)
     }
     let currentPrefs = null
+    let prefsHost = null
+    const PREF_PENDING_KEY = 'oh-my-jing:prefs:pending'
+    const PREF_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,47}$/
+    const readRawLocalPrefs = () => {
+      try {
+        let raw = window.localStorage.getItem(PREF_STORAGE_KEY)
+        if (raw === null) raw = window.localStorage.getItem(LEGACY_PREF_STORAGE_KEY)
+        if (raw === null) return null
+        const parsed = JSON.parse(raw)
+        return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
+      } catch { return null }
+    }
+    const readPendingPrefs = () => {
+      try {
+        const raw = window.localStorage.getItem(PREF_PENDING_KEY)
+        if (raw === null) return {}
+        const parsed = JSON.parse(raw)
+        return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+      } catch { return {} }
+    }
+    const writePendingPrefs = (pending) => {
+      try {
+        if (Object.keys(pending).length === 0) window.localStorage.removeItem(PREF_PENDING_KEY)
+        else window.localStorage.setItem(PREF_PENDING_KEY, JSON.stringify(pending))
+      } catch {}
+    }
+    const prepareStoredPrefs = (raw, normalized) => {
+      const out = { ...normalized }
+      if (raw !== null && typeof raw === 'object') {
+        for (const key of ['palette', 'fontScheme']) {
+          if (typeof raw[key] === 'string' && PREF_ID_PATTERN.test(raw[key])) out[key] = raw[key]
+        }
+      }
+      return out
+    }
+    const prepareMigrationPrefs = (raw) => prepareStoredPrefs(raw, normalizePrefs(raw))
     const prefsListeners = new Set()
     const prefsEqual = (a, b) => a.chatAnimations === b.chatAnimations
       && a.reasoningDisplay === b.reasoningDisplay
@@ -1156,13 +1192,232 @@ window.__ModuleLoader__.load({
       return () => { prefsListeners.delete(listener) }
     }
     const writePrefs = (patch) => {
-      const next = normalizePrefs({ ...getPrefs(), ...patch })
-      if (prefsEqual(getPrefs(), next)) return
-      try { window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(next)) } catch {}
+      const previous = getPrefs()
+      const next = normalizePrefs({ ...previous, ...patch })
+      if (prefsEqual(previous, next)) return
+      const stored = prepareStoredPrefs(readRawLocalPrefs(), next)
+      for (const key of Object.keys(patch)) {
+        if (Object.prototype.hasOwnProperty.call(next, key)) stored[key] = next[key]
+      }
+      try { window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(stored)) } catch {}
+      const changed = {}
+      for (const key of Object.keys(patch)) {
+        if (Object.prototype.hasOwnProperty.call(next, key)) changed[key] = next[key]
+      }
+      if (Object.keys(changed).length > 0) writePendingPrefs({ ...readPendingPrefs(), ...changed })
       publishPrefs(next)
+      if (prefsHost !== null) prefsHost.kick()
     }
     const adoptStoredPrefs = () => {
+      // Same-browser storage events only refresh the local view. Host writes
+      // happen exclusively through writePrefs/pending sync, never in response
+      // to a storage event (prevents two tabs echo-patching each other).
       publishPrefs(readStoredPrefs())
+    }
+
+    const createPrefsHostSync = () => {
+      const state = {
+        disposed: false,
+        initialized: false,
+        revision: 0,
+        retryMs: 2000,
+        retryTimer: 0,
+        lastPullAt: 0,
+        pollingTimer: 0,
+        queue: [],
+        working: false,
+      }
+      const prefsUrl = () => new URL('oh-my-jing/prefs', document.baseURI).href
+      const request = async (method, payload, keepalive = false) => {
+        const init = { method, credentials: 'same-origin', cache: 'no-store', keepalive }
+        if (payload !== undefined) {
+          init.headers = { 'content-type': 'application/json' }
+          init.body = JSON.stringify(payload)
+        }
+        try {
+          const response = await fetch(prefsUrl(), init)
+          let body = null
+          try { body = await response.json() } catch {}
+          return { status: response.status, body }
+        } catch {
+          return { status: 0, body: null }
+        }
+      }
+      const adoptHostSnapshot = (snapshot) => {
+        if (snapshot === null || typeof snapshot !== 'object') return
+        if (typeof snapshot.revision === 'number' && Number.isFinite(snapshot.revision)) state.revision = snapshot.revision
+        const raw = snapshot.prefs !== null && typeof snapshot.prefs === 'object' && !Array.isArray(snapshot.prefs) ? snapshot.prefs : {}
+        const pending = readPendingPrefs()
+        const normalized = normalizePrefs({ ...raw, ...pending })
+        const stored = prepareStoredPrefs(raw, normalized)
+        for (const key of Object.keys(pending)) {
+          if (Object.prototype.hasOwnProperty.call(stored, key)) stored[key] = pending[key]
+        }
+        try { window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(stored)) } catch {}
+        publishPrefs(normalized)
+      }
+      const scheduleRetry = () => {
+        if (state.disposed || state.retryTimer !== 0) return
+        const delay = state.retryMs
+        state.retryMs = Math.min(30000, Math.round(state.retryMs * 2.5))
+        state.retryTimer = window.setTimeout(() => {
+          state.retryTimer = 0
+          if (!state.disposed) enqueue(pull)
+        }, delay)
+      }
+      const handleFailure = (response, { dropPending = false } = {}) => {
+        if (response.status === 400 || response.status === 413 || response.status === 415) {
+          if (dropPending) writePendingPrefs({})
+          try { console.warn(`[oh-my-jing] prefs sync rejected (${response.status}); keeping localStorage cache`) } catch {}
+          return
+        }
+        if (response.status === 403) return
+        scheduleRetry()
+      }
+      const flush = async () => {
+        if (state.disposed || !state.initialized) return
+        const pending = readPendingPrefs()
+        if (Object.keys(pending).length === 0) return
+        const sent = { ...pending }
+        const response = await request('PATCH', { baseRevision: state.revision, patch: sent })
+        if (response.status === 200 && response.body !== null && typeof response.body === 'object') {
+          state.revision = typeof response.body.revision === 'number' ? response.body.revision : state.revision
+          const after = readPendingPrefs()
+          for (const [key, value] of Object.entries(sent)) {
+            if (Object.prototype.hasOwnProperty.call(after, key) && JSON.stringify(after[key]) === JSON.stringify(value)) delete after[key]
+          }
+          writePendingPrefs(after)
+          adoptHostSnapshot(response.body)
+          if (Object.keys(after).length > 0) enqueue(flush)
+          return
+        }
+        if (response.status === 409 && response.body !== null && typeof response.body === 'object') {
+          state.revision = typeof response.body.revision === 'number' ? response.body.revision : state.revision
+          adoptHostSnapshot(response.body)
+          enqueue(flush)
+          return
+        }
+        handleFailure(response, { dropPending: response.status === 400 || response.status === 413 || response.status === 415 })
+      }
+      const pull = async () => {
+        if (state.disposed) return
+        const response = await request('GET')
+        if (response.status !== 200 || response.body === null || typeof response.body !== 'object') {
+          handleFailure(response)
+          return
+        }
+        state.initialized = true
+        state.retryMs = 2000
+        if (state.retryTimer !== 0) {
+          window.clearTimeout(state.retryTimer)
+          state.retryTimer = 0
+        }
+        const body = response.body
+        if (typeof body.revision === 'number' && Number.isFinite(body.revision)) state.revision = body.revision
+        if (body.prefs === null || body.prefs === undefined) {
+          const raw = readRawLocalPrefs()
+          if (raw !== null && Object.keys(raw).length > 0) {
+            const pending = readPendingPrefs()
+            const migration = prepareMigrationPrefs({ ...raw, ...pending })
+            const put = await request('PUT', { prefs: migration, onlyIfAbsent: true })
+            if (put.status === 200 && put.body !== null && typeof put.body === 'object') {
+              state.revision = typeof put.body.revision === 'number' ? put.body.revision : state.revision
+              writePendingPrefs({})
+              adoptHostSnapshot(put.body)
+              return
+            }
+            if (put.status === 409 && put.body !== null && typeof put.body === 'object') {
+              state.revision = typeof put.body.revision === 'number' ? put.body.revision : state.revision
+              adoptHostSnapshot(put.body)
+              if (Object.keys(readPendingPrefs()).length > 0) enqueue(flush)
+              return
+            }
+            handleFailure(put)
+            return
+          }
+          // Fresh browser with no local data: never create a file with defaults.
+          return
+        }
+        adoptHostSnapshot(body)
+        if (Object.keys(readPendingPrefs()).length > 0) enqueue(flush)
+      }
+      function enqueue(task) {
+        if (state.disposed) return
+        state.queue.push(task)
+        if (state.working) return
+        state.working = true
+        Promise.resolve().then(async () => {
+          while (!state.disposed && state.queue.length > 0) {
+            const next = state.queue.shift()
+            try { await next() } catch {}
+          }
+          state.working = false
+        })
+      }
+      const pullSoon = (minInterval = 1500) => {
+        if (state.disposed) return
+        const now = Date.now()
+        if (now - state.lastPullAt < minInterval) return
+        state.lastPullAt = now
+        enqueue(pull)
+      }
+      const flushKeepalive = () => {
+        if (state.disposed) return
+        const pending = readPendingPrefs()
+        if (Object.keys(pending).length === 0) return
+        if (state.initialized && state.revision > 0) {
+          void request('PATCH', { baseRevision: state.revision, patch: pending }, true)
+          return
+        }
+        const raw = readRawLocalPrefs()
+        if (raw !== null && Object.keys(raw).length > 0) {
+          void request('PUT', { prefs: prepareMigrationPrefs({ ...raw, ...pending }), onlyIfAbsent: true }, true)
+        }
+      }
+      const onFocus = () => pullSoon(1500)
+      const onVisibility = () => {
+        if (document.visibilityState === 'hidden') flushKeepalive()
+        else pullSoon(1500)
+      }
+      const onOnline = () => pullSoon(0)
+      const onPageHide = () => flushKeepalive()
+      const start = () => {
+        window.addEventListener('focus', onFocus)
+        document.addEventListener('visibilitychange', onVisibility)
+        window.addEventListener('online', onOnline)
+        window.addEventListener('pagehide', onPageHide)
+        enqueue(pull)
+      }
+      const dispose = () => {
+        state.disposed = true
+        if (state.retryTimer !== 0) window.clearTimeout(state.retryTimer)
+        state.retryTimer = 0
+        if (state.pollingTimer !== 0) window.clearInterval(state.pollingTimer)
+        state.pollingTimer = 0
+        window.removeEventListener('focus', onFocus)
+        document.removeEventListener('visibilitychange', onVisibility)
+        window.removeEventListener('online', onOnline)
+        window.removeEventListener('pagehide', onPageHide)
+      }
+      return {
+        start,
+        dispose,
+        kick: () => {
+          if (state.disposed) return
+          if (!state.initialized) enqueue(pull)
+          else enqueue(flush)
+        },
+        beginPolling: () => {
+          if (state.disposed || state.pollingTimer !== 0) return
+          state.pollingTimer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') pullSoon(0)
+          }, 12000)
+        },
+        endPolling: () => {
+          if (state.pollingTimer !== 0) window.clearInterval(state.pollingTimer)
+          state.pollingTimer = 0
+        },
+      }
     }
 
     // dsh-chat-ux owns the chat interactions ported here: yield when it is on the page.
@@ -4639,6 +4894,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [peer] = React.useState(() => hasChatUxPeer())
         const [tab, setTab] = React.useState('appearance')
         React.useEffect(() => subscribePrefs((next) => setPrefs(next)), [])
+        React.useEffect(() => {
+          if (prefsHost === null) return undefined
+          prefsHost.beginPolling()
+          return () => prefsHost?.endPolling()
+        }, [])
         const themeOff = prefs.themeEnabled === false
         const motionOff = peer || themeOff || !prefs.chatAnimations
         const enterOff = motionOff || !prefs.chatSend
@@ -11876,6 +12136,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             })
           }
         }
+        ctx.effect(() => {
+          const sync = createPrefsHostSync()
+          prefsHost = sync
+          sync.start()
+          return () => {
+            sync.dispose()
+            if (prefsHost === sync) prefsHost = null
+          }
+        }, 'oh-my-jing: prefs host sync')
         ctx.effect(() => {
           try { applyFeatures(getPrefs()) } catch (error) { console.error('[oh-my-jing] init failed', error) }
           const unsubscribe = subscribePrefs((next) => {
