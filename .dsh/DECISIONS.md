@@ -1381,3 +1381,12 @@
 - 理由: 线来自「毛玻璃 seat 底边 vs 外部纯色 frame」，把 inset 放到 seat 内从结构上消除接缝。
 - 来源: 用户 2026-12-26 底部截图与「是不是输入卡有毛玻璃」；Chromium mobile 40/40、WebKit mobile 37/37（CDP 断言：竖屏 active seat padB=16、frame padB=0；横屏 frame padB=0）。
 - 遗留风险: 横屏 hero/无 active seat 时底部 inset 由 frame=0 不提供（hero 无 dock，可接受）；真机确认浅色接缝消失。
+
+## [2026-12-26T22:40:48+08:00] 调试 HUD 跟随 visualViewport 可见带，键盘弹起不再被顶出屏幕
+- 状态: accepted
+- 上下文: 用户反馈点输入框弹键盘后 HUD 被顶上去看不到数字；HUD 原 fixed `top: env(safe-area-inset-top)+8px`、`max-height: 58vh`，键盘使 visualViewport 平移（offsetTop>0）时 HUD 留在 layout viewport 顶部、落在可见带之外。
+- 方案: `.dsh-jing-debug-hud` 改 `top: calc(var(--dsh-jing-vv-top, 0px) + env(safe-area-inset-top, 0px) + 8px)`、`max-height: min(58vh, calc(var(--dsh-jing-vv-height, 100vh) - 24px))`，随 `installMobileViewport` 发布的可见带变量移动并在可见带内滚动；新增测试模拟 vv height=500/offsetTop=20 断言 HUD top=20+8、bottom ≤ 520、宽度 ≤260。
+- 备选: 把 HUD append 到 frame 内（会受 frame 布局/裁剪与 stacking 影响，否）；键盘弹起时自动隐藏 HUD（用户正要看键盘态读数，否）；仅缩小高度不改 top（offsetTop 时仍不可见，否）。
+- 理由: 复用已发布的 `--dsh-jing-vv-*` 变量，零额外 JS；HUD 是 fixed 元素，直接按可见带定位最稳。
+- 来源: 用户 2026-12-26「debug窗口我点进输入框就被顶上去了 看不到数字」；Chromium mobile 41/41、WebKit 38/38。
+- 遗留风险: 可见带非常矮时 HUD 内部滚动才能看全读数；真机确认键盘动画期间 HUD 跟随时机（两帧确认有约 30ms 滞后）。

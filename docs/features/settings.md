@@ -15,7 +15,7 @@
 7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/features/mascot-packs.md](mascot-packs.md)
 8. 系统监控：启用系统监控（总开关，默认关）、启用 journalctl 日志（默认关，受总开关禁用；文案说明 systemd-journal/adm 组与 `journalctl --user` 回退）、关注的服务前缀（`monitorFocusServices`，默认空；按前缀筛选活动系统服务，配置后出现全选复选框）
 9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；分组 auto 按首条「item.icon→工具图标规则→bolt」解析；子条目图标由生产方 `item.icon` 提供）；工具图标规则（`activityIconRules: [{match, icon}]`，按 `item.text` 首段工具名精确匹配或以 `*` 结尾前缀匹配，列表顺序先匹配先生效；最多 32 条；用于子行及分组 auto 回退），见 [session-activity.md](session-activity.md)
-10. 调试：显示调试读数（`debugHud`，默认 false；在页面左上角显示窄条读数浮层（最宽 `min(64vw, 280px)`），仅排障用；主题关闭时禁用；也可用 `#oh-my-jing-debug` 临时打开；点 HUD 自身的「关闭」会同步把该开关置回 off 并清掉 URL hash 标记）
+10. 调试：显示调试读数（`debugHud`，默认 false；在页面左上角显示窄条读数浮层（最宽 `min(64vw, 280px)`；位置/最大高度跟随 `--dsh-jing-vv-top/height`，键盘弹起时仍在可见带内），仅排障用；主题关闭时禁用；也可用 `#oh-my-jing-debug` 临时打开；点 HUD 自身的「关闭」会同步把该开关置回 off 并清掉 URL hash 标记）
 
 ## 设置页分类 tab
 

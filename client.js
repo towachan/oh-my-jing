@@ -4359,11 +4359,11 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
 body[data-oh-my-jing] .dsh-jing-debug-hud {
   position: fixed;
   z-index: 2147483000;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: calc(var(--dsh-jing-vv-top, 0px) + env(safe-area-inset-top, 0px) + 8px);
   left: 8px;
   right: auto;
   max-width: min(64vw, 280px);
-  max-height: 58vh;
+  max-height: min(58vh, calc(var(--dsh-jing-vv-height, 100vh) - 24px));
   overflow: auto;
   box-sizing: border-box;
   padding: 36px 10px 10px;
