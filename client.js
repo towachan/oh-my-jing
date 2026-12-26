@@ -8077,12 +8077,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         let bottom = rect.bottom
         if (seatRect !== null && seatRect.height > 0) {
           const limit = seatRect.top - 1
-          // On phones keep the running status row close to the panel when the
-          // transcript is short or scrolled to the tail (otherwise the column's
-          // bottom padding leaves a large canvas gap above the running row).
+          // On phones, close the small tail gap above the running row by
+          // extending the panel to the seat; when the transcript is much
+          // shorter than the viewport, keep the panel content-sized instead of
+          // painting a large empty card above the running row.
           const runningStatus = seat.querySelector('[data-dsh-jing-composer-status]') !== null
           const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 560px)').matches
-          bottom = runningStatus && phone ? limit : Math.min(bottom, limit)
+          const nearTail = runningStatus && phone && limit - bottom <= 72
+          bottom = nearTail ? limit : Math.min(bottom, limit)
         }
         const height = Math.max(0, bottom - rect.top)
         if (height <= 0) {
