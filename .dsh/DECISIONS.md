@@ -1419,3 +1419,13 @@
 - 理由: 设置行换行把「文案可读」与「控件不溢出」解耦，任意宽度自适应且不改控件语义；插件详情内联与设置弹窗共用同一份 SETTINGS_STYLE，一处修复覆盖两处；process-column 单列卡片恢复文档既定 36px 节奏、统一行高与分隔线更符合卡片形态与触控。
 - 来源: 用户 2026-12-26「好 先做19的这一小点 然后20 其他可以暂缓」；探测结果（probe23 320/390 行宽、probe24 插件内联 320/390、probe22 390 单列行高）；`test/mobile.mjs` Chromium 51/51、WebKit 48/48、`test/process-column.mjs` 8/8、`test/settings.mjs` 248/248。
 - 遗留风险: 设置行控件下沉后单行变两行、页面略高（符合手机阅读优先）；插件详情内联设置依赖宿主 `[data-plugin-config]` 与「配置 Oh My Jing」按钮（测试导航用，客户端逻辑不依赖）；process-column 手机 36px 行高比平铺 20px 更占纵向空间（opt-in 单列卡片形态）；第 19 项其余（全量历史依赖补登、真机验收）未做。
+
+
+## [2026-12-26T23:49:00+08:00] 手机输入卡微调：发送按钮居中与模型选择器下方间距收紧
+- 状态: accepted
+- 上下文: 用户 2026-12-26 反馈两项手机观感问题：发送按钮在输入胶囊内上内边距小于下（实测 32px 按钮在 42px 单行胶囊内 topGap=3px / bottomGap=7px，因为手机把按钮从桌面 28px 放大到 32px 但 bottom 偏移仍是 row-h + 13px）；模型选择器行下方空白偏宽（实测 `[data-composer-dock]` margin-top 8px + 宿主 padding-top 4px + 内容，模型行底到统计文字 12px）。
+- 方案: 手机媒体块内给会话输入卡主按钮加 `bottom: calc(var(--dsh-jing-composer-row-h, 28px) + 11px)`（32px 按钮在 42px 单行胶囊内上下各 5px 居中；多行时按钮仍贴胶囊底部 5px）；桌面 28px 按钮保持原 13px 偏移不动；手机 dock `margin-top: 8px → 4px`（模型选择器行下方合计 8px，宿主 `.dock` padding-top 4px 保留）。同步测试：390/320/暗色 dock 断言下限由 6 改为 4（上限 6 锁紧），新增 `390: send button is centred in the input pill` 断言上下差 ≤1px。
+- 备选: 全局改 bottom 公式（会破坏桌面 28px 按钮居中，`composer.mjs` 已有断言，否）；直接删掉 dock margin（与 card 贴死无层次，否）；把 dock padding-top 归零保留 margin 8（等效但改动宿主内边距语义，否）。
+- 理由: 按钮大小在手机断点已放大 4px，偏移需按同一断点补偿 2px；dock 间距只影响手机观感，减半即可收紧而不拥挤。
+- 来源: 用户 2026-12-26 截图 IMG_0337 与「发送按钮上内边距比下要小 / 模型选择器的下方有点宽 缩小一点」；实测 probe：top/bottom 3/7 → 5/5，dock 间距 8+4 → 4+4；`test/mobile.mjs` Chromium 52/52、WebKit 49/49，`test/composer.mjs` 45/45。
+- 遗留风险: 纯像素观感微调，真机需刷新确认；若仍想更紧/更松只需调 11px 与 dock 4px 两个值。
