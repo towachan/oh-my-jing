@@ -59,6 +59,7 @@ const readMonitor = (page) => page.evaluate(() => {
     cards: cards.length, canvases: root.querySelectorAll('canvas').length, tables: root.querySelectorAll('table').length,
     grids, rangesH: ranges.map((r) => Math.round(r.height)), toggleH: toggle ? Math.round(rect(toggle).height) : null,
     inputH: input ? Math.round(rect(input).height) : null,
+    inputFont: input ? parseFloat(getComputedStyle(input).fontSize) : null,
     wraps, over,
   }
 })
@@ -122,15 +123,15 @@ try {
     await openMonitor(page, spec.label, spec.scheme)
     const m = await readMonitor(page)
     const touchTargetsOk = spec.label === 'landscape'
-      ? (m.rangesH.length > 0 && m.rangesH.every((h) => h >= 32) && m.inputH >= 32 && (m.toggleH === null || m.toggleH >= 32))
-      : (m.rangesH.length > 0 && m.rangesH.every((h) => h >= 32) && m.inputH >= 32 && (m.toggleH === null || m.toggleH >= 32))
+      ? (m.rangesH.length > 0 && m.rangesH.every((h) => h >= 40) && m.inputH >= 40 && (m.toggleH === null || m.toggleH >= 40))
+      : (m.rangesH.length > 0 && m.rangesH.every((h) => h >= 40) && m.inputH >= 40 && (m.toggleH === null || m.toggleH >= 40))
     check(`${spec.label}: monitor page has no horizontal overflow and cards stay in the viewport`, m !== null
       && m.docW <= m.vw && m.rootScrollW <= m.rootW + 1 && (m.scrollW ?? 0) <= (m.scrollClientW ?? 0) + 1
       && m.over === 0 && m.minCardLeft >= -1 && m.maxCardRight <= m.vw + 1, m)
     check(`${spec.label}: monitor cards collapse to one column on narrow widths`, m !== null
       && m.cards === 8 && m.canvases === 5 && m.tables >= 3 && m.grids.every((cols) => cols === 1), m)
-    check(`${spec.label}: monitor touch targets and internal table scrollers are usable`, touchTargetsOk
-      && m.wraps.length >= 1 && m.wraps.every((wrap) => wrap.overflowX === 'auto' && wrap.right <= m.vw + 1), m)
+    check(`${spec.label}: monitor touch targets, 16px filter input and internal table scrollers are usable`, touchTargetsOk
+      && m.inputFont >= 16 && m.wraps.length >= 1 && m.wraps.every((wrap) => wrap.overflowX === 'auto' && wrap.right <= m.vw + 1), m)
     check(`${spec.label}: monitor view scrolls independently`, m !== null && m.scrollH > m.scrollClientH && m.scrollClientH > 0, m)
     await context.close()
   }

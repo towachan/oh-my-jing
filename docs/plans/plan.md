@@ -20,16 +20,16 @@
 
 > 来源：[dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile) 调研（外部仓库只支持宿主 `<0.4.0`，只借机制不借代码；本机宿主 0.4 已有 `<768px` 原生抽屉，本插件不接管抽屉/手势）。按「简单低风险 → 需要少量 JS/真机验证 → 高风险」排序；每项先做设计/真机验证再落地。
 
-### 第一批：纯 CSS / 低风险（先做）
+### 第一批：纯 CSS / 低风险（已完成 2026-12-26）
 
-1. **触屏按压反馈与 `:hover` 粘滞治理**：`(width < 768px) and (pointer: coarse)` + `(hover: none)` 下关闭 `-webkit-tap-highlight-color`，用 `:active` 内阴影 + 图标按钮 `scale(.96)` 提供按压反馈（排除选中/禁用控件，`prefers-reduced-motion` 下关闭动效）；把自有 15 条 `:hover` 规则收进 `@media (hover: hover)`（`client.js:2524` 等）。验收：390/320 点击有反馈、松手不粘滞，桌面 hover 行为不变。
-2. **iOS 文本输入 ≥16px 聚焦缩放守卫**：自有文本控件（`.dsh-jing-theme-input`、`.dsh-jing-theme-editor textarea`、`.dsh-jing-activity-select`、`.dsh-jing-mon-input`）在 iOS/粗指针下抬到 `≥16px`，保留 pinch-zoom、不写 `maximum-scale`；验收：iOS 真机点设置输入框不放大，390/320 设置页不溢出。
-3. **自有控件触控热区**：设置 tab、开关、分段按钮、主题按钮等小控件在手机档抬到可点高度，或用 `::after { inset: -6 ~ -10px }` 扩大命中区而不改视觉尺寸；验收：390/320 可点区 ≥40px、布局不溢出。
-4. **消息区移动端细节**：消息操作栏 `overflow:hidden` + 时间列单行省略；聊天内图片 `max-width:100%` + `max-height: min(40dvh, 220px)`；触屏隐藏 `[role="tooltip"]` 防粘滞。验收：390/320 操作栏不压时间戳、大图不占满屏、无残留 tooltip。
-5. **选区边界 `user-select` clamp**：顶栏、侧栏抽屉、输入区外壳禁止文本选择，正文与输入域放行；验收：Android/iOS 长按拖选不把整页或顶栏选中（与第 14 项配合）。
-6. **Markdown 宽表移动端补丁**：`.md-table-wide` 表头 `white-space: nowrap`、单元格 `min-width: 4.5em`（宿主 0.4 已有横滚与 `width:auto`）；验收：390/320 宽表可横滑、表头不被压成一字一行。
-7. **弹层与标签页移动端样式**：对话框 footer 按钮 `white-space: nowrap` + 整按钮换行；顶栏 tabs 单行横滚 + `touch-action: pan-x` + `overscroll-behavior-x: contain` + `scroll-snap`，滚动条隐藏或变细；验收：320 弹窗按钮不折行裁字、tabs 不竖排溢出。
-8. **提问卡移动端样式重排**：整卡作为唯一滚动区、body 不内滚、footer 吸底带底色、长文本 `overflow-wrap:anywhere`、`overflow-x:hidden`、卡头操作悬浮到右上并用 `::after` 扩 44px 热区、选项区收窄 padding；验收：长问题 + 键盘弹起时选项/回答可滚可点、不横向溢出（与第 12 项叠加）。
+1. **触屏按压反馈与 `:hover` 粘滞治理**（已完成）：`(pointer: coarse) and (hover: none)` 下关闭 `-webkit-tap-highlight-color`，用 `:active { filter: brightness(.92) }` + 图标按钮独立属性 `scale: .96` 提供按压反馈（排除选中/禁用控件，`prefers-reduced-motion` 下关闭缩放）；自有 15 条 `:hover` 规则全部收进 `@media (hover: hover)`（含 `:hover, :focus-visible` 拆分）。验收：390 手机按压有反馈、hover 不粘滞，900×700 鼠标窗口 hover 正常。
+2. **iOS 文本输入 ≥16px 聚焦缩放守卫**（已完成）：自有文本控件（`.dsh-jing-theme-input`、`.dsh-jing-theme-editor textarea`、`.dsh-jing-activity-input`、`.dsh-jing-activity-select`、`.dsh-jing-font-input`、`.dsh-jing-mon-input`）与提问卡 `[class*="_field"] > *` 在 `pointer: coarse` 下抬到 `max(16px, var(--dsh-content-font-size, 14px))`，保留 pinch-zoom、不写 `maximum-scale`。
+3. **自有控件触控热区**（已完成）：手机/横屏短屏下设置 tab、分段、主题/活动按钮、输入类控件抬到 40px；开关（`::after` 扩到约 44×40）、重置、删 chip 用伪元素扩热区（补 `position: relative`）；活动配置行允许换行；监控范围/开关/过滤输入（含横屏）统一 40px。
+4. **消息区移动端细节**（已完成）：`[data-chat-flow] [data-clock]` 裁剪 + 按钮不缩 + `_timeStart`/`_timeEnd` 单行省略（不误伤 `_endInfo` 与 `_visuallyHidden`）；只对 Markdown 正文图片限高 `min(40dvh, 220px)`（附件缩略图不受影响）；触屏只隐藏非 `data-pinned` 的 `[role="tooltip"]`。
+5. **选区边界 `user-select` clamp**（已完成）：顶栏、侧栏、composer seat 禁选，`-webkit-user-select` 成对；正文、输入域、`[data-question-key]` 与提问卡 surface 放行。
+6. **Markdown 宽表**（已完成，宿主 0.4 已覆盖）：宿主 `.md-table-wide` 已有横滚、`width:auto`、`th/td min-width:100px` 与 `max-width:min(30vw,320px)`；实测 390 宽表可横滑、表头不被压成一字一行，**不再叠加 `th nowrap`/`4.5em`**（会与宿主 `max-width` 冲突并反而收紧下限），只保留回归断言。
+7. **弹层与标签页移动端样式**（已完成）：对话框 footer 按钮 `white-space: nowrap` + `flex-shrink:0` + footer 换行；顶栏 tabs 单行横滚（同步清掉宿主 tab 负 margin/改 `--dsh-tab-hit-inline:0`/下划线 `bottom:0`），`touch-action: pan-x` + `overscroll-behavior-x: contain` + `scroll-snap` + 隐藏滚动条。
+8. **提问卡移动端样式重排**（已完成）：整卡作为唯一滚动区、body 不内滚、footer 吸底带底色、长文本 `overflow-wrap:anywhere`、`overflow-x:hidden`；选项/自定义行 padding 收紧；卡头只在「纯双按钮动作区」（无标题、无 span 状态、无眉标）时绝对定位到右上并扩按钮热区，标题右 padding 提到 72px，其余形态保持 inline flow；规则覆盖竖屏手机与横屏短屏。
 
 ### 第二批：需要少量 JS / 真机测量
 

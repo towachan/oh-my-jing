@@ -1,10 +1,12 @@
 # 接续：DSH 0.4.0-alpha.2 已升级与收尾
-> 更新于 2026-12-26 20:45
+> 更新于 2026-12-26 21:15
 
 ## 现状
 
 - 项目：`oh-my-jing`（公开 MIT，main 跟踪 origin/main；当前 DSH **0.4.0-alpha.2** 已上线，0.4 分支已合入 main）；`web` profile linked + dsh-hmr；`dsh-claude-style` 保持禁用。
 - 本轮已完成并推送：
+  - **手机端适配第一批（2026-12-26，纯 CSS 1–8 已完成）**：`client.js` 新增 `(pointer: coarse) and (hover: none)` 按压反馈（tap highlight 透明、`:active` `filter: brightness(.92)`、图标按钮独立 `scale: .96`，reduced-motion 关 scale）并把 15 条 `:hover` 全部收进 `@media (hover: hover)`；coarse 下设置/监控/提问卡答案框输入 16px；设置/监控/马甲按钮/主题色 40px 与伪元素热区（补 `position: relative`）；`[data-clock]` 裁剪+时间省略、仅 Markdown 图限高 `min(40dvh,220px)`、触屏仅隐藏非 `data-pinned` tooltip；顶栏/侧栏/seat 禁选、正文/输入/`[data-question-key]` 放行；对话框 footer 按钮不折行；顶栏 tabs 单行横滚；提问卡纯双按钮卡头悬浮+整卡单滚动+sticky footer；宽表核实宿主 0.4 已覆盖（不叠 `th nowrap`）。先经洛漓 Pre-flight（3 Blocker/7 Major/4 Nit 已全部修正）；测试 mobile 29（含 900×700 鼠标窗口正反态）、system-monitor-mobile 18（40px/16px）、question-card 20、settings 248，Chromium 全量 jobs6 30/31（`running-align` 并发超时，单独复跑 7/7），WebKit 移动子集 3/3（75.1s）；计划第 9–20 项待做。
+  - **调研与计划（2026-12-26）**：`dsh-web-mobile` 调研（外部仓库只支持宿主 `<0.4.0`，只借机制不借代码）；`docs/plans/plan.md` 手机端 20 项计划（第一批纯 CSS 已完成；第二批 9–17 需少量 JS/真机验证；18 性能；19 验收方法；20 既有边角）；非目标：横屏键盘 composer 压实、平板档。
   - **DSH 0.4.0-alpha.2 升级（2026-12-26 已完成）**：用户升级宿主并合入 `dsh-0.4-alpha2`（G6：去掉 `data-conversation-composer-overlay`，`.dsh-jing-mon-view` 改 `flex:1 1 0; min-height:0; overflow:hidden; z-index:1`、去 `height:100%`、不套负 margin；system-monitor 等待 4 表）。升级后补齐 0.4 输入框推理等级 DOM 兼容：0.3 `_triggerEffort` / 0.4 `_triggerCaption` 双选择器（`composer`/`dock-colors`）。0.4 运行态全量 Chromium **31/31**（93.3s，jobs 6）、WebKit 移动 3/3（47s）；G6 专项 0.4 下 monitor 16/16、monitor-mobile 18/18、embedded 15/15、session-activity-groups 10/10；单测 42/42、build check 通过。
   - **用户设置 Host 持久化**：`src/prefs/{schema,store,route}.js` + owner-only `/oh-my-jing/prefs` GET/PATCH/PUT；`$DSH_HOME/oh-my-jing/prefs.json` 主存，localStorage `oh-my-jing:prefs` 首屏缓存/离线回退/首次迁移，未确认写 `oh-my-jing:prefs:pending`；29 键 schema 与 client `normalizePrefs` 对齐；损坏隔离、symlink 500、串行队列、0600/0700、PUT onlyIfAbsent 409；客户端 leading flush、GET 叠 pending、focus/visible/online 回读、设置页 12s 轮询、pagehide keepalive；既有 e2e 改走 `test/prefs-helper.mjs`；`prefs-unit` 6/6、`prefs-host` 11/11。提交 `b874b79` + Post-flight 修正 `800afa4`（修复迁移 PUT 在途编辑、keepalive 陈旧 pending、字体换行校验、未知 palette 切回默认、数组未知键/onlyIfAbsent/413 等）。
   - **重启与真实设备验证**：用户于 2026-12-26 重启 DSH 宿主，`$DSH_HOME/oh-my-jing/prefs.json` 已生成（mode 600）；用户确认改完配置后手机端能同步，系统监控显示正常。
@@ -23,13 +25,13 @@
 - 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**；**session-activity 历史子会话 turn 回退已重启并确认重新可见**；**Playwright WebKit lane 已安装并跑通移动测试（含 iOS 减弱动态效果下思考高度上限修复 e4215a0）**。
 - 未完成/待处理：无强制待办；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、真实长 IME/Firefox/Safari 未实测；DSH 0.4 运行态已全量回归（见上）。
 - e2e 并发（`test/run-e2e.mjs`）：每个用例独立 `E2E_LANE` 的 `home`/`run`/`shots`（`.dsh/tmp/e2e/lanes/<lane>/`）；pnpm store 与 Playwright 浏览器缓存共享。实测 31 用例：Chromium 单跑 `--jobs 6` 约 93–105s（串行约 515s，8–9 分钟）；WebKit 全量 `--jobs 2` 261s（31/31）；双开 6+4 约 105s/151s 但高并发偶发时序敏感用例超时（单跑复验通过）；推荐稳定并发 Chromium 4 + WebKit 2（速度优先 6+4，失败重跑）；WebKit 移动子集 47s（jobs 3）。旧共享 `.dsh/tmp/e2e/shots` 仅用于未设置 `E2E_LANE` 的单测手动运行。
-- 当前测试基线：[docs/guides/testing.md#当前测试基线](docs/guides/testing.md#当前测试基线)（含 WebKit lane：mobile 17、system-monitor-mobile 18、mobile-stream 5 通过；WebKit 全量 31/31 261s；DSH 0.4 全量 Chromium 31/31 93.3s）；历史轮次归档：[docs/archive/testing/2026-12.md](docs/archive/testing/2026-12.md)。
+- 当前测试基线：[docs/guides/testing.md#当前测试基线](docs/guides/testing.md#当前测试基线)（mobile 29、system-monitor-mobile 18、mobile-stream 5；WebKit 移动子集 3/3 75.1s；DSH 0.4 全量 Chromium 30/31 jobs6，`running-align` 单跑 7/7）；历史轮次归档：[docs/archive/testing/2026-12.md](docs/archive/testing/2026-12.md)。
 - 关键提交：`d22a97a`（主题 B2 初版）→ `90cc090`（B2 Post-flight 修复）→ `7806b70`（紧邻 URL 修复）→ `53e422d`（CSSNestedDeclarations 修复）→ `5f0e532`（终验文档）→ `a521fe8`（颜色字段空白点击修复）→ `04f250e`（首行锚定下移 12px）→ `37f1192`（思考窗口底部清晰）→ `c59e2c8`（父分组回答开始输出即折叠）→ `e0ae469`（历史子会话 turn 回退）；`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
 
 ## 下一步
 
 1. **无强制待办**：DSH 0.4.0-alpha.2 已上线，`dsh-0.4-alpha2` 已合入 main；0.4 G6 + effort 兼容修复已回归。文档入口见 [docs/README.md](docs/README.md)，当前计划见 [docs/plans/plan.md](docs/plans/plan.md)，当前测试基线见 [docs/guides/testing.md](docs/guides/testing.md)，历史见 [docs/archive/](docs/archive/)。
-2. 可选后续（未拍板，详见 [docs/plans/plan.md](docs/plans/plan.md)）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端其它遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
+2. **手机端第二批待做**（详见 [docs/plans/plan.md](docs/plans/plan.md)）：9 viewport-fit=cover/安全区、10 visualViewport 键盘/可见带（用户真机已复现输入框上顶）、11 回车换行、12 提问卡全屏、13 四键跳转、14 选区顶栏命中、15 底部弹层、16 图片灯箱、17 返回栈、18 性能、19 验收方法、20 既有边角。可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；QueueDock textarea / 真实长 IME / Firefox / Safari。
 3. 0.4 运行态复核已完成（全量 Chromium 31/31、WebKit 移动 3/3、监控/嵌入/补充信息专项）；剩余补 Podman/nerdctl JSON 实机验证；如需保留旧监控历史单独规划 `history.sqlite3` 迁移。
 
 ## 关键约束

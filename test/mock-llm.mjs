@@ -88,6 +88,31 @@ export const SCENARIOS = {
       { text: ['谢谢，已记录。'], pieceDelayMs: 20 },
     ],
   },
+  'ask-question-mobile': {
+    steps: [
+      {
+        toolUse: [{
+          name: 'ask_user_question',
+          input: {
+            questions: [{
+              id: 'mobile',
+              question: '手机上请选择处理方式？这是一个比较长的问题，用来确认手机端选项与正文不会横向溢出。',
+              options: [
+                { label: '方案 A (Recommended)', description: '先做样式调整' },
+                { label: '方案 B', description: '稍后处理' },
+              ],
+            }],
+          },
+        }],
+        pieceDelayMs: 20,
+      },
+      { text: ['好的。'], pieceDelayMs: 20 },
+    ],
+  },
+  'mobile-table': {
+    text: ['| 编号 | 项目名称 | 状态说明 | 负责人 | 更新时间 | 备注信息 |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 手机端宽表测试 | 进行中 | 甲 | 2026-12-26 | 验证横向滚动与表头换行 |\n| 2 | 第二行数据 | 已完成 | 乙 | 2026-12-26 | 单元格内容保持可读 |\n'],
+    pieceDelayMs: 10,
+  },
   'code-colors': {
     text: ['先看一下这段代码：行内 `inlineVal` 示例\n\n```js\n// 注释 comment\nconst answer = compute("whale", 42)\n```\n'],
     pieceDelayMs: 10,

@@ -1282,3 +1282,12 @@
 - 理由: 纯 CSS 项不依赖 JS 接入与真机键盘验证、回滚面小；按成本/风险分层便于逐项交付与验收。
 - 来源: 用户 2026-12-26「都可以做一做 整理一下也都进plan吧 如果是简单的可以排前面一点」；局部修订 2026-12-26T20:55 的排期顺序。
 - 遗留风险: 第一批 CSS 仍需补 320 窄屏/暗色/桌面回归断言；图片限高、底部弹层、tabs 横滚属观感项，落地前需真机确认手感。
+
+## [2026-12-26T21:13:57+08:00] 手机端第一批纯 CSS 完成：按压反馈、16px 输入、热区、消息区、选区、tabs、提问卡与宽表核实
+- 状态: accepted
+- 上下文: 用户批准按 PLAN 开始第一批 1–8；洛漓 Pre-flight 复核出 3 Blocker / 7 Major / 4 Nit（提问卡卡头浮层遮挡/误伤眉标、reset/删 chip 伪元素定位爆穿、时钟规则误伤 endInfo、tooltip 误杀 pinned、图片限高伤附件缩略图、tabs 负 margin 裁切、宽表与宿主 max-width 冲突、监控横屏 32px 覆盖 40px、user-select 漏 -webkit、scale 覆盖 transform、漏提问卡 16px 等）。
+- 方案: 按复核修正落地到 `client.js`：`(pointer: coarse) and (hover: none)` 下 tap highlight 透明、`:active` 用 `filter: brightness(.92)`、图标按钮独立属性 `scale: .96`（reduced-motion 关闭），15 条 `:hover` 全部收进 `@media (hover: hover)`；coarse 下设置/监控/提问卡答案框输入 16px；设置/监控控件 40px 与伪元素热区（补 `position: relative`）；时钟只命中 `_timeStart`/`_timeEnd` 且按钮不缩；仅 Markdown 正文图限高 `min(40dvh,220px)`；触屏仅隐藏非 `data-pinned` tooltip；`user-select` 成对 `-webkit-` 并放行 `[data-question-key]`/surface；弹层 footer 换行 + 按钮 `nowrap`；tabs 单行横滚并清负 margin/下划线；提问卡仅纯双按钮卡头悬浮、眉标/状态保持 inline；宽表实测宿主 0.4 已有横滚 + 100px 列宽，不叠 `th nowrap`/`4.5em`，只保留回归断言。
+- 备选: 按原方案不做修正（洛漓 Blocker/Major 会造成遮挡/误触/裁切，否）；宽表照搬 `th nowrap` + `4.5em`（与宿主 `max-width:min(30vw,320px)` 冲突并收紧 100px 下限，否）；图片限高覆盖所有 chat img（伤附件缩略图，否）；tooltip 全隐藏（杀死宿主 12 处 `openOnClick` 说明，否）。
+- 理由: 纯 CSS 低风险项先行；Blocker/Major 均按宿主 0.4 源码与项目已知契约修正后再落地，回归验证通过。
+- 来源: 用户 2026-12-26「好 那按plan 开始做第一批」；洛漓 `.dsh/review-notes/mobile-batch1-preflight.md`；测试结果：mobile 29（Chromium/WebKit）、system-monitor-mobile 18（40px/16px 阈值）、question-card 20、settings 248，Chromium 全量 jobs6 30/31（running-align 并发超时，单独复跑 7/7），WebKit 移动子集 3/3（75.1s）。
+- 遗留风险: 仅在 Chromium/WebKit 模拟与 900×700 鼠标窗口验证，未做 iOS 真机（16px 防聚焦放大、提问卡 sticky footer 等需真机确认）；tabs 横滚与提问卡卡头浮层依赖宿主 0.4 的 `data-*` 锚点，宿主升级需复核；本批未做独立 Post-flight。
