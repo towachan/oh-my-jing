@@ -27,7 +27,7 @@ const mock = await startMockLlm()
 let host
 let browser
 try {
-  await fetch(`${mock.url}/__scenario`, { method: 'POST', body: JSON.stringify({ scenario: { holdMs: 5000, text: ['完成。'], pieceDelayMs: 20 } }) })
+  await fetch(`${mock.url}/__scenario`, { method: 'POST', body: JSON.stringify({ scenario: { holdMs: 5000, text: ['开始输出。', '继续输出。', '还有内容。'], pieceDelayMs: 400 } }) })
   host = await startHost({ mockUrl: mock.url })
   browser = await chromium.launch()
   const context = await browser.newContext({ viewport: { width: 1360, height: 920 }, locale: 'zh-CN', colorScheme: 'dark' })
@@ -174,12 +174,13 @@ try {
     && detail.text.includes('来源: alpha') && detail.rows.filter((row) => row === '模式: 自动放行').length === 1
     && detail.text.includes('模型: deepseek') && detail.hasCodeBlock === false, detail)
   activityItems = items.map((item) => ({ ...item, status: 'done' }))
-  const collapsedAtTurnEnd = await page.waitForFunction(() => {
+  const collapsedAtOutputStart = await page.waitForFunction(() => {
     const groups = [...document.querySelectorAll('.session-activity-flow-group')]
-    return groups.length > 0 && groups.every((group) => group.querySelector(':scope > .session-activity-flow-summary')?.getAttribute('aria-expanded') === 'false'
+    const streaming = document.querySelector('[data-streaming]') !== null
+    return streaming && groups.length > 0 && groups.every((group) => group.querySelector(':scope > .session-activity-flow-summary')?.getAttribute('aria-expanded') === 'false'
       && group.querySelector(':scope > .session-activity-flow-group-items')?.hasAttribute('data-open') === false)
   }, undefined, { timeout: 15000 }).then(() => true).catch(() => false)
-  check('parent groups collapse only after the turn ends (all items done)', collapsedAtTurnEnd)
+  check('parent groups collapse when the assistant answer starts outputting (still streaming)', collapsedAtOutputStart)
   await context.close()
 } catch (error) {
   console.error('ERROR', error.message)

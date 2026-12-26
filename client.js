@@ -9882,9 +9882,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const groupIsActive = sorted.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
     const groupOverrides = context.groupOverrides ?? new Map()
     const groupAuto = context.groupActive ?? new Map()
-    // Parent groups stay expanded for the entire active turn (even after their
-    // own items finish); they collapse only when the turn ends. Active items
-    // still force-open a group when the turn signal is unavailable.
+    // Parent groups stay expanded while the turn is processing (even after their
+    // own items finish); they collapse once the assistant answer starts outputting.
+    // Active items still force-open a group when the turn signal is unavailable.
     const autoOpen = context.turnActive === true || groupIsActive
     const previousAuto = groupAuto.get(groupKey)
     if (previousAuto !== undefined && previousAuto !== autoOpen) groupOverrides.delete(groupKey)
@@ -10093,6 +10093,14 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const turnIsActive = (turnKey) => {
         const turnElements = structural.filter((el) => el.getAttribute('data-chat-turn') === turnKey)
         const processGroups = groups.filter((group) => (group.getAttribute('data-chat-turn') ?? group.getAttribute('data-chat-group-key') ?? group.getAttribute('data-chat-flow-key') ?? '') === turnKey)
+        // Once the assistant's answer starts producing output, the preceding
+        // process groups fold; individual running items still force-open their
+        // own group through groupIsActive.
+        const answerStarted = turnElements.some((el) => {
+          const answer = el.matches(ANSWER_SELECTOR) ? el : el.querySelector(ANSWER_SELECTOR)
+          return answer !== null && (answer.querySelector('[data-streaming]') !== null || (answer.textContent ?? '').trim() !== '')
+        })
+        if (answerStarted) return false
         if (processGroups.some((group) => {
           const header = group.querySelector('button[data-process-activity]')
           return header !== null && header.querySelector('[data-shimmer]') !== null
