@@ -59,10 +59,10 @@ function normalizeInput(input, designDefaults) {
   if (hasDangerousKeys(theme)) throw new ThemeStoreError(400, 'forbidden-key', 'theme contains a dangerous object key')
   if (!isPlainObject(theme)) throw new ThemeStoreError(400, 'invalid-theme', 'theme must be an object')
   try {
-    validateTheme(theme, { designDefaults, where: 'theme' })
+    validateTheme(theme, { designDefaults, where: 'theme', allowCustomCss: true })
   } catch (error) {
     if (error instanceof ThemeValidationError) {
-      throw new ThemeStoreError(400, error.code, error.message, error.field)
+      throw new ThemeStoreError(error.code === 'custom-css-too-large' ? 413 : 400, error.code, error.message, error.field)
     }
     throw new ThemeStoreError(400, 'invalid-theme', 'invalid theme')
   }
@@ -122,9 +122,9 @@ export function createThemesStore({ dir, builtInIds = [], designDefaults = null,
     }
     if (envelope.theme.id !== base) throw new ThemeStoreError(400, 'id-mismatch', 'theme id does not match its file name')
     try {
-      validateTheme(envelope.theme, { designDefaults, where: 'theme' })
+      validateTheme(envelope.theme, { designDefaults, where: 'theme', allowCustomCss: true })
     } catch (error) {
-      if (error instanceof ThemeValidationError) throw new ThemeStoreError(400, error.code, error.message, error.field)
+      if (error instanceof ThemeValidationError) throw new ThemeStoreError(error.code === 'custom-css-too-large' ? 413 : 400, error.code, error.message, error.field)
       throw new ThemeStoreError(400, 'invalid-theme', 'invalid theme')
     }
     return envelope.theme

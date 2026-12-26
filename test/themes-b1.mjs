@@ -47,6 +47,11 @@ const openSettings = async (page) => {
   await page.waitForSelector('.dsh-jing-settings', { timeout: 10000 })
   await page.waitForTimeout(250)
 }
+const showJsonEditor = async (page) => {
+  const tab = page.locator('.dsh-jing-theme-editor-tab[data-theme-editor-tab="json"]')
+  if (await tab.count() > 0 && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click()
+  await page.waitForSelector('.dsh-jing-theme-json')
+}
 const readThemeUi = (page) => page.evaluate(() => {
   const root = document.querySelector('.dsh-jing-settings')
   const tree = root?.querySelector('.dsh-jing-theme-editor')
@@ -143,6 +148,7 @@ try {
   // Copy as custom and save as a new id.
   await page.locator('.dsh-jing-theme-tools .dsh-jing-theme-button', { hasText: '复制为自定义' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="copy"]')
+  await showJsonEditor(page)
   const copyText = await page.locator('.dsh-jing-theme-json').inputValue()
   check('copy pre-fills a fresh id based on the selected theme', JSON.parse(copyText).id === 'ocean-copy', JSON.parse(copyText).id)
   await page.locator('.dsh-jing-theme-save').click()
@@ -176,6 +182,7 @@ try {
   const card = page.locator('.dsh-jing-palette-card[data-theme-id="ocean"]')
   await card.locator('.dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
+  await showJsonEditor(page)
   const edited = makeTheme('ocean', {
     styles: { ...ocean.styles, light: { ...ocean.styles.light, '--dsh-jing-probe': 'rgb(9, 9, 9)' } },
     design: { shape: { panelRadius: 23 } },
@@ -189,13 +196,13 @@ try {
 
   // Invalid customCss is rejected in B1 with a localized error and no card.
   await page.locator('.dsh-jing-theme-tools .dsh-jing-theme-button', { hasText: '导入 JSON' }).click()
-  await page.locator('input[data-theme-file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...makeTheme('bad-css'), customCss: 'body { color: red }' })) })
+  await page.locator('input[data-theme-file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...makeTheme('bad-css'), customCss: '@import url("https://evil.example/x.css");' })) })
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="import"]')
   await page.locator('.dsh-jing-theme-save').click()
   await page.waitForSelector('.dsh-jing-theme-error')
   const bad = await readThemeUi(page)
-  check('customCss is rejected in B1 with a clear localized message', bad.cards.includes('bad-css') === false
-    && bad.error.includes('customCss') && bad.error.includes('B2'), bad.error)
+  check('invalid customCss is rejected with a clear localized message', bad.cards.includes('bad-css') === false
+    && bad.error.includes('customCss'), bad.error)
   await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
 
   // Delete the selected external theme: falls back to the default and clears cache.
