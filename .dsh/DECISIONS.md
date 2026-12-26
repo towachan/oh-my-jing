@@ -1354,3 +1354,12 @@
 - 理由: 24px 已知在浏览器视觉可接受，且高于 Home Indicator 条带（约 8–13px）；封顶只影响 standalone 的额外安全区，保留可读性与触控避让。
 - 来源: 用户 2026-12-26 第二张 PWA HUD 截图（standalone=true、env B=34、frame padB=34、dock 752..778、frame 底 812）；Chromium mobile 40/40（CDP 断言 frame padB=24、seat/root=0、roomy=0）。
 - 遗留风险: 真机硬刷新确认；若 24px 仍偏大需再下调 cap（例如 16px），但需权衡 Home Indicator 覆盖 dock 文字。
+
+## [2026-12-26T22:23:32+08:00] PWA 底部封顶从 24px 下调到 16px（seat/root 按原始 env 扣减）
+- 状态: accepted
+- 上下文: 用户确认 24px 仍嫌大并要求调小；若只把 frame cap 降到 16 而 root 仍按 capped env 算，roomy 16 会补 8px 使合计仍 24px；且 PWA 读数已证明新样式生效（frame padB=24、dock 底 788 vs frame 底 812）。
+- 方案: frame bottom `padding-bottom: min(env, 16px)`；seat `max(0, 8-env)` 与 root `max(0, 8+gap-max(8,env))` 改回按原始 env 扣减；结果浏览器 env=0 仍 8+间距（12/24px 不变），standalone env=34 / 横屏 env=21 合计封顶 16px，roomy 不再补差。同步测试断言（竖屏 CDP env34 → frame padB=16、seat/root=0；横屏 env21 → frame padB=16）。
+- 备选: 只降 cap 不改正负公式（roomy 仍 24，否）；把 cap 降到 0（Home Indicator 会压 dock 文字，否）；全局压小浏览器间距（浏览器已可接受，否）。
+- 理由: 16px 贴边且高于 Home Indicator 条带（约 8–13px）仍有喘息；浏览器环境保持不变。
+- 来源: 用户 2026-12-26「调一下？」；Chromium mobile 40/40。
+- 遗留风险: 16px 真机需硬刷新确认；若仍嫌大继续下调会影响 Home Indicator 避让；未重跑 WebKit（纯 CSS 数值改动）。

@@ -670,7 +670,7 @@ try {
         }
       })
       check('390 safe area: frame top inset and capped bottom inset; seat/composer gap no longer stack', safe.padTop === '47px'
-        && safe.padBottom === '24px' && safe.seatPadBottom === '0px'
+        && safe.padBottom === '16px' && safe.seatPadBottom === '0px'
         && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px')), safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
@@ -729,8 +729,8 @@ try {
         frameWidth: Math.round(frame.getBoundingClientRect().width),
       }
     })
-    check('844x390 landscape safe area: frame padding eats left/right/bottom insets without overflow', land.padLeft === '44px'
-      && land.padRight === '44px' && land.padBottom === '21px' && land.docW <= land.vw
+    check('844x390 landscape safe area: frame padding eats left/right and capped bottom insets without overflow', land.padLeft === '44px'
+      && land.padRight === '44px' && land.padBottom === '16px' && land.docW <= land.vw
       && land.frameLeft === 0 && land.frameWidth === land.vw, land)
     await context.close()
   }
