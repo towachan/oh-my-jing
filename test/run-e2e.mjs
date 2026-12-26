@@ -18,6 +18,10 @@ const option = (name, fallback) => {
 }
 const jobs = Math.max(1, Number(option('--jobs', process.env.E2E_JOBS || '4')))
 const filter = option('--filter', '')
+const runId = option('--run-id', '')
+const browserLabel = (process.env.E2E_BROWSER || 'chromium').toLowerCase().replace(/[^a-z0-9_-]/g, '')
+const lanePrefix = `${browserLabel}-${runId || process.pid}`.replace(/[^a-z0-9_-]/g, '')
+for (const dir of ['.dsh/tmp/e2e/lanes']) fs.mkdirSync(path.join(ROOT, dir), { recursive: true })
 const tests = fs.readdirSync(TEST)
   .filter((name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs') && !EXCLUDE.has(name))
   .filter((name) => filter === '' || name.includes(filter))
@@ -28,7 +32,7 @@ let failed = 0
 const started = Date.now()
 const runOne = (name) => new Promise((resolve) => {
   const begin = Date.now()
-  const env = { ...process.env, E2E_LANE: name.replace(/\.mjs$/, '') }
+  const env = { ...process.env, E2E_LANE: `${lanePrefix}-${name.replace(/\.mjs$/, '')}` }
   const child = spawn(process.execPath, [path.join(TEST, name)], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (chunk) => { output += chunk })
