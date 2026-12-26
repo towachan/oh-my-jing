@@ -1345,3 +1345,12 @@
 - 理由: 安全区与设计留白是同一底边，应该取 max 而不是相加；安全区较大时由 env 主导。
 - 来源: 用户 2026-12-26 PWA HUD 截图（standalone=true、env B=34、padB=34、dock 736..762）；mobile Chromium 40/40（CDP 断言 seat/root 在 env=34 下均为 0、roomy 下 root 仍 0）。
 - 遗留风险: PWA 仍会保留 34px Home Indicator 安全区（这是系统区域，不是多余留白）；真机需硬刷新确认。
+
+## [2026-12-26T22:19:54+08:00] PWA 底部安全区封顶 24px：与浏览器底距对齐
+- 状态: accepted
+- 上下文: 上一条去重后 PWA HUD 实测 `env B=34px`、`frame padB=34px`、`seat padB=0px`、`dock` 底 778 vs frame 底 812 → 仍留 34px 空白；用户「还是不行」，浏览器 24px 底距可接受。
+- 方案: frame bottom safe padding 改为 `min(env(safe-area-inset-bottom, 0px), 24px)`；seat/根容器公式同步用封顶后的 `min(env,24px)`，总底距恒为 `max(8px + 底部间距(0/4/16px), min(24px, env))`。PWA env=34 → 24px（与浏览器 roomy 一致），浏览器 env=0 不变（12/24px）；横屏短屏 env=21 不变。
+- 备选: 完全忽略 env 直接贴底 0（dock/上下文按钮会被 Home Indicator 压住，否）；保留 34px 让用户接受（用户实测仍嫌大，否）；按 standalone 分支忽略 env（与浏览器一致但无法本机确认 iOS 安全区，否）。
+- 理由: 24px 已知在浏览器视觉可接受，且高于 Home Indicator 条带（约 8–13px）；封顶只影响 standalone 的额外安全区，保留可读性与触控避让。
+- 来源: 用户 2026-12-26 第二张 PWA HUD 截图（standalone=true、env B=34、frame padB=34、dock 752..778、frame 底 812）；Chromium mobile 40/40（CDP 断言 frame padB=24、seat/root=0、roomy=0）。
+- 遗留风险: 真机硬刷新确认；若 24px 仍偏大需再下调 cap（例如 16px），但需权衡 Home Indicator 覆盖 dock 文字。

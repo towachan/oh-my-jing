@@ -669,8 +669,8 @@ try {
           rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad,
         }
       })
-      check('390 safe area: frame eats top/bottom insets and seat/composer gap no longer stack on env', safe.padTop === '47px'
-        && safe.padBottom === '34px' && safe.seatPadBottom === '0px'
+      check('390 safe area: frame top inset and capped bottom inset; seat/composer gap no longer stack', safe.padTop === '47px'
+        && safe.padBottom === '24px' && safe.seatPadBottom === '0px'
         && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px')), safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
