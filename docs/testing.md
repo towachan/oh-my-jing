@@ -1025,6 +1025,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 独立 Post-flight 终验（theme-b2-postflight-4.md，HEAD `53e422d`）：**成立**，0 Blocker / 0 Major / 仅 handoff 收口 Nit；Chromium 153 实跑合法 CSS Nesting/@scope 顶层声明 9/9、恶意规则 15/15 三层拒绝、Host/Client 38 项边界 0 漂移；`build-client --check`、单测 41/41、themes-b1 16/16、themes-css 10/10、themes-b2 17/17 通过；脱敏 0 命中。
 - 收口：handoff/plan 状态改为终验通过；`src/themes/schema.js`/`store.js` 仍需用户重启 DSH 宿主加载；settings 248/mobile 16 主会话通过（终验轮 diff 未触及，沿用基线）。
+## 2026-12-26 第一百五十轮：设置页主题颜色字段误触选色器
+
+- 反馈：设置页主题编辑器里点颜色字段空白/标签区域也会弹出系统选色器。
+- 原因：`ThemeForm` 把 seed/明暗基础色的颜色输入包在 `<label class="dsh-jing-theme-field">` 里，点击 label 任意位置会激活内部的 `input[type=color]`；改为 `div` 容器（输入保留 `aria-label`），`darkFilled` 也改为 `div` 以避免空白误触。
+- 测试：`themes-b2` **18/18**（新增 `secondary`/`light.background` 不再被 `label` 包裹断言），`build-client --check` 通过；其余主题回归沿用第一百四十九轮基线（themes-unit 8、themes-b1 16、themes-css 10、单测 41）。
 
 ## 边界
 

@@ -130,14 +130,14 @@
 ## B 阶段（B1 + B2 已实现）
 
 - **B1 已实现（2026-12-26）**：`$DSH_HOME/oh-my-jing/themes/<id>.json` envelope + owner-only `/oh-my-jing/themes`（GET/POST import/PUT/DELETE）；共享 `src/themes/schema.js` 校验；设置页外部主题卡片与 JSON 导入/导出/复制/编辑/删除、错误本地化、合法未知 palette 保留/缺失提示、单主题缓存 `oh-my-jing:theme-cache`；见 [docs/theme-b-plan.md](theme-b-plan.md) 与 docs/testing 第一百三十八轮。
-- **B2 已实现（2026-12-26，B2a customCss + B2b 可视化编辑器）**：外部主题 `customCss`（64KiB 词法校验、`@scope body[...] to (.dsh-jing-settings)`、无 @scope 降级、生命周期清理）；表单/JSON 编辑器（颜色+全部 10 组 design 局部覆盖+customCss，styles 留 JSON，字体不做 C）+ 独立防抖预览；测试 themes-unit 8、themes-b1 16、themes-css 10、themes-b2 17；见 docs/testing 第一百四十五/一百四十六轮。
+- **B2 已实现（2026-12-26，B2a customCss + B2b 可视化编辑器）**：外部主题 `customCss`（64KiB 词法校验、`@scope body[...] to (.dsh-jing-settings)`、无 @scope 降级、生命周期清理）；表单/JSON 编辑器（颜色+全部 10 组 design 局部覆盖+customCss，styles 留 JSON，字体不做 C）+ 独立防抖预览；测试 themes-unit 8、themes-b1 16、themes-css 10、themes-b2 18；见 docs/testing 第一百四十五/一百四十六轮。
 - 用户设置 Host 持久化已独立实现，见 [docs/prefs-host-plan.md](prefs-host-plan.md)。
 - 设置页分类 tab 已落地（外观/聊天与输入/扩展），不依赖 Host 持久化；见 docs/features/settings.md。
 
 ## 六点二、2026-12-26 收尾状态与下一步
 
 - 已完成并推送：系统监控整合（`071783c` 起）、设置第 8 组两个开关默认关与 focus 前缀、监控主题/字号/布局修复；补充信息泛化（`7764d5c`、`b7027b0`、`0a82c27`）——按 source 通用分组、来源配置 `activitySources`、工具图标规则 `activityIconRules`、`item.icon` 可选字段、280px 父分组高度；`f83165a` 增加 AGENTS 设计原则（泛化/通用/配置化）；`f6bdc9d` 清除私有仓库名引用。
-- 当前测试基线（2026-12-26 B2）：settings 248、prefs-unit 6、prefs-host 11、themes-unit 8、themes-b1 16、themes-css 10、themes-b2 17、theme-config-unit 10、system-monitor 16、system-monitor-mobile 18、embedded 15、mobile 16、session-activity-groups 10、session-activity-unit 12、system-monitor-unit 5、mascot 11、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、light-code 10、dark-code 8、light-theme 9、fonts 17、dock-colors 32、process-column 7、follow 7、running-roll 7、running-align 7；历史基线见 docs/testing.md。
+- 当前测试基线（2026-12-26 B2）：settings 248、prefs-unit 6、prefs-host 11、themes-unit 8、themes-b1 16、themes-css 10、themes-b2 18、theme-config-unit 10、system-monitor 16、system-monitor-mobile 18、embedded 15、mobile 16、session-activity-groups 10、session-activity-unit 12、system-monitor-unit 5、mascot 11、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、light-code 10、dark-code 8、light-theme 9、fonts 17、dock-colors 32、process-column 7、follow 7、running-roll 7、running-align 7；历史基线见 docs/testing.md。
 - 已完成确认（2026-12-26）：设置页「补充信息 → 来源显示配置 / 工具图标规则」与本机监控已刷新验证；运维仓 已停用旧 Flask 监控服务（旧监控服务 inactive/disabled、9091 无监听）并清理 UFW；用户重启 DSH 宿主后确认 Host 配置手机端可同步、系统监控显示正常。
 - 共享设计参数（2026-12-26）：`design.defaults` + 主题级 `design` 覆盖接入（代码块/思考/气泡/玻璃/形状/运行行/补充信息/底栏/设置/动效）；静态 CSS 变量化与 JS 常量读取 `getActiveDesign()`；测试见 docs/testing 第一百三十一轮。
 - 主题 A 阶段（2026-12-26）：新增 `theme.config.js`（三套主题的名称/swatch/明暗基础色/字体预设/样式变量与 SVG/运行图标）与 `scripts/build-client.mjs`（`--check` 防漂移）；`client.js` 保留 `buildThemeTokens()` 泛化派生（77 token/主题冻结哈希），新增 `buildPaletteStyleCss()` 生成当前主题样式（无按 palette id 的 CSS、明暗自动响应、浅色代码局部作用域、host/mask 运行图标）；设置页主题/字体名称动态来自配置；无自定义 CSS/外部主题（B 阶段再做）；测试与 Post-flight 修正见 docs/testing 第一百二十八至一百二十九轮。

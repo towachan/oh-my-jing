@@ -91,6 +91,11 @@ try {
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   const opened = await read(page)
   check('external theme editor opens the form view by default', opened.form && !opened.json, opened)
+  const wrap = await page.evaluate(() => ({
+    seed: document.querySelector('.dsh-jing-theme-form input[aria-label="secondary"]')?.closest('label') !== null,
+    base: document.querySelector('.dsh-jing-theme-form input[aria-label="light.background"]')?.closest('label') !== null,
+  }))
+  check('colour fields are not wrapped in label elements (blank label area does not open the picker)', wrap.seed === false && wrap.base === false, wrap)
   await setColor(page.locator('.dsh-jing-theme-form input[aria-label="secondary"]'), '#2e7d32')
   await waitFor(async () => (await read(page)).brand !== before.brand, 4000)
   const preview = await read(page)
