@@ -4269,7 +4269,9 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-right: env(safe-area-inset-right, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    /* Cap the bottom inset at 24px so standalone PWA keeps the same tight
+       bottom rhythm as the browser while clear of the Home Indicator. */
+    padding-bottom: min(env(safe-area-inset-bottom, 0px), 24px);
     padding-left: env(safe-area-inset-left, 0px);
   }
   /* Drawer sidebar and the floating opener sit outside the frame content box. */
@@ -4288,18 +4290,18 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
   @media (max-width: 560px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-      padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
+      padding-bottom: max(0px, calc(8px - min(env(safe-area-inset-bottom, 0px), 24px)));
     }
   }
-  /* Safe-area mode already reserves env(bottom) on the frame; shrink the
-     composer-gap padding too so roomy/default never stack on top of the
-     Home Indicator inset (total gap = max(8px + gap, env(bottom))). */
+  /* Safe-area mode already reserves capped env(bottom) on the frame; shrink the
+     composer-gap padding too so roomy/default never stack on top of it
+     (total gap = max(8px + gap, min(24px, env(bottom)))). */
   body[data-oh-my-jing][data-dsh-jing-composer-scope][data-dsh-jing-safe-area] [data-dsh-jing-composer-root="conversation"] {
-    padding-bottom: max(0px, calc(8px + var(--dsh-jing-composer-gap-px, 4px) - max(8px, env(safe-area-inset-bottom, 0px)))) !important;
+    padding-bottom: max(0px, calc(8px + var(--dsh-jing-composer-gap-px, 4px) - max(8px, min(env(safe-area-inset-bottom, 0px), 24px)))) !important;
   }
   @media (orientation: landscape) and (max-height: 480px) {
     body[data-oh-my-jing][data-dsh-jing-safe-area] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-      padding-bottom: max(0px, calc(8px - env(safe-area-inset-bottom, 0px)));
+      padding-bottom: max(0px, calc(8px - min(env(safe-area-inset-bottom, 0px), 24px)));
     }
   }
   body[data-oh-my-jing][data-dsh-jing-safe-area]::before {
