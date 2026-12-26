@@ -76,6 +76,7 @@ test('shared theme schema rejects the preflight bypasses and resource abuse', ()
     assert.equal(validateCustomCss.length >= 1, true)
   }
   assert.doesNotThrow(() => validateCustomCss(':scope { background: rgb(1, 2, 3); @media (prefers-color-scheme: dark) { color: white; } }'))
+  assert.doesNotThrow(() => validateCustomCss(':scope { --x: myurl(foo); --y: --url(bar); --z: 0url(baz); }'))
   assert.throws(() => validateCustomCss('a { content: "' + 'x'.repeat(66000) + '"; }'), (error) => error.code === 'custom-css-too-large')
   const proto = JSON.parse(JSON.stringify(baseTheme()))
   Object.defineProperty(proto, '__proto__', { value: { polluted: true }, enumerable: true })
@@ -288,6 +289,7 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
   assert.equal(runtime.isSafeExternalTheme(bubble), false)
   const withCss = baseTheme(); withCss.customCss = ':scope { --dsh-jing-probe: rgb(1, 2, 3); }'
   assert.equal(runtime.isSafeExternalTheme(withCss), true)
+  assert.equal(runtime.customCssError(':scope { --x: myurl(foo); --y: --url(bar); --z: 0url(baz); }'), null)
   assert.equal(runtime.sanitizeExternalTheme(withCss).customCss, withCss.customCss)
   const badCssTheme = baseTheme(); badCssTheme.customCss = '@import url("https://evil.example/x.css");'
   assert.equal(runtime.isSafeExternalTheme(badCssTheme), false)

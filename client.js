@@ -1784,7 +1784,7 @@ window.__ModuleLoader__.load({
         return ''
       }
       const scoped = `@scope (body[data-oh-my-jing][data-dsh-jing-palette="${theme.id}"]) to (.dsh-jing-settings) {\n${css}\n}`
-      const allowedRuleNames = new Set(['CSSStyleRule', 'CSSMediaRule', 'CSSSupportsRule', 'CSSContainerRule', 'CSSLayerBlockRule', 'CSSLayerStatementRule'])
+      const allowedRuleNames = new Set(['CSSStyleRule', 'CSSMediaRule', 'CSSSupportsRule', 'CSSContainerRule', 'CSSLayerBlockRule', 'CSSLayerStatementRule', 'CSSNestedDeclarations'])
       const rulesAllowed = (rules) => {
         try {
           return Array.from(rules).every((rule) => allowedRuleNames.has(rule.constructor?.name) && (!rule.cssRules || rulesAllowed(rule.cssRules)))
