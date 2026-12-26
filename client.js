@@ -1460,6 +1460,7 @@ window.__ModuleLoader__.load({
     // are validated by the shared Node schema and re-checked lightly here before
     // entering the runtime registry or the first-paint cache.
     const THEME_CACHE_KEY = 'oh-my-jing:theme-cache'
+    // @theme-client-validation:start
     const EXTERNAL_THEME_KEYS = new Set(['id', 'name', 'swatch', 'primary', 'secondary', 'accent', 'warm', 'darkSurface', 'darkText', 'darkFilled', 'light', 'dark', 'styles', 'design'])
     const EXTERNAL_COLOR_KEYS = ['background', 'surface', 'primaryText', 'secondaryText', 'primaryButton', 'secondaryButton', 'accent', 'divider']
     const EXTERNAL_STYLE_KEYS = new Set(['light', 'dark', 'lightCode', 'bubble', 'runningIcon'])
@@ -1469,16 +1470,21 @@ window.__ModuleLoader__.load({
     const themeSignatureMap = new Map()
     let themeNameResolver = null
     const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
-    const hasUnsafeKeys = (value, seen = new WeakSet()) => {
+    const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+    const hasUnsafeKeys = (value, seen = new Set()) => {
       if (value === null || typeof value !== 'object') return false
-      if (seen.has(value)) return false
+      if (seen.has(value)) return true
       seen.add(value)
-      if (Array.isArray(value)) return value.some((entry) => hasUnsafeKeys(entry, seen))
-      for (const key of Object.keys(value)) {
-        if (key === '__proto__' || key === 'constructor' || key === 'prototype') return true
-        if (hasUnsafeKeys(value[key], seen)) return true
+      let found = false
+      if (Array.isArray(value)) {
+        if (value.some((entry) => hasUnsafeKeys(entry, seen))) found = true
+      } else {
+        for (const key of Object.getOwnPropertyNames(value)) {
+          if (DANGEROUS_KEYS.has(key) || hasUnsafeKeys(value[key], seen)) { found = true; break }
+        }
       }
-      return false
+      seen.delete(value)
+      return found
     }
     const themeContentSig = (theme) => {
       let raw
@@ -1514,11 +1520,20 @@ window.__ModuleLoader__.load({
         try { listener() } catch {}
       }
     }
-    const safeThemeCssValue = (value) => {
+    const safeThemeCssValue = (value, { strictUrl = false } = {}) => {
       if (typeof value !== 'string' || value.length === 0 || value.length > 20000) return false
       if (/[{};\\\r\n]/.test(value) || value.includes('/*') || value.includes('*/') || /@import/i.test(value)) return false
       if (/<\/?(?:script|style)|<!--|javascript:|\bon[a-z]+\s*=|expression\s*\(/i.test(value)) return false
-      if (/\b(?:image-set|-webkit-image-set|image|src)\s*\(/i.test(value)) return false
+      if (/(?:^|[^a-z0-9_-])(?:-webkit-image-set|image-set|image|src)\s*\(/i.test(value)) return false
+      if (strictUrl) {
+        if (!value.startsWith('data:image/svg+xml,')) return false
+        const body = value.slice('data:image/svg+xml,'.length)
+        if (/["\\\r\n]/.test(body)) return false
+        let decoded = body
+        try { decoded = decodeURIComponent(body) } catch { return false }
+        if (/<\/?(?:script|style|foreignObject|iframe|object|embed)|@import|url\s*\(|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) return false
+        return true
+      }
       const scanner = /url\s*\(/gi
       let match
       while ((match = scanner.exec(value)) !== null) {
@@ -1547,25 +1562,80 @@ window.__ModuleLoader__.load({
         if (!/^data:image\/svg\+xml,/i.test(url)) return false
         let decoded = url.slice('data:image/svg+xml,'.length)
         try { decoded = decodeURIComponent(decoded) } catch { return false }
-        if (/<\/?(?:script|foreignObject|iframe|object|embed)|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) return false
+        if (/<\/?(?:script|style|foreignObject|iframe|object|embed)|@import|url\s*\(|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) return false
         scanner.lastIndex = index + 1
       }
       return true
     }
-    const safeDesignValue = (base, value, depth = 0) => {
+    const safeTimingValue = (value) => {
+      if (typeof value !== 'string') return false
+      if (['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out', 'step-start', 'step-end'].includes(value)) return true
+      const cubic = /^cubic-bezier\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)$/.exec(value)
+      if (cubic !== null) {
+        const nums = cubic.slice(1).map(Number)
+        return nums.every(Number.isFinite) && nums[0] >= 0 && nums[0] <= 1 && nums[2] >= 0 && nums[2] <= 1
+      }
+      return /^steps\(\s*\d+\s*(?:,\s*(?:start|end))?\s*\)$/.test(value)
+    }
+    const safeDockValue = (dock) => {
+      if (!isPlainObject(dock)) return false
+      if (!isPlainObject(dock.contextStops) || !isPlainObject(dock.statToneColors)) return false
+      for (const mode of ['light', 'dark']) {
+        const stops = dock.contextStops[mode]
+        if (!Array.isArray(stops) || stops.length < 2 || stops.length > 32) return false
+        for (let index = 0; index < stops.length; index += 1) {
+          const stop = stops[index]
+          if (!isPlainObject(stop) || typeof stop.at !== 'number' || !Number.isFinite(stop.at) || stop.at < 0 || stop.at > 100 || typeof stop.color !== 'string' || !HEX_COLOR_RE.test(stop.color)) return false
+          if (index > 0 && !(stop.at > stops[index - 1].at)) return false
+        }
+        if (!Array.isArray(dock.statToneColors[mode]) || dock.statToneColors[mode].length > 64) return false
+        if (dock.statToneColors[mode].some((color) => typeof color !== 'string' || !HEX_COLOR_RE.test(color))) return false
+      }
+      for (const key of ['cacheHitStops', 'speedStops']) {
+        const list = dock[key]
+        if (!Array.isArray(list) || list.length < 2 || list.length > 32) return false
+        for (let index = 0; index < list.length; index += 1) {
+          if (typeof list[index] !== 'number' || !Number.isFinite(list[index]) || list[index] < 0) return false
+          if (index > 0 && !(list[index] > list[index - 1])) return false
+        }
+      }
+      return ['light', 'dark'].every((mode) => dock.statToneColors[mode].length >= Math.max(dock.cacheHitStops.length, dock.speedStops.length))
+    }
+    const safeDesignValue = (base, value, depth = 0, key = '') => {
       if (depth > 8) return false
       if (Array.isArray(base)) {
         if (!Array.isArray(value) || value.length === 0 || value.length > 64) return false
+        if (key === 'textMix') {
+          if (value.length !== 2 || value.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry) || entry < 0 || entry > 100)) return false
+          return Math.abs(value[0] + value[1] - 100) < 1e-6
+        }
         if (base.length === 0) return true
-        return value.every((entry) => safeDesignValue(base[0], entry, depth + 1))
+        if (isPlainObject(base[0])) {
+          return value.every((entry) => {
+            if (!isPlainObject(entry) || hasUnsafeKeys(entry)) return false
+            return Object.keys(entry).every((entryKey) => Object.prototype.hasOwnProperty.call(base[0], entryKey)
+              && safeDesignValue(base[0][entryKey], entry[entryKey], depth + 1, entryKey))
+          })
+        }
+        return value.every((entry) => safeDesignValue(base[0], entry, depth + 1, key))
       }
-      if (typeof base === 'number') return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e9
-      if (typeof base === 'string') return HEX_COLOR_RE.test(base) ? typeof value === 'string' && HEX_COLOR_RE.test(value) : safeThemeCssValue(value)
+      if (typeof base === 'number') {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e9) return false
+        if (/Opacity$/.test(key) && value > 1) return false
+        if (/(?:Mix$|maxWidth$)/.test(key) && value > 100) return false
+        if (/(?:Ms|Seconds)$/.test(key) && value <= 0) return false
+        return true
+      }
+      if (typeof base === 'string') {
+        if (HEX_COLOR_RE.test(base)) return typeof value === 'string' && HEX_COLOR_RE.test(value)
+        if (/(?:Ease|Timing)$/.test(key)) return safeTimingValue(value)
+        return safeThemeCssValue(value)
+      }
       if (isPlainObject(base)) {
         if (!isPlainObject(value) || hasUnsafeKeys(value)) return false
-        for (const key of Object.keys(value)) {
-          if (!Object.prototype.hasOwnProperty.call(base, key)) return false
-          if (!safeDesignValue(base[key], value[key], depth + 1)) return false
+        for (const entryKey of Object.keys(value)) {
+          if (!Object.prototype.hasOwnProperty.call(base, entryKey)) return false
+          if (!safeDesignValue(base[entryKey], value[entryKey], depth + 1, entryKey)) return false
         }
         return true
       }
@@ -1575,7 +1645,7 @@ window.__ModuleLoader__.load({
       if (!isPlainObject(theme) || hasUnsafeKeys(theme)) return false
       if (Object.prototype.hasOwnProperty.call(theme, 'customCss')) return false
       for (const key of Object.keys(theme)) if (!EXTERNAL_THEME_KEYS.has(key)) return false
-      if (typeof theme.id !== 'string' || !THEME_ID_PATTERN.test(theme.id)) return false
+      if (typeof theme.id !== 'string' || !THEME_ID_PATTERN.test(theme.id) || theme.id === 'import') return false
       if (BUILTIN_THEME_IDS.has(theme.id)) return false
       const validName = (value, checkMap) => typeof value === 'string'
         ? value.trim() !== '' && value.length <= 80 && !/[\r\n]/.test(value)
@@ -1600,19 +1670,23 @@ window.__ModuleLoader__.load({
       if (!isPlainObject(styles.bubble)) return false
       for (const [key, value] of Object.entries(styles.bubble)) {
         if (key !== 'light' && key !== 'dark') return false
-        if (!isPlainObject(value)) return false
+        if (!isPlainObject(value) || Object.keys(value).length > 128) return false
         for (const [name, css] of Object.entries(value)) if (!/^--[a-zA-Z0-9_-]{1,80}$/.test(name) || !safeThemeCssValue(css)) return false
       }
       const running = styles.runningIcon
       if (!isPlainObject(running) || typeof running.kind !== 'string') return false
       if (running.kind === 'host') { if (Object.keys(running).some((key) => key !== 'kind')) return false }
       else if (running.kind === 'mask') {
-        if (typeof running.mask !== 'string' || !running.mask.startsWith('data:image/svg+xml,') || !safeThemeCssValue(running.mask)) return false
+        if (typeof running.mask !== 'string' || !running.mask.startsWith('data:image/svg+xml,') || !safeThemeCssValue(running.mask, { strictUrl: true })) return false
         if (typeof running.animation !== 'string' || !/^[a-zA-Z0-9_-]+\s+\d+(?:\.\d+)?s\s+ease-in-out\s+infinite$/.test(running.animation)) return false
       } else return false
-      if (theme.design !== undefined && !safeDesignValue(resolveDesign(null), theme.design)) return false
+      if (theme.design !== undefined) {
+        if (!safeDesignValue(resolveDesign(null), theme.design)) return false
+        if (theme.design.dock !== undefined && !safeDockValue(resolveDesign(theme).dock)) return false
+      }
       return true
     }
+    // @theme-client-validation:end
     const installExternalThemes = (themes) => {
       const next = []
       const seen = new Set(BUILTIN_THEME_IDS)
@@ -4194,10 +4268,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeJsonPlaceholder: '粘贴主题 JSON…',
         themeJsonSave: '保存并应用',
         themeJsonCancel: '取消',
-        themeSaved: '已保存主题',
+        themeSaved: '已保存主题：{name}',
       themeChooseFile: '选择 JSON 文件',
-        themeDeleted: '已删除主题',
-        themeExported: '已导出主题',
+        themeDeleted: '已删除主题：{name}',
+        themeExported: '已导出主题：{name}',
         themeDeleteConfirm: '删除自定义主题「{name}」？',
         themeMissing: '未找到主题「{id}」，当前使用默认主题。',
         themeUseDefault: '使用默认主题',
@@ -4211,6 +4285,22 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.theme-too-large': '主题文件超过 256 KiB 限制。',
         'themeErr.too-many-themes': '自定义主题数量已达上限。',
         'themeErr.generic': '主题操作失败，请检查 JSON 与 id。',
+        'themeErr.theme-not-found': '主题不存在，可能已被删除。',
+        'themeErr.not-found': '主题不存在，可能已被删除。',
+        'themeErr.payload-too-large': '请求内容超过 256 KiB 限制。',
+        'themeErr.invalid-svg': '主题中的 SVG 数据不安全。',
+        'themeErr.invalid-style': '主题样式值不安全或格式不合法。',
+        'themeErr.invalid-name': '主题名称不合法。',
+        'themeErr.invalid-design': '主题 design 覆盖值不合法。',
+        'themeErr.forbidden-key': '主题 JSON 包含被禁止的键。',
+        'themeErr.invalid-id': '主题 id 格式不合法。',
+        'themeErr.unsupported-schema': '主题 schemaVersion 不受支持。',
+        'themeErr.invalid-envelope': '主题 envelope 格式不合法。',
+        'themeErr.request-aborted': '请求中断，请重试。',
+        'themeErr.unsupported-media-type': '请求内容类型不受支持。',
+        'themeErr.method-not-allowed': '请求方法不受支持。',
+        'themeErr.forbidden': '没有操作主题的权限。',
+        'themeErr.theme-error': '主题操作失败。',
         fontGroup: '字体',
         fontGroupDesc: '正文、界面与代码的字体选择；自定义字体名用逗号分隔，优先于字体方案。',
         fontSchemeTitle: '字体风格',
@@ -4378,10 +4468,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeJsonPlaceholder: 'Paste theme JSON…',
         themeJsonSave: 'Save and apply',
         themeJsonCancel: 'Cancel',
-        themeSaved: 'Theme saved',
+        themeSaved: 'Theme saved: {name}',
         themeChooseFile: 'Choose JSON file',
-        themeDeleted: 'Theme deleted',
-        themeExported: 'Theme exported',
+        themeDeleted: 'Theme deleted: {name}',
+        themeExported: 'Theme exported: {name}',
         themeDeleteConfirm: 'Delete custom theme "{name}"?',
         themeMissing: 'Theme "{id}" was not found; the default theme is in use.',
         themeUseDefault: 'Use default theme',
@@ -4395,6 +4485,22 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.theme-too-large': 'Theme file exceeds the 256 KiB limit.',
         'themeErr.too-many-themes': 'The custom theme limit has been reached.',
         'themeErr.generic': 'Theme operation failed; check the JSON and id.',
+        'themeErr.theme-not-found': 'Theme not found; it may have been deleted.',
+        'themeErr.not-found': 'Theme not found; it may have been deleted.',
+        'themeErr.payload-too-large': 'Request body exceeds the 256 KiB limit.',
+        'themeErr.invalid-svg': 'The theme contains unsafe SVG data.',
+        'themeErr.invalid-style': 'A theme style value is unsafe or invalid.',
+        'themeErr.invalid-name': 'The theme name is invalid.',
+        'themeErr.invalid-design': 'A theme design override is invalid.',
+        'themeErr.forbidden-key': 'The theme JSON contains a forbidden key.',
+        'themeErr.invalid-id': 'The theme id format is invalid.',
+        'themeErr.unsupported-schema': 'The theme schemaVersion is unsupported.',
+        'themeErr.invalid-envelope': 'The theme envelope is invalid.',
+        'themeErr.request-aborted': 'The request was aborted; try again.',
+        'themeErr.unsupported-media-type': 'The request content type is unsupported.',
+        'themeErr.method-not-allowed': 'The request method is unsupported.',
+        'themeErr.forbidden': 'No permission to operate on themes.',
+        'themeErr.theme-error': 'Theme operation failed.',
         fontGroup: 'Fonts',
         fontGroupDesc: 'Fonts for prose, interface and code; comma-separated family names take priority over the font scheme.',
         fontSchemeTitle: 'Font scheme',
@@ -5029,7 +5135,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         }
         return `theme-copy-${Date.now().toString(36).slice(-6)}`
       }
-      const PaletteOption = ({ theme, active, onPick, t, disabled, onEdit, onDelete }) => {
+      const PaletteOption = ({ theme, active, onPick, t, disabled, busy, onEdit, onDelete }) => {
         const palette = theme.id
         const external = !BUILTIN_THEME_IDS.has(palette)
         return h('div', { className: 'dsh-jing-palette-card', 'data-theme-id': palette, 'data-external': external ? '' : undefined },
@@ -5051,8 +5157,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             h('span', { className: 'dsh-jing-palette-name' }, getThemeDisplayName(theme)),
             external ? h('span', { className: 'dsh-jing-palette-badge' }, t('themeCustomBadge')) : null),
           external ? h('div', { className: 'dsh-jing-palette-actions' },
-            h('button', { type: 'button', className: 'dsh-jing-theme-button', onClick: () => onEdit(theme) }, t('themeEdit')),
-            h('button', { type: 'button', className: 'dsh-jing-theme-button', onClick: () => onDelete(theme) }, t('themeDelete'))) : null)
+            h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: busy === true, onClick: () => onEdit(theme) }, t('themeEdit')),
+            h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: busy === true, onClick: () => onDelete(theme) }, t('themeDelete'))) : null)
       }
 
       const Row = ({ title, desc, sub, disabled, control }) => h('div', {
@@ -5491,7 +5597,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (themesHost !== null) await themesHost.refreshNow()
             else installExternalThemes([...externalThemeMap.values(), saved])
             setThemeEditor(null)
-            setThemeNotice(`${t('themeSaved')}：${getThemeDisplayName(saved)}`)
+            setThemeNotice(t('themeSaved').replace('{name}', getThemeDisplayName(saved)))
             if (themeEditor.mode !== 'edit') writePrefs({ palette: saved.id })
           } catch {
             setThemeError(t('themeErr.generic'))
@@ -5517,8 +5623,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (themesHost !== null) await themesHost.refreshNow()
             else installExternalThemes([...externalThemeMap.values()].filter((entry) => entry.id !== theme.id))
             if (themeEditor !== null && themeEditor.id === theme.id) setThemeEditor(null)
-            if (prefs.palette === theme.id) writePrefs({ palette: DEFAULT_THEME_ID })
-            setThemeNotice(`${t('themeDeleted')}：${name}`)
+            if (getPrefs().palette === theme.id) writePrefs({ palette: DEFAULT_THEME_ID })
+            setThemeNotice(t('themeDeleted').replace('{name}', name))
           } catch {
             setThemeError(t('themeErr.generic'))
           } finally {
@@ -5538,7 +5644,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             anchor.click()
             anchor.remove()
             setTimeout(() => URL.revokeObjectURL(url), 1000)
-            setThemeNotice(`${t('themeExported')}：${getThemeDisplayName(theme)}`)
+            setThemeNotice(t('themeExported').replace('{name}', getThemeDisplayName(theme)))
           } catch {
             setThemeError(t('themeErr.generic'))
           }
@@ -5582,6 +5688,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   active: prefs.palette === theme.id,
                   t,
                   disabled: themeOff,
+                  busy: themeBusy,
                   onPick: (value) => writePrefs({ palette: value }),
                   onEdit: (target) => openThemeEditor('edit', target),
                   onDelete: (target) => { void deleteTheme(target) },
@@ -12821,6 +12928,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         ctx.effect(() => {
           const onStorage = (event) => {
             if (event.key === null || event.key === PREF_STORAGE_KEY) adoptStoredPrefs()
+            if (event.key === THEME_CACHE_KEY) { try { void themesHost?.refreshNow() } catch {} }
           }
           window.addEventListener('storage', onStorage)
           return () => window.removeEventListener('storage', onStorage)

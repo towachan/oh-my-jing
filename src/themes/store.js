@@ -47,8 +47,10 @@ const isPlainObject = (value) => value !== null && typeof value === 'object' && 
 const isReserved = (id, builtInIds) => RESERVED_IDS.has(id) || builtInIds.has(id)
 
 function normalizeInput(input, designDefaults) {
+  if (hasDangerousKeys(input)) throw new ThemeStoreError(400, 'forbidden-key', 'theme contains a dangerous object key')
   let theme = input
   if (isPlainObject(theme) && Object.hasOwn(theme, 'theme')) {
+    for (const key of Object.keys(theme)) if (key !== 'schemaVersion' && key !== 'updatedAt' && key !== 'theme') throw new ThemeStoreError(400, 'invalid-envelope', 'theme envelope has an unknown key')
     if (theme.schemaVersion !== undefined && theme.schemaVersion !== THEMES_SCHEMA_VERSION) {
       throw new ThemeStoreError(400, 'unsupported-schema', 'unsupported theme schema')
     }
@@ -173,7 +175,8 @@ export function createThemesStore({ dir, builtInIds = [], designDefaults = null,
   const importSync = (input) => {
     const theme = normalizeInput(input, designDefaults)
     assertExternalId(theme.id)
-    const existing = inspectTarget(theme.id)
+    const dirExists = inspectDir()
+    const existing = dirExists ? inspectTarget(theme.id) : null
     if (existing !== null) throw new ThemeStoreError(409, 'theme-exists', 'theme id already exists')
     if (countThemeFiles() >= maxThemes) throw new ThemeStoreError(409, 'too-many-themes', 'too many external themes')
     writeTheme(theme)
@@ -181,15 +184,15 @@ export function createThemesStore({ dir, builtInIds = [], designDefaults = null,
   }
   const putSync = (id, input) => {
     assertExternalId(id)
+    if (!inspectDir() || inspectTarget(id) === null) throw new ThemeStoreError(404, 'theme-not-found', 'theme not found')
     const theme = normalizeInput(input, designDefaults)
     if (theme.id !== id) throw new ThemeStoreError(400, 'id-mismatch', 'theme id does not match the path')
-    if (inspectTarget(id) === null) throw new ThemeStoreError(404, 'theme-not-found', 'theme not found')
     writeTheme(theme)
     return theme
   }
   const deleteSync = (id) => {
     assertExternalId(id)
-    if (inspectTarget(id) === null) throw new ThemeStoreError(404, 'theme-not-found', 'theme not found')
+    if (!inspectDir() || inspectTarget(id) === null) throw new ThemeStoreError(404, 'theme-not-found', 'theme not found')
     try { unlinkSync(targetPath(id)) } catch { throw new ThemeStoreError(500, 'theme-delete-failed', 'cannot delete theme file') }
     return id
   }
