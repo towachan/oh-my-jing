@@ -1093,6 +1093,7 @@ window.__ModuleLoader__.load({
       activitySources: normalizeActivitySources(stored.activitySources),
       monitorFocusServices: normalizePrefixList(stored.monitorFocusServices),
       activityIconRules: normalizeIconRules(stored.activityIconRules),
+      debugHud: stored.debugHud === true,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -1176,6 +1177,7 @@ window.__ModuleLoader__.load({
       && a.monitorJournal === b.monitorJournal
       && activitySourcesEqual(a.activitySources, b.activitySources)
       && stringArrayEqual(a.monitorFocusServices, b.monitorFocusServices)
+      && a.debugHud === b.debugHud
       && Array.isArray(a.activityIconRules) && Array.isArray(b.activityIconRules)
       && a.activityIconRules.length === b.activityIconRules.length
       && a.activityIconRules.every((entry, index) => entry.match === b.activityIconRules[index].match && entry.icon === b.activityIconRules[index].icon)
@@ -4772,6 +4774,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorFocusMax: '最多配置 32 个服务前缀。',
         monitorFocusRemove: '移除',
         activityGroup: '补充信息',
+        debugGroup: '调试',
+        debugHudTitle: '显示调试读数',
+        debugHudDesc: '在页面左上方显示视口、安全区与布局读数浮层，仅用于手机排障；关闭即移除（也可用 #oh-my-jing-debug 临时打开）。',
         activitySourcesTitle: '来源显示配置',
         activitySourcesDesc: '补充信息按 source 自动分组。这里可为 source 配置分组显示的标签和图标；未配置的 source 直接显示来源名，并使用首条条目的图标（item.icon，缺失回退 bolt）。',
         activitySourceName: '来源 source',
@@ -5002,6 +5007,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         monitorFocusMax: 'At most 32 service prefixes.',
         monitorFocusRemove: 'Remove',
         activityGroup: 'Supplemental activity',
+        debugGroup: 'Debug',
+        debugHudTitle: 'Show debug readings',
+        debugHudDesc: 'Show a viewport, safe-area and layout readings overlay at the top-left for mobile troubleshooting; switch off to remove it (the #oh-my-jing-debug hash also opens it temporarily).',
         activitySourcesTitle: 'Source display config',
         activitySourcesDesc: 'Supplemental activity groups by source. Set a display label and icon per source; unconfigured sources use the source name and the first item\'s icon (item.icon, falling back to bolt).',
         activitySourceName: 'Source',
@@ -7136,6 +7144,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 activityRuleError !== ''
                   ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, activityRuleError)
                   : null))),
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
+            h('h3', { className: 'dsh-jing-settings-group-title' }, t('debugGroup')),
+            h('div', { className: 'dsh-jing-settings-card' },
+              h(Row, {
+                title: t('debugHudTitle'),
+                desc: t('debugHudDesc'),
+                disabled: themeOff,
+                control: h(Switch, {
+                  checked: prefs.debugHud === true,
+                  label: t('debugHudTitle'),
+                  disabled: themeOff,
+                  onChange: (on) => writePrefs({ debugHud: on }),
+                }),
+              }))),
           h('p', { className: 'dsh-jing-settings-foot' }, t('foot')))
       }
     }
@@ -14034,9 +14056,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             }
           }
 
-          function installDebugHud() {
+          function installDebugHud(persistent = false) {
             if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
             const enabled = () => {
+              if (persistent === true) return true
               try {
                 return location.hash.includes('oh-my-jing-debug') || location.search.includes('oh-my-jing-debug')
               } catch { return false }
@@ -14219,8 +14242,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               installMobileViewport,
               installSelectionChrome,
             ]],
-            ['debugHud', 'on', () => [
-              installDebugHud,
+            ['debugHud', prefs.debugHud === true ? 'on' : 'hash', () => [
+              () => installDebugHud(prefs.debugHud === true),
             ]],
             ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
               ? `${prefs.mascotPack}:${prefs.mascotHeight}:${prefs.mascotSound ? '1' : '0'}`

@@ -755,6 +755,15 @@ try {
       attr: document.body.hasAttribute('data-dsh-jing-debug'),
     }))
     check('390 debug HUD: close removes the HUD and body flag', !closed.exists && !closed.attr, closed)
+    await page.evaluate(() => { location.hash = '' })
+    await page.waitForTimeout(200)
+    await patchHostPrefs(page, { debugHud: true })
+    await page.waitForTimeout(600)
+    const prefOn = await page.evaluate(() => document.querySelector('.dsh-jing-debug-hud') !== null)
+    await patchHostPrefs(page, { debugHud: false })
+    await page.waitForTimeout(600)
+    const prefOff = await page.evaluate(() => document.querySelector('.dsh-jing-debug-hud') !== null)
+    check('390 debug HUD: settings pref toggles the HUD without a URL hash', prefOn && !prefOff, { prefOn, prefOff })
     await context.close()
   }
 
