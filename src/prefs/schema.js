@@ -60,6 +60,7 @@ function validateActivitySources(value) {
   for (const entry of value) {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw invalid('invalid activitySources entry')
     if (typeof entry.source !== 'string' || entry.source.length === 0 || entry.source.length > 64 || !SINGLE_LINE(entry.source)) throw invalid('invalid activitySources.source')
+    if (Object.keys(entry).some((key) => key !== 'source' && key !== 'label' && key !== 'icon')) throw invalid('activitySources has an unknown key')
     if (entry.label !== undefined && (typeof entry.label !== 'string' || entry.label.length > 60 || !SINGLE_LINE(entry.label))) throw invalid('invalid activitySources.label')
     if (entry.icon !== undefined && !ICONS.has(entry.icon)) throw invalid('invalid activitySources.icon')
   }
@@ -71,6 +72,7 @@ function validateIconRules(value) {
     if (typeof entry.match !== 'string' || entry.match.length === 0 || entry.match.length > 64 || !SINGLE_LINE(entry.match)) throw invalid('invalid activityIconRules.match')
     const star = entry.match.indexOf('*')
     if (star !== -1 && (star !== entry.match.length - 1 || entry.match.length === 1)) throw invalid('invalid activityIconRules.match')
+    if (Object.keys(entry).some((key) => key !== 'match' && key !== 'icon')) throw invalid('activityIconRules has an unknown key')
     if (!RULE_ICONS.has(entry.icon)) throw invalid('invalid activityIconRules.icon')
   }
 }
@@ -101,6 +103,11 @@ export function validatePrefs(patch) {
     else if (key === 'activityIconRules') validateIconRules(value)
     else if (key === 'monitorFocusServices') validateFocusList(value)
   }
-  if (Buffer.byteLength(JSON.stringify(patch), 'utf8') > MAX_PREFS_BYTES) throw invalid('prefs too large')
+  if (Buffer.byteLength(JSON.stringify(patch), 'utf8') > MAX_PREFS_BYTES) {
+    const error = new Error('prefs too large')
+    error.status = 413
+    error.code = 'prefs-too-large'
+    throw error
+  }
   return true
 }

@@ -11,7 +11,7 @@
   - **外观**：主题外观、配色方案、字体
   - **聊天与输入**：输入框、聊天区动效、阅读与滚动
   - **扩展**：桌面角色、系统监控、补充信息
-- Host 持久化与 tab 分类可独立于主题 B 实施；tab 分类只改前端设置页，不依赖 Host API。
+- Host 持久化与 tab 分类已落地；tab 分类只改前端设置页，不依赖 Host API。
 
 ## 当前存储现状（2026-12-26 核对）
 
@@ -45,8 +45,8 @@
     "prefs": { "...": "与 normalizePrefs 同结构的对象" }
   }
   ```
-- owner-only 路由（复用 mascots 同一套 owner 鉴权与错误处理）：
-  - `GET /oh-my-jing/prefs` → `{ schemaVersion, revision, prefs }`；文件不存在时返回 `{ revision: 0, prefs: null }`。
+- owner-only 路由（严格 `peer.principal.kind === 'owner'`，不接受无 `peer` 的 loopback 回退；响应统一 `cache-control: no-store` + `x-content-type-options: nosniff`）：
+  - `GET /oh-my-jing/prefs` → `{ schemaVersion, revision, updatedAt, prefs }`；文件不存在时返回 HTTP 200 `{ schemaVersion: 1, revision: 0, updatedAt: null, prefs: null }`。
   - `PATCH /oh-my-jing/prefs` → body `{ baseRevision, patch }`；Host 校验 patch 为普通对象/类型合法，合并进当前 prefs，`revision + 1`，返回完整快照；`baseRevision` 过旧时仍按键合并但返回最新 revision（同一 key 最后写入生效，其它 key 不丢）。
   - `PUT /oh-my-jing/prefs` 仅用于首次迁移/导入整包（同样校验、单次 revision 递增）；实现时可与 PATCH 合并成一个写接口。
 - 不把运行参数（monitor env/pluginConfig）搬入 prefs；它们是部署配置。
@@ -55,7 +55,7 @@
 
 1. **启动**：同步读 localStorage 缓存并立即应用（避免首屏抖动）；随后异步 `GET /oh-my-jing/prefs`。
 2. **首次迁移**：Host 文件不存在且 localStorage 有旧 prefs → 客户端 `PUT` 当前规范化 prefs，Host 建文件；之后以 Host 为准。Host 已有文件时以 Host 覆盖本地缓存（不反向覆盖 Host）。
-3. **写入**：`writePrefs(patch)` 立即写 localStorage 并通知当前 UI；对 Host 做短 debounce 的 PATCH；收到快照后更新缓存/prefs；失败保留 local 并下次重试，不阻塞操作。
+3. **写入**：`writePrefs(patch)` 立即写 localStorage 与 `oh-my-jing:prefs:pending` 并通知当前 UI；对 Host 做 leading flush 串行队列 PATCH（in-flight 期间新编辑合并到下一批）；收到快照后按未变键清理 pending、更新缓存/prefs；失败保留 local/pending 并退避重试，不阻塞操作。
 4. **回读同步**：同浏览器标签页继续用 `storage` 事件；跨浏览器在窗口聚焦/可见性变化时重新 GET，并可在设置页打开时低频轮询；不要求毫秒级实时。
 5. **回退/兼容**：Host 路由不可用（旧 Host/重启中）时继续 localStorage-only；恢复后补同步。旧 `dsh-cetacean-ui:prefs` 先按现有逻辑归一化到新键，再参与迁移。文件损坏/非法时保留缓存并 warn，不覆盖原文件（或写入 `.corrupt-*` 备份后按默认启动）。
 
@@ -63,7 +63,7 @@
 
 - 实现落点：Host `src/prefs/schema.js`（29 键白名单/类型/安全校验）、`src/prefs/store.js`（串行队列、磁盘读取、原子写/0600/0700、损坏隔离、PUT onlyIfAbsent）、`src/prefs/route.js`（严格 owner-only、GET/PATCH/PUT、请求体上限、反原型键）；`index.js` 挂载 `/oh-my-jing/prefs`；客户端 `createPrefsHostSync`（缓存/迁移/pending/leading flush/请求串行/聚焦与可见回读/设置页 12s 轮询/pagehide keepalive）；测试 helper `test/prefs-helper.mjs`。
 - Host 单测 `test/prefs-unit.test.mjs` **6/6**：schema 与 client `normalizePrefs` 29 键一致；patch 合并/revision/权限/非法键/原型键；并发串行；PUT onlyIfAbsent 409；损坏隔离；symlink 拒绝；路由 owner/content-type/大小/冲突。
-- 客户端 e2e `test/prefs-host.mjs` **10/10**：空本地不建 Host 文件；旧 localStorage 迁移（历史枚举归一、未知 palette/fontScheme 保留、冗余键丢弃）；Host 覆盖旧 local 缓存；另一浏览器 context 读取 Host；聚焦回读远端改动；离线失败保留 local+pending，恢复后补同步；themeEnabled=false 跨 reload 持久化。
+- 客户端 e2e `test/prefs-host.mjs` **11/11**：空本地不建 Host 文件；旧 localStorage 迁移（历史枚举归一、未知 palette/fontScheme 保留、冗余键丢弃）；Host 覆盖旧 local 缓存；另一浏览器 context 读取 Host；聚焦回读远端改动；离线失败保留 local+pending，恢复后补同步；themeEnabled=false 跨 reload 持久化；显式点内置 palette 清掉未知外部 palette ID。
 - 既有 19 个直接写 localStorage 的 e2e 全部改走 `test/prefs-helper.mjs` 的真实 Host 路由/seed，并回归通过（设置 248、caret 23、mascot 11、mobile 16、monitor 16 等，见 docs/testing 第一百三十四轮）；`run.mjs` 的 `E2E_PREFS` 也会 seed Host。
 
 ## 设置页分类 tab（已实现）

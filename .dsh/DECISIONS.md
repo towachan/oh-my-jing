@@ -1123,3 +1123,11 @@
 - 理由: Host 持久化跨浏览器/可备份；缓存/pending/串行队列避免丢最近修改与竞态；schema 与 29 键冻结；测试不绕过真实 Host 路径。
 - 来源: 用户 2026-12-26「把配置持久化也做了…e2e也加 派洛漓pre-flight」；洛漓 Pre-flight `prefs-host-preflight.md`；测试见 docs/testing 第一百三十四轮。
 - 遗留风险: DSH 0.4 运行态与反代子路径未实测；跨浏览器不做实时推送（聚焦/可见/12s 轮询）；主题 B1/B2 仍未实现。
+
+## [2026-12-26T13:20:00+08:00] Host prefs 持久化 Post-flight 修正
+- 状态: accepted
+- 上下文: 洛漓 Post-flight 复核 `b874b79` 报 1 Blocker/5 Major/6 Nit：首次迁移 PUT 在途丢编辑、visibility hidden keepalive 留存陈旧 pending 反杀远端、字体换行客户端/Host 校验漂移、未知外部 palette 无法显式切回默认、Host 数组元素未知键/onlyIfAbsent/超限状态码、文档矛盾。
+- 方案: PUT 200 按 migration 逐键清 pending 并保留新编辑；visibility hidden 改入队 flush、pagehide 才 keepalive（空闲/≤60KiB/响应清 pending）；flush 成功重置退避、hidden 不重试；字体字段清洗换行；writePrefs 显式 palette/fontScheme 重置绕过 prefsEqual 早退；Host 拒数组元素未知键、onlyIfAbsent 判 exists、超限 413、content-type 主类型精确匹配、corrupt 随机后缀、route catch 保护；文档同步。
+- 理由: 修复真实数据丢失/远端覆盖与校验漂移；保持 Host 主存和 e2e 真实路径。
+- 来源: 洛漓 Post-flight `prefs-host-postflight.md`；测试：prefs-unit 6/6、prefs-host 11/11、单测合计 33/33（见 docs/testing 第 135 轮）。
+- 遗留风险: 未做 DSH 0.4 运行态/反代子路径/Firefox-Safari/弱网 keepalive 实机；主题 B 仍仅设计文档。

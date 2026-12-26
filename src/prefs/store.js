@@ -67,7 +67,7 @@ export function createPrefsStore({ dir, logger } = {}) {
     try { chmodSync(dir, 0o700) } catch {}
   }
   const quarantine = () => {
-    const target = join(dir, `prefs.json.corrupt-${Date.now()}`)
+    const target = join(dir, `prefs.json.corrupt-${Date.now()}-${randomUUID().slice(0, 8)}`)
     try {
       renameSync(file, target)
       try { chmodSync(target, 0o600) } catch {}
@@ -150,7 +150,7 @@ export function createPrefsStore({ dir, logger } = {}) {
     put: (prefs, { onlyIfAbsent = false } = {}) => enqueue(() => {
       validate(prefs)
       const current = readState()
-      if (onlyIfAbsent && current.state.revision > 0) {
+      if (onlyIfAbsent && (current.exists || current.state.revision > 0)) {
         throw new PrefsError(409, 'conflict', 'prefs already exist', { snapshot: snapshot(current.state) })
       }
       const next = { revision: current.state.revision + 1, updatedAt: new Date().toISOString(), prefs: { ...prefs } }

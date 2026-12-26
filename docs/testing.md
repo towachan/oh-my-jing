@@ -930,6 +930,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 测试：新增 `test/prefs-unit.test.mjs` **6/6**（29 键与 client normalizePrefs 对齐、patch 合并/revision/权限/原型键、并发串行、PUT 409、损坏隔离、symlink、路由 owner/content-type/大小/冲突）；新增 `test/prefs-host.mjs` **10/10**（空本地不建文件、旧 localStorage 迁移归一/未知 ID 保留/冗余键丢弃、Host 覆盖 stale local、另一 context 读取 Host、focus 回读远端改动、离线失败保留 local+pending 恢复补同步、themeEnabled=false 跨 reload）；既有直接写 localStorage 的 19 个 e2e 改走 `test/prefs-helper.mjs` 的真实 Host 路由/seed，回归：settings 248、bubble 18、caret 23、composer 45、dark-code 8、dark-theme 25、dock-colors 32、embedded 14、follow 7、fonts 17、light-code 10、light-theme 9、mascot 11、mobile 16、process-column 7、question-card 20、running-color 28、session-activity-groups 7、system-monitor 16；`node --test test/prefs-unit.test.mjs` 6/6、theme-config-unit 10/10、monitor-unit 5/5、session-activity-unit 12/12（合计 33/33）。`node scripts/build-client.mjs --check` 通过。
 - 文档：`docs/prefs-host-plan.md` 状态改为已实现并补实现落点；`docs/features/settings.md`、README、docs/theme-b-plan.md（仅标注 prefs 独立已实现，主题 B 仍未落地）、plan/handoff/DECISIONS 同步。
 - 未验证：DSH 0.4 运行态；反代子路径部署；跨浏览器实时推送不做（聚焦/可见/轮询）；离线恢复 e2e 依赖 focus 回读（不是毫秒级）。
+## 2026-12-26 第一百三十五轮：Host prefs Post-flight 修正
+
+- 洛漓 Post-flight（prefs-host-postflight.md）1 Blocker/5 Major/6 Nit，已修：
+  - 首次迁移 PUT 在途编辑：PUT 200 后按 `migration` 逐键比对，仅删除未变化 pending，保留新编辑并补发 PATCH；空本地/pending 不丢。
+  - keepalive/跨端竞态：`visibilitychange(hidden)` 改入队 `flush`（响应会清 pending），`pagehide` 才走 keepalive 且仅空闲时发送、校验 ≤60KiB、响应回清理；`flush` 成功重置退避；hidden 时不再后台重试；pending 写缓存用归一化值；无本地无文件但 pending 仍 flush；设置页轮询引用计数。
+  - 客户端字体字段清洗换行（与 Host 单行 schema 对齐，避免旧数据卡死迁移）；`writePrefs` 显式把未知外部 palette/fontScheme 切回默认时不再被 `prefsEqual` 早退挡住。
+  - Host 校验/存储：activitySources/activityIconRules 元素拒绝未知键；`onlyIfAbsent` 判 `exists || revision>0`；超限错误改 413 `prefs-too-large`；content-type 拆主类型；route catch 防重复响应；corrupt 文件名加随机后缀。
+  - 文档：修正 `prefs-host-plan.md` 未落地/鉴权/GET updatedAt/debounce 矛盾、`theme-b-plan.md` localStorage 旧表述；README 补 src/prefs。
+  - 测试：`prefs-unit` 仍 6/6（增补 aborted/HEAD/嵌套未知键/rev0 onlyIfAbsent/超限等断言）；`prefs-host` **11/11**（新增未知 palette 显式切回默认、字体换行迁移归一）；单测合计 33/33；`node scripts/build-client.mjs --check` 通过。
+- 未验证：DSH 0.4 运行态；反代子路径；Firefox/Safari 与弱网 keepalive 实机；主题 B 仍未落地。
 
 ## 边界
 

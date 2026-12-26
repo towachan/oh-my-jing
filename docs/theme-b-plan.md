@@ -15,7 +15,7 @@
 
 | 数据 | 当前存放 | 说明 |
 | --- | --- | --- |
-| 全部用户设置/偏好 | 浏览器 `localStorage['oh-my-jing:prefs']` | 主题开关、配色、字体、动效、输入框、角色包选择、监控开关/关注前缀、补充信息来源/工具图标规则等；每浏览器独立，无 Host 同步。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移到新键。 |
+| 全部用户设置/偏好 | Host `$DSH_HOME/oh-my-jing/prefs.json`，浏览器 `localStorage['oh-my-jing:prefs']` 为首屏缓存/回退 | 29 个字段；Host 主存与 localStorage 缓存/迁移见 [docs/prefs-host-plan.md](prefs-host-plan.md)。 |
 | 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；运行时不从 Host 读取。 |
 | 外部主题定义 | 尚无 | B1 计划存 `$DSH_HOME/oh-my-jing/themes/<id>.json`。 |
 | 用户设置 Host 持久化 | 已实现（独立） | 见 [docs/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 分开。 |

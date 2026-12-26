@@ -67,17 +67,26 @@ try {
   clearHostPrefs(host.home)
   {
     const { context, page } = await openPage(browser, host, {
-      initPrefs: { palette: 'external-custom-theme', fontScheme: 'external-font', caretColor: 'link', themeEnabled: false, bogus: 1 },
+      initPrefs: { palette: 'external-custom-theme', fontScheme: 'external-font', caretColor: 'link', themeEnabled: false, fontProse: 'Georgia\nserif', bogus: 1 },
     })
     const migrated = await waitFor(() => fs.existsSync(prefsFile(host.home)))
     const envelope = migrated ? readHost(host.home) : null
     check('legacy localStorage migrates to Host with normalized values and unknown IDs preserved', migrated
       && envelope.revision === 1 && envelope.prefs.palette === 'external-custom-theme'
       && envelope.prefs.fontScheme === 'external-font' && envelope.prefs.caretColor === 'native'
-      && envelope.prefs.themeEnabled === false && !Object.hasOwn(envelope.prefs, 'bogus'), envelope)
+      && envelope.prefs.themeEnabled === false && envelope.prefs.fontProse === 'Georgia serif'
+      && !Object.hasOwn(envelope.prefs, 'bogus'), envelope)
     const cached = await page.evaluate(() => JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}'))
     check('migrated local cache keeps unknown palette/fontScheme IDs', cached.palette === 'external-custom-theme'
       && cached.fontScheme === 'external-font' && cached.caretColor === 'native', cached)
+    await openPluginSettings(page)
+    await page.locator('.dsh-jing-settings [role="switch"][aria-label="应用主题"]').click()
+    await page.waitForTimeout(250)
+    await page.locator('.dsh-jing-palette[data-palette="deepseek"]').click()
+    await page.waitForTimeout(500)
+    const reset = await waitFor(() => readHost(host.home).prefs.palette === 'deepseek', 4000, 120)
+    check('explicitly choosing a built-in palette clears an unknown stored palette ID', reset
+      && readHost(host.home).prefs.palette === 'deepseek', readHost(host.home).prefs)
     await context.close()
   }
 

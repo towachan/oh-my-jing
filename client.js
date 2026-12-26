@@ -990,9 +990,10 @@ window.__ModuleLoader__.load({
     // Answer-first-line anchoring owns the scroll position while it is active.
     let answerAnchorHold = false
 
-    // Preferences live in localStorage under one browser-scoped key. The settings
-    // page reads and writes this store; features subscribe and adopt changes
-    // live. A storage failure keeps the in-memory value so the UI does not bounce.
+    // Preferences are Host-backed (see src/prefs/*); localStorage keeps a
+    // first-paint cache and an offline fallback under one browser-scoped key.
+    // The settings page reads and writes this store; features subscribe and
+    // adopt changes live. A storage failure keeps the in-memory value.
     const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
     const LEGACY_PREF_STORAGE_KEY = 'dsh-cetacean-ui:prefs'
     const ACTIVITY_ICON_KINDS = ['auto', 'sparkle', 'terminal', 'file', 'memory', 'web', 'bolt']
@@ -1065,9 +1066,9 @@ window.__ModuleLoader__.load({
       palette: THEME_BY_ID.has(stored.palette) ? stored.palette : DEFAULT_THEME_ID,
       themeEnabled: stored.themeEnabled !== false,
       fontScheme: FONT_SCHEME_BY_ID.has(stored.fontScheme) ? stored.fontScheme : FONT_DEFAULT_SCHEME,
-      fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.slice(0, 400) : '',
-      fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.slice(0, 400) : '',
-      fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.slice(0, 400) : '',
+      fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
+      fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
+      fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
       composerScope: stored.composerScope === 'hero' || stored.composerScope === 'conversation' || stored.composerScope === 'all'
         ? stored.composerScope
         : 'off',
@@ -1194,8 +1195,11 @@ window.__ModuleLoader__.load({
     const writePrefs = (patch) => {
       const previous = getPrefs()
       const next = normalizePrefs({ ...previous, ...patch })
-      if (prefsEqual(previous, next)) return
-      const stored = prepareStoredPrefs(readRawLocalPrefs(), next)
+      const rawLocal = readRawLocalPrefs()
+      const explicitReset = ['palette', 'fontScheme'].some((key) => Object.prototype.hasOwnProperty.call(patch, key)
+        && (rawLocal === null || rawLocal[key] !== next[key]))
+      if (prefsEqual(previous, next) && !explicitReset) return
+      const stored = prepareStoredPrefs(rawLocal, next)
       for (const key of Object.keys(patch)) {
         if (Object.prototype.hasOwnProperty.call(next, key)) stored[key] = next[key]
       }
@@ -1251,13 +1255,13 @@ window.__ModuleLoader__.load({
         const normalized = normalizePrefs({ ...raw, ...pending })
         const stored = prepareStoredPrefs(raw, normalized)
         for (const key of Object.keys(pending)) {
-          if (Object.prototype.hasOwnProperty.call(stored, key)) stored[key] = pending[key]
+          if (Object.prototype.hasOwnProperty.call(stored, key)) stored[key] = normalized[key]
         }
         try { window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(stored)) } catch {}
         publishPrefs(normalized)
       }
       const scheduleRetry = () => {
-        if (state.disposed || state.retryTimer !== 0) return
+        if (state.disposed || state.retryTimer !== 0 || document.visibilityState === 'hidden') return
         const delay = state.retryMs
         state.retryMs = Math.min(30000, Math.round(state.retryMs * 2.5))
         state.retryTimer = window.setTimeout(() => {
@@ -1282,6 +1286,7 @@ window.__ModuleLoader__.load({
         const response = await request('PATCH', { baseRevision: state.revision, patch: sent })
         if (response.status === 200 && response.body !== null && typeof response.body === 'object') {
           state.revision = typeof response.body.revision === 'number' ? response.body.revision : state.revision
+          state.retryMs = 2000
           const after = readPendingPrefs()
           for (const [key, value] of Object.entries(sent)) {
             if (Object.prototype.hasOwnProperty.call(after, key) && JSON.stringify(after[key]) === JSON.stringify(value)) delete after[key]
@@ -1322,8 +1327,13 @@ window.__ModuleLoader__.load({
             const put = await request('PUT', { prefs: migration, onlyIfAbsent: true })
             if (put.status === 200 && put.body !== null && typeof put.body === 'object') {
               state.revision = typeof put.body.revision === 'number' ? put.body.revision : state.revision
-              writePendingPrefs({})
+              const after = readPendingPrefs()
+              for (const [key, value] of Object.entries(migration)) {
+                if (Object.prototype.hasOwnProperty.call(after, key) && JSON.stringify(after[key]) === JSON.stringify(value)) delete after[key]
+              }
+              writePendingPrefs(after)
               adoptHostSnapshot(put.body)
+              if (Object.keys(after).length > 0) enqueue(flush)
               return
             }
             if (put.status === 409 && put.body !== null && typeof put.body === 'object') {
@@ -1336,6 +1346,7 @@ window.__ModuleLoader__.load({
             return
           }
           // Fresh browser with no local data: never create a file with defaults.
+          if (Object.keys(readPendingPrefs()).length > 0) enqueue(flush)
           return
         }
         adoptHostSnapshot(body)
@@ -1362,21 +1373,38 @@ window.__ModuleLoader__.load({
         enqueue(pull)
       }
       const flushKeepalive = () => {
-        if (state.disposed) return
+        if (state.disposed || state.working || state.queue.length > 0) return
         const pending = readPendingPrefs()
         if (Object.keys(pending).length === 0) return
-        if (state.initialized && state.revision > 0) {
-          void request('PATCH', { baseRevision: state.revision, patch: pending }, true)
-          return
-        }
-        const raw = readRawLocalPrefs()
-        if (raw !== null && Object.keys(raw).length > 0) {
-          void request('PUT', { prefs: prepareMigrationPrefs({ ...raw, ...pending }), onlyIfAbsent: true }, true)
-        }
+        const payload = state.initialized && state.revision > 0
+          ? { baseRevision: state.revision, patch: pending }
+          : (() => {
+              const raw = readRawLocalPrefs()
+              return raw !== null && Object.keys(raw).length > 0 ? { prefs: prepareMigrationPrefs({ ...raw, ...pending }), onlyIfAbsent: true } : null
+            })()
+        if (payload === null) return
+        const encoded = new TextEncoder().encode(JSON.stringify(payload))
+        if (encoded.byteLength > 60 * 1024) return
+        const method = state.initialized && state.revision > 0 ? 'PATCH' : 'PUT'
+        void request(method, payload, true).then((response) => {
+          if (state.disposed || response.status !== 200 || response.body === null || typeof response.body !== 'object') return
+          state.revision = typeof response.body.revision === 'number' ? response.body.revision : state.revision
+          const after = readPendingPrefs()
+          if (method === 'PATCH') {
+            for (const [key, value] of Object.entries(pending)) {
+              if (Object.prototype.hasOwnProperty.call(after, key) && JSON.stringify(after[key]) === JSON.stringify(value)) delete after[key]
+            }
+          } else {
+            for (const [key, value] of Object.entries(payload.prefs ?? {})) {
+              if (Object.prototype.hasOwnProperty.call(after, key) && JSON.stringify(after[key]) === JSON.stringify(value)) delete after[key]
+            }
+          }
+          writePendingPrefs(after)
+        })
       }
       const onFocus = () => pullSoon(1500)
       const onVisibility = () => {
-        if (document.visibilityState === 'hidden') flushKeepalive()
+        if (document.visibilityState === 'hidden') enqueue(flush)
         else pullSoon(1500)
       }
       const onOnline = () => pullSoon(0)
@@ -1399,6 +1427,7 @@ window.__ModuleLoader__.load({
         window.removeEventListener('online', onOnline)
         window.removeEventListener('pagehide', onPageHide)
       }
+      let pollingUsers = 0
       return {
         start,
         dispose,
@@ -1408,12 +1437,15 @@ window.__ModuleLoader__.load({
           else enqueue(flush)
         },
         beginPolling: () => {
+          pollingUsers += 1
           if (state.disposed || state.pollingTimer !== 0) return
           state.pollingTimer = window.setInterval(() => {
             if (document.visibilityState === 'visible') pullSoon(0)
           }, 12000)
         },
         endPolling: () => {
+          pollingUsers = Math.max(0, pollingUsers - 1)
+          if (pollingUsers > 0) return
           if (state.pollingTimer !== 0) window.clearInterval(state.pollingTimer)
           state.pollingTimer = 0
         },
