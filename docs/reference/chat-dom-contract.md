@@ -1,7 +1,8 @@
 # 聊天区 DOM 契约表（层 2）
 
-> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。每项在 DSH 0.3.0-rc.4（本机运行）与 0.4.0-alpha.1（源码对比）中都核过；升级 DSH 后按此表复核。
-> 核对日期：2026-12-24。来源：`dsh-client-ui-chat`、`dsh-client-ui-conversation`、`dsh-client-ui-primitives`、`dsh-client-ui-tool` 的源码（0.3 与 0.4 源码一致）。
+> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。每项在 DSH 0.3.0-rc.4（本机运行）与 0.4.0-alpha.1（源码对比）中都核过，2026-12-26 起按 **0.4.0-alpha.2 运行态**复核关键结构（各节标题标注验证版本）；升级 DSH 后按此表复核。
+> 核对日期：2026-12-24（后续增补见各节日期）。来源：`dsh-client-ui-chat`、`dsh-client-ui-conversation`、`dsh-client-ui-primitives`、`dsh-client-ui-tool` 的源码（0.3 与 0.4 源码一致）。
+> 登记约定：新增/修改宿主依赖时在同次改动里补一行（用途 + 验证版本 + 守卫测试）；关键结构门断言做一次临时变异确认会红，再还原（记录在 `docs/guides/testing.md`）。
 
 ## 已用（chat-follow 第一版）
 
@@ -33,7 +34,7 @@
 - 参考契约里 `[data-current-subcall]`、`[data-turn-trigger]` 在当前源码不存在（后者只有 `data-chat-flow-kind="turn-trigger"` 值），不要用。
 - 其它未用但存在的标记（按需查源码）：`data-chat-motion`、`data-chat-running` 的 `data-holding`、`data-conversation-overscroll`、`data-conversation-scroll-anchor`、`data-chat-flow-kind`、`data-chat-group-part`（`reasoning|response`）、`data-chat-call-id`、`data-tool`、`data-program-call`、`data-message-bubble`、`data-composer-seat`。
 
-## 主题贴皮新增依赖（2026-12-25，0.3.0-rc.4 源码核对；0.4 待升级时复核）
+## 主题贴皮新增依赖（2026-12-25，0.3.0-rc.4 源码核对；0.4.0-alpha.2 运行态复核 2026-12-26）
 
 | 标记 | 用途 |
 | --- | --- |
@@ -57,7 +58,7 @@
 | `data-markdown-variant` | 仅 compact（思考）markdown 有，普通回答**没有** | 不要再拿它当正文选择器；正文覆盖改走 token 后无需匹配 markdown 类名/属性 |
 | 宿主字体设置行（Settings→General，`settings.general.item` font-size） | 不重复实现宿主字号/字体选择 | 字体功能只写本地 prefs 与 body 内联属性，不调用 `ctx.theme.setFontFamily/setFontSize` |
 
-## 输入框重绘新增依赖（2026-12-25，0.3.0-rc.4 与 0.4.0-alpha.1 源码一致；0.4 运行态未实测）
+## 输入框重绘新增依赖（2026-12-25，0.3.0-rc.4 与 0.4.0-alpha.1 源码一致；0.4.0-alpha.2 运行态实测 2026-12-26）
 
 | 标记 | 用途 | 备注 |
 | --- | --- | --- |
@@ -109,7 +110,7 @@
 
 | 选择器 / 标记 | 用途 | 备注 |
 | --- | --- | --- |
-| `[data-phase]:has(> [data-slot="conversation.header"])` | 会话根（浅色顶部淡彩/暗色左侧微光） | 未验证 0.4；依赖 `:has` |
+| `[data-phase]:has(> [data-slot="conversation.header"])` | 会话根（浅色顶部淡彩/暗色左侧微光） | 0.4.0-alpha.2 运行态实测；依赖 `:has` |
 | `[data-phase] [data-slot="conversation.header"] header[data-window-drag]`（含 `::after`） | 顶部标题栏暗色/浅色玻璃、底部阴影与 16px `::after` blur 渐隐 | 需 `position:relative; z-index:6` 才能让 `::after` 在内容之上 |
 | `div:has(> [data-slot="sidebar"])`、`[data-slot="sidebar"] > div`（含 `::after`） | 左侧栏外层淡彩/点阵、主题色磨砂玻璃与右下角线绘 | 线绘位于玻璃层上、内容下（由 `backdrop-filter` 堆叠上下文 + `z-index:-1` 承接） |
 | `[data-conversation-content][data-conversation-variant="main"]::before` / `::after` | 主内容区微点阵 / 面板外右下角线绘 | `::after` 用 `--dsh-jing-light-art` mask；线绘 `bottom:148px` 避开全宽 `[data-composer-seat]` |
@@ -133,6 +134,19 @@
 | `@media (orientation: landscape) and (max-height: 480px)` | 横屏短屏：header `header[data-window-drag]` min-height/padding、`[class*="_tabs"]` margin-top、列 padding、active seat padding、`[data-composer-dock]` display none | 依赖宿主 header 的 `.tabs` 类名片段 `_tabs` |
 | `button[data-turn-process]`、`button[data-process-activity]`、`[data-step-process-body] [data-chat-flow-key]`、`[data-step-process-body] [data-disclosure-row]` | ≤560px 过程条目紧凑：标题 28/24 高，行高 `calc(20px + delta)`，成员 margin-top 2 | 宿主 disclosure row 固定 `height:calc(24px + delta)`；宿主 `.content > ... ~ [data-chat-flow-key]` 特异性高，手机规则用 `!important` 压 margin |
 | `[data-variant="think"] [class*="_thinkBody"]`、`[data-variant="think"] [data-markdown-variant="compact"] :is(p,ul,ol,blockquote)` | 手机端思考正文 padding/段落间距收紧 | 不影响代码块/行内 chip 的独立规则 |
+
+## 手机端第二批新增依赖（9/10/11/12，2026-12-26，0.4.0-alpha.2 运行态实测）
+
+| 宿主标记 / 自有标记 | 用途 | 备注（验证版本 + 守卫测试） |
+| --- | --- | --- |
+| `meta[name="viewport"]`、`window.visualViewport`（`resize`/`scroll`、`height`/`offsetTop`/`scale`） | 认领 `width=device-width, initial-scale=1, viewport-fit=cover`；维护可见带变量 `--dsh-jing-vv-height`/`--dsh-jing-vv-top`/`--dsh-jing-vh-stable`（scale≠1 冻结）；调试 HUD、提问卡全屏与回答框滚动都按可见带定位 | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 viewport（meta/模拟键盘 500+offsetTop 20/scale=2 冻结）、390 debug HUD、390 question fullscreen |
+| `#root > [data-slot="root"] > div` | 主题 frame：`position:fixed; inset: var(--dsh-jing-vv-top) 0 auto 0; height: var(--dsh-jing-vv-height)`；安全区 padding 的宿主；全屏提问卡 ResizeObserver 观察该 frame，HUD 报 frame rect | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 viewport / safe area / debug HUD |
+| `[data-phase]`（`ConversationMainPanel` 根，直接包 `conversation.header` 与 `conversation.content`）+ `[data-slot="conversation.header"] header` | 会话根与顶栏；提问卡全屏在 `placement.content.closest('[data-phase]')` 内找 header 算上界，`keepAnswerVisible` 同源；顶栏玻璃/淡彩依赖 `:has(> [data-slot="conversation.header"])` | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 viewport（`phaseHasHeader`/`phaseHasContent`）、390 question fullscreen；`question-card.mjs` |
+| `[data-composer-seat]`、`[data-composer-card]`（seat 内） | active seat 承接底部安全区（frame bottom 0；seat `min(16px, env)+max(0, 8-env)`，输入框根容器按原始 env 扣减）；全屏提问卡宽度/左边界取输入卡 rect、下界取 `seat.top`；回答框可见盒底界同理（含 seat `::before` 24px 渐隐避让） | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 safe area（CDP env 34/21）、390 question fullscreen、390 viewport（`seatHasCard`） |
+| 提问卡宿主结构：`[data-question-key] > section`（surface）；`section > header`；`section > header > div:last-child` 为 host headerActions，其 `> button:last-of-type` 为 close（0.4.0-alpha.2 顺序：minimize、close；主题将 expand 插在 close 前）；`section > [data-question-scroll]`；`section > footer` | 手机端展开按钮的注入位置与 `:has` 卡头判定；全屏几何/标题右 padding 104px（3 按钮）/回答框可见盒（footer 顶）依赖 | 0.4.0-alpha.2 运行态；宿主升级需复核 headerActions 结构与按钮顺序；守卫：`test/mobile.mjs` 390 question card（`expandBeforeClose`、`headerButtonCount === 3`）、390 question fullscreen；桌面 `test/question-card.mjs` 断言无按钮 |
+| 自有标记：`[data-dsh-jing-question-expand]`（24×24 按钮，`aria-expanded`/中英 label）、`[data-dsh-jing-question-full]`（挂在 `.dsh-jing-question-flow-item`）、`--dsh-jing-question-full-top/left/width/height`、`.dsh-jing-question-expand-btn`、`body[data-dsh-jing-safe-area]`、`body[data-dsh-jing-vv]` | 手动全屏开关与几何；flow item 留流占位（inline height），surface `position:fixed; z-index:10; max-height:none`，`[data-question-scroll]{flex:1 0 auto}`；收起/最小化/关闭/退出手机断点/卸载清理属性与变量 | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 question fullscreen（展开/收起/最小化清理）；桌面无按钮 `test/question-card.mjs` |
+| Lexical 输入框内部：`[data-composer-input]` 的 `__lexicalEditor`（`registerCommand`/`dispatchCommand`、`_commands` Map 中 `command.type` 为 `KEY_ENTER_COMMAND`/`INSERT_LINE_BREAK_COMMAND`）、`[data-trigger-menu]` | 手机回车换行（`mobileEnterNewline` 默认 true）：普通 Enter 前置改派换行；Ctrl/Cmd/Alt/Shift、IME 组字、候选菜单打开交回宿主；找不到命令静默退回宿主 Enter 行为 | 非公开内部形状，宿主升级需复核；守卫：`test/mobile.mjs` 390 enter 两条、`mobile-stream.mjs` / `system-monitor-mobile.mjs` 点发送按钮提交 |
+| 自有 HUD 标记：`.dsh-jing-debug-hud` / `.dsh-jing-debug-hud-close` / `#oh-my-jing-debug`、prefs `debugHud` | 调试读数浮层（最宽 `min(64vw, 280px)`，top/max-height 跟随 `--dsh-jing-vv-top/height`）；关闭按钮同步 `debugHud=false` 并清 hash 标记 | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 debug HUD 三条 |
 
 ## 流程内补充信息（session-activity，2026-12-26，0.3.0-rc.4 核对）
 

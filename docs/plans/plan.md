@@ -43,7 +43,7 @@
 16. **图片灯箱缩放**：聊天图片点击打开灯箱，支持 1–4x 缩放、双击 2.5x、平移边界夹取，并修正宿主灯箱铺满全屏；验收：390/320 竖屏与横屏图片不出视口、单击关闭。
 17. **返回键历史栈**：为抽屉/弹层/菜单/面板逐层预挂 history entry，返回键逐层关闭（优先派发 Escape 走宿主关闭路径）；注意 WebView 会丢弃同任务 `pushState`，只在关闭前预推；风险最高，排在交互项最后；验收：Android 返回键逐层关闭、不退出应用，iOS PWA 行为不回退。
 18. **长会话性能评估**：先量长会话滚动与打开面板的 longtask/帧耗时，再评估聊天区子块 `content-visibility: auto` + `contain-intrinsic-size`，以及手机档降低/关闭 `backdrop-filter` 毛玻璃（当前 38 处）；需回归滚动跟随、面板延伸与高度估算。
-19. **工程与验收方法（贯穿全程）**：宿主补丁按 `@patch` 四要素（for/why/until/test）登记，可先落在 `docs/reference/chat-dom-contract.md`；结构门测试带变异自检；验收分 390 手机、桌面（含 900×700 鼠标窄桌面窗口，不开触摸仿真）、iOS 真机 + CDP safe-area 注入；手机端调试读数 HUD 已完成（`#oh-my-jing-debug` 或设置「扩展 → 调试 → 显示调试读数」`debugHud`，`.dsh-jing-debug-hud`，按需显示不常驻 UI；见测试指南真机验收节）。
+19. **工程与验收方法（贯穿全程）**（2026-12-26 已完成小步，其余按需）：手机端调试读数 HUD 已完成（`#oh-my-jing-debug` / 设置 `debugHud`）；`docs/reference/chat-dom-contract.md` 已同步 0.4.0-alpha.2 运行态验证版本，并新增「手机端第二批新增依赖（9/10/11/12）」节（viewport/visualViewport、frame、`[data-phase]`+header、seat/card、提问卡 headerActions 结构、自有全屏标记、Lexical 回车命令层、HUD 标记，各附守卫测试）；关键结构门断言补在 `test/mobile.mjs`（`[data-phase]` 包含 header/content、frame 存在、seat 含 card、expand 在 close 前且卡头 3 按钮、全屏 `z-index:10`/`max-height:none`），变异自检（把 close 选择器改成 `first-of-type` 应使 390 question card 变红）已做并还原；`docs/guides/testing.md` 新增「结构门与验收矩阵」节。未做：全量补登历史 @patch 四要素、全量变异自检（仅结构门按需做）、真机验收仍按节人工。
 20. **同批既有手机端遗留**（可穿插在以上项之间）：插件详情页内联设置页手机适配、320 宽度设置页、process-column 单列模式手机行高。
 
 **非目标（2026-12-26 用户定）**：

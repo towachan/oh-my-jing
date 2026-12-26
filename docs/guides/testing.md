@@ -67,6 +67,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 升级后运行态：0.4 全量 Chromium **31/31（93.3s，jobs 6）**、WebKit 移动子集 3/3（47s）；适配 0.4 输入框推理等级 DOM（`_triggerEffort` / `_triggerCaption` 双选择器）后 `composer` 45/45、`dock-colors` 32/32；单测 42/42、`build-client --check` 通过。
 - `system-monitor` 测试等待 8 张卡片与 4 张表格全部渲染后再断言（避免 0.3 下容器表数据晚到造成偶发 tables=3）。
 
+## 结构门与验收矩阵（第 19 项，2026-12-26）
+
+- **宿主依赖登记**：改到宿主选择器/结构时同次更新 [chat-dom-contract.md](../reference/chat-dom-contract.md)（用途 + 验证版本 + 守卫测试）；升级 DSH 按表复核。
+- **结构门断言 + 变异自检**：关键宿主结构在 e2e 里做显式断言（如 `[data-phase]` 包含 header/content、frame 选择器存在、seat 包含输入卡、提问卡 expand 按钮位于 close 之前且卡头 3 个按钮、全屏 surface `z-index:10`/`max-height:none`）。新增或修改这类断言后做一次临时变异（例如把 `close` 选择器从 `last-of-type` 改成 `first-of-type` 让按钮插错位置），确认对应断言变红再还原；只对结构门做，不要求全量测试都跑变异。
+- **验收矩阵**：390 手机（Chromium + WebKit）；桌面 1440 + 900×700 鼠标窄窗（不开触摸仿真）；iOS 真机 + CDP `setSafeAreaInsetsOverride` 注入（见下节）。自动化覆盖前三者的 Playwright 部分，真机项按真机验收节人工回报。
+
 ## 手机真机验收（第二批 9/10/14：安全区、可见带、选区）
 
 > Playwright Chromium/WebKit 与 CDP 只能覆盖模拟；真实 iOS/Android 的软键盘、地址栏伸缩与刘海/Home Indicator 需按本节人工验收。
