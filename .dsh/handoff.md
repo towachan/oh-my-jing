@@ -1,5 +1,5 @@
 # 接续：主题 B2 收尾（customCss + 可视化编辑器）
-> 更新于 2026-12-26 17:35
+> 更新于 2026-12-26 18:05
 
 ## 现状
 
@@ -17,14 +17,14 @@
   - **外部主题暗色 brand 修复（2026-12-26）**：`buildThemeTokens()` 的暗色 `dBrand` 改从顶层 `secondary` 种子派生（原取 `dark.primaryButton`，外部复制主题只改 secondary 时运行行/品牌光标不变）；内置 token 哈希不变；`themes-b1` 新增暗色回归（16/16）；`docs/palettes.md` 说明 `primaryButton/secondaryButton` 为兼容字段。
   - **系统监控移动端适配**：≤980 网格 `minmax(0,1fr)` + tables 子项 `min-width:0` 修 390/320 表格撑破；≤560 触控目标 ≥32px、表格列宽/padding 收紧；横屏 ≤480 高紧凑图表/传感器/日志/表格；新增 `test/system-monitor-mobile.mjs` 18/18（390 浅/深、320、844×390 横屏、设置扩展 tab；窄屏经「更多会话视图」菜单进入），回归 `system-monitor` 16/16、`mobile` 16/16（提交 `9586592`）。
   - 前序能力保留：主题 A 阶段（`theme.config.js`/`themes/*.js` + `scripts/build-client.mjs`；B2 已实现并见上）；设置页 3 个分类 tab（外观/聊天与输入/扩展，9 组）；桌面角色包（不内置素材）；补充信息按 source 通用分组与 `activitySources`/`activityIconRules` 配置；系统监控 Node 采集/通用 hwmon/配置化参数/两个开关默认关；输入框/光标/运行行/过程列/问题卡/字体/主题等。
-- 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**。
-- 未完成/待处理：**`src/session-activity/turns.js` 历史子会话 turn 归属回退改动需重启 DSH 宿主加载**；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测。
-- 本轮测试基线：`themes-unit` 8、`themes-b1` 16、`themes-css` 10、`themes-b2` 18、`theme-config-unit` 10、`prefs-unit` 6、`prefs-host` 11、`settings` 248、`system-monitor` 16、`system-monitor-mobile` 18、`embedded` 15、`session-activity-groups` 10、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`bubble` 18、`caret` 23、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 10、`dock-colors` 32、`fonts` 17、`follow` 7、`mobile` 16、`process-column` 7、`running-color` 28、`running-roll` 7、`running-align` 7；历史基线见 `docs/testing.md` 至第一百五十五轮。
-- 关键提交：`d22a97a`（主题 B2 初版）→ `90cc090`（B2 Post-flight 修复）→ `7806b70`（紧邻 URL 修复）→ `53e422d`（CSSNestedDeclarations 修复）→ `5f0e532`（终验文档）→ `a521fe8`（颜色字段空白点击修复）；`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
+- 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**；**session-activity 历史子会话 turn 回退已重启并确认重新可见**。
+- 未完成/待处理：无强制待办（`src/session-activity/turns.js` 历史子会话 turn 回退已由用户重启并确认可见）；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测。
+- 本轮测试基线：`themes-unit` 8、`themes-b1` 16、`themes-css` 10、`themes-b2` 18、`theme-config-unit` 10、`prefs-unit` 6、`prefs-host` 11、`settings` 248、`system-monitor` 16、`system-monitor-mobile` 18、`embedded` 15、`session-activity-groups` 10、`session-activity-unit` 13、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`bubble` 18、`caret` 23、`dark-theme` 25、`dark-code` 8、`light-theme` 9、`light-code` 10、`dock-colors` 32、`fonts` 17、`follow` 7、`mobile` 16、`process-column` 7、`running-color` 28、`running-roll` 7、`running-align` 7、`answer-anchor` 3、`reason-mask` 3；历史基线见 `docs/testing.md` 至第一百五十六轮。
+- 关键提交：`d22a97a`（主题 B2 初版）→ `90cc090`（B2 Post-flight 修复）→ `7806b70`（紧邻 URL 修复）→ `53e422d`（CSSNestedDeclarations 修复）→ `5f0e532`（终验文档）→ `a521fe8`（颜色字段空白点击修复）→ `04f250e`（首行锚定下移 12px）→ `37f1192`（思考窗口底部清晰）→ `c59e2c8`（父分组回答开始输出即折叠）→ `e0ae469`（历史子会话 turn 回退）；`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
 
 ## 下一步
 
-1. 无强制待办；主题 B2（customCss + 可视化编辑器）已由用户重启并验收通过。
+1. 无强制待办；主题 B2 与 session-activity 历史子会话修复均已由用户重启并验收通过。文档已完成最小档整理（`docs/README.md` 索引 + 当前状态对齐 + doc-check 通过）；完整整理（归档已实现设计稿/拆分 testing.md）等用户拍板。
 2. 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端其它遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
 3. 升级 DSH 后做 0.4 运行态复核（`apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证；如需保留旧监控历史单独规划 `history.sqlite3` 迁移。
 

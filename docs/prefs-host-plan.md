@@ -1,13 +1,13 @@
 # Host 设置持久化 + 配置 UI 分类 tab 设计
 
-> 状态：**Host prefs 已实现**（2026-12-26；Host `src/prefs/*` + 客户端同步 + e2e helper + 回归测试）；设置页分类 tab 也已实现。主题 B（外部主题/JSON 导入）仍是独立设计稿，见 [docs/theme-b-plan.md](theme-b-plan.md)。
-> 本文记录 Host 设置持久化实现与设置页分类 tab；Host 外部主题存储/JSON 导入导出仍按主题 B 文档推进。
+> 状态：**Host prefs 已实现**（2026-12-26；Host `src/prefs/*` + 客户端同步 + e2e helper + 回归测试）；设置页分类 tab 也已实现。主题 B（外部主题/JSON、customCss、可视化编辑器）已实现，见 [docs/theme-b-plan.md](theme-b-plan.md)。
+> 本文记录 Host 设置持久化实现与设置页分类 tab。
 
 ## 拍板结论
 
 - 用户设置主存储从浏览器 localStorage 迁到 **Host**：`$DSH_HOME/oh-my-jing/prefs.json`。**已实现**。
 - localStorage 保留为**首屏缓存 + 失败回退 + 首次迁移来源**，不再作为唯一来源；未确认补丁另存 `oh-my-jing:prefs:pending`。
-- 设置页当前 9 组拆成 **tab 分类**（已先落地当前 UI；Host 持久化尚未实现）：
+- 设置页 9 组拆成 **tab 分类**（已实现，Host 持久化也已实现）：
   - **外观**：主题外观、配色方案、字体
   - **聊天与输入**：输入框、聊天区动效、阅读与滚动
   - **扩展**：桌面角色、系统监控、补充信息

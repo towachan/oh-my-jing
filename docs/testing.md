@@ -1,5 +1,7 @@
 # 测试设施：e2e lane
 
+> 本文按轮次追加，记录当时的测试设施、结果与遗留；历史轮次里的“未开始/待办/未验证”是当时状态，当前状态以 [plan.md](plan.md) 与 [.dsh/handoff.md](../.dsh/handoff.md) 为准。
+
 > 2026-12-24 落地。用来在真实 DSH Web 里重复触发「思考 / 流式输出 / 折叠」并截图断言，不用每次发真实对话、不消耗真实 token。开发期自动化测试，不替代交付前在用户真实页面上的最终验收（`dsh-doc` verification.md 的 mock 页不算验证）。
 
 ## 组成
@@ -1056,6 +1058,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 定位：活动条目持久化在 `$DSH_HOME/state/session-activity/<sessionId>.json` 且数据仍在；但条目本身不存 `turn`，由 Host `createTurnEnricher` 从内存 `ctx.sessions` 读取事件归属 turn。子会话关闭/非活跃或插件重载后重新拉取时，内存 session 不存在 → items 没有 `turn` → 客户端 `renderFlowBlock` 只渲染有 turn 的条目 → 整块消失。客户端重载只是触发重新拉取，不是数据丢失；此外块位于过程组内容内，历史回合作过程组默认收起时仍需展开才能看到。
 - 修复：`src/session-activity/turns.js` 的 `turnsOf` 在 `sessions.get(sessionId)` 不可用时回退 `ctx.get('sessionPersistence').open(sessionId, 'read')` 读取持久化事件并重建 turns，缓存为 persisted 条目；活跃 session 路径不变；`turnKey` 同样受益。
 - 测试：`session-activity-unit` **13/13**（新增 closed sub-session 持久化回退用例）；全量单测 42/42；`build-client --check` 通过；Host 改动需重启 DSH 宿主加载。
+## 2026-12-26 第一百五十六轮：session-activity 历史子会话修复验收 + 文档最小档整理
+
+- 用户重启 DSH 宿主后确认历史子会话的 session-activity 重新可见，turn 持久化日志回退修复生效；重启待办结清。
+- 文档最小档：新增 `docs/README.md` 索引（27 个 Markdown、87 个链接、11 个索引条目，`doc-check` 通过）；修正 README/chat-dom-contract/features 的父分组触发描述、system-monitor 旧 Flask 已停用状态、prefs-host-plan 状态；`docs/testing.md` 顶部注明历史轮次为当时状态；`docs/plan.md` 与 `.dsh/handoff.md` 当前状态与测试基线对齐。完整整理选项（归档已实现设计稿/拆分 1064 行 testing.md）待用户拍板。
 
 ## 边界
 

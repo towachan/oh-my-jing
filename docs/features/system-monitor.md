@@ -48,7 +48,7 @@
 - 配置：`src/system-monitor/config.js` 统一解析，优先级 `env > plugin config.monitor > 默认值`；非法值/非法 env 只 warn 并回退默认（`apply(ctx, pluginConfig)` 透传 `pluginConfig.monitor` 与 `pluginConfig.sessionActivity`；monitor 单字段非法 warn 回退默认，sessionActivity 配置整体非法会被捕获并 warn、仅禁用该子服务而不阻断插件）：`OH_MY_JING_MONITOR_SNAPSHOT_MS`（默认 2000，500..60000）、`...IDLE_MS`（默认 30000，≥max(snapshotMs×2,5000)）、`...HISTORY_MS`（10000，1000..300000）、`...RETENTION_HOURS`（24，1..720）、`...CONTAINERS_MS`（5000，1000..300000）、`...PROCESS_CACHE_MS`（2500，500..60000）、`...PROCESS_TOP`（10，1..100）、`...CONTAINER_RUNTIME`（docker/off）；`OH_MY_JING_MONITOR_DISABLE_BG=1` 仍用于测试/隔离关闭后台定时器。
 - 异步与生命周期：全部子进程用异步 `execFile`（`timeout`/`maxBuffer`/`SIGKILL`/AbortSignal）；后台循环为串行 `setTimeout`（非 `setInterval`），`stop()` 清定时器、abort 在途、关闭 SQLite、清缓存；路由注册失败（如其它插件占用同名 prefix）时只 warn 不留后台定时器。后台在首个授权 API 请求才启动（`start()` 本身不跑采集），每次请求重置空闲计时器（默认 30s，可由 env/plugin config 调整）；空闲后暂停 snapshot/history/containers 定时器（DB 保持打开但不采样），下一次请求恢复，便于「系统监控」总开关关闭后宿主真正空闲。客户端轮询为 2.5s，`IDLE_MS` 会被钳制为不小于 max(snapshotMs×2, 5s) 以避免请求间反复重启采集。
 - 存储：`$DSH_HOME/oh-my-jing/monitor/history.sqlite3`（`node:sqlite`，WAL、`busy_timeout=5000`、`samples(ts PRIMARY KEY,cpu,mem,swap,rx,tx)`、10s 采样、24h 保留，均可由配置覆盖）；旧 Flask 面板的历史库不会自动导入，如需保留历史可在停旧服务后把旧 `history.sqlite3` 复制到该路径（单向，公开插件代码不硬编码旧仓路径）。测试/隔离可设 `OH_MY_JING_MONITOR_DISABLE_BG=1` 关闭后台定时器/采样器。
-- 迁移/安全：新后端只通过 DSH 同源 owner 路由访问，不再监听 `0.0.0.0:9091`；旧 Flask/gunicorn 服务仅作过渡对照，验证完成后再停用并关闭 9091 端口/防火墙规则（B 类操作，会先告知）；旧独立监控插件在 profile 禁用，避免侧栏出现两个迷你条；其旧路由与新 `/oh-my-jing/monitor` 无冲突。
+- 迁移/安全：新后端只通过 DSH 同源 owner 路由访问，不再监听 `0.0.0.0:9091`；旧 Flask/gunicorn 服务已停用、9091 端口已关闭（用户确认）；旧独立监控插件在 profile 禁用，避免侧栏出现两个迷你条；其旧路由与新 `/oh-my-jing/monitor` 无冲突。
 
 ## 权限与已知限制
 
@@ -58,7 +58,7 @@
 - 空白/Hero 会话没有 tab（宿主布局决定）；侧栏迷你条不可点击。
 - 传感器全量展示所有 hwmon 通道（多芯片/多通道时条目会明显增多），传感器卡片限高 190px 内部滚动，重复 chip+label 会自动补 channel/hwmon 区分；异常/未接线温度仅按物理范围过滤，极端但合法读数仍可能显示。
 - 移动端适配（2026-12-26）：≤980px 三/双列网格与表格网格收敛为单列（`minmax(0,1fr)`）；≤560px 收窄滚动区/卡片 padding、范围按钮和过滤输入 32px 高、开关标签 min-height 32px、表格单元格 max-width 180px 且只在 `.dsh-jing-mon-table-wrap` 内横向/纵向滚动；横屏 ≤480 高进一步压缩 padding/卡片/图表/传感器/日志高度。窄屏会话 tab 条会把「系统监控」收进「更多会话视图」菜单（DSH 宿主布局），已用 `test/system-monitor-mobile.mjs` 覆盖。
-- 多个 embedded 子代理同时打开时的资源占用仍未实机验证；旧 Flask 服务尚未停用，可能仍在写旧历史库。
+- 多个 embedded 子代理同时打开时的资源占用仍未实机验证；旧 Flask 服务已停用（用户确认）；旧历史库未自动迁移。
 
 ## 测试
 

@@ -105,8 +105,8 @@ sessionActivity?.upsert(dshSessionId, {
 
 ## 测试与限制
 
-- 单测：`node --test test/session-activity-unit.test.mjs`（12 项：时间→Turn 映射/增量事件与瞬时失败传播、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、转义密集/代理对截断、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、LRU 保活+规范化 id no-op+落盘字节上限、RPC since 游标与 turnKey 失效、enrich 抛错不返回 turnKey；icon 校验/预算回退；config 错误前缀校验）。
-- 端到端：`test/embedded.mjs`（**15 项通过**：embedded 运行行/composer/吉祥物、embedded 子会话补充信息按子会话 ID 隔离、回合进行中自动展开+流光+无状态点、子行默认折叠、子行展开/收回动画、回合内保持展开、手动展开、父/子 leading 图标与 hover 箭头、20 子项父分组 280px 高度上限与内部滚动/自动滚底）；`test/session-activity-groups.mjs`（**10 项通过**：任意 source 按来源分组、`activitySources` 配置标签/图标与未知来源回退、处理中默认展开与自动滚底、子行默认折叠与懒创建、子行右内边距、`item.icon` 优先/source 图标仅用于分组/非法 icon 安全回退、详情 source/去重/短行非代码块、回答开始输出时自动折叠）；`test/settings.mjs` 覆盖设置页「补充信息」来源配置与工具图标规则的增/改/删、重复拒绝与持久化。
+- 单测：`node --test test/session-activity-unit.test.mjs`（13 项：时间→Turn 映射/增量事件与瞬时失败传播、RPC enrich/owner-only/失败回退、32KiB 容量与预算内截断保留输出、转义密集/代理对截断、按 source/按维度公平淘汰、单调 revision/缓存驱逐/unchanged、LRU 保活+规范化 id no-op+落盘字节上限、RPC since 游标与 turnKey 失效、enrich 抛错不返回 turnKey；icon 校验/预算回退；config 错误前缀校验；关闭子会话的持久化日志 turn 回退）。
+- 端到端：`test/embedded.mjs`（**15 项通过**：embedded 运行行/composer/吉祥物、embedded 子会话补充信息按子会话 ID 隔离、处理中自动展开+流光+无状态点、子行默认折叠、子行展开/收回动画、回合内保持展开、手动展开、父/子 leading 图标与 hover 箭头、20 子项父分组 280px 高度上限与内部滚动/自动滚底）；`test/session-activity-groups.mjs`（**10 项通过**：任意 source 按来源分组、`activitySources` 配置标签/图标与未知来源回退、处理中默认展开与自动滚底、子行默认折叠与懒创建、子行右内边距、`item.icon` 优先/source 图标仅用于分组/非法 icon 安全回退、详情 source/去重/短行非代码块、回答开始输出时自动折叠）；`test/settings.mjs` 覆盖设置页「补充信息」来源配置与工具图标规则的增/改/删、重复拒绝与持久化。
 - 未验证：4 档过程展示模式全组合、历史分页 `loadOlder`、真实生产方长流程 `running→attention→done`、手机 320–390px 触控滚动实机观感。
 
 ## 排障与迁移
