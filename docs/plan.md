@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十二轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成；B 阶段设计稿见 [docs/theme-b-plan.md](theme-b-plan.md)，未落地）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十二轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -126,6 +126,10 @@
 - 真实 bash 运行行 DOM：`[data-inspect-scope][data-sample="bash"][data-variant="bash"][data-state="running"]`（无 `data-tool`）；通用工具行 `[data-tool]`、程序调用 `[data-program-call]`、命令状态 `[data-variant="others"]`、team 命令 `[data-team-command]`。
 - 运行状态行选择器依赖：`[data-chat-running]`、`[data-shimmer]`、`[class*="_runningIcon"]`、`[class*="_runningText"]`；宿主每秒重渲染文本，替换需在 MutationObserver 微任务内完成。
 
+
+## B 阶段设计（未落地）
+
+- 外部主题 Host 存储、Host 设置迁移（B0）、JSON 导入/导出（B1）、`customCss` 与可视化编辑器（B2）的设计见 [docs/theme-b-plan.md](theme-b-plan.md)；本阶段仅文档，不改代码。
 
 ## 六点二、2026-12-26 收尾状态与下一步
 

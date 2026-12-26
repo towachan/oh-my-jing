@@ -1096,3 +1096,12 @@
 - 理由: 关闭真实行为/校验缺口，使主题级 design 覆盖对 CSS 与 JS 均生效且安全。
 - 来源: 洛漓 Post-flight `shared-design-postflight.md`；测试：theme-config-unit 10/10、单测合计 27/27，补跑 e2e 见 docs/testing 第 132 轮。
 - 遗留风险: 真实 theme.design 覆盖的浏览器视觉切换未做；DSH 0.4 运行态未实测；响应式断点保持 CSS；B 外部主题自定义 CSS 未开始。
+
+## [2026-12-26T12:35:00+08:00] 主题 B 阶段设计：外部主题存 Host、可视化/customCss 放 B2；用户 prefs 迁 Host（B0）
+- 状态: accepted
+- 上下文: A 阶段完成后讨论 B 阶段范围；用户确认外部主题存 Host、可视化编辑器放后面、customCss 放 B2；同时提出把当前全部用户设置从 localStorage 移到 Host；本阶段只写设计文档不落地。
+- 方案: 见 `docs/theme-b-plan.md`：B0 增加 `$DSH_HOME/oh-my-jing/prefs.json` + owner-only `/oh-my-jing/prefs` GET/PATCH，localStorage 保留缓存/回退与一次性迁移；B1 新增 `$DSH_HOME/oh-my-jing/themes/<id>.json` + `/oh-my-jing/themes` owner API、共享 schema 校验、客户端注册表/缓存/未知 palette 不回写、设置页 JSON 导入/导出/复制/编辑/删除（不做可视化编辑器）；B2 再开放 scope 限定的 `customCss` 与可视化编辑器。运行参数（monitor env/pluginConfig）不搬入 prefs。
+- 备选: 外部主题仅存浏览器 localStorage（用户选 Host，否决）；B1 就做可视化编辑器/customCss（用户要求后置，否决）；把 Host 运行参数与用户 prefs 合并存（部署配置 vs 用户设置职责不同，否决）；只写代码不写设计（用户要求先写文档、暂不落地，否决）。
+- 理由: Host 持久化跨浏览器/可备份；localStorage 作为同步缓存保留首屏与离线回退；分阶段控制异步启动、迁移与 CSS 注入风险。
+- 来源: 用户 2026-12-26 回复「1. 存Host 2. 可视化编辑器放到后面 3. 放到B2」及「配置是不是现在都存在localStorage…我想移到Host」；设计文档 `docs/theme-b-plan.md`（未实现）。
+- 遗留风险: B0/B1/B2 均未实现；prefs 迁移并发/首屏/跨端同步方案与 `@scope` 兼容性待实现前 Pre-flight 复核；Host prefs 文件格式/校验共享模块需避免与客户端 normalizePrefs 漂移。

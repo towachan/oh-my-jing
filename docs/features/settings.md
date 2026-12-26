@@ -25,7 +25,7 @@
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
 
-旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。偏好按浏览器保存；角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。**当前**偏好按浏览器保存在 localStorage；B 阶段计划迁移到 Host（`$DSH_HOME/oh-my-jing/prefs.json`）并保留 localStorage 缓存/回退，设计见 [docs/theme-b-plan.md](../theme-b-plan.md)（未落地）。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 
 ## 生效与回退
 
