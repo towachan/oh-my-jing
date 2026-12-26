@@ -4274,6 +4274,15 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     padding-bottom: min(env(safe-area-inset-bottom, 0px), 16px);
     padding-left: env(safe-area-inset-left, 0px);
   }
+  /* Light theme: the bottom safe-area strip sits under the conversation root's
+     gradient (base + 10% link at the bottom). Paint that strip with the same
+     bottom colour so it blends instead of showing as an extra flat band. */
+  body[data-oh-my-jing][data-dsh-jing-safe-area]:not([data-ds-dark-theme]) [data-slot="root"] > div {
+    background-image: linear-gradient(to top,
+      color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-base)) 0,
+      color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-base)) 16px,
+      transparent 16px);
+  }
   /* Drawer sidebar and the floating opener sit outside the frame content box. */
   body[data-dsh-jing-safe-area] [data-sidebar-drawer] [data-slot="sidebar"] > div {
     box-sizing: border-box;

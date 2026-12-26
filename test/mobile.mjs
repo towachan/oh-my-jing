@@ -666,12 +666,13 @@ try {
         else document.body.setAttribute('data-dsh-jing-composer-gap', gapAttr)
         return {
           padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom,
-          rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad,
+          rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad, frameBg: fs.backgroundImage,
         }
       })
-      check('390 safe area: frame top inset and capped bottom inset; seat/composer gap no longer stack', safe.padTop === '47px'
+      check('390 safe area: frame top inset, capped bottom inset and matching light-theme strip', safe.padTop === '47px'
         && safe.padBottom === '16px' && safe.seatPadBottom === '0px'
-        && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px')), safe)
+        && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px'))
+        && typeof safe.frameBg === 'string' && safe.frameBg.includes('linear-gradient'), safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
       await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })

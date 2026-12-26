@@ -1363,3 +1363,12 @@
 - 理由: 16px 贴边且高于 Home Indicator 条带（约 8–13px）仍有喘息；浏览器环境保持不变。
 - 来源: 用户 2026-12-26「调一下？」；Chromium mobile 40/40。
 - 遗留风险: 16px 真机需硬刷新确认；若仍嫌大继续下调会影响 Home Indicator 避让；未重跑 WebKit（纯 CSS 数值改动）。
+
+## [2026-12-26T22:27:39+08:00] 浅色主题底部安全区条带配色与会话底部渐变对齐
+- 状态: accepted
+- 上下文: 用户反馈浅色主题下 PWA 底部 16px 安全区条带颜色像多了一条线；根因是 frame 底部 padding 露出 frame 背景（`--dsw-alias-bg-base`），而浅色会话根 `[data-phase]:has(header)` 底部是 `linear-gradient` 的 `color-mix(link 10%, transparent)` 叠在 base 上，两处颜色不同。
+- 方案: `(pointer: coarse)` 且 `body[data-oh-my-jing][data-dsh-jing-safe-area]:not([data-ds-dark-theme]) [data-slot="root"] > div` 增加 `background-image: linear-gradient(to top, color-mix(in srgb, var(--dsw-alias-link) 10%, var(--dsw-alias-bg-base)) 0 16px, transparent 16px)`，仅染底部 16px 安全区条带；暗色主题不动。测试断言 light + CDP 安全区下 frame 带该渐变。
+- 备选: 改 frame 整体背景色（会染到顶部/左右安全区，否）；把安全区挪进会话根 padding（改动大且影响右栏/抽屉底部，否）；保持异色（用户可见为多余线条，否）。
+- 理由: 条带紧挨会话底部渐变末色，用同色只染底 16px 成本最低且不影响内容区。
+- 来源: 用户 2026-12-26「浅色主题那里的颜色能改吗 现在像是多了一条线」；Chromium mobile 40/40。
+- 遗留风险: 会话主内容底部径向 wash 局部有色差时条带可能仍有轻微过渡；真机确认。
