@@ -24,7 +24,7 @@ test('client.js inline config matches theme.config.js and preserves theme order'
   assert.deepEqual(runtime.PALETTE_IDS, ids)
   assert.equal(ids.length, 3)
   assert.equal(themeConfig.defaultTheme, 'deepseek')
-  assert.deepEqual(runtime.FONT_SCHEMES.map((scheme) => scheme.id), ['host', 'serif', 'kai'])
+  assert.deepEqual(runtime.FONT_SCHEMES.map((scheme) => scheme.id), ['builtin', 'host', 'serif', 'kai'])
   assert.equal(runtime.resolveTheme('does-not-exist').id, themeConfig.defaultTheme)
 })
 
@@ -71,8 +71,11 @@ test('generated palette stylesheet is theme-scoped, light/dark aware and has no 
 
 test('font presets are centralized in theme.config.js', () => {
   const fonts = themeConfig.fonts
-  assert.equal(fonts.defaultScheme, 'host')
+  assert.equal(fonts.defaultScheme, 'builtin')
   assert.equal(fonts.schemes.find((scheme) => scheme.id === 'host').isHostDefault, true)
+  assert.match(fonts.schemes.find((scheme) => scheme.id === 'builtin').prose, /Sarasa Mono SC/)
+  assert.equal(fonts.defaults.ui, 'Noto Sans SC')
+  assert.equal(fonts.defaults.code, 'Fira Code')
   for (const scheme of fonts.schemes) {
     assert.equal(typeof scheme.name.zh, 'string')
     assert.equal(typeof scheme.name.en, 'string')

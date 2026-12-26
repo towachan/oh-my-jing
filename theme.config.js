@@ -11,8 +11,20 @@ export default {
   "schemaVersion": 1,
   "defaultTheme": "deepseek",
   "fonts": {
-    "defaultScheme": "host",
+    "defaultScheme": "builtin",
+    "defaults": {
+      "ui": "Noto Sans SC",
+      "code": "Fira Code"
+    },
     "schemes": [
+      {
+        "id": "builtin",
+        "name": {
+          "zh": "内置默认",
+          "en": "Built-in"
+        },
+        "prose": "'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', var(--dsw-font-family)"
+      },
       {
         "id": "host",
         "name": {

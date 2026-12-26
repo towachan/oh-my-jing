@@ -179,7 +179,7 @@ try {
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(500)
   await openSettings(page)
-  check('mascot settings group is present', (await page.locator('.dsh-jing-settings-group').count()) === 9)
+  check('mascot settings group is present', (await page.locator('.dsh-jing-settings-group').count()) === 10)
   check('mascot settings group title', await page.locator('.dsh-jing-settings-group-title', { hasText: '桌面角色' }).count() === 1)
 
   await importZip(page, 'test-pack.zip')

@@ -11,8 +11,20 @@ window.__ModuleLoader__.load({
   "schemaVersion": 1,
   "defaultTheme": "deepseek",
   "fonts": {
-    "defaultScheme": "host",
+    "defaultScheme": "builtin",
+    "defaults": {
+      "ui": "Noto Sans SC",
+      "code": "Fira Code"
+    },
     "schemes": [
+      {
+        "id": "builtin",
+        "name": {
+          "zh": "内置默认",
+          "en": "Built-in"
+        },
+        "prose": "'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', var(--dsw-font-family)"
+      },
       {
         "id": "host",
         "name": {
@@ -749,6 +761,15 @@ window.__ModuleLoader__.load({
     }
     const formatFontFamily = (name) => FONT_GENERIC_FAMILIES.has(name.toLowerCase()) ? name : `'${name.replace(/'/g, "")}'`
     const formatFontStack = (list) => list.map(formatFontFamily).join(', ')
+    const normalizeFontStackPref = (value, fallback) => {
+      const text = typeof value === 'string' ? value.replace(/[\r\n]+/g, ' ').slice(0, 400) : ''
+      const list = parseFontStackText(text)
+      return list.length > 0 ? list.join(', ') : fallback
+    }
+    const FONT_CUSTOM_DEFAULTS = {
+      ui: normalizeFontStackPref(FONT_CONFIG.defaults?.ui, ''),
+      code: normalizeFontStackPref(FONT_CONFIG.defaults?.code, ''),
+    }
     // Mirror the host body declarations exactly: the user list leads, then the
     // built-in stack repeats so CJK fallbacks survive a Latin-only user list.
     const FONT_UI_FALLBACK = FONT_CONFIG.fallbacks?.ui ?? 'var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)'
@@ -1154,9 +1175,9 @@ window.__ModuleLoader__.load({
       palette: typeof stored.palette === 'string' && THEME_ID_PATTERN.test(stored.palette) ? stored.palette : DEFAULT_THEME_ID,
       themeEnabled: stored.themeEnabled !== false,
       fontScheme: FONT_SCHEME_BY_ID.has(stored.fontScheme) ? stored.fontScheme : FONT_DEFAULT_SCHEME,
-      fontProse: typeof stored.fontProse === 'string' ? stored.fontProse.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
-      fontUi: typeof stored.fontUi === 'string' ? stored.fontUi.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
-      fontCode: typeof stored.fontCode === 'string' ? stored.fontCode.replace(/[\r\n]+/g, ' ').slice(0, 400) : '',
+      fontProse: normalizeFontStackPref(stored.fontProse, ''),
+      fontUi: normalizeFontStackPref(stored.fontUi, FONT_CUSTOM_DEFAULTS.ui),
+      fontCode: normalizeFontStackPref(stored.fontCode, FONT_CUSTOM_DEFAULTS.code),
       composerScope: stored.composerScope === 'hero' || stored.composerScope === 'conversation' || stored.composerScope === 'all'
         ? stored.composerScope
         : 'off',
@@ -5124,13 +5145,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         fontGroup: '字体',
         fontGroupDesc: '正文、界面与代码的字体选择；自定义字体名用逗号分隔，优先于字体方案。',
         fontSchemeTitle: '字体风格',
-        fontSchemeDesc: '正文与标题的字体方案；界面和代码保持各自字体栈，可用下方自定义覆盖。',
+        fontSchemeDesc: '正文与标题的字体方案（默认内置 Sarasa Mono SC）；界面和代码保持各自字体栈，可用下方自定义覆盖。',
         fontProseTitle: '正文字体',
-        fontProseDesc: '回答与思考正文优先使用的字体，留空跟随字体风格。',
+        fontProseDesc: '回答与思考正文优先使用的字体；清空跟随上方字体风格（默认内置 Sarasa Mono SC）。',
         fontUiTitle: '界面字体',
-        fontUiDesc: '菜单、侧栏、输入框等界面文字优先使用的字体，留空跟随 DSH。',
+        fontUiDesc: '菜单、侧栏、输入框等界面文字优先使用的字体；清空恢复内置默认 Noto Sans SC。',
         fontCodeTitle: '代码字体',
-        fontCodeDesc: '代码块与行内代码优先使用的字体，留空跟随 DSH。',
+        fontCodeDesc: '代码块与行内代码优先使用的字体；清空恢复内置默认 Fira Code。',
         fontInputPlaceholder: '如：LXGW WenKai, Georgia',
         fontPreviewProse: '深海寻鲸 · The quick brown fox 0123',
         fontPreviewCode: 'const jing = 42; // 代码字体预览',
@@ -5359,13 +5380,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         fontGroup: 'Fonts',
         fontGroupDesc: 'Fonts for prose, interface and code; comma-separated family names take priority over the font scheme.',
         fontSchemeTitle: 'Font scheme',
-        fontSchemeDesc: 'Font scheme for prose and headings; interface and code keep their own stacks unless overridden below.',
+        fontSchemeDesc: 'Font scheme for prose and headings (default built-in Sarasa Mono SC); interface and code keep their own stacks unless overridden below.',
         fontProseTitle: 'Prose font',
-        fontProseDesc: 'Families preferred for answers and reasoning prose; empty follows the font scheme.',
+        fontProseDesc: 'Families preferred for answers and reasoning prose; empty follows the font scheme above (default built-in Sarasa Mono SC).',
         fontUiTitle: 'Interface font',
-        fontUiDesc: 'Families preferred for menus, sidebar and inputs; empty follows DSH.',
+        fontUiDesc: 'Families preferred for menus, sidebar and inputs; empty restores the built-in default Noto Sans SC.',
         fontCodeTitle: 'Code font',
-        fontCodeDesc: 'Families preferred for code blocks and inline code; empty follows DSH.',
+        fontCodeDesc: 'Families preferred for code blocks and inline code; empty restores the built-in default Fira Code.',
         fontInputPlaceholder: 'e.g. LXGW WenKai, Georgia',
         fontPreviewProse: 'Deep Sapphire · The quick brown fox 0123',
         fontPreviewCode: 'const jing = 42; // code font preview',

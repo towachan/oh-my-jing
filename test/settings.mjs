@@ -411,8 +411,13 @@ try {
     && s?.runningColorAttr === 'brand', { segments: s?.segments, attr: s?.runningColorAttr })
   check('default caretMotion typing', s?.segments.find((x) => x.label === '光标动画')?.active === '跟随滑动', s?.segments)
   check('chat-anim body attr on', s?.chatAnimAttr === true)
-  check('default font scheme host', s?.segments.find((x) => x.label === '字体风格')?.active === '跟随 DSH', s?.segments)
-  check('default font inputs empty', s?.fonts?.inputs.map((x) => x.value).join('|') === '||', s?.fonts)
+  check('default font scheme is built-in Sarasa', s?.segments.find((x) => x.label === '字体风格')?.active === '内置默认'
+    && s?.fonts?.proseAttr === true && s?.fonts?.proseVar.replace(/["']/g, '').startsWith('OhMyJing Sarasa Mono SC, Sarasa Mono SC, '), s?.fonts)
+  check('default UI/code fonts are built-in Noto and Fira', s?.prefs?.fontScheme === 'builtin' && s?.prefs?.fontProse === ''
+    && s?.prefs?.fontUi === 'Noto Sans SC' && s?.prefs?.fontCode === 'Fira Code'
+    && s?.fonts?.inputs.map((x) => x.value).join('|') === '|Noto Sans SC|Fira Code'
+    && s?.fonts?.uiVar.replace(/["']/g, '').startsWith('OhMyJing Noto Sans SC, Noto Sans SC, ')
+    && s?.fonts?.codeVar.replace(/["']/g, '').startsWith('OhMyJing Fira Code, Fira Code, '), s?.fonts)
 
   // Font feature: scheme + per-role custom stacks (prose/UI/code) reach the body.
   await clickSegment('字体风格', '衬线正文')
@@ -481,8 +486,11 @@ try {
   await fillFont('ui', '')
   await fillFont('code', '')
   s = await readSettings()
-  check('fonts reset to defaults', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === false && s?.fonts?.codeAttr === false
-    && s?.prefs?.fontScheme === 'host' && s?.prefs?.fontProse === '' && s?.prefs?.fontUi === '' && s?.prefs?.fontCode === '', s?.fonts)
+  check('fonts reset to defaults', s?.fonts?.proseAttr === false && s?.fonts?.uiAttr === true && s?.fonts?.codeAttr === true
+    && s?.prefs?.fontScheme === 'host' && s?.prefs?.fontProse === ''
+    && s?.prefs?.fontUi === 'Noto Sans SC' && s?.prefs?.fontCode === 'Fira Code'
+    && s?.fonts?.uiVar.replace(/["']/g, '').startsWith('OhMyJing Noto Sans SC, Noto Sans SC, ')
+    && s?.fonts?.codeVar.replace(/["']/g, '').startsWith('OhMyJing Fira Code, Fira Code, '), s?.fonts)
 
   // Composer restyle controls: default off, gap disabled until scope is on.
   check('default composer scope off', s?.segments.find((x) => x.label === '重绘范围')?.active === '关闭', s?.segments)
