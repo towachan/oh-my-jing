@@ -657,11 +657,21 @@ try {
       const safe = await page.evaluate(() => {
         const frame = document.querySelector('#root > [data-slot="root"] > div')
         const seat = document.querySelector('[data-composer-seat]')
+        const root = document.querySelector('[data-dsh-jing-composer-root="conversation"]')
         const fs = getComputedStyle(frame)
-        return { padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom }
+        const gapAttr = document.body.getAttribute('data-dsh-jing-composer-gap')
+        document.body.setAttribute('data-dsh-jing-composer-gap', 'roomy')
+        const roomyPad = root ? getComputedStyle(root).paddingBottom : null
+        if (gapAttr === null) document.body.removeAttribute('data-dsh-jing-composer-gap')
+        else document.body.setAttribute('data-dsh-jing-composer-gap', gapAttr)
+        return {
+          padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom,
+          rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad,
+        }
       })
-      check('390 safe area: frame eats top/bottom insets and seat no longer double-counts bottom', safe.padTop === '47px'
-        && safe.padBottom === '34px' && safe.seatPadBottom === '0px', safe)
+      check('390 safe area: frame eats top/bottom insets and seat/composer gap no longer stack on env', safe.padTop === '47px'
+        && safe.padBottom === '34px' && safe.seatPadBottom === '0px'
+        && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px')), safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
       await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
