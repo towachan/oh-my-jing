@@ -21,3 +21,4 @@
 - 横屏多行输入展开
 - process-column 单列模式在手机下端行高
 - DSH 0.4 运行态
+- PWA/standalone 与 iOS WebKit 实机未覆盖：现有 e2e 仅 Playwright Chromium 的 390/320/横屏视口模拟（`isMobile`/`hasTouch`），未覆盖 iOS 主屏 PWA、真实 safe-area、系统「减弱动态效果」、后台恢复滚动、WebKit 滚动行为
