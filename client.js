@@ -8633,16 +8633,27 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       bodyInner.replaceChildren(fragment)
     }
     if (initialOpen || targetOpen) ensureChildren()
+    const autoScroll = targetOpen && override === undefined
+    const scrollToLatest = () => {
+      if (!bodyInner.isConnected || !body.hasAttribute('data-open')) return
+      // Parent groups have a capped internal scroller; when they auto-open for
+      // active items, keep the newest/running child visible at the bottom.
+      bodyInner.scrollTop = bodyInner.scrollHeight
+    }
     if (autoAnimate) {
       const animations = context.mountAnims
       if (Array.isArray(animations)) {
         animations.push(() => {
           body.inert = !targetOpen
           requestAnimationFrame(() => {
-            if (body.isConnected) body.toggleAttribute('data-open', targetOpen)
+            if (!body.isConnected) return
+            body.toggleAttribute('data-open', targetOpen)
+            if (autoScroll) requestAnimationFrame(scrollToLatest)
           })
         })
       }
+    } else if (autoScroll && Array.isArray(context.mountAnims)) {
+      context.mountAnims.push(() => { requestAnimationFrame(scrollToLatest) })
     }
     summary.addEventListener('click', (event) => {
       event.preventDefault()
