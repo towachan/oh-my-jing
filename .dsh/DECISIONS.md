@@ -1459,3 +1459,13 @@
 - 理由: 可变字体单文件覆盖完整字重轴且体积可控（Noto 2.08MB、Fira 113KB）；Noto 补齐 GB2312+常用 UI 符号，Fira 保留官方连字；三款字体总资源约 5.2MB。
 - 来源: 用户 2026-12-27「把fira code和noto sans sc也搞一下？」；`test/fonts.mjs` 22/22、`test/mobile.mjs` Chromium 55/55 / WebKit 52/52；`doc-check`、`build-client --check`。
 - 遗留风险: 子集外符号/生僻字回退原名或系统字体；用户界面字体偏好仍是 MiSans，需手动改为 Noto Sans SC（或留空）；新增字体路由仍需重启 DSH 宿主生效；Noto 子集保留 Adobe `Source` 保留字体名条款（未使用该名称，保持 OFL.txt）。
+
+
+## [2026-12-27T00:59:56+08:00] 字体默认值改为内置三字体：正文 builtin 方案 + UI/代码默认值
+- 状态: accepted
+- 上下文: 用户希望清空字体配置后默认使用刚打包的三款字体（Sarasa Mono SC / Noto Sans SC / Fira Code）；但 `fontProse` 是自定义覆盖且优先于 `fontScheme`，若直接把默认 `fontProse` 设为 Sarasa，会让「跟随 DSH / 衬线正文 / 楷体正文」方案全部失效。
+- 方案: `theme.config.js` `fonts.defaultScheme` 改为新方案 `builtin`（名称「内置默认 / Built-in」，`prose` 为 `'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', var(--dsw-font-family)`，保留 `host` 作为「跟随 DSH」及 `serif`/`kai`）；新增 `fonts.defaults`（`ui: 'Noto Sans SC'`、`code: 'Fira Code'`，`src/themes/schema.js` 校验单行字符串）；客户端 `normalizeFontStackPref` 在 `normalizePrefs` 中把 `fontProse` 过滤后为空归为 `''`（空跟随方案），`fontUi`/`fontCode` 空/非法归为 `fonts.defaults` 默认值；设置页文案同步说明默认值与清空语义；`theme.config.js` 改动经 `node scripts/build-client.mjs` 内联到 `client.js`。测试更新：`theme-config-unit` 方案顺序/默认值与 defaults 断言；`settings.mjs` 默认方案为「内置默认」、默认 UI/代码输入为 Noto/Fira、清空后 prose 空 + UI/代码归一化默认；`mascot.mjs` 设置组计数 9→10（补上此前新增调试组的过时断言）；`system-monitor.mjs` 根字体断言改为跟随 `--dsh-jing-font-prose`（正文与 UI 默认字体分离后不再等于 bodyFont）。验收：`settings` 248/248、`fonts` 22/22、`mobile` Chromium 55/55 / WebKit 52/52、全量 Chromium 28 项通过后 3 项修正复跑通过（`mascot` 11/11、`system-monitor` 16/16、`running-align` 单跑通过，后者此前为已知并发超时）、单测 42/42。
+- 备选: 直接把 `fontProse` 默认设为 'Sarasa Mono SC'（会覆盖 host/serif/kai 方案，否）；保留默认空、仅手改自己 prefs（用户要默认值，否）；新增 prefs 键（无需，现有字段足够）。
+- 理由: 用字体方案承载默认正文既满足新用户/清空配置默认 Sarasa，又保留手动切换正文方案的能力；UI/代码无方案冲突可直接默认 Noto/Fira；Host prefs schema 键数不变（31 键）。
+- 来源: 用户 2026-12-27「好 做吧」（同意「新增 builtin 默认字体方案 + UI/代码默认值设为 Noto/Fira，空串按默认处理」）；`settings.mjs` 248、`fonts.mjs` 22、`mobile.mjs` 55/52。
+- 遗留风险: 用户当前 Host prefs 的 `fontUi` 仍为 MiSans（默认值只影响缺失/空值），需在设置中改为 Noto Sans SC 才用内置 Noto；清空 UI/代码不再表示跟随宿主，需显式填写系统字体栈；主题关闭时不应用内置字体（跟随宿主）。

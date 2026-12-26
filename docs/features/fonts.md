@@ -3,8 +3,8 @@
 > 对应代码：`theme.config.js` 的 `fonts`（字体方案/fallback 中央配置，经 `node scripts/build-client.mjs` 内联）+ `client.js` 字体设置与 `--dsh-jing-font-*` 变量重绑 + `src/fonts/route.js`（内置字体静态路由）；测试见 [test/fonts.mjs](../../test/fonts.mjs) 与 `test/theme-config-unit.test.mjs`。
 
 - 设置页「字体」组：
-  - `fontScheme`：当前 `theme.config.js` `fonts.schemes` 列出的方案（`host` 跟随 DSH 默认 / `serif` 衬线正文 / `kai` 楷体正文）；设置页选项按配置生成
-  - `fontProse` / `fontUi` / `fontCode`：自定义字体栈（中英文逗号分隔，优先于方案；留空跟随）
+  - `fontScheme`：当前 `theme.config.js` `fonts.schemes` 列出的方案（默认 `builtin` 内置默认 = Sarasa Mono SC + 宿主回退；`host` 跟随 DSH 默认 / `serif` 衬线正文 / `kai` 楷体正文）；设置页选项按配置生成
+  - `fontProse` / `fontUi` / `fontCode`：自定义字体栈（中英文逗号分隔，优先于方案）；正文清空跟随字体风格（默认内置 Sarasa Mono SC），界面/代码清空恢复 `theme.config.js` `fonts.defaults` 的内置默认（`Noto Sans SC` / `Fira Code`）；`normalizePrefs` 对空串/缺失/非法输入按上述默认归一化，清空全部字体配置后主体字体即为内置 Sarasa（正文）+ Noto（界面）+ Fira（代码），选择「跟随 DSH」字体风格可让正文回到宿主字体
 - 字体名白名单归一化（最长 12 项、每项 ≤64 字符、仅字母/数字/空格/`._+-`），防 CSS 注入；IME 组合输入中不触发提交。
 - 正文：把 `[data-conversation-scroll]` 内 8 个 `--dsw-font-markdown-*` 简写 token 重绑到 `--dsh-jing-font-prose`，不动 host 的 `[data-markdown-variant]` 结构；UI/code 分别通过 `--dsh-jing-font-ui` / `--dsh-jing-font-code` 两段式 fallback 覆盖。
 - 字体风格只改正文/标题，界面与代码保留宿主字体栈；`themeEnabled=false` 或卸载时清空所有 `--dsh-jing-font-*` 与 body 属性，回退宿主。

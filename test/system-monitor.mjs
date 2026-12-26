@@ -106,6 +106,7 @@ try {
         .map((selector) => { const el = root?.querySelector(selector); return { selector, size: el ? getComputedStyle(el).fontSize : null } }),
       expectedBg: (() => { const probe = document.createElement('span'); probe.style.backgroundColor = 'var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base)))'; document.body.appendChild(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value })(),
       expectedColor: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--dsw-alias-label-primary)'; document.body.appendChild(probe); const value = getComputedStyle(probe).color; probe.remove(); return value })(),
+      expectedRootFont: (() => { const probe = document.createElement('span'); probe.style.fontFamily = 'var(--dsh-jing-font-prose, var(--dsw-font-family))'; document.body.appendChild(probe); const value = getComputedStyle(probe).fontFamily; probe.remove(); return value })(),
       bodyFont: getComputedStyle(document.body).fontFamily,
     }
   })
@@ -118,7 +119,7 @@ try {
     && view.rootFlexGrow === '1' && view.rootHeight > 400
     && view.scrollable && view.composerDisplay === 'none' && Number.isFinite(pad) && pad < 60, { rootOverflow: view.rootOverflow, rootFlexGrow: view.rootFlexGrow, rootHeight: view.rootHeight, paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight, composerDisplay: view.composerDisplay })
   check('monitor cards use theme surface/border tokens instead of hardcoded dark colors', /rgb/.test(view.cardBg ?? '') && view.cardBg !== 'rgba(0, 0, 0, 0)' && /rgb/.test(view.cardBorder ?? ''), { bg: view.cardBg, border: view.cardBorder })
-  check('monitor view background, text color and font follow the active theme', view.rootBg === view.expectedBg && view.rootColor === view.expectedColor && view.rootFont === view.bodyFont, { rootBg: view.rootBg, expectedBg: view.expectedBg, rootColor: view.rootColor, expectedColor: view.expectedColor, rootFont: view.rootFont, bodyFont: view.bodyFont })
+  check('monitor view background, text color and font follow the active theme', view.rootBg === view.expectedBg && view.rootColor === view.expectedColor && view.rootFont === view.expectedRootFont, { rootBg: view.rootBg, expectedBg: view.expectedBg, rootColor: view.rootColor, expectedColor: view.expectedColor, rootFont: view.rootFont, expectedRootFont: view.expectedRootFont })
   check('monitor detail text uses the conversation body font size', view.fontSizeChecks.every((item) => item.size === view.expectedFontSize), { expected: view.expectedFontSize, values: view.fontSizeChecks })
 
   check('all four monitor API routes answer 200 from the integrated Node backend', apiResponses.get('snapshot') === 200

@@ -416,6 +416,15 @@ function validateThemeConfig(config) {
     if (scheme.isHostDefault !== undefined && typeof scheme.isHostDefault !== 'boolean') fail(`${where}.isHostDefault must be boolean`)
   }
   if (typeof fonts.defaultScheme !== 'string' || !schemeIds.has(fonts.defaultScheme)) fail('fonts.defaultScheme must reference a scheme id')
+  if (fonts.defaults !== undefined) {
+    if (fonts.defaults === null || typeof fonts.defaults !== 'object' || Array.isArray(fonts.defaults)) fail('fonts.defaults must be an object')
+    for (const key of ['ui', 'code']) {
+      const value = fonts.defaults[key]
+      if (value !== undefined && (typeof value !== 'string' || value.length > 400 || /[\r\n]/.test(value))) {
+        fail(`fonts.defaults.${key} must be a single-line string`)
+      }
+    }
+  }
   if (fonts.fallbacks === null || typeof fonts.fallbacks !== 'object') fail('fonts.fallbacks must be an object')
   checkStyleValue(fonts.fallbacks.ui, 'fonts.fallbacks.ui')
   checkStyleValue(fonts.fallbacks.code, 'fonts.fallbacks.code')
