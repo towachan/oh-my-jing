@@ -279,6 +279,284 @@ try {
     await context.close()
   }
 
+  // Mobile polish, first batch: touch feedback, message details, selection
+  // bounds, tab row, and wide markdown table on a 390px phone.
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '手机端样式第一批', 'text-overflow')
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForTimeout(500)
+    const chat = await page.evaluate(async () => {
+      const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
+      const bodyStyle = cs(document.body)
+      const tap = bodyStyle.webkitTapHighlightColor || bodyStyle.getPropertyValue('-webkit-tap-highlight-color')
+      const clockEnd = document.querySelector('[data-chat-flow] [data-clock="end"]')
+      const timeEnd = clockEnd?.querySelector('[class*="_timeEnd"]') ?? null
+      const timeStart = document.querySelector('[data-chat-flow] [data-clock="start"] [class*="_timeStart"]') ?? null
+      const header = document.querySelector('[data-slot="conversation.header"] header')
+      const seat = document.querySelector('[data-composer-seat]')
+      const input = document.querySelector('[data-composer-input]')
+      const flow = document.querySelector('[data-chat-flow]')
+      const tabs = document.querySelector('[data-slot="conversation.header"] [data-conversation-tabs]')
+      const tabsRow = tabs?.parentElement ?? null
+      const tip = document.createElement('span')
+      tip.setAttribute('role', 'tooltip'); tip.textContent = 't'
+      const pinned = document.createElement('span')
+      pinned.setAttribute('role', 'tooltip'); pinned.setAttribute('data-pinned', 'true'); pinned.textContent = 'p'
+      document.body.append(tip, pinned)
+      const tipDisplay = getComputedStyle(tip).display
+      const pinnedDisplay = getComputedStyle(pinned).display
+      tip.remove(); pinned.remove()
+      const md = flow?.querySelector('[class*="_markdown"]') ?? flow?.querySelector('[data-markdown-variant]')
+      let img = null
+      if (md !== null && md !== undefined) {
+        img = document.createElement('img')
+        img.alt = ''
+        img.src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%222000%22/%3E'
+        md.append(img)
+        try { await img.decode() } catch {}
+      }
+      const imgRect = img ? img.getBoundingClientRect() : null
+      const imgMaxH = img ? cs(img).maxHeight : null
+      img?.remove()
+      const plainImg = document.createElement('img')
+      plainImg.src = img?.src ?? 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22/%3E'
+      plainImg.style.width = '64px'; plainImg.style.height = '64px'
+      const holder = document.createElement('div')
+      holder.setAttribute('data-message-attachments', '')
+      holder.append(plainImg)
+      flow?.append(holder)
+      const attachmentMaxH = cs(plainImg).maxHeight
+      const attachmentH = Math.round(plainImg.getBoundingClientRect().height)
+      holder.remove()
+      return {
+        coarse: matchMedia('(pointer: coarse) and (hover: none)').matches,
+        tap,
+        timeEnd: timeEnd ? { overflow: cs(timeEnd).overflow, textOverflow: cs(timeEnd).textOverflow, whiteSpace: cs(timeEnd).whiteSpace } : null,
+        timeStart: timeStart ? { overflow: cs(timeStart).overflow, textOverflow: cs(timeStart).textOverflow } : null,
+        clockEndOverflow: clockEnd ? cs(clockEnd).overflow : null,
+        headerSelect: header ? cs(header).userSelect : null,
+        seatSelect: seat ? cs(seat).userSelect : null,
+        flowSelect: flow ? cs(flow).userSelect : null,
+        inputSelect: input ? cs(input).userSelect : null,
+        tipDisplay, pinnedDisplay,
+        imgH: imgRect ? Math.round(imgRect.height) : null,
+        imgMaxH,
+        attachmentMaxH, attachmentH,
+        tabs: tabs ? { wrap: cs(tabs).flexWrap, overflowX: cs(tabs).overflowX, touchAction: cs(tabs).touchAction } : null,
+        tabsRow: tabsRow ? cs(tabsRow).flexWrap : null,
+      }
+    })
+    check('390: touch context matches coarse/no-hover and tap highlight is transparent', chat.coarse && chat.tap === 'rgba(0, 0, 0, 0)', chat)
+    check('390: message clock row clips and time ellipsizes', chat.clockEndOverflow === 'hidden'
+      && chat.timeEnd !== null && chat.timeEnd.overflow === 'hidden' && chat.timeEnd.textOverflow === 'ellipsis' && chat.timeEnd.whiteSpace === 'nowrap'
+      && chat.timeStart !== null && chat.timeStart.overflow === 'hidden' && chat.timeStart.textOverflow === 'ellipsis', chat)
+    check('390: chrome selection is disabled while chat/input text stays selectable', chat.headerSelect === 'none'
+      && chat.seatSelect === 'none' && chat.flowSelect === 'text' && chat.inputSelect === 'text', chat)
+    check('390: hover-only tooltip is hidden while pinned tooltip stays', chat.tipDisplay === 'none' && chat.pinnedDisplay !== 'none', chat)
+    check('390: markdown image height is capped while attachment image keeps its size', chat.imgH !== null && chat.imgH <= 220
+      && chat.attachmentMaxH === 'none' && chat.attachmentH === 64, chat)
+    check('390: header tab row stays on one line and scrolls horizontally', chat.tabs !== null
+      && chat.tabs.wrap === 'nowrap' && chat.tabs.overflowX === 'auto' && chat.tabs.touchAction === 'pan-x'
+      && chat.tabsRow === 'nowrap', chat)
+
+    mock.setScenario('mobile-table')
+    await send(page, '手机端宽表测试', 'mobile-table')
+    await page.waitForSelector('.md-table-wide', { timeout: 25000 })
+    await page.waitForTimeout(400)
+    const table = await page.evaluate(() => {
+      const wrap = document.querySelector('.md-table-wide')
+      if (!wrap) return null
+      const ths = [...wrap.querySelectorAll('th')]
+      const r = wrap.getBoundingClientRect()
+      return {
+        vw: innerWidth, docW: document.documentElement.scrollWidth,
+        wrapX: getComputedStyle(wrap).overflowX,
+        overflow: wrap.scrollWidth > wrap.clientWidth,
+        wrapRight: Math.round(r.right),
+        thCount: ths.length,
+        thMaxH: ths.length > 0 ? Math.max(...ths.map((th) => Math.round(th.getBoundingClientRect().height))) : null,
+        thNowrap: ths.every((th) => getComputedStyle(th).whiteSpace === 'nowrap'),
+      }
+    })
+    check('390: wide markdown table scrolls inside its wrapper with readable headers', table !== null
+      && table.vw === 390 && table.docW <= table.vw && table.wrapX === 'auto' && table.overflow
+      && table.wrapRight <= table.vw + 1 && table.thCount >= 4 && table.thMaxH !== null && table.thMaxH <= 140, table)
+    await context.close()
+  }
+
+  // 390 settings: 16px inputs, touch targets, hover gating, press feedback.
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await page.locator('[data-sidebar-opener]').first().click()
+    await page.waitForTimeout(350)
+    await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
+    await page.waitForTimeout(300)
+    await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    await page.waitForTimeout(350)
+    await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
+    await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
+    await page.waitForTimeout(350)
+    const probes = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      if (root === null) return null
+      const box = document.createElement('div')
+      box.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;'
+      box.innerHTML = '<button class="dsh-jing-settings-tab">t</button>'
+        + '<button class="dsh-jing-theme-button">b</button>'
+        + '<button class="dsh-jing-segment-option">s</button>'
+        + '<button class="dsh-jing-activity-button">a</button>'
+        + '<input class="dsh-jing-theme-input">'
+        + '<div class="dsh-jing-theme-editor"><textarea></textarea></div>'
+        + '<select class="dsh-jing-activity-select"></select>'
+        + '<input class="dsh-jing-font-input">'
+        + '<div class="dsh-jing-activity-row"></div>'
+      root.append(box)
+      const q = (s) => box.querySelector(s)
+      const h = (s) => Math.round(q(s).getBoundingClientRect().height)
+      const fs = (s) => parseFloat(getComputedStyle(q(s)).fontSize)
+      const result = {
+        tabH: h('.dsh-jing-settings-tab'), themeBtnH: h('.dsh-jing-theme-button'), segmentH: h('.dsh-jing-segment-option'),
+        activityBtnH: h('.dsh-jing-activity-button'), inputH: h('.dsh-jing-theme-input'), fontInputH: h('.dsh-jing-font-input'),
+        themeInputFont: fs('.dsh-jing-theme-input'), textareaFont: fs('.dsh-jing-theme-editor textarea'), selectFont: fs('.dsh-jing-activity-select'), fontInputFont: fs('.dsh-jing-font-input'),
+        activityRowWrap: getComputedStyle(q('.dsh-jing-activity-row')).flexWrap,
+        switchAfter: null, switchHit: false,
+      }
+      box.remove()
+      const sw = document.createElement('button')
+      sw.className = 'dsh-jing-switch'
+      sw.style.cssText = 'position:fixed;left:120px;top:140px;z-index:99999;'
+      root.append(sw)
+      const r = sw.getBoundingClientRect()
+      const after = getComputedStyle(sw, '::after')
+      result.switchAfter = { content: after.content, position: after.position }
+      result.switchHit = document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.bottom + 6)) === sw
+      sw.remove()
+      return result
+    })
+    await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      const btn = document.createElement('button')
+      btn.id = 'probe-hover-tab'; btn.className = 'dsh-jing-settings-tab'; btn.textContent = 'hover'
+      btn.style.cssText = 'position:fixed;left:140px;top:260px;z-index:99999;'
+      root.append(btn)
+    })
+    await page.mouse.move(170, 275)
+    await page.waitForTimeout(120)
+    const hover = await page.evaluate(() => ({
+      bg: getComputedStyle(document.querySelector('#probe-hover-tab')).backgroundColor,
+      hoverNone: matchMedia('(hover: none)').matches,
+    }))
+    await page.mouse.down()
+    await page.waitForTimeout(50)
+    const active = await page.evaluate(() => {
+      const el = document.querySelector('#probe-hover-tab')
+      return { filter: getComputedStyle(el).filter, active: el.matches(':active') }
+    })
+    await page.mouse.up()
+    await page.evaluate(() => { document.querySelector('#probe-hover-tab')?.remove() })
+    check('390 settings: own inputs are 16px on coarse pointers', probes !== null
+      && probes.themeInputFont >= 16 && probes.textareaFont >= 16 && probes.selectFont >= 16 && probes.fontInputFont >= 16, probes)
+    check('390 settings: touch targets reach 40px or expand hit area', probes !== null
+      && probes.tabH >= 40 && probes.themeBtnH >= 40 && probes.segmentH >= 40 && probes.activityBtnH >= 40
+      && probes.inputH >= 40 && probes.fontInputH >= 40 && probes.activityRowWrap === 'wrap'
+      && probes.switchAfter?.content !== 'none' && probes.switchAfter?.position === 'absolute' && probes.switchHit, probes)
+    check('390 settings: hover paint is gated off on touch while press feedback stays', probes !== null
+      && hover.hoverNone === true && hover.bg === 'rgba(0, 0, 0, 0)'
+      && active.active === true && active.filter.includes('brightness'), { probes, hover, active })
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-settings-polish.png') })
+    await context.close()
+  }
+
+  // 390 question card: one scroll surface, sticky footer, floating pure-action header.
+  {
+    mock.setScenario('ask-question-mobile')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '手机端提问卡样式', 'ask-question-mobile')
+    await page.waitForSelector('[data-dsh-jing-question-surface]', { timeout: 25000 })
+    await page.waitForTimeout(500)
+    const q = await page.evaluate(() => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      if (surface === null) return null
+      const scroll = surface.querySelector(':scope > [data-question-scroll]')
+      const footer = surface.querySelector(':scope > footer')
+      const header = surface.querySelector(':scope > header')
+      const titleWrap = scroll?.querySelector(':scope > div:first-child')
+      const btn = header?.querySelector('button')
+      const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
+      const s = surface.getBoundingClientRect()
+      const h = header?.getBoundingClientRect() ?? null
+      return {
+        vw: innerWidth, docW: document.documentElement.scrollWidth,
+        surfaceOverflowY: cs(surface).overflowY, surfaceOverflowX: cs(surface).overflowX,
+        surfaceOverflow: surface.scrollWidth <= surface.clientWidth + 1,
+        bodyOverflowY: cs(scroll)?.overflowY ?? null,
+        footerPosition: cs(footer)?.position ?? null, footerBg: cs(footer)?.backgroundColor ?? null,
+        headerPosition: cs(header)?.position ?? null, headerZ: cs(header)?.zIndex ?? null,
+        headerRightGap: h ? Math.round(s.right - h.right) : null,
+        headerTopGap: h ? Math.round(h.top - s.top) : null,
+        btnPosition: cs(btn)?.position ?? null,
+        btnHitAfter: btn ? { content: cs(btn, '::after').content, position: cs(btn, '::after').position } : null,
+        titleWrap: cs(titleWrap)?.overflowWrap ?? null,
+        titlePadRight: cs(titleWrap)?.paddingRight ?? null,
+      }
+    })
+    check('390 question card: whole card scrolls once with sticky footer and floating actions', q !== null
+      && q.docW <= q.vw && q.surfaceOverflowY === 'auto' && q.surfaceOverflowX === 'hidden'
+      && q.bodyOverflowY === 'visible' && q.footerPosition === 'sticky'
+      && q.headerPosition === 'absolute' && q.headerZ === '2'
+      && q.headerRightGap !== null && q.headerRightGap <= 10
+      && q.headerTopGap !== null && q.headerTopGap <= 10
+      && q.btnPosition === 'relative' && q.btnHitAfter?.content !== 'none' && q.btnHitAfter?.position === 'absolute'
+      && q.titleWrap === 'anywhere' && q.titlePadRight === '72px' && q.surfaceOverflow, q)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-question-card.png') })
+    await context.close()
+  }
+
+  // 900x700 fine-pointer window: the phone-only polish must stay off, while
+  // desktop hover still paints.
+  {
+    const context = await browser.newContext({ viewport: { width: 900, height: 700 }, locale: 'zh-CN', colorScheme: 'light' })
+    const page = await context.newPage()
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+    await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await page.waitForTimeout(500)
+    const desk = await page.evaluate(() => {
+      const header = document.querySelector('[data-slot="conversation.header"] header')
+      const box = document.createElement('div')
+      box.style.cssText = 'position:fixed;left:120px;top:120px;z-index:99999;'
+      box.innerHTML = '<input class="dsh-jing-theme-input"><button class="dsh-jing-settings-tab">t</button>'
+      document.body.append(box)
+      const input = box.querySelector('input')
+      const tab = box.querySelector('button')
+      const r = tab.getBoundingClientRect()
+      const tip = document.createElement('span')
+      tip.setAttribute('role', 'tooltip'); tip.textContent = 't'
+      document.body.append(tip)
+      const out = {
+        coarse: matchMedia('(pointer: coarse)').matches,
+        hoverHover: matchMedia('(hover: hover)').matches,
+        headerSelect: header ? getComputedStyle(header).userSelect : null,
+        inputFont: parseFloat(getComputedStyle(input).fontSize),
+        tabH: Math.round(r.height),
+        tipDisplay: getComputedStyle(tip).display,
+        tabPoint: { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) },
+      }
+      tip.remove()
+      return out
+    })
+    await page.mouse.move(desk.tabPoint.x, desk.tabPoint.y)
+    await page.waitForTimeout(120)
+    const hoverBg = await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-jing-settings-tab')).backgroundColor)
+    check('900x700 fine pointer: phone-only CSS stays off while desktop hover still works', desk.coarse === false
+      && desk.hoverHover === true && desk.headerSelect !== 'none' && desk.inputFont < 16 && desk.tabH < 40
+      && desk.tipDisplay !== 'none' && hoverBg !== 'rgba(0, 0, 0, 0)', { ...desk, hoverBg })
+    await context.close()
+  }
+
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
   console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
