@@ -57,6 +57,18 @@ projects as references; no non-MIT assets from them are bundled here.
   dsh-claude-style's caret feature); this project re-implemented them and
   keeps this acknowledgement.
 
+## dsh-web-mobile
+
+- Source: <https://github.com/mexiaosqwq/dsh-web-mobile>
+- License: MIT License, Copyright (c) 2026 mexiaosqwq
+- Use here: mobile-adaptation research and mechanism reference only
+  (viewport-fit / safe-area handling, visualViewport visible-band model,
+  question-card manual fullscreen, running-status wording details, DOM
+  contract and mutation self-check ideas). Its package targets DSH
+  `>=0.3.0-rc.1 <0.4.0-0` and is not installed or copied; the behaviour was
+  re-implemented for DSH 0.4 in this repository, and the MIT copyright and
+  permission notice are retained here.
+
 ## Transitions.dev
 
 - Copyright (c) 2026 Jakub Antalik / Transitions.dev
