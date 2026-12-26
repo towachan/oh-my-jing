@@ -1300,3 +1300,12 @@
 - 理由: 安全区与可见带必须围绕宿主实际的 fixed/absolute 壳层建模；pinch-zoom 冻结保证缩放不破坏布局；选区只让顶栏退让而不改 DOM 结构。
 - 来源: 用户 2026-12-26「第二批开始」；洛漓 `.dsh/review-notes/mobile-batch2a-preflight.md`；测试：mobile Chromium 37/WebKit 34（含 CDP 竖屏 47/34、横屏 44/21、模拟键盘 500/offsetTop 20、pinch 冻结、选区/跨边/可编辑、theme off 还原）、mobile-stream 5、system-monitor-mobile 18 通过。
 - 遗留风险: 真实 iOS/Android 键盘与地址栏伸缩的 `offsetTop`/可见带表现仍待真机验收；Toast/ImageLightbox 顶部安全区与菜单底部安全区未单独处理；第二批剩余 11/12/13/15/16/17/18/20 未做。
+
+## [2026-12-26T21:42:05+08:00] 修复真机反馈「底栏不贴边」：底部安全区与 seat 24px 双计
+- 状态: accepted
+- 上下文: 用户真机截图反馈底部统计栏离屏幕底/Browser 底栏过远（iOS Chrome 底栏）；第二批 9 在 frame 加 `padding-bottom: env(safe-area-inset-bottom)` 的同时把 `<560px` active seat 固定 `padding-bottom:24px`，导致底部留白变为 `24px + env`（旧版本 env 无 cover 时为 0，视觉基线是 24px）。
+- 方案: `<560px` safe-area active seat 改 `padding-bottom: max(0px, calc(24px - env(safe-area-inset-bottom, 0px)))`；横屏短屏（orientation landscape + max-height 480）同样按 8px 基准做减法；总底距恒为 `max(24px, env)`（横屏 `max(8px, env)`）。同步测试断言（CDP bottom 34 下 seat padding-bottom 0、总 34）、plan/mobile/testing 文档。
+- 备选: 去掉 frame bottom env 只留 seat 24+env（env 仍会叠加，否）；完全不处理底部安全区（在 standalone 刘海/Home Indicator 会贴边，否）；按浏览器/standalone 分流忽略 env（iOS 浏览器与 PWA 行为差异大且无法本机验证，暂不选）。
+- 理由: frame bottom padding 与 seat padding 都作用于同一底边，减法是线性去重；`max(24, env)` 在无刘海/浏览器 env=0 时保持旧基线，在 standalone env>24 时仍保安全区。
+- 来源: 用户 2026-12-26 截图「底栏不贴边」；`client.js` 安全区 seat 规则；Chromium mobile 37/37（含 CDP 47/34 断言更新）。
+- 遗留风险: 真机 iOS Chrome 的 `env(safe-area-inset-bottom)` 具体值尚未读到（按截图推断为约 21–34）；若用户实测仍偏大，需在真机读数脚本里补 `env` 值再定目标间距；未重跑 WebKit 移动子集（纯 CSS 算术改动）。

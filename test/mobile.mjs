@@ -661,7 +661,7 @@ try {
         return { padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom }
       })
       check('390 safe area: frame eats top/bottom insets and seat no longer double-counts bottom', safe.padTop === '47px'
-        && safe.padBottom === '34px' && safe.seatPadBottom === '24px', safe)
+        && safe.padBottom === '34px' && safe.seatPadBottom === '0px', safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
       await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
