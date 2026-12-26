@@ -35,7 +35,9 @@ try {
   const send = async (page, text) => {
     await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
     await page.keyboard.type(text)
-    await page.keyboard.press('Enter')
+    const primary = page.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+    if (await primary.count() > 0) await primary.first().click()
+    else await page.locator('[data-composer-card] button[class*="_primary"]').first().click()
   }
   const readReasonWindow = (page) => page.evaluate(() => {
     const win = document.querySelector('[data-variant="think"][data-expanded] [data-dsh-jing-reason-window]')

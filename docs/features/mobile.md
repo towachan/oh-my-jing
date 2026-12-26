@@ -18,7 +18,8 @@
 - **宽表与提问卡**（第一批 6、8）：宿主 0.4 `.md-table-wide` 已自带横滚与 100px 最小列宽，390 实测表头可读、不叠 `th nowrap`；提问卡手机端整卡单滚动区、footer 吸底、长文本任意断行，纯双按钮卡头悬浮到右上并扩热区，含眉标/状态时保持原 inline 流。
 - **视口与安全区**（第二批 9–10）：`pointer: coarse` 下认领 viewport meta（`viewport-fit=cover`，主题关闭/卸载还原）；frame 四边 safe-area padding，抽屉侧栏/leading seat/右侧 fullscreen 面板/窄屏设置全屏 overlay/普通 modal 补安全区，`--dsh-frame-overlay-top` 改为 `calc(env(top)+12px)`；底部安全区从 frame 移到 active composer seat（frame `padding-bottom:0`）：seat `padding-bottom = min(16px, env) + max(0, 8px - env)`，输入框根容器 `max(0, 8 + 底部间距(0/4/16px) - max(8, env))`；总底距仍为浏览器 env=0 时 8+间距（12/24px）、standalone env=34 封顶 16px，且该 16px 条带位于 seat 的浅色透明+毛玻璃/会话渐变之内，不再露出 frame 纯色底（浅色主题无额外色线）；`visualViewport` 可见带模型维护 `--dsh-jing-vv-height` / `--dsh-jing-vv-top` / `--dsh-jing-vh-stable`（事件驱动有限 rAF、写前比较、两帧确认、pinch-zoom 冻结），frame 按 `position: fixed` 跟随可见带、`html/body` 锁滚动；flow panel 与 follow-tail 订阅 `visualViewport`，follow-tail 基准高度改用 `clientHeight`。注：真实 iOS/Android 键盘与地址栏伸缩仍待真机验收。
 - **选区顶栏退出命中**（第二批 14）：非折叠选区在 `[data-chat-flow]` 内（排除输入域、搬迁提问卡、flow panel）时 `html[data-dsh-jing-selecting]` 让顶栏 header 与 leading seat `pointer-events:none`，清除选区恢复。
-- **测试**：`test/mobile.mjs` Chromium 41 / WebKit 38（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
+- **手机回车换行**（第二批 11）：触屏 `pointer: coarse` 下普通 Enter 插入换行、不发送，发送走发送按钮；Ctrl/Cmd/Alt/Shift+Enter、IME 组字、候选菜单打开时交回宿主；设置「输入框 → 手机回车换行」开关 `mobileEnterNewline` 默认开，桌面键盘不受影响。
+- **测试**：`test/mobile.mjs` Chromium 43 / WebKit 40（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
 
 ## 尚未处理（边角）
 

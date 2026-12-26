@@ -9,7 +9,7 @@
 1. 主题外观：应用主题（总开关）
 2. 配色方案：内置深海蓝（默认）/星界紫/夜曲蓝 + Host 外部自定义主题（B1 JSON 导入/粘贴/导出/复制为自定义/编辑/删除；B2 编辑器支持「表单/JSON」双视图：颜色 seed/明暗基础色/swatch、全部 10 组 design 局部覆盖、`customCss`；`styles.*` 仍 JSON；字体不进入主题编辑。外部卡片带「自定义」徽章；错误按当前语言提示；草稿实时预览不写 Host）
 3. 字体：字体风格与正文/界面/代码自定义字体栈（见 [fonts.md](fonts.md)）
-4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字）；`dsh-chat-ux` 同场或主题关闭时禁用
+4. 输入框：重绘范围、底部间距、手机回车换行（`mobileEnterNewline`，默认开；触屏软键盘回车插入换行、发送走发送按钮；桌面键盘不受影响）、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字）；`dsh-chat-ux` 同场或主题关闭时禁用
 5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
 6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
 7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/features/mascot-packs.md](mascot-packs.md)
@@ -31,7 +31,7 @@
 
 - 主题/外观：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`
 - 动效/阅读：`chatAnimations`、`reasoningDisplay`、`chatReveal`、`chatSend`、`messageEnter`、`answerAnchor`、`processRows`、`questionCard`
-- 输入框/运行行：`composerScope`、`composerBottomGap`、`runningColor`、`caretMotion`（`typing` 默认 / `off`）、`caretShape`（`line` 默认 / `block`）、`caretColor`（`native` 默认 / `brand` / `warm` / `secondary`；旧 `link` 归一化为 `native`）
+- 输入框/运行行：`composerScope`、`composerBottomGap`、`mobileEnterNewline`（默认 true）、`runningColor`、`caretMotion`（`typing` 默认 / `off`）、`caretShape`（`line` 默认 / `block`）、`caretColor`（`native` 默认 / `brand` / `warm` / `secondary`；旧 `link` 归一化为 `native`）
 - 桌面角色：`mascotEnabled`、`mascotPack`、`mascotHeight`、`mascotSound`
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）

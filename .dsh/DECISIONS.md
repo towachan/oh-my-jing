@@ -1390,3 +1390,12 @@
 - 理由: 复用已发布的 `--dsh-jing-vv-*` 变量，零额外 JS；HUD 是 fixed 元素，直接按可见带定位最稳。
 - 来源: 用户 2026-12-26「debug窗口我点进输入框就被顶上去了 看不到数字」；Chromium mobile 41/41、WebKit 38/38。
 - 遗留风险: 可见带非常矮时 HUD 内部滚动才能看全读数；真机确认键盘动画期间 HUD 跟随时机（两帧确认有约 30ms 滞后）。
+
+## [2026-12-26T22:49:22+08:00] 手机回车换行（第二批 11）：Lexical 命令层拦截 + `mobileEnterNewline` 开关
+- 状态: accepted
+- 上下文: 宿主 0.4 输入框在 `KEY_ENTER_COMMAND` 临界优先级直接发送、仅 Shift+Enter 换行；手机软键盘没有 Shift。计划要求移动档普通回车改换行并提供设置开关。
+- 方案: 新增 prefs `mobileEnterNewline`（默认 true，输入框组开关，31 键 schema/prefs-unit 防漂移）；`installMobileEnterNewline` 仅在 `(pointer: coarse)` 武装（matchMedia change 响应），按 `editor._commands` 找回 `KEY_ENTER_COMMAND`/`INSERT_LINE_BREAK_COMMAND`，用 `4|8` 优先级前置注册：普通回车 `preventDefault` 并派发 `INSERT_LINE_BREAK_COMMAND`；Ctrl/Cmd/Alt/Shift、IME `isComposing`/无事件 payload 非 KeyboardEvent、`[data-trigger-menu]` 可见时交回宿主；keydown/focusin/beforeinput 捕获期按当前编辑器幂等补挂（会话/子代理切换换编辑器）；dispose/media 退出全部 unregister。测试 helper（mobile/mobile-stream/system-monitor-mobile）改为点发送按钮提交；新增 2 条断言（Enter 只换行不发消息、发送按钮提交两行）。
+- 备选: 直接在 DOM 捕获拦截 keydown（Lexical 仍会处理/无法覆盖 IME 组字结束派发的 null 事件，否）；无条件全局改 Enter（桌面外接键盘行为被改，否）；不提供开关（计划要求配置项，否）。
+- 理由: 命令层拦截可覆盖真实 keydown 与 IME `\n` 提交两种路径，且不改宿主源码；默认开符合手机无 Shift 的实际输入习惯。
+- 来源: 用户 2026-12-26「继续？第二批是不是还有其他的」；外部仓库 `composer-enter-newline` 思路；Chromium/WebKit 移动子集 3/3（mobile 43/40、mobile-stream 5、system-monitor-mobile 18）、settings 248、prefs-unit 6/6。
+- 遗留风险: 依赖 Lexical `_commands`/`__lexicalEditor` 内部形状与 `[data-trigger-menu]`，宿主升级需复核（找不到命令时静默不拦截、回车退回发送）；宿主 Host schema 新增键需重启 DSH 宿主后开关才能持久化（客户端默认 true 刷新即生效）；真机长按/IME 回车待验收。
