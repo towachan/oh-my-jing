@@ -1034,6 +1034,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 用户重启 DSH 宿主加载 B2 Host 校验/`store.js` 后，实测 `customCss` 示例（`:scope` 变量 + `[data-composer-card]` 外发光 + 暗色 `:scope[data-ds-dark-theme]` 换色）通过，确认 B2 全链路可用；重启待办结清。
 - B2 最终测试：themes-unit 8/8、themes-b1 16/16、themes-css 10/10、themes-b2 18/18、全量单测 41/41、settings 248、mobile 16、build check 通过。
+## 2026-12-26 第一百五十二轮：回答首行锚定留出顶部间距
+
+- 反馈：回答首行定位后首行贴着顶部栏；需求：滚动/流式锚定时往下一点点。
+- 实现：`installAnswerAnchor.align()` 的 scrollTop 目标改为 `top - gap`，默认 12px；读取 `--dsh-jing-answer-anchor-gap`（0–96px）可覆盖；设置描述同步。
+- 测试：新增 `test/answer-anchor.mjs` **3/3**（长历史后流式回答行距 scroller 顶部 12px±2、不贴底、无 console error）；`build-client --check` 通过；截图 `.dsh/tmp/e2e/shots/answer-anchor.png`。
 
 ## 边界
 

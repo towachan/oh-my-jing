@@ -5,7 +5,7 @@
 ## 滚动与跟随
 
 - **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到 `dsh-chat-ux` 启用时让位。
-- **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行对齐对话区顶部；用户滚动即释放。
+- **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行锚定在对话区顶部下方 12px（避免贴着顶部栏；可用 CSS 变量 `--dsh-jing-answer-anchor-gap` 调整 0–96px）；用户滚动即释放。
 
 ## 折叠与摘要
 
