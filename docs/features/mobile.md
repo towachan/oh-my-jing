@@ -9,7 +9,7 @@
 - **线绘**：活跃会话隐藏主内容 `::after` 线绘（首屏 hero 与侧栏保留）。
 - **过程条目紧凑**：turn 标题 33→28px、activity 标题 32→24px + 上距 16→8；思考/运行/上下文行高 24→20px、成员间距 4→2px；折叠思考根 `[data-variant="think"]:not([data-expanded])` 24→20px（修上窄下宽）；思考正文 padding 4/22→2/16px、compact Markdown 段距 4→2px；展开正文左侧保持 2px secondary 竖线。
 - **横屏短屏**（≤480 高）：列 padding 8/14px、active seat 8/8、隐藏 `[data-composer-dock]`、标题栏 header 与 tabs 收紧（844×390 实测 header 76→68、seat 122→96、面板可见高度 133→160px）。
-- **运行态面板**：手机运行态下，对话列底部临近运行行（差值 ≤72px）时面板延伸到 `seat.top - 1` 以消除尾部小缝；对话很短、距离较大时面板保持**内容高度**，不再撑出一大块空面板（空白留给画布）。同时保留 `[data-chat-following-tail]` 的 `overflow-y: visible` 以让临近延伸的面板可见。
+- **运行态面板与间距**：手机端压缩对话列底 padding/外边距与 composer seat 顶部留白（列 `padding-bottom:6px`、`margin-bottom:4px`，seat `padding-top:4px`）；面板底部按实际运行行/输入卡顶边计算（运行行上方 8px、输入卡上方 8px），仅在对话列底部距该边界 ≤120px 时延伸到边界，短内容仍保持**内容高度**，不撑出大块空面板。保留 `[data-chat-following-tail]` 的 `overflow-y: visible` 使临近延伸的面板可见。
 - **设置页**：390 宽度经侧栏抽屉→账号菜单→设置可打开，无横向溢出。
 - **桌面角色**：≤768px 或横屏 ≤480 高隐藏 canvas 角色并暂停播放（数据仍保留，不影响移动端布局）。
 - **测试**：`test/mobile.mjs` 17 项（390/320/暗色/横屏/运行态/设置页/过程条目，含短内容运行态不撑大空面板）；`test/mobile-stream.mjs` 5 项（手机视口思考高度上限、普通/减弱动态效果、流式自动跟随到底部）；`test/system-monitor-mobile.mjs` 18 项。以上在 Chromium 与 Playwright WebKit（`E2E_BROWSER=webkit`）均已通过。

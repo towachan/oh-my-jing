@@ -3932,10 +3932,12 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     max-width: none;
     margin-left: -16px;
     margin-right: -16px;
-    padding: 12px 14px 20px;
+    margin-bottom: 4px;
+    padding: 12px 14px 6px;
   }
   body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding-top: 4px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
   body[data-oh-my-jing] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
     margin-top: 8px;
@@ -8076,14 +8078,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const seatRect = seat === null ? null : seat.getBoundingClientRect()
         let bottom = rect.bottom
         if (seatRect !== null && seatRect.height > 0) {
-          const limit = seatRect.top - 1
-          // On phones, close the small tail gap above the running row by
-          // extending the panel to the seat; when the transcript is much
-          // shorter than the viewport, keep the panel content-sized instead of
-          // painting a large empty card above the running row.
-          const runningStatus = seat.querySelector('[data-dsh-jing-composer-status]') !== null
           const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 560px)').matches
-          const nearTail = runningStatus && phone && limit - bottom <= 72
+          const statusEl = seat.querySelector('[data-dsh-jing-composer-status]')
+          const cardEl = seat.querySelector('[data-composer-card]')
+          const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
+          const cardRect = cardEl === null ? null : cardEl.getBoundingClientRect()
+          const limit = phone
+            ? ((statusRect !== null && statusRect.height > 0)
+                ? statusRect.top - 8
+                : (cardRect !== null && cardRect.height > 0 ? cardRect.top - 8 : seatRect.top - 1))
+            : seatRect.top - 1
+          // On phones, close a near-tail gap above the running row/input card;
+          // when the transcript is much shorter than the viewport, keep the
+          // panel content-sized instead of painting a large empty card.
+          const nearTail = phone && limit - bottom <= 120
           bottom = nearTail ? limit : Math.min(bottom, limit)
         }
         const height = Math.max(0, bottom - rect.top)
