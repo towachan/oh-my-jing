@@ -753,8 +753,78 @@ window.__ModuleLoader__.load({
     // built-in stack repeats so CJK fallbacks survive a Latin-only user list.
     const FONT_UI_FALLBACK = FONT_CONFIG.fallbacks?.ui ?? 'var(--dsh-font-family-text, var(--dsh-font-family-text-default)), var(--dsh-font-family-text-default)'
     const FONT_CODE_FALLBACK = FONT_CONFIG.fallbacks?.code ?? 'var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default)'
+    // Subsetted OFL web fonts shipped with the plugin (assets/fonts, served by
+    // the Host at /oh-my-jing/fonts). A stack naming the original family also
+    // gets the bundled alias first, so phones without the local font use the
+    // subset while desktops with the full font can still cover rare glyphs via
+    // the original family name that follows.
+    const BUNDLED_FONTS = [
+      {
+        family: 'Sarasa Mono SC',
+        alias: 'OhMyJing Sarasa Mono SC',
+        faces: [
+          ['400', 'sarasa-mono-sc-400-52308bdd.woff2'],
+          ['700', 'sarasa-mono-sc-700-f9ba6eb7.woff2'],
+        ],
+      },
+    ]
+    const FONT_FACE_STYLE_ID = 'oh-my-jing-font-face-style'
+    const bundledFontFaceCss = () => {
+      const base = typeof document !== 'undefined' && typeof document.baseURI === 'string' && document.baseURI !== ''
+        ? document.baseURI
+        : (typeof location !== 'undefined' ? location.href : '')
+      const rules = []
+      for (const entry of BUNDLED_FONTS) {
+        for (const [weight, file] of entry.faces) {
+          const href = new URL(`oh-my-jing/fonts/${file}`, base).href
+          rules.push(`@font-face { font-family: '${entry.alias}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url("${href}") format("woff2"); }`)
+        }
+      }
+      return rules.join('\n')
+    }
+    const applyBundledFontFaces = (enabled) => {
+      if (typeof document === 'undefined') return
+      const host = document.head ?? document.documentElement
+      if (host === null) return
+      const existing = document.getElementById(FONT_FACE_STYLE_ID)
+      if (!enabled) {
+        existing?.remove()
+        return
+      }
+      const css = bundledFontFaceCss()
+      if (existing !== null) {
+        if (existing.getAttribute('data-base') !== document.baseURI || existing.textContent !== css) {
+          existing.setAttribute('data-base', document.baseURI)
+          existing.textContent = css
+        }
+        return
+      }
+      const style = document.createElement('style')
+      style.id = FONT_FACE_STYLE_ID
+      style.setAttribute('data-plugin', 'oh-my-jing')
+      style.setAttribute('data-base', document.baseURI)
+      style.textContent = css
+      host.append(style)
+    }
+    const expandBundledFonts = (list) => {
+      const out = []
+      const seen = new Set()
+      const push = (name) => {
+        const key = name.toLowerCase()
+        if (seen.has(key)) return
+        seen.add(key)
+        out.push(name)
+      }
+      for (const name of list) {
+        const entry = BUNDLED_FONTS.find((item) => item.family.toLowerCase() === name.toLowerCase())
+        if (entry !== undefined) out.push(entry.alias)
+        push(name)
+      }
+      return out
+    }
     const clearTypography = () => {
       if (typeof document === 'undefined' || document.body === null) return
+      applyBundledFontFaces(false)
       const body = document.body
       body.removeAttribute('data-dsh-jing-font-prose')
       body.removeAttribute('data-dsh-jing-font-ui')
@@ -781,10 +851,11 @@ window.__ModuleLoader__.load({
         clearTypography()
         return
       }
+      applyBundledFontFaces(true)
       const body = document.body
-      const proseCustom = parseFontStackText(prefs.fontProse)
-      const uiCustom = parseFontStackText(prefs.fontUi)
-      const codeCustom = parseFontStackText(prefs.fontCode)
+      const proseCustom = expandBundledFonts(parseFontStackText(prefs.fontProse))
+      const uiCustom = expandBundledFonts(parseFontStackText(prefs.fontUi))
+      const codeCustom = expandBundledFonts(parseFontStackText(prefs.fontCode))
       const schemeEntry = FONT_SCHEME_BY_ID.get(prefs.fontScheme) ?? FONT_SCHEME_BY_ID.get(FONT_DEFAULT_SCHEME) ?? FONT_SCHEMES[0]
       const scheme = schemeEntry?.id ?? FONT_DEFAULT_SCHEME
       const proseBase = schemeEntry?.prose ?? 'var(--dsw-font-family)'

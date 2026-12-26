@@ -149,6 +149,38 @@ try {
     await context.close()
   }
 
+  // Bundled Sarasa Mono SC subset on phones: the custom prose stack loads both
+  // weights from the same-origin font route without a locally installed font.
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await patchHostPrefs(page, { fontProse: 'Sarasa Mono SC' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await page.waitForTimeout(500)
+    const bundledFont = await page.evaluate(async () => {
+      const regular = await document.fonts.load('16px "OhMyJing Sarasa Mono SC"', '中文Aa')
+      const bold = await document.fonts.load('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa')
+      const style = document.getElementById('oh-my-jing-font-face-style')
+      const body = getComputedStyle(document.body)
+      const res = await fetch(new URL('oh-my-jing/fonts/sarasa-mono-sc-700-f9ba6eb7.woff2', document.baseURI))
+      const bytes = await res.arrayBuffer()
+      return {
+        loaded: regular.length > 0 && bold.length > 0,
+        checkRegular: document.fonts.check('16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
+        checkBold: document.fonts.check('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
+        proseVar: body.getPropertyValue('--dsh-jing-font-prose').trim(),
+        styleExists: style !== null,
+        route: { status: res.status, type: res.headers.get('content-type'), size: bytes.byteLength },
+      }
+    })
+    check('390 bundled font: Sarasa subset loads for prose Regular and Bold', bundledFont.loaded
+      && bundledFont.checkRegular && bundledFont.checkBold && bundledFont.styleExists
+      && bundledFont.proseVar.replace(/["']/g, '').startsWith('OhMyJing Sarasa Mono SC, Sarasa Mono SC, ')
+      && bundledFont.route.status === 200 && bundledFont.route.type === 'font/woff2' && bundledFont.route.size > 1500000, bundledFont)
+    await context.close()
+  }
+
   // Mobile running status: a long activity wording shrinks inside the available
   // row width instead of dropping the whole word behind an early ellipsis.
   {
