@@ -16,16 +16,16 @@
 - **自有输入 16px 与触控热区**（第一批 2–3）：设置输入/选择器、提问卡答案框、监控过滤输入在 `pointer: coarse` 下 ≥16px（不写 `maximum-scale`）；设置 tab/分段/主题与活动按钮、输入类控件、开关热区、重置/删 chip、监控范围/开关/输入（含横屏）达到约 40px 触控面积；活动配置行允许换行。
 - **消息区、选区与弹层细节**（第一批 4–5、7）：`[data-clock]` 行裁剪、时间单行省略且按钮不缩；Markdown 正文图限高 `min(40dvh, 220px)`（附件缩略图保持原尺寸）；触屏仅隐藏非 `data-pinned` 的 tooltip；顶栏/侧栏/composer seat 禁选而正文/输入域放行；对话框 footer 按钮不折行裁字；顶栏 tabs 单行横滚（清宿主 tab 负 margin 与下划线偏移）。
 - **宽表与提问卡**（第一批 6、8）：宿主 0.4 `.md-table-wide` 已自带横滚与 100px 最小列宽，390 实测表头可读、不叠 `th nowrap`；提问卡手机端整卡单滚动区、footer 吸底、长文本任意断行，纯双按钮卡头悬浮到右上并扩热区，含眉标/状态时保持原 inline 流。
-- **测试**：`test/mobile.mjs` 29 项（390/320/暗色/横屏/运行态/设置页/过程条目/触屏反馈/16px 输入/热区/消息区/选区/宽表/提问卡/900×700 鼠标窗口不泄漏手机样式）；`test/mobile-stream.mjs` 5 项；`test/system-monitor-mobile.mjs` 18 项（触控目标阈值 40px、过滤输入 16px）。以上在 Chromium 与 Playwright WebKit（`E2E_BROWSER=webkit`）均已通过。
+- **视口与安全区**（第二批 9–10）：`pointer: coarse` 下认领 viewport meta（`viewport-fit=cover`，主题关闭/卸载还原）；frame 四边 safe-area padding，抽屉侧栏/leading seat/右侧 fullscreen 面板/窄屏设置全屏 overlay/普通 modal 补安全区，`--dsh-frame-overlay-top` 改为 `calc(env(top)+12px)`；`visualViewport` 可见带模型维护 `--dsh-jing-vv-height` / `--dsh-jing-vv-top` / `--dsh-jing-vh-stable`（事件驱动有限 rAF、写前比较、两帧确认、pinch-zoom 冻结），frame 按 `position: fixed` 跟随可见带、`html/body` 锁滚动；flow panel 与 follow-tail 订阅 `visualViewport`，follow-tail 基准高度改用 `clientHeight`。注：真实 iOS/Android 键盘与地址栏伸缩仍待真机验收。
+- **选区顶栏退出命中**（第二批 14）：非折叠选区在 `[data-chat-flow]` 内（排除输入域、搬迁提问卡、flow panel）时 `html[data-dsh-jing-selecting]` 让顶栏 header 与 leading seat `pointer-events:none`，清除选区恢复。
+- **测试**：`test/mobile.mjs` Chromium 37 / WebKit 34（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；iOS 真机键盘/安全区仍待人工验收。
 
 ## 尚未处理（边角）
 
-排期见 [手机端适配计划](../plans/plan.md#手机端适配计划2026-12-26-调研排期)（第一批 1–8 已完成）。以下为剩余项：
+排期见 [手机端适配计划](../plans/plan.md#手机端适配计划2026-12-26-调研排期)（第一批 1–8 与第二批 9/10/14 已完成）。以下为剩余项：
 
 - 插件详情页内联设置页手机适配
 - 320 宽度设置页
 - process-column 单列模式在手机下端行高
 - 横屏多行输入展开：2026-12-26 用户定不做（与调研项「横屏键盘 composer 压实」一并搁置）
-- PWA/standalone 与 iOS 实机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的 390/320/横屏视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area、iOS 键盘、后台恢复滚动仍待真机验收
-- 安全区实际未生效（2026-12-26 调研）：宿主 `index.html` 的 viewport 为 `width=device-width, initial-scale=1`，无 `viewport-fit=cover`，所以上面 `env(safe-area-inset-bottom)` 取 0；补安全区需同时处理 top/left/right 与全屏面板（计划第 9 项）
-- 视口/键盘：面板与「回到底部」定位用 `window.innerHeight` 且只监听 `resize`/`scroll`，未接 `visualViewport`；用户真机已复现键盘弹起时输入框往上顶（2026-12-26），待按计划第 10 项处理
+- PWA/standalone 与 iOS 实机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area 刘海/Home Indicator、iOS 键盘、后台恢复滚动仍待真机验收

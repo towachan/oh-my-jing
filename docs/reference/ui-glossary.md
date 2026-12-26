@@ -90,6 +90,8 @@
 | **点阵** | 微点阵、dots、20px 点阵、网格点 | 画布上的 20px 点阵纹理背景（浅色蚀刻微点，暗色低对比点） | 画布/内容背景渐变与点阵层；见 docs/features/theme.md / palettes.md |
 | **顶部接触模糊** | 顶部模糊、header 模糊、滚过标题栏的模糊渐隐 | 标题栏下缘 24px 的 blur12 渐隐带，内容滚过时柔化（扁平化后 header 本身无阴影/无径向） | header/内容 `::after` 模糊层；见 docs/features/theme.md |
 | **窗口顶部光条 / 顶部光条** | 顶部 2px 线、顶线、光条 | 窗口最顶部固定 2px 线性高光条，不是 header 内的条 | `body::before` |
+| **手机安全区与可见带** | 安全区、刘海、Home Indicator、可见带、visualViewport、键盘顶起 | `pointer: coarse` 下主题认领 viewport meta（`viewport-fit=cover`）并维护可见带；`body[data-dsh-jing-safe-area]`（安全区 padding）与 `body[data-dsh-jing-vv]`（可见带）同开同关 | frame `[data-slot="root"] > div` 四边 safe-area padding；`--dsh-jing-vv-height` / `--dsh-jing-vv-top` / `--dsh-jing-vh-stable`；抽屉侧栏、`[data-shell-leading]`、fullscreen 面板、设置 overlay 安全区 |
+| **选区退让** | 选字时顶栏点不到、选区手柄拖到顶栏 | 聊天正文存在非折叠选区时顶栏与 leading seat 退出命中（防止选区手柄拖到顶栏导致视口跳顶），清除选区恢复 | `html[data-dsh-jing-selecting]` |
 | **玻璃 / 扁平化** | 毛玻璃、玻璃、玻璃面板、扁平、零阴影 | 主题视觉约束：侧栏/面板保留玻璃模糊，面板/卡片/输入卡零模糊投影、1px 实线边框，focus 仅边框+顶部 1px 高光 | 见 docs/features/theme.md；样式在 `client.js` `CHAT_STYLE` |
 
 | 规范名称 | 常见口语/别名 | 指代 | 锚点 |

@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { artifactDir } from './artifacts.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser } from './browser.mjs'
+import { browserName, launchBrowser } from './browser.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
@@ -515,6 +515,216 @@ try {
     await context.close()
   }
 
+  // Second batch 9/10/14: viewport meta + safe areas, visualViewport model,
+  // selection chrome.
+  {
+    mock.setScenario('text-overflow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '手机端视口与选区', 'text-overflow')
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForTimeout(500)
+    const base = await page.evaluate(() => {
+      const meta = document.querySelector('meta[name="viewport"]')?.content ?? ''
+      const root = document.documentElement
+      const body = document.body
+      const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const style = getComputedStyle(root)
+      const fr = frame?.getBoundingClientRect() ?? null
+      return {
+        meta,
+        safeAttr: body.hasAttribute('data-dsh-jing-safe-area'),
+        vvAttr: body.hasAttribute('data-dsh-jing-vv'),
+        vvHeight: style.getPropertyValue('--dsh-jing-vv-height'),
+        vvTop: style.getPropertyValue('--dsh-jing-vv-top'),
+        stable: style.getPropertyValue('--dsh-jing-vh-stable'),
+        framePos: frame ? getComputedStyle(frame).position : null,
+        frameRect: fr ? { top: Math.round(fr.top), height: Math.round(fr.height) } : null,
+        innerH: window.innerHeight,
+        htmlOverflow: getComputedStyle(root).overflow,
+        bodyOverflow: getComputedStyle(body).overflow,
+      }
+    })
+    check('390 viewport: meta claims viewport-fit=cover and frame follows the visible band', base.meta.includes('viewport-fit=cover')
+      && base.safeAttr && base.vvAttr && base.framePos === 'fixed'
+      && base.frameRect !== null && base.frameRect.top === 0 && Math.abs(base.frameRect.height - base.innerH) <= 1
+      && base.vvHeight === `${base.innerH}px` && base.stable === `${base.innerH}px`
+      && base.htmlOverflow === 'hidden' && base.bodyOverflow === 'hidden', base)
+    const keyboard = await page.evaluate(async () => {
+      const vv = window.visualViewport
+      const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const seat = document.querySelector('[data-composer-seat]')
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => 500 })
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 20 })
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 180))
+      const cs = getComputedStyle(document.documentElement)
+      const fr = frame.getBoundingClientRect()
+      const sr = seat.getBoundingClientRect()
+      return {
+        vvHeight: cs.getPropertyValue('--dsh-jing-vv-height'),
+        vvTop: cs.getPropertyValue('--dsh-jing-vv-top'),
+        stable: cs.getPropertyValue('--dsh-jing-vh-stable'),
+        frameTop: Math.round(fr.top), frameHeight: Math.round(fr.height), seatBottom: Math.round(sr.bottom),
+      }
+    })
+    check('390 viewport: simulated keyboard shrinks/pans the shell and keeps the composer in the visible band', keyboard.vvHeight === '500px'
+      && keyboard.vvTop === '20px' && keyboard.frameTop === 20 && keyboard.frameHeight === 500
+      && keyboard.seatBottom <= 520 + 1 && keyboard.stable === `${base.innerH}px`, keyboard)
+    const zoom = await page.evaluate(async () => {
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'scale', { configurable: true, get: () => 2 })
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => 220 })
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 180))
+      const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const cs = getComputedStyle(document.documentElement)
+      return {
+        vvHeight: cs.getPropertyValue('--dsh-jing-vv-height'),
+        frameHeight: Math.round(frame.getBoundingClientRect().height),
+      }
+    })
+    check('390 viewport: pinch zoom freezes the visible-band model', zoom.vvHeight === '500px' && zoom.frameHeight === 500, zoom)
+    await page.evaluate(async () => {
+      const vv = window.visualViewport
+      delete vv.scale
+      delete vv.height
+      delete vv.offsetTop
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 180))
+    })
+    const selection = await page.evaluate(async () => {
+      const flow = document.querySelector('[data-chat-flow]')
+      const header = document.querySelector('[data-slot="conversation.header"] header')
+      const lead = document.querySelector('[data-shell-leading]')
+      const pickText = () => {
+        const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT)
+        let node = walker.nextNode()
+        while (node !== null && (node.textContent ?? '').trim() === '') node = walker.nextNode()
+        return node
+      }
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 120))
+      const select = (range) => {
+        const sel = window.getSelection()
+        sel.removeAllRanges(); sel.addRange(range)
+      }
+      const text = pickText()
+      const range = document.createRange()
+      range.setStart(text, 0); range.setEnd(text, Math.min(2, text.textContent.length))
+      select(range)
+      await wait()
+      const active = {
+        attr: document.documentElement.hasAttribute('data-dsh-jing-selecting'),
+        headerPE: header ? getComputedStyle(header).pointerEvents : null,
+        leadPE: lead ? getComputedStyle(lead).pointerEvents : null,
+      }
+      const headerText = header ? document.createTreeWalker(header, NodeFilter.SHOW_TEXT).nextNode() : null
+      let cross = { attr: false }
+      if (headerText !== null) {
+        try {
+          const crossRange = document.createRange()
+          crossRange.setStart(headerText, 0)
+          crossRange.setEnd(text, Math.min(2, text.textContent.length))
+          select(crossRange)
+          await wait()
+          cross = { attr: document.documentElement.hasAttribute('data-dsh-jing-selecting') }
+        } catch (error) { cross = { error: String(error).slice(0, 80) } }
+      }
+      const editable = document.createElement('div')
+      editable.contentEditable = 'true'; editable.textContent = 'abc'
+      flow.append(editable)
+      const editRange = document.createRange()
+      editRange.setStart(editable.firstChild, 0); editRange.setEnd(editable.firstChild, 2)
+      select(editRange)
+      await wait()
+      const inEditable = { attr: document.documentElement.hasAttribute('data-dsh-jing-selecting') }
+      editable.remove()
+      window.getSelection().removeAllRanges()
+      await wait()
+      const cleared = {
+        attr: document.documentElement.hasAttribute('data-dsh-jing-selecting'),
+        headerPE: header ? getComputedStyle(header).pointerEvents : null,
+      }
+      return { active, cross, inEditable, cleared }
+    })
+    check('390 selection: chat selection disables header hit-testing and collapsing restores it', selection.active.attr
+      && selection.active.headerPE === 'none' && selection.active.leadPE === 'none'
+      && selection.cross?.attr === true && selection.inEditable.attr === false
+      && selection.cleared.attr === false && selection.cleared.headerPE !== 'none', selection)
+    if (browserName === 'chromium') {
+      const cdp = await context.newCDPSession(page)
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } })
+      await page.waitForTimeout(120)
+      const safe = await page.evaluate(() => {
+        const frame = document.querySelector('#root > [data-slot="root"] > div')
+        const seat = document.querySelector('[data-composer-seat]')
+        const fs = getComputedStyle(frame)
+        return { padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom }
+      })
+      check('390 safe area: frame eats top/bottom insets and seat no longer double-counts bottom', safe.padTop === '47px'
+        && safe.padBottom === '34px' && safe.seatPadBottom === '24px', safe)
+      await page.locator('[data-sidebar-opener]').first().click()
+      await page.waitForTimeout(350)
+      await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
+      await page.waitForTimeout(300)
+      await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+      await page.waitForTimeout(400)
+      const st = await page.evaluate(() => {
+        const overlay = document.querySelector('[role="presentation"]:has(> [data-shortcut-modal="settings"])')
+        const panel = document.querySelector('[data-shortcut-modal="settings"]')
+        if (overlay === null || panel === null) return null
+        const os = getComputedStyle(overlay)
+        const r = panel.getBoundingClientRect()
+        return { padTop: os.paddingTop, padBottom: os.paddingBottom, panelTop: Math.round(r.top), panelBottom: Math.round(r.bottom) }
+      })
+      check('390 safe area: settings overlay pads top/bottom and panel stays inside the safe box', st !== null
+        && st.padTop === '47px' && st.padBottom === '34px' && st.panelTop >= 47 && st.panelBottom <= 844 - 34, st)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(250)
+    }
+    await patchHostPrefs(page, { themeEnabled: false })
+    await page.waitForTimeout(450)
+    const off = await page.evaluate(() => ({
+      meta: document.querySelector('meta[name="viewport"]')?.content ?? '',
+      safeAttr: document.body.hasAttribute('data-dsh-jing-safe-area'),
+      vvAttr: document.body.hasAttribute('data-dsh-jing-vv'),
+      vars: getComputedStyle(document.documentElement).getPropertyValue('--dsh-jing-vv-height'),
+      selecting: document.documentElement.hasAttribute('data-dsh-jing-selecting'),
+    }))
+    await patchHostPrefs(page, { themeEnabled: true })
+    await page.waitForTimeout(500)
+    const on = await page.evaluate(() => ({
+      meta: document.querySelector('meta[name="viewport"]')?.content ?? '',
+      safeAttr: document.body.hasAttribute('data-dsh-jing-safe-area'),
+      vvAttr: document.body.hasAttribute('data-dsh-jing-vv'),
+    }))
+    check('390 viewport: theme off restores host meta and removes attrs, theme on re-arms', off.meta === 'width=device-width, initial-scale=1'
+      && !off.safeAttr && !off.vvAttr && off.vars.trim() === '' && !off.selecting
+      && on.meta.includes('viewport-fit=cover') && on.safeAttr && on.vvAttr, { off, on })
+    await context.close()
+  }
+
+  // Landscape safe-area insets (CDP, Chromium only): frame eats left/right.
+  if (browserName === 'chromium') {
+    const { context, page } = await openMobile(browser, host, { width: 844, height: 390, scheme: 'light' })
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 21, left: 44, right: 44 } })
+    await page.waitForTimeout(150)
+    const land = await page.evaluate(() => {
+      const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const fs = getComputedStyle(frame)
+      return {
+        vw: innerWidth, docW: document.documentElement.scrollWidth,
+        padLeft: fs.paddingLeft, padRight: fs.paddingRight, padBottom: fs.paddingBottom,
+        frameLeft: Math.round(frame.getBoundingClientRect().left),
+        frameWidth: Math.round(frame.getBoundingClientRect().width),
+      }
+    })
+    check('844x390 landscape safe area: frame padding eats left/right/bottom insets without overflow', land.padLeft === '44px'
+      && land.padRight === '44px' && land.padBottom === '21px' && land.docW <= land.vw
+      && land.frameLeft === 0 && land.frameWidth === land.vw, land)
+    await context.close()
+  }
+
   // 900x700 fine-pointer window: the phone-only polish must stay off, while
   // desktop hover still paints.
   {
@@ -544,6 +754,9 @@ try {
         tabH: Math.round(r.height),
         tipDisplay: getComputedStyle(tip).display,
         tabPoint: { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) },
+        meta: document.querySelector('meta[name="viewport"]')?.content ?? '',
+        safeAttr: document.body.hasAttribute('data-dsh-jing-safe-area'),
+        vvAttr: document.body.hasAttribute('data-dsh-jing-vv'),
       }
       tip.remove()
       return out
@@ -553,7 +766,8 @@ try {
     const hoverBg = await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-jing-settings-tab')).backgroundColor)
     check('900x700 fine pointer: phone-only CSS stays off while desktop hover still works', desk.coarse === false
       && desk.hoverHover === true && desk.headerSelect !== 'none' && desk.inputFont < 16 && desk.tabH < 40
-      && desk.tipDisplay !== 'none' && hoverBg !== 'rgba(0, 0, 0, 0)', { ...desk, hoverBg })
+      && desk.tipDisplay !== 'none' && hoverBg !== 'rgba(0, 0, 0, 0)'
+      && desk.meta === 'width=device-width, initial-scale=1' && !desk.safeAttr && !desk.vvAttr, { ...desk, hoverBg })
     await context.close()
   }
 
