@@ -122,7 +122,7 @@ try {
   await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await page.locator('details[data-design-group="shape"] summary').click()
-  await page.locator('.dsh-jing-theme-form input[aria-label="panelRadius"]').fill('26')
+  await page.locator('.dsh-jing-theme-form input[aria-label="shape.panelRadius"]').fill('26')
   await waitFor(async () => (await read(page)).radius === '26px', 4000)
   const designPreview = await read(page)
   check('design field edit previews the CSS variable', designPreview.radius === '26px' && designPreview.rev.startsWith('preview:'), designPreview)

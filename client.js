@@ -1693,9 +1693,10 @@ window.__ModuleLoader__.load({
       for (const match of skeleton.matchAll(/@([a-zA-Z-]+)/g)) if (!CUSTOM_CSS_AT_RULES.has(match[1].toLowerCase())) return 'invalid-custom-css'
       if (CUSTOM_CSS_FORBIDDEN_FUNCTIONS.test(skeleton)) return 'invalid-custom-css'
       if (/\b(?:expression|-moz-binding|behavior)\s*\(|behavior\s*:/i.test(skeleton)) return 'invalid-custom-css'
-      const urlPattern = /(?:^|[^a-z0-9_-])url\s*\(/gi
+      const urlPattern = /url\s*\(/gi
       let match
       while ((match = urlPattern.exec(skeleton)) !== null) {
+        if (match.index > 0 && /[a-z0-9_-]/i.test(skeleton[match.index - 1])) continue
         let cursor = match.index + match[0].length
         while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
         let url = ''
@@ -1757,6 +1758,7 @@ window.__ModuleLoader__.load({
     }
     let cssScopeSupport = null
     let warnedCssScope = false
+    let warnedScopedCss = false
     const supportsCssScope = () => {
       if (cssScopeSupport !== null) return cssScopeSupport
       try {
@@ -1782,15 +1784,27 @@ window.__ModuleLoader__.load({
         return ''
       }
       const scoped = `@scope (body[data-oh-my-jing][data-dsh-jing-palette="${theme.id}"]) to (.dsh-jing-settings) {\n${css}\n}`
+      const allowedRuleNames = new Set(['CSSStyleRule', 'CSSMediaRule', 'CSSSupportsRule', 'CSSContainerRule', 'CSSLayerBlockRule', 'CSSLayerStatementRule'])
+      const rulesAllowed = (rules) => {
+        try {
+          return Array.from(rules).every((rule) => allowedRuleNames.has(rule.constructor?.name) && (!rule.cssRules || rulesAllowed(rule.cssRules)))
+        } catch { return false }
+      }
       try {
         const sheet = new window.CSSStyleSheet()
         sheet.replaceSync(scoped)
-        if (sheet.cssRules.length !== 1 || !(sheet.cssRules[0] instanceof window.CSSScopeRule)) {
-          if (!warnedCssScope) { warnedCssScope = true; try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {} }
+        if (sheet.cssRules.length !== 1 || !(sheet.cssRules[0] instanceof window.CSSScopeRule) || !rulesAllowed(sheet.cssRules[0].cssRules)) {
+          if (!warnedScopedCss) {
+            warnedScopedCss = true
+            try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {}
+          }
           return ''
         }
       } catch {
-        if (!warnedCssScope) { warnedCssScope = true; try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {} }
+        if (!warnedScopedCss) {
+          warnedScopedCss = true
+          try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {}
+        }
         return ''
       }
       return scoped
@@ -4460,7 +4474,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeCustomBadge: '自定义',
         themeJsonTitleImport: '导入主题 JSON',
         themeJsonTitleCopy: '复制为自定义主题',
-        themeJsonTitleEdit: '编辑主题 JSON',
+        themeJsonTitleEdit: '编辑主题',
         themeJsonDesc: '粘贴或编辑裸主题 JSON；保存前校验；customCss 仅外部主题支持（CSS @scope 依赖浏览器能力）。',
         themeCustomCssUnsupported: '当前浏览器不支持 CSS @scope，customCss 未生效；其余主题样式仍已应用。',
         themeFormView: '表单',
@@ -4495,7 +4509,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeJsonSave: '保存并应用',
         themeJsonCancel: '取消',
         themeSaved: '已保存主题：{name}',
-      themeChooseFile: '选择 JSON 文件',
+        themeChooseFile: '选择 JSON 文件',
         themeDeleted: '已删除主题：{name}',
         themeExported: '已导出主题：{name}',
         themeDeleteConfirm: '删除自定义主题「{name}」？',
@@ -4514,7 +4528,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.too-many-themes': '自定义主题数量已达上限。',
         'themeErr.generic': '主题操作失败，请检查 JSON 与 id。',
         'themeErr.theme-not-found': '主题不存在，可能已被删除。',
-        'themeErr.not-found': '主题不存在，可能已被删除。',
         'themeErr.payload-too-large': '请求内容超过 256 KiB 限制。',
         'themeErr.invalid-svg': '主题中的 SVG 数据不安全。',
         'themeErr.invalid-style': '主题样式值不安全或格式不合法。',
@@ -4691,7 +4704,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeCustomBadge: 'Custom',
         themeJsonTitleImport: 'Import theme JSON',
         themeJsonTitleCopy: 'Copy as custom theme',
-        themeJsonTitleEdit: 'Edit theme JSON',
+        themeJsonTitleEdit: 'Edit theme',
         themeJsonDesc: 'Paste or edit a bare theme JSON object; it is validated before saving. customCss is external-theme only (requires CSS @scope support).',
         themeCustomCssUnsupported: 'This browser does not support CSS @scope, so customCss is not applied; the rest of the theme is active.',
         themeFormView: 'Form',
@@ -4745,7 +4758,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.too-many-themes': 'The custom theme limit has been reached.',
         'themeErr.generic': 'Theme operation failed; check the JSON and id.',
         'themeErr.theme-not-found': 'Theme not found; it may have been deleted.',
-        'themeErr.not-found': 'Theme not found; it may have been deleted.',
         'themeErr.payload-too-large': 'Request body exceeds the 256 KiB limit.',
         'themeErr.invalid-svg': 'The theme contains unsafe SVG data.',
         'themeErr.invalid-style': 'A theme style value is unsafe or invalid.',
@@ -5776,7 +5788,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         }
         const clearOverride = (path) => emitDesign(deleteAtPath(override, path))
         const renderArrayField = (base, value, path, rawLabel, keyName) => {
-          const label = path.length > 1 ? path.slice(1).join('.') : rawLabel
+          const label = path.join('.')
           const array = Array.isArray(value) ? value : []
           const replace = (next) => setOverride(path, next)
           const remove = (index) => replace(array.filter((_entry, at) => at !== index))
@@ -5830,22 +5842,23 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             ? h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t })
             : null
           if (Array.isArray(base)) return renderArrayField(base, value, path, label, keyName)
+          const fieldLabel = path.join('.')
           if (typeof base === 'number') {
             return h('div', { className: 'dsh-jing-theme-field' },
               h('span', { className: 'dsh-jing-theme-field-label' }, label),
-              h(ThemeNumberField, { value, label, onChange: (next) => setOverride(path, next), reset }))
+              h(ThemeNumberField, { value, label: fieldLabel, onChange: (next) => setOverride(path, next), reset }))
           }
           if (typeof base === 'string') {
             if (HEX_COLOR_RE.test(base)) {
               return h('div', { className: 'dsh-jing-theme-field' },
                 h('span', { className: 'dsh-jing-theme-field-label' }, label),
                 h('span', { className: 'dsh-jing-theme-array-row' },
-                  h(ThemeColorField, { value, label, onChange: (next) => setOverride(path, next) }), reset))
+                  h(ThemeColorField, { value, label: fieldLabel, onChange: (next) => setOverride(path, next) }), reset))
             }
             return h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
               h('span', { className: 'dsh-jing-theme-field-label' }, label),
               h('span', { className: 'dsh-jing-theme-array-row' },
-                h('input', { className: 'dsh-jing-theme-input', type: 'text', value: typeof value === 'string' ? value : '', 'aria-label': label, onChange: (event) => setOverride(path, event.target.value) }),
+                h('input', { className: 'dsh-jing-theme-input', type: 'text', value: typeof value === 'string' ? value : '', 'aria-label': fieldLabel, onChange: (event) => setOverride(path, event.target.value) }),
                 reset))
           }
           if (isPlainObject(base)) {

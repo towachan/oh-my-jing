@@ -68,6 +68,8 @@ test('shared theme schema rejects the preflight bypasses and resource abuse', ()
     ':scope { background: url("data:image/svg+xml,%3Csvg%3E%3Cstyle%3E@import%20url%28https://evil.example/a.css%29%3C/style%3E%3C/svg%3E"); }',
     ':scope { color: red; /* unterminated',
     '.a { background: url(data:image/svg+xml,/*); } } html { --escaped-root: 1; background: url(https://evil.example/leak.png); } .dsh-jing-settings { display: none !important; } @property --pwn { syntax: "<color>"; initial-value: rgb(1,2,3); } .b { x: url(data:image/svg+xml,*/); }',
+    ':scope::before { content: url("data:image/svg+xml,%3Csvg/%3E")url("https://evil.example/leak.png"); }',
+    ':scope { --x: url("data:image/svg+xml,")url(x/*); background-image: url("https://evil.example/leak-bg.png"); } @keyframes pwn { from { opacity: 0; } to { opacity: 1; } } :scope { --y: url(x*/); }',
   ]) {
     const theme = baseTheme(); theme.customCss = badCss
     assert.throws(() => validateTheme(theme, { designDefaults: defaults, allowCustomCss: true }), (error) => error.code === 'invalid-custom-css' || error.code === 'custom-css-too-large', badCss)
@@ -302,6 +304,8 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
     ':scope { background: url("data:image/svg+xml;base64,PHN2Zz4="); }',
     ':scope { color: red; /* unterminated',
     '.a { background: url(data:image/svg+xml,/*); } } html { --escaped-root: 1; background: url(https://evil.example/leak.png); } .dsh-jing-settings { display: none !important; } @property --pwn { syntax: "<color>"; initial-value: rgb(1,2,3); } .b { x: url(data:image/svg+xml,*/); }',
+    ':scope::before { content: url("data:image/svg+xml,%3Csvg/%3E")url("https://evil.example/leak.png"); }',
+    ':scope { --x: url("data:image/svg+xml,")url(x/*); background-image: url("https://evil.example/leak-bg.png"); } @keyframes pwn { from { opacity: 0; } to { opacity: 1; } } :scope { --y: url(x*/); }',
   ]) assert.notEqual(runtime.customCssError(badCss), null, badCss)
 })
 

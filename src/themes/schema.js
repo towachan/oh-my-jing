@@ -276,9 +276,10 @@ function validateCustomCss(css, where = 'customCss') {
   }
   if (CUSTOM_CSS_FORBIDDEN_FUNCTIONS.test(skeleton)) fail(`${where} uses a forbidden CSS function`, 'invalid-custom-css', where)
   if (/\b(?:expression|-moz-binding|behavior)\s*\(|behavior\s*:/i.test(skeleton)) fail(`${where} contains a forbidden CSS expression`, 'invalid-custom-css', where)
-  const urlPattern = /(?:^|[^a-z0-9_-])url\s*\(/gi
+  const urlPattern = /url\s*\(/gi
   let urlMatch
   while ((urlMatch = urlPattern.exec(skeleton)) !== null) {
+    if (urlMatch.index > 0 && /[a-z0-9_-]/i.test(skeleton[urlMatch.index - 1])) continue
     let cursor = urlMatch.index + urlMatch[0].length
     while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
     let url = ''
