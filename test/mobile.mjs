@@ -725,6 +725,39 @@ try {
     await context.close()
   }
 
+  // On-device debug HUD: hash flag mounts live readings; close removes it.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'zh-CN', colorScheme: 'light' })
+    const page = await context.newPage()
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+    await page.goto(`${host.url}#oh-my-jing-debug`, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await page.waitForSelector('.dsh-jing-debug-hud', { timeout: 8000 })
+    await page.waitForTimeout(900)
+    const hud = await page.evaluate(() => {
+      const el = document.querySelector('.dsh-jing-debug-hud')
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return {
+        text: el.textContent,
+        top: Math.round(r.top), right: Math.round(r.right), vw: innerWidth,
+        attr: document.body.hasAttribute('data-dsh-jing-debug'),
+      }
+    })
+    check('390 debug HUD: hash flag shows live readings and stays inside viewport', hud !== null && hud.attr
+      && hud.text.includes('meta:') && hud.text.includes('env:') && hud.text.includes('visual:')
+      && hud.text.includes('frame:') && hud.text.includes('seat:')
+      && hud.top >= 8 && hud.right <= hud.vw + 1, hud)
+    await page.locator('.dsh-jing-debug-hud-close').click()
+    await page.waitForTimeout(120)
+    const closed = await page.evaluate(() => ({
+      exists: document.querySelector('.dsh-jing-debug-hud') !== null,
+      attr: document.body.hasAttribute('data-dsh-jing-debug'),
+    }))
+    check('390 debug HUD: close removes the HUD and body flag', !closed.exists && !closed.attr, closed)
+    await context.close()
+  }
+
   // 900x700 fine-pointer window: the phone-only polish must stay off, while
   // desktop hover still paints.
   {

@@ -4343,6 +4343,43 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
 }
 
+/* On-device debug HUD (only mounted when the hash flag is present; see testing guide). */
+body[data-oh-my-jing] .dsh-jing-debug-hud {
+  position: fixed;
+  z-index: 2147483000;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 8px;
+  right: 8px;
+  max-width: min(92vw, 420px);
+  max-height: 58vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 36px 10px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .82);
+  color: #fff;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-oh-my-jing] .dsh-jing-debug-hud-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+body[data-oh-my-jing] .dsh-jing-debug-hud-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+}
+
 `
     const CARET_STYLE = `
 body[data-oh-my-jing] [data-composer-input][data-dsh-jing-caret],
@@ -13997,6 +14034,113 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             }
           }
 
+          function installDebugHud() {
+            if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
+            const enabled = () => {
+              try {
+                return location.hash.includes('oh-my-jing-debug') || location.search.includes('oh-my-jing-debug')
+              } catch { return false }
+            }
+            let hud = null
+            let pre = null
+            let probe = null
+            let timer = 0
+            let raf = 0
+            let removeListeners = null
+            const rect = (el) => {
+              if (el === null) return '–'
+              const r = el.getBoundingClientRect()
+              return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`
+            }
+            const refresh = () => {
+              if (pre === null) return
+              const vv = window.visualViewport
+              const cs = getComputedStyle(document.documentElement)
+              const frame = document.querySelector('#root > [data-slot="root"] > div')
+              const header = document.querySelector('[data-slot="conversation.header"] header')
+              const seat = document.querySelector('[data-composer-seat]')
+              const card = document.querySelector('[data-composer-card]')
+              const dock = document.querySelector('[data-composer-dock]')
+              if (probe === null) {
+                probe = document.createElement('div')
+                probe.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+                document.body.append(probe)
+              }
+              const ps = getComputedStyle(probe)
+              const frameCs = frame === null ? null : getComputedStyle(frame)
+              const seatCs = seat === null ? null : getComputedStyle(seat)
+              const meta = document.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? ''
+              pre.textContent = [
+                `meta: ${meta}`,
+                `mode: coarse=${matchMedia('(pointer: coarse)').matches} hoverNone=${matchMedia('(hover: none)').matches} standalone=${matchMedia('(display-mode: standalone)').matches}`,
+                `attrs: safe=${document.body.hasAttribute('data-dsh-jing-safe-area')} vv=${document.body.hasAttribute('data-dsh-jing-vv')} selecting=${document.documentElement.hasAttribute('data-dsh-jing-selecting')}`,
+                `env: T=${ps.paddingTop} R=${ps.paddingRight} B=${ps.paddingBottom} L=${ps.paddingLeft}`,
+                `window: ${innerWidth}×${innerHeight} dpr=${Math.round(devicePixelRatio * 100) / 100}`,
+                `visual: ${vv ? `${Math.round(vv.width)}×${Math.round(vv.height)} top=${Math.round(vv.offsetTop)} scale=${Math.round(vv.scale * 100) / 100}` : '–'}`,
+                `css: vvH=${cs.getPropertyValue('--dsh-jing-vv-height').trim()} vvTop=${cs.getPropertyValue('--dsh-jing-vv-top').trim()} stable=${cs.getPropertyValue('--dsh-jing-vh-stable').trim()}`,
+                `frame: ${rect(frame)} padT/B=${frameCs ? `${frameCs.paddingTop}/${frameCs.paddingBottom}` : '–'}`,
+                `header: ${rect(header)}`,
+                `seat: ${rect(seat)} padB=${seatCs?.paddingBottom ?? '–'} card=${rect(card)} dock=${rect(dock)}`,
+              ].join('\n')
+            }
+            const schedule = () => {
+              if (raf !== 0) return
+              raf = requestAnimationFrame(() => { raf = 0; refresh() })
+            }
+            const mount = () => {
+              if (hud !== null) return
+              hud = document.createElement('div')
+              hud.className = 'dsh-jing-debug-hud'
+              hud.setAttribute('data-dsh-jing-debug', '')
+              hud.setAttribute('role', 'status')
+              const close = document.createElement('button')
+              close.type = 'button'
+              close.className = 'dsh-jing-debug-hud-close'
+              close.textContent = '关闭'
+              close.addEventListener('click', () => unmount())
+              pre = document.createElement('pre')
+              pre.className = 'dsh-jing-debug-hud-text'
+              hud.append(pre, close)
+              document.body.append(hud)
+              document.body.setAttribute('data-dsh-jing-debug', '')
+              const onEvent = () => schedule()
+              window.addEventListener('resize', onEvent)
+              window.addEventListener('orientationchange', onEvent)
+              window.visualViewport?.addEventListener('resize', onEvent)
+              window.visualViewport?.addEventListener('scroll', onEvent)
+              document.addEventListener('selectionchange', onEvent)
+              timer = setInterval(refresh, 350)
+              removeListeners = () => {
+                window.removeEventListener('resize', onEvent)
+                window.removeEventListener('orientationchange', onEvent)
+                window.visualViewport?.removeEventListener('resize', onEvent)
+                window.visualViewport?.removeEventListener('scroll', onEvent)
+                document.removeEventListener('selectionchange', onEvent)
+              }
+              refresh()
+            }
+            const unmount = () => {
+              if (hud !== null) {
+                removeListeners?.()
+                removeListeners = null
+                if (timer !== 0) { clearInterval(timer); timer = 0 }
+                if (raf !== 0) { cancelAnimationFrame(raf); raf = 0 }
+                hud.remove()
+                hud = null
+                pre = null
+              }
+              if (probe !== null) { probe.remove(); probe = null }
+              document.body.removeAttribute('data-dsh-jing-debug')
+            }
+            const sync = () => { if (enabled()) mount(); else unmount() }
+            window.addEventListener('hashchange', sync)
+            sync()
+            return () => {
+              window.removeEventListener('hashchange', sync)
+              unmount()
+            }
+          }
+
           const wanted = [
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
@@ -14074,6 +14218,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ['mobileViewport', 'on', () => [
               installMobileViewport,
               installSelectionChrome,
+            ]],
+            ['debugHud', 'on', () => [
+              installDebugHud,
             ]],
             ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
               ? `${prefs.mascotPack}:${prefs.mascotHeight}:${prefs.mascotSound ? '1' : '0'}`
