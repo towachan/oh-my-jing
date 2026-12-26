@@ -490,6 +490,8 @@ try {
       const header = surface.querySelector(':scope > header')
       const titleWrap = scroll?.querySelector(':scope > div:first-child')
       const btn = header?.querySelector('button')
+      const expand = header?.querySelector('[data-dsh-jing-question-expand]')
+      const expandRect = expand?.getBoundingClientRect() ?? null
       const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
       const s = surface.getBoundingClientRect()
       const h = header?.getBoundingClientRect() ?? null
@@ -506,6 +508,10 @@ try {
         btnHitAfter: btn ? { content: cs(btn, '::after').content, position: cs(btn, '::after').position } : null,
         titleWrap: cs(titleWrap)?.overflowWrap ?? null,
         titlePadRight: cs(titleWrap)?.paddingRight ?? null,
+        expand: expand === undefined ? null : {
+          label: expand.getAttribute('aria-label'), expanded: expand.getAttribute('aria-expanded'),
+          w: expandRect ? Math.round(expandRect.width) : 0, h: expandRect ? Math.round(expandRect.height) : 0,
+        },
       }
     })
     check('390 question card: whole card scrolls once with sticky footer and floating actions', q !== null
@@ -515,8 +521,145 @@ try {
       && q.headerRightGap !== null && q.headerRightGap <= 10
       && q.headerTopGap !== null && q.headerTopGap <= 10
       && q.btnPosition === 'relative' && q.btnHitAfter?.content !== 'none' && q.btnHitAfter?.position === 'absolute'
-      && q.titleWrap === 'anywhere' && q.titlePadRight === '72px' && q.surfaceOverflow, q)
+      && q.titleWrap === 'anywhere' && q.titlePadRight === '104px' && q.surfaceOverflow
+      && q.expand !== null && q.expand.label === '展开回答' && q.expand.expanded === 'false'
+      && q.expand.w === 24 && q.expand.h === 24, q)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-question-card.png') })
+    await context.close()
+  }
+
+  // Second batch 12: manual fullscreen question card + answer field kept in
+  // the visible band when the keyboard shrinks the viewport.
+  {
+    mock.setScenario('ask-question-mobile-long')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '手机端提问卡全屏', 'ask-question-mobile-long')
+    await page.waitForSelector('[data-dsh-jing-question-surface]', { timeout: 25000 })
+    await page.waitForTimeout(500)
+    const before = await page.evaluate(() => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      const mount = surface?.closest('.dsh-jing-question-flow-item')
+      const btn = surface?.querySelector('[data-dsh-jing-question-expand]')
+      return {
+        scrollable: surface ? surface.scrollHeight > surface.clientHeight + 40 : false,
+        btnExists: btn != null, expanded: btn?.getAttribute('aria-expanded') ?? null,
+        mountHeight: mount ? Math.round(mount.getBoundingClientRect().height) : 0,
+        surfacePos: surface ? getComputedStyle(surface).position : null,
+      }
+    })
+    check('390 question fullscreen: long card offers a collapsed expand button', before.scrollable && before.btnExists
+      && before.expanded === 'false' && before.surfacePos !== 'fixed' && before.mountHeight > 100, before)
+    await page.locator('[data-dsh-jing-question-expand]').click()
+    await page.waitForTimeout(250)
+    const full = await page.evaluate(() => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      const mount = surface?.closest('.dsh-jing-question-flow-item')
+      const header = document.querySelector('[data-slot="conversation.header"] header')
+      const seat = document.querySelector('[data-composer-seat]')
+      const card = seat?.querySelector('[data-composer-card]')
+      const btn = surface?.querySelector('[data-dsh-jing-question-expand]')
+      const s = surface?.getBoundingClientRect()
+      const h = header?.getBoundingClientRect()
+      const st = seat?.getBoundingClientRect()
+      const c = card?.getBoundingClientRect()
+      const m = mount?.getBoundingClientRect()
+      return {
+        attr: mount?.hasAttribute('data-dsh-jing-question-full') ?? false,
+        aria: btn?.getAttribute('aria-expanded') ?? null,
+        pos: surface ? getComputedStyle(surface).position : null,
+        top: s ? Math.round(s.top) : null, bottom: s ? Math.round(s.bottom) : null,
+        left: s ? Math.round(s.left) : null, width: s ? Math.round(s.width) : null,
+        headerBottom: h ? Math.round(h.bottom) : null,
+        seatTop: st ? Math.round(st.top) : null,
+        cardLeft: c ? Math.round(c.left) : null, cardWidth: c ? Math.round(c.width) : null,
+        mountHeight: m ? Math.round(m.height) : 0,
+        inFlow: mount?.parentElement?.hasAttribute('data-chat-flow') ?? false,
+      }
+    })
+    check('390 question fullscreen: expands into the header-to-composer band and keeps its flow slot', full.attr
+      && full.aria === 'true' && full.pos === 'fixed' && full.inFlow
+      && full.top >= full.headerBottom + 6 && full.bottom <= full.seatTop - 6
+      && Math.abs((full.bottom - full.top) - (full.seatTop - full.headerBottom - 16)) <= 2
+      && full.cardWidth !== null && Math.abs(full.width - full.cardWidth) <= 2
+      && Math.abs(full.left - full.cardLeft) <= 2
+      && Math.abs(full.mountHeight - before.mountHeight) <= 2, full)
+    await page.locator('.dsh-jing-question-custom-label').click()
+    await page.waitForTimeout(300)
+    const anchored = await page.evaluate(async () => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      const textarea = surface?.querySelector('textarea')
+      if (!surface || !textarea) return null
+      surface.scrollTop = 0
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const first = surface.getBoundingClientRect()
+      const beforeShrink = textarea.getBoundingClientRect()
+      const shown = beforeShrink.height > 0
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => 420 })
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 })
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 420))
+      const s = surface.getBoundingClientRect()
+      const f = surface.querySelector(':scope > footer').getBoundingClientRect()
+      const h = document.querySelector('[data-slot="conversation.header"] header').getBoundingClientRect()
+      const seat = document.querySelector('[data-composer-seat]').getBoundingClientRect()
+      const field = textarea.getBoundingClientRect()
+      return {
+        shown,
+        wasOut: shown && beforeShrink.bottom > first.bottom - 20,
+        focused: document.activeElement === textarea,
+        headerBottom: Math.round(h.bottom), seatTop: Math.round(seat.top),
+        surfaceTop: Math.round(s.top), surfaceBottom: Math.round(s.bottom),
+        footerTop: Math.round(f.top),
+        fieldTop: Math.round(field.top), fieldBottom: Math.round(field.bottom),
+        scrollTop: Math.round(surface.scrollTop),
+      }
+    })
+    check('390 question fullscreen: keyboard shrink keeps the card in the band and scrolls the answer field into view', anchored !== null
+      && anchored.shown && anchored.wasOut && anchored.focused && anchored.scrollTop > 0
+      && anchored.surfaceTop >= anchored.headerBottom + 6
+      && anchored.surfaceBottom <= Math.min(anchored.seatTop, 420) - 6
+      && anchored.fieldTop >= anchored.surfaceTop
+      && anchored.fieldBottom <= anchored.footerTop + 2, anchored)
+    await page.evaluate(async () => {
+      const vv = window.visualViewport
+      delete vv.height
+      delete vv.offsetTop
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 220))
+    })
+    await page.locator('[data-dsh-jing-question-expand]').click()
+    await page.waitForTimeout(200)
+    const collapsed = await page.evaluate(() => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      const mount = surface?.closest('.dsh-jing-question-flow-item')
+      const btn = surface?.querySelector('[data-dsh-jing-question-expand]')
+      return {
+        attr: mount?.hasAttribute('data-dsh-jing-question-full') ?? false,
+        mountHeightStyle: mount?.style.height ?? null,
+        pos: surface ? getComputedStyle(surface).position : null,
+        aria: btn?.getAttribute('aria-expanded') ?? null,
+        inFlow: mount?.previousElementSibling?.matches('[data-slot="conversation.chat.flow"]') ?? false,
+      }
+    })
+    check('390 question fullscreen: collapsing returns the card to the flow', !collapsed.attr && collapsed.mountHeightStyle === ''
+      && collapsed.pos !== 'fixed' && collapsed.aria === 'false' && collapsed.inFlow, collapsed)
+    await page.locator('[data-dsh-jing-question-expand]').click()
+    await page.waitForTimeout(180)
+    await page.locator('[data-dsh-jing-question-surface] > header button').first().click()
+    await page.waitForTimeout(350)
+    const minimized = await page.evaluate(() => {
+      const surface = document.querySelector('[data-dsh-jing-question-surface]')
+      const mount = surface?.closest('.dsh-jing-question-flow-item')
+      return {
+        expand: surface?.querySelector('[data-dsh-jing-question-expand]') != null,
+        attr: mount?.hasAttribute('data-dsh-jing-question-full') ?? false,
+        pos: surface ? getComputedStyle(surface).position : null,
+        titled: surface?.querySelector(':scope > header')?.classList.contains('dsh-jing-question-titled') ?? false,
+      }
+    })
+    check('390 question fullscreen: minimizing drops expand and fullscreen state', !minimized.expand && !minimized.attr
+      && minimized.pos !== 'fixed' && minimized.titled, minimized)
     await context.close()
   }
 

@@ -109,6 +109,34 @@ export const SCENARIOS = {
       { text: ['好的。'], pieceDelayMs: 20 },
     ],
   },
+  'ask-question-mobile-long': {
+    steps: [
+      {
+        toolUse: [{
+          name: 'ask_user_question',
+          input: {
+            questions: [{
+              id: 'mobile-long',
+              question: '手机端长提问卡：请仔细看下面的选项，选一个最合适的处理方式，或者直接写下你自己的方案。',
+              detail: '这是一段补充说明，用来把提问卡正文撑高，让手机端默认卡片出现内部滚动，从而验证手动全屏与回答框保持在可见区内。',
+              options: [
+                { label: '方案一', description: '先检查输入框与提问卡之间的间距，再确认滚动容器是否吞掉了底部留白。' },
+                { label: '方案二', description: '只改全屏展开的样式，保留原有卡片高度与宿主行为，不改动任何逻辑。' },
+                { label: '方案三', description: '把回答框聚焦时的滚动能力一起补上，避免键盘弹起后看不到正在输入的文字。' },
+                { label: '方案四', description: '验证键盘弹起后卡片的可见带，确认底部按钮仍然可以点到。' },
+                { label: '方案五', description: '再补一轮桌面端回归，确认展开按钮不会出现在桌面布局里。' },
+                { label: '方案六', description: '检查最小化与关闭后展开按钮和全屏状态能正确清理。' },
+                { label: '方案七', description: '用较长的选项描述把卡片撑到超过可见高度，确保内部滚动真实存在。' },
+                { label: '方案八', description: '最后截图确认浅色主题下卡片边缘与滚动条观感正常。' },
+              ],
+            }],
+          },
+        }],
+        pieceDelayMs: 20,
+      },
+      { text: ['好的。'], pieceDelayMs: 20 },
+    ],
+  },
   'mobile-table': {
     text: ['| 编号 | 项目名称 | 状态说明 | 负责人 | 更新时间 | 备注信息 |\n| --- | --- | --- | --- | --- | --- |\n| 1 | 手机端宽表测试 | 进行中 | 甲 | 2026-12-26 | 验证横向滚动与表头换行 |\n| 2 | 第二行数据 | 已完成 | 乙 | 2026-12-26 | 单元格内容保持可读 |\n'],
     pieceDelayMs: 10,

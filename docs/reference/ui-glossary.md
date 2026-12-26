@@ -54,7 +54,7 @@
 | **用户气泡 / 用户消息** | 用户消息、我的消息、发送的灰色气泡、提问气泡 | 用户发出的消息行里的气泡（78% 右对齐、主题配色平涂、左上暖金 L 角标）；不是助手回答 | `[data-message-bubble]`（用户消息行内）；样式变量 `--dsh-jing-bubble-*` |
 | **助手回答 / 正文** | 回复、回答、正文、Markdown 正文、流式回答 | 模型输出正文（Markdown）；流式期间带 `[data-streaming]`，`chat-reveal` 对其中新文字做淡入；不是思考正文 | 助手消息 row 内的 Markdown 正文；流式根 `[data-streaming]` |
 | **消息操作行 / 回合尾部** | 复制/重试那一排、回答下面的按钮、回合操作 | 助手回答/回合结束后的操作按钮或尾部卡片 | `[data-chat-flow-kind="turn-tail"]`；`conversation.chat.turnTail` / `conversation.chat.assistant-actions` 槽 |
-| **提问卡片** | 问题卡、提问卡、选择卡、其他输入框 | DSH 的模型提问卡片（单选/多选/其他/提交）；主题默认搬到对话流末尾并重绘 | 原 frame `[data-question-key]`；主题搬迁项 `.dsh-jing-question-flow-item`；卡片 surface `[data-dsh-jing-question-surface]`；开关 `body[data-dsh-jing-question-card]` |
+| **提问卡片** | 问题卡、提问卡、选择卡、其他输入框 | DSH 的模型提问卡片（单选/多选/其他/提交）；主题默认搬到对话流末尾并重绘；手机卡头有手动展开/收起回答按钮（全屏态） | 原 frame `[data-question-key]`；主题搬迁项 `.dsh-jing-question-flow-item`；卡片 surface `[data-dsh-jing-question-surface]`；展开按钮 `[data-dsh-jing-question-expand]`（`aria-expanded`）；全屏态 `.dsh-jing-question-flow-item[data-dsh-jing-question-full]` + `--dsh-jing-question-full-top/left/width/height`；开关 `body[data-dsh-jing-question-card]` |
 | **回到底部按钮** | 回到底部、滚动底部、to bottom | 会话滚动后出现的回到底部按钮；无稳定 data 属性，多语言下靠 aria-label 定位 | `aria-label`「回到底部」/「Back to bottom」；主题 `installFollowTail` 负责定位避让 |
 
 ## 4. 输入框（composer）与底栏

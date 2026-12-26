@@ -9,10 +9,10 @@
 
 - 单测：`node --test test/*unit*.test.mjs` **42/42**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8）
 - 主题：`themes-b1` 16、`themes-css` 10、`themes-b2` 18；`themes-unit` 8
-- 交互回归：settings 248、mobile 43（Chromium）/ 40（WebKit，CDP 安全区 3 项仅 Chromium）、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3
+- 交互回归：settings 248、mobile 48（Chromium）/ 45（WebKit，CDP 安全区 3 项仅 Chromium）、mobile-stream 5、reason-mask 3、reason-reduced 3、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3
 - 会话/监控：embedded 15、session-activity-groups 10、system-monitor 16、system-monitor-mobile 18、mascot 11、prefs-host 11
 - 2026-12-26 手机端第一批（1–8，纯 CSS）：mobile 29（含触屏反馈/16px 输入/热区/消息区/选区/宽表/提问卡/900×700 鼠标窄窗不泄漏）、system-monitor-mobile 18（触控阈值 40px、过滤输入 16px）、question-card 20、settings 248 均通过；Chromium 全量 `--jobs 6` 30/31（`running-align` 并发时序超时，单独复跑 7/7），WebKit 移动子集 3/3（75.1s，`--jobs 2`）。
-- 2026-12-26 手机端第二批（9/10/14/11）：mobile 43 Chromium / 40 WebKit（视口 meta 认领与主题关闭还原、CDP 竖屏 47/34 与横屏 44/21 安全区、模拟键盘 500/offsetTop 20 可见带与 composer 可见、pinch scale=2 冻结、选区顶栏/leading 退让与跨边/可编辑排除、900×700 鼠标窗口 meta/属性不泄漏、`#oh-my-jing-debug` 读数 HUD 与关闭、设置 `debugHud` 开关、HUD 随可见带/keyboard 偏移、手机 Enter 换行/发送按钮提交）；Chromium/WebKit 移动子集 3/3（mobile 43/40、mobile-stream 5、system-monitor-mobile 18）；settings 248（10 组 + 3 tab）与 prefs-unit 6/6（31 键防漂移）通过。
+- 2026-12-26 手机端第二批（9/10/14/11/12）：mobile 48 Chromium / 45 WebKit（视口 meta 认领与主题关闭还原、CDP 竖屏 47/34 与横屏 44/21 安全区、底距公式与座位承接、模拟键盘 500/offsetTop 20 可见带与 composer 可见、pinch scale=2 冻结、选区顶栏/leading 退让与跨边/可编辑排除、900×700 鼠标窗口 meta/属性不泄漏、`#oh-my-jing-debug` 读数 HUD 与关闭、设置 `debugHud` 开关、HUD 随可见带/keyboard 偏移、手机 Enter 换行/发送按钮提交、长提问卡展开几何与占位、模拟键盘 420 下卡片留在可见带且回答框滚入、收起复位、最小化清理）；question-card 20/20（桌面无展开按钮）；Chromium/WebKit 移动子集 3/3（mobile 48/45、mobile-stream 5、system-monitor-mobile 18）；settings 248（10 组 + 3 tab）与 prefs-unit 6/6（31 键防漂移）通过。
 - 历史轮次归档：[docs/archive/testing/2026-12.md](../archive/testing/2026-12.md)
 
 ## 组成
@@ -22,7 +22,7 @@
 | `test/dsh-host.mjs` | 隔离 `$DSH_HOME`（`.dsh/tmp/e2e/home`）+ 预置 `workspace.json` + `dsh plugin --profile web add <插件>` + `--patch` 把 `llm-deepseek` 的 `baseURL` 指到 mock、静默 onboarding + `dsh --profile web --port 0 --no-open --host 127.0.0.1`，从 stdout 取带 token 的 URL |
 | `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
 
-依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。已验证：Chromium 与 WebKit 的 mobile 43/43（Chromium）与 40/40（WebKit，跳过 3 项 CDP 安全区断言）、system-monitor-mobile 18/18、mobile-stream 5/5；WebKit 全量 31/31（2026-12-26 前测，`--jobs 2`，261s，本批未重跑全量）；WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。已验证：Chromium 与 WebKit 的 mobile 48/48（Chromium）与 45/45（WebKit，跳过 3 项 CDP 安全区断言）、system-monitor-mobile 18/18、mobile-stream 5/5；WebKit 全量 31/31（2026-12-26 前测，`--jobs 2`，261s，本批未重跑全量）；WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
 
 ## 用法
 ```bash

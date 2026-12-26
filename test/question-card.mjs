@@ -79,6 +79,8 @@ try {
       customChoice: surface?.hasAttribute('data-dsh-jing-question-custom-choice') ?? false,
       textareaFocused: active !== null && active.tagName === 'TEXTAREA' && surface?.contains(active) === true,
       headerButtons: surface?.querySelectorAll(':scope > header button').length ?? 0,
+      expandExists: surface?.querySelector('[data-dsh-jing-question-expand]') != null,
+      
       headerDisplay: header ? getComputedStyle(header).display : null,
       headerTitled: header?.classList.contains('dsh-jing-question-titled') ?? false,
       shortcut: shortcut?.textContent ?? null,
@@ -93,7 +95,7 @@ try {
   check('question surface moved to end of conversation flow', card.surfaceExists && card.itemExists && card.itemAfterFlow && card.surfaceInItem, card)
   check('question surface restyled', card.radius === '14px' && card.border === '1px', card)
   check('custom option row gets label', card.optionRows >= 2 && card.customMode === 'row' && card.customLabel === '其他' && card.customLabelRole === 'radio', card)
-  check('header keeps its minimize and close controls visible', card.headerButtons >= 2 && card.headerDisplay === 'flex' && card.headerTitled === false, card)
+  check('header keeps its minimize and close controls visible without a desktop expand button', card.headerButtons >= 2 && card.headerDisplay === 'flex' && card.headerTitled === false && card.expandExists === false, card)
   const optionAlignment = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('[data-dsh-jing-question-surface] [data-option-row]')]
     return rows.map((row) => {

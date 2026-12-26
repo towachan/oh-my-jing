@@ -1399,3 +1399,13 @@
 - 理由: 命令层拦截可覆盖真实 keydown 与 IME `\n` 提交两种路径，且不改宿主源码；默认开符合手机无 Shift 的实际输入习惯。
 - 来源: 用户 2026-12-26「继续？第二批是不是还有其他的」；外部仓库 `composer-enter-newline` 思路；Chromium/WebKit 移动子集 3/3（mobile 43/40、mobile-stream 5、system-monitor-mobile 18）、settings 248、prefs-unit 6/6。
 - 遗留风险: 依赖 Lexical `_commands`/`__lexicalEditor` 内部形状与 `[data-trigger-menu]`，宿主升级需复核（找不到命令时静默不拦截、回车退回发送）；宿主 Host schema 新增键需重启 DSH 宿主后开关才能持久化（客户端默认 true 刷新即生效）；真机长按/IME 回车待验收。
+
+
+## [2026-12-26T23:13:10+08:00] 提问卡手动全屏 + 回答框可见区滚动（第二批 12）
+- 状态: accepted
+- 上下文: 手机端长提问卡 + 键盘弹起时，宿主卡片被 `max-height: min(60vh, 520px)` 与可见带压缩，回答框滚出可视区后浏览器不再滚回，用户打字看不到；计划要求提供手动展开而不是自动全屏。「Pre-flight（`.dsh/review-notes/mobile-item12-preflight.md`）给出 2 Blocker + 5 Major：桌面端注入死按钮、z-index 4 被宿主控件/暗色渐隐压盖、非全屏可见盒漏 seat/header、flow-item 直接 fixed 脱流并被 follow 动画劫持、measureFull 跨会话选择器与横屏下限、全屏短题 footer 悬空、测试防伪通过。
+- 方案: `installQuestionCard` 用与 CSS 同条件的 `mobileMedia` 门控注入 24×24 展开/收起按钮（close 前，`aria-expanded`/中英 label，仅 `!titled && hasScroll`）；展开时保存原 surface rect 与 mount 占位高度，`mount[data-dsh-jing-question-full]` 留在对话流里，surface `position:fixed` 并读取 `--dsh-jing-question-full-top/left/width/height`（z-index 10、`max-height:none!important`、`[data-question-scroll]{flex:1 0 auto!important}`）；`measureFull` 在 `content.closest('[data-phase]')` 内找 header、取 `visualViewport` 可见带（scale≠1 冻结）、优先输入卡宽度、以 ResizeObserver 观察 frame/seat/header/card 并在 vv/window/orientation/media/focus 变化时 rAF 合并；`installChatFollow` 的 `startSlide` 遇到全屏卡直接 `stopGlide()` 返回；`keepAnswerVisible` 在同一个 rAF 里按 header.bottom/seat.top/footer.top/可见带交集把聚焦的 textarea/contenteditable 滚进可见盒，先滚卡内滚动区，非全屏再增量滚 `[data-conversation-scroll]`；最小化/关闭/旋转离开手机断点/卸载清理按钮、变量、监听、RO 与占位高度。测试新增长提问场景 `ask-question-mobile-long` 与 5 条断言，桌面断言无展开按钮，检测按钮变为 104px。
+- 备选: 直接给 `.dsh-jing-question-flow-item` fixed（脱流跳动 + follow 动画包含块劫持，否）；自动全屏（pre-flight/用户要求手动，否）；只改 CSS 不注入按钮（需手动展开控制，否）；保留 z-index 4（被 CodeBlock 6/TurnNavigator 7/composerSeat 9 压盖，否）。
+- 理由: 手动按钮 + 流内占位 + fixed surface 可保持滚动位置与列高度，几何严格夹在顶栏与输入座位之间；回答框回滚独立于全屏，直接在非全屏键盘态也生效。
+- 来源: 用户 2026-12-26「换行 测试可以了 我也重启了 继续吧」；`.dsh/review-notes/mobile-item12-preflight.md`；Chromium mobile 48/48、WebKit 45/45、question-card 20/20（桌面无展开按钮）。
+- 遗留风险: 依赖宿主 header 结构（`> header > div:last-child` 与 close 为最后 button）、`[data-phase]`/`[data-slot="conversation.header"]`、`[data-question-scroll]` 等 DOM；宿主升级需复核；真实 iOS/Android 键盘动画期间 visible band 更新与 `keepAnswerVisible` 时机仍待真机验收；全屏时 follow 列滑动被直接停掉（当前卡片等待回答时本就不处于流式）。
