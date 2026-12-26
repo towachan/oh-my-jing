@@ -19,7 +19,7 @@ const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
 
 const readDock = (page) => page.evaluate(() => {
-  const effort = document.querySelector('[data-composer-card] [class*="_triggerEffort"]')
+  const effort = document.querySelector('[data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])')
   const ctx = document.querySelector('[data-composer-dock] [class*="_trigger"][aria-label*="%"]')
   const fill = ctx ? ctx.querySelector('circle[class*="_fill"]') : null
   const cs = (el) => (el ? getComputedStyle(el) : null)
@@ -59,7 +59,7 @@ const resolveVar = (page, name) => page.evaluate((n) => {
   return color
 }, name)
 const setEffort = async (page, label) => {
-  await page.locator('[data-composer-card] [class*="_triggerEffort"]').first().evaluate((el, next) => { el.textContent = next }, label)
+  await page.locator('[data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])').first().evaluate((el, next) => { el.textContent = next }, label)
   await page.waitForTimeout(160)
 }
 const setStatText = async (page, stat, text) => {

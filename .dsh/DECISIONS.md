@@ -1255,3 +1255,12 @@
 - 理由: 0.4 下 View 必须自己用 flex 占满 viewArea；0.3 下同 CSS 仍正常；隔离 worktree 不触发生产 HMR。
 - 来源: `dev-server-setup/docs/DSH-升级-0.4-oh-my-jing交接.md`、`v0.4.0-alpha.2/conversation-scroll-marks` 指南；分支测试 0.4 隔离前缀与 0.3 全局回归通过。
 - 遗留风险: 分支未合入 main / 未部署；0.4 测试用 `--ignore-scripts` 临时前缀，原生依赖未按正式安装验证；停服窗口按 dev-server-setup 执行步骤 1.5 合入。
+
+## [2026-12-26T20:45:00+08:00] DSH 0.4.0-alpha.2 已上线后的收尾
+- 状态: accepted
+- 上下文: 用户升级 DSH 到 0.4.0-alpha.2 并把 `dsh-0.4-alpha2` 合入 main；升级后全量 Chromium 回归暴露 0.4 输入框推理等级 DOM 从 `_triggerEffort` 变为 `_triggerCaption`，composer/dock-colors 两测试失败。
+- 方案: 保留 0.3/0.4 双选择器 `:is([class*="_triggerEffort"], [class*="_triggerCaption"])`（CSS/JS scan/测试/契约同步）；更新 handoff/plan/testing/chat-dom-contract；main 合并后推送并清理 worktree/本地分支。验证 0.4 运行态全量 Chromium 31/31（93.3s）、WebKit 移动 3/3（47s）、composer 45/45、dock-colors 32/32、单测 42/42、build check 通过。
+- 备选: 只选 0.4 新类名（破坏 0.3 回退，否）；只改测试不改样式（0.4 推理等级无配色，否）；忽略 0.4 回归（已实际失败，否）。
+- 理由: 0.4 已替换宿主的 effort 触发器类名；双选择器对旧版无副作用；测试和契约同步防止升级漂移。
+- 来源: 用户 2026-12-26「dsh 升级完毕 我把0.4的分支也合进main了」；0.4 全量测试输出；分支 `780952f` 与本次收尾提交。
+- 遗留风险: 真机 Firefox/Safari、Podman/nerdctl JSON、旧监控历史迁移未验证；无强制待办。

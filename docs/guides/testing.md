@@ -58,11 +58,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - `test/fixtures/spanner-session.json`：从用户会话「查询 Google Spanner CG 的作用」抽取的 7 轮 `prompt` / `reasoning` / `text`（只取文本，不含工具调用与路径）。
 - 对应场景：`spanner-session`（第 7 轮：reasoning 809 字、text 1339 字，4/8 字分片 20ms）、`spanner-long`（第 3 轮：reasoning 1850 字、text 2746 字）。宽列 1900 下 `spanner-session`：flowFrames 93、运行期 think 顶部每帧 ≤7px、结束收合 278→…→32 平滑（180ms）。
 
-## DSH 0.4 隔离验证（worktree 准备）
+## DSH 0.4 运行态与隔离验证
 
-- 0.3 基线：使用 PATH 上的 `dsh`（0.3.0-rc.4）；0.4：把 `npm install --prefix <临时前缀> @deepseek-ai/dsh@0.4.0-alpha.2 --ignore-scripts` 的 `<前缀>/node_modules/.bin` 放到 PATH 最前（不安装全局、不改生产 profile），再运行同一测试。
-- 2026-12-26 G6（去掉 `data-conversation-composer-overlay`、监控 root 改 `flex:1 1 0`/`overflow:hidden`）：0.4.0-alpha.2 下 `system-monitor` 16/16、`system-monitor-mobile` 18/18、`embedded` 15/15、`session-activity-groups` 10/10；0.3.0-rc.4 下 `system-monitor` 16/16、`system-monitor-mobile` 18/18、单测 42/42；`build-client --check` 通过。
-- `system-monitor` 测试现在等待 8 张卡片与 4 张表格全部渲染后再断言（避免 0.3 下容器表数据晚到造成偶发 tables=3）。
+- 当前实机已升级到 **DSH 0.4.0-alpha.2**；0.3.0-rc.4 的测试基线保留在历史轮次。升级前隔离验证方法：把 `npm install --prefix <临时前缀> @deepseek-ai/dsh@0.4.0-alpha.2 --ignore-scripts` 的 `<前缀>/node_modules/.bin` 放到 PATH 最前，不修改全局/生产 profile。
+- 2026-12-26 G6（去掉 `data-conversation-composer-overlay`、监控 root 改 `flex:1 1 0`/`overflow:hidden`）：0.4 下 `system-monitor` 16/16、`system-monitor-mobile` 18/18、`embedded` 15/15、`session-activity-groups` 10/10；0.3 下 `system-monitor` 16/16、`system-monitor-mobile` 18/18、单测 42/42。
+- 升级后运行态：0.4 全量 Chromium **31/31（93.3s，jobs 6）**、WebKit 移动子集 3/3（47s）；适配 0.4 输入框推理等级 DOM（`_triggerEffort` / `_triggerCaption` 双选择器）后 `composer` 45/45、`dock-colors` 32/32；单测 42/42、`build-client --check` 通过。
+- `system-monitor` 测试等待 8 张卡片与 4 张表格全部渲染后再断言（避免 0.3 下容器表数据晚到造成偶发 tables=3）。
 
 ## 边界
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。

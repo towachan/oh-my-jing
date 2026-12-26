@@ -132,7 +132,7 @@ try {
     const dock = document.querySelector('[data-composer-dock]')
     const add = card?.querySelector('[class*="_add"]')
     const primary = card?.querySelector('button[class*="_primary"]')
-    const effort = card?.querySelector('[class*="_triggerEffort"]')
+    const effort = card?.querySelector(':is([class*="_triggerEffort"], [class*="_triggerCaption"])')
     const pill = dock?.querySelector('[data-composer-stat] [class*="_pill"]')
     const meter = dock?.querySelector('[class*="_trigger"]')
     const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }

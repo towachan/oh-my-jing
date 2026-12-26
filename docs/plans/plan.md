@@ -17,14 +17,14 @@
 
 ## 未验证与风险
 
-- DSH 0.4 运行态（当前实机 0.3.0-rc.4）；Podman/nerdctl 真实 JSON 字段；旧监控历史库未自动迁移；真实长 IME / Firefox / Safari（`@scope` 等）未实测。
+- DSH 0.4.0-alpha.2 已上线并完成运行态全量回归（Chromium 31/31、WebKit 移动 3/3；G6 + 输入框 effort 兼容已修）；Podman/nerdctl 真实 JSON 字段；旧监控历史库未自动迁移；真实长 IME / Firefox / Safari（`@scope` 等）未实测。
 - 系统监控多个 embedded 子代理同时打开的资源占用未实机验证。
 - 文档检查脚本不校验标题锚点、外部链接、非 Markdown 引用；外链/真实页面观感仍需人工验收。
 
 ## 可选后续（未拍板）
 
 - M6 工坊 / 跟随模型；M4 chat-files、row-skip、message-actions；`composer-markdown` 草稿 Markdown/公式原位渲染评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea。
-- 升级 DSH 后做 0.4 运行态复核（`apply(ctx, pluginConfig)`、DOM 契约、插件声明）。
+- 0.4 运行态复核已完成；后续升级 DSH 时继续按 DOM 契约复核 `apply(ctx, pluginConfig)`、插件声明与新迁移指南。
 
 ## 文档地图
 
