@@ -87,7 +87,7 @@ try {
   const before = await read(page)
 
   // Edit opens the form by default; preview takes over without touching saved data.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   const opened = await read(page)
   check('external theme editor opens the form view by default', opened.form && !opened.json, opened)
@@ -107,7 +107,7 @@ try {
     && cancelled.rev.startsWith('preview:') === false && cancelled.form === false, cancelled)
 
   // Edit form and save: color persists to Host.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await setColor(page.locator('.dsh-jing-theme-form input[aria-label="secondary"]'), '#2e7d32')
   await page.waitForTimeout(250)
@@ -119,7 +119,7 @@ try {
     && afterSave.brand !== before.brand && afterSave.rev.startsWith('preview:') === false, { savedColor, afterSave })
 
   // Design override is partial and previews; reset removes it; save writes only overrides.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await page.locator('details[data-design-group="shape"] summary').click()
   await page.locator('.dsh-jing-theme-form input[aria-label="panelRadius"]').fill('26')
@@ -130,14 +130,13 @@ try {
   await waitFor(async () => (await read(page)).form === false)
   const designFile = JSON.parse(fs.readFileSync(savedHostFile, 'utf8')).theme.design
   check('partial design override is saved without materialising defaults', JSON.stringify(designFile) === JSON.stringify({ shape: { panelRadius: 26 } }), designFile)
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   const reset = await page.locator('[data-theme-reset="shape.panelRadius"]').count()
-  if (reset > 0) {
-    await page.locator('details[data-design-group="shape"] summary').click()
-    await page.locator('[data-theme-reset="shape.panelRadius"]').click()
-    await waitFor(async () => (await read(page)).radius !== '26px', 4000)
-  }
+  check('overridden design field exposes a reset control', reset === 1, reset)
+  await page.locator('details[data-design-group="shape"] summary').click()
+  await page.locator('[data-theme-reset="shape.panelRadius"]').click()
+  await waitFor(async () => (await read(page)).radius !== '26px', 4000)
   const defaultRadius = await read(page)
   check('reset-to-default removes the design override and restores the default value', defaultRadius.radius !== '26px', defaultRadius)
   await page.locator('.dsh-jing-theme-save').click()
@@ -145,7 +144,7 @@ try {
   check('reset override is saved as no design override', JSON.parse(fs.readFileSync(savedHostFile, 'utf8')).theme.design === undefined)
 
   // JSON/form sync.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await page.locator('.dsh-jing-theme-editor-tab[data-theme-editor-tab="json"]').click()
   await page.waitForSelector('.dsh-jing-theme-json')
@@ -160,15 +159,46 @@ try {
   await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
 
   // customCss field in the form updates style preview.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await page.locator('.dsh-jing-theme-form textarea[data-theme-custom-css]').fill(':scope { --dsh-jing-css-probe: rgb(20, 30, 40); }')
   await waitFor(async () => (await read(page)).customStyle.includes('--dsh-jing-css-probe'), 4000)
   check('form customCss field previews scoped custom CSS', (await read(page)).customStyle.includes('@scope'))
   await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
 
+  // Invalid JSON blocks switching back to the form (no silent discard).
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
+  await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
+  await page.locator('.dsh-jing-theme-editor-tab[data-theme-editor-tab="json"]').click()
+  await page.locator('.dsh-jing-theme-json').fill('{ broken json')
+  const blocked = await page.locator('.dsh-jing-theme-editor-tab[data-theme-editor-tab="form"]').isDisabled()
+  check('invalid JSON disables switching back to the form view', blocked === true, blocked)
+  await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
+
+  // Local customCss validation failure clears the live preview (reverts saved theme).
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
+  await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
+  await setColor(page.locator('.dsh-jing-theme-form input[aria-label="secondary"]'), '#336699')
+  await waitFor(async () => (await read(page)).rev.startsWith('preview:'), 4000)
+  await page.locator('.dsh-jing-theme-form textarea[data-theme-custom-css]').fill('@import url("https://evil.example/x.css");')
+  await page.locator('.dsh-jing-theme-save').click()
+  await waitFor(async () => (await read(page)).rev.startsWith('preview:') === false, 4000)
+  const rejected = await read(page)
+  check('local invalid customCss rejection clears preview and reports an error', rejected.rev.startsWith('preview:') === false && rejected.error.includes('customCss'), rejected)
+  await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
+
+  // Copy mode allows editing the new id in the form (edit mode locks it).
+  await page.locator('.dsh-jing-theme-tools .dsh-jing-theme-button', { hasText: '复制为自定义' }).click()
+  await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="copy"]')
+  const copyId = page.locator('.dsh-jing-theme-form input[aria-label="主题 id"]')
+  const copyIdEnabled = await copyId.isEnabled()
+  await copyId.fill('copy-form-theme')
+  const copyIdValue = await copyId.inputValue()
+  check('copy mode form allows editing the theme id', copyIdEnabled && copyIdValue === 'copy-form-theme', { copyIdEnabled, copyIdValue })
+  await page.locator('.dsh-jing-theme-editor .dsh-jing-theme-button', { hasText: '取消' }).click()
+
   // 390px mobile layout with form + expanded design group.
-  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑 JSON' }).click()
+  await page.locator('.dsh-jing-palette-card[data-theme-id="form-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '编辑主题' }).click()
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="edit"]')
   await page.locator('details[data-design-group="dock"] summary').click()
   await page.setViewportSize({ width: 390, height: 844 })

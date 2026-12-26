@@ -1710,13 +1710,7 @@ window.__ModuleLoader__.load({
           while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
           if (css[cursor] !== ')') return 'invalid-custom-css'
         } else {
-          const start = cursor
-          while (cursor < css.length && css[cursor] !== ')') {
-            if (/["'\s(]/.test(css[cursor])) return 'invalid-custom-css'
-            cursor += 1
-          }
-          if (cursor >= css.length) return 'invalid-custom-css'
-          url = css.slice(start, cursor)
+          return 'invalid-custom-css'
         }
         if (!/^data:image\/svg\+xml,/i.test(url)) return 'invalid-custom-css'
         let decoded = url.slice('data:image/svg+xml,'.length)
@@ -1787,10 +1781,23 @@ window.__ModuleLoader__.load({
         }
         return ''
       }
-      return `@scope (body[data-oh-my-jing][data-dsh-jing-palette="${theme.id}"]) to (.dsh-jing-settings) {\n${css}\n}`
+      const scoped = `@scope (body[data-oh-my-jing][data-dsh-jing-palette="${theme.id}"]) to (.dsh-jing-settings) {\n${css}\n}`
+      try {
+        const sheet = new window.CSSStyleSheet()
+        sheet.replaceSync(scoped)
+        if (sheet.cssRules.length !== 1 || !(sheet.cssRules[0] instanceof window.CSSScopeRule)) {
+          if (!warnedCssScope) { warnedCssScope = true; try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {} }
+          return ''
+        }
+      } catch {
+        if (!warnedCssScope) { warnedCssScope = true; try { console.warn('[oh-my-jing] customCss skipped: scoped stylesheet validation failed') } catch {} }
+        return ''
+      }
+      return scoped
     }
     const isSafeExternalTheme = (theme) => {
       if (!isPlainObject(theme) || hasUnsafeKeys(theme)) return false
+      if (Object.prototype.hasOwnProperty.call(theme, 'customCss') && customCssError(theme.customCss) !== null) return false
       for (const key of Object.keys(theme)) if (!EXTERNAL_THEME_KEYS.has(key)) return false
       if (typeof theme.id !== 'string' || !THEME_ID_PATTERN.test(theme.id) || theme.id === 'import') return false
       if (BUILTIN_THEME_IDS.has(theme.id)) return false
@@ -4267,6 +4274,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-theme-design-count { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 .dsh-jing-theme-design-body { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 1px solid var(--dsw-alias-border-l2); min-width: 0; }
 .dsh-jing-theme-design-subgroup { display: flex; flex-direction: column; gap: 6px; padding-left: 8px; border-left: 1px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-theme-design-subgroup-header { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dsh-jing-theme-design-child { min-width: 0; }
 .dsh-jing-theme-editor .dsh-jing-theme-custom-css { min-height: 130px; font-family: var(--dsh-jing-font-code, var(--dsw-font-mono, ui-monospace, monospace)); }
 .dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-text,
@@ -4447,7 +4455,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeImport: '导入 JSON',
         themeExport: '导出当前主题',
         themeCopy: '复制为自定义',
-        themeEdit: '编辑 JSON',
+        themeEdit: '编辑主题',
         themeDelete: '删除',
         themeCustomBadge: '自定义',
         themeJsonTitleImport: '导入主题 JSON',
@@ -4458,6 +4466,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeFormView: '表单',
         themeJsonView: 'JSON',
         themeResetField: '恢复默认',
+        themeResetGroup: '恢复本组默认',
         themeRemoveItem: '移除',
         themeAddItem: '添加',
         themeFieldId: '主题 id',
@@ -4495,7 +4504,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.invalid-json': 'JSON 解析失败',
         'themeErr.invalid-custom-css': 'customCss 包含不安全的 CSS 语法或内容。',
         'themeErr.custom-css-too-large': 'customCss 超过 64 KiB 限制。',
-        'themeErr.custom-css-unsupported': 'customCss 仅支持主题 B2 阶段，B1 请先移除该字段。',
+        'themeErr.custom-css-unsupported': 'customCss 仅支持外部主题；若宿主尚未重启加载主题 B2，请重启 DSH 后再保存。',
         'themeErr.reserved-id': '该主题 id 与内置主题或保留名冲突，请改名。',
         'themeErr.theme-exists': '已存在同 id 的自定义主题，请改名或编辑现有主题。',
         'themeErr.id-mismatch': '主题 id 与正在编辑的主题不一致。',
@@ -4677,7 +4686,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeImport: 'Import JSON',
         themeExport: 'Export current theme',
         themeCopy: 'Copy as custom',
-        themeEdit: 'Edit JSON',
+        themeEdit: 'Edit theme',
         themeDelete: 'Delete',
         themeCustomBadge: 'Custom',
         themeJsonTitleImport: 'Import theme JSON',
@@ -4688,6 +4697,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeFormView: 'Form',
         themeJsonView: 'JSON',
         themeResetField: 'Reset to default',
+        themeResetGroup: 'Reset group',
         themeRemoveItem: 'Remove',
         themeAddItem: 'Add',
         themeFieldId: 'Theme id',
@@ -4725,7 +4735,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         'themeErr.invalid-json': 'Invalid JSON',
         'themeErr.invalid-custom-css': 'customCss contains unsafe or invalid CSS.',
         'themeErr.custom-css-too-large': 'customCss exceeds the 64 KiB limit.',
-        'themeErr.custom-css-unsupported': 'customCss is only supported in theme B2; remove it for B1.',
+        'themeErr.custom-css-unsupported': 'customCss is only supported for external themes; if DSH has not been restarted for theme B2, restart it and save again.',
         'themeErr.reserved-id': 'This theme id conflicts with a built-in theme or reserved name; choose another id.',
         'themeErr.theme-exists': 'A custom theme with this id already exists; rename it or edit the existing theme.',
         'themeErr.id-mismatch': 'Theme id does not match the theme being edited.',
@@ -5765,10 +5775,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           else emitDesign(setAtPath(override, path, value))
         }
         const clearOverride = (path) => emitDesign(deleteAtPath(override, path))
-        const renderArrayField = (base, value, path, label, keyName) => {
+        const renderArrayField = (base, value, path, rawLabel, keyName) => {
+          const label = path.length > 1 ? path.slice(1).join('.') : rawLabel
           const array = Array.isArray(value) ? value : []
           const replace = (next) => setOverride(path, next)
           const remove = (index) => replace(array.filter((_entry, at) => at !== index))
+          const reset = hasAtPath(override, path) ? h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t }) : null
           const isStops = path.includes('contextStops')
           const isTones = path.includes('statToneColors')
           const add = () => {
@@ -5791,7 +5803,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               h('span', { className: 'dsh-jing-theme-array-row' },
                 h(ThemeNumberField, { value: pair[0], label: `${label}[0]`, onChange: (v) => replace([Math.max(0, Math.min(100, v)), 100 - Math.max(0, Math.min(100, v))]) }),
                 h(ThemeNumberField, { value: pair[1], label: `${label}[1]`, onChange: (v) => replace([100 - Math.max(0, Math.min(100, v)), Math.max(0, Math.min(100, v))]) }),
-                h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t })))
+                reset))
           }
           const minItems = keyName === 'textMix' ? 2 : keyName === 'statToneColors' || isTones ? 1 : 2
           return h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
@@ -5810,7 +5822,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 h('button', { type: 'button', className: 'dsh-jing-theme-reset', disabled: array.length <= minItems, 'aria-label': `${t('themeRemoveItem')} ${label} ${index + 1}`, onClick: () => remove(index) }, '−'))),
               h('div', { className: 'dsh-jing-theme-editor-actions' },
                 h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: array.length >= 64, onClick: add }, t('themeAddItem')),
-                h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t }))))
+                reset)))
         }
         const renderNode = (base, value, path, keyName) => {
           const label = keyName ?? path[path.length - 1] ?? ''
@@ -5838,6 +5850,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           }
           if (isPlainObject(base)) {
             return h('div', { className: 'dsh-jing-theme-design-subgroup' },
+              path.length > 1 ? h('div', { className: 'dsh-jing-theme-design-subgroup-header' }, h('span', { className: 'dsh-jing-theme-field-label' }, label), reset) : null,
               Object.keys(base).map((key) => h('div', { key, className: 'dsh-jing-theme-design-child' }, renderNode(base[key], value?.[key], [...path, key], key))))
           }
           return null
@@ -5850,12 +5863,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 h('span', null, t(`themeDesignGroup.${groupKey}`)),
                 count > 0 ? h('span', { className: 'dsh-jing-theme-design-count' }, `${count} override`) : null),
               h('div', { className: 'dsh-jing-theme-design-body' },
+                count > 0 ? h('div', { className: 'dsh-jing-theme-editor-actions' },
+                  h('button', { type: 'button', className: 'dsh-jing-theme-button', 'data-theme-reset': groupKey, onClick: () => clearOverride([groupKey]) }, t('themeResetGroup'))) : null,
                 renderNode(DESIGN_DEFAULTS[groupKey], effective[groupKey], [groupKey], groupKey),
                 groupKey === 'dock' ? h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeDockHint')) : null))
           }))
       }
 
-      const ThemeForm = ({ draft, onDraft, t }) => {
+      const ThemeForm = ({ draft, onDraft, t, idLocked = false }) => {
         const update = (patch) => onDraft({ ...draft, ...patch })
         const name = isPlainObject(draft.name) ? draft.name : { zh: typeof draft.name === 'string' ? draft.name : '', en: typeof draft.name === 'string' ? draft.name : '' }
         const setColor = (key, value) => update({ [key]: value })
@@ -5864,7 +5879,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const setSwatches = (next) => update({ swatch: next })
         return h('div', { className: 'dsh-jing-theme-form' },
           h('div', { className: 'dsh-jing-theme-field-grid' },
-            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldId')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: draft.id ?? '', disabled: true, readOnly: true, 'aria-label': t('themeFieldId') })),
+            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldId')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: draft.id ?? '', disabled: idLocked, readOnly: idLocked, 'aria-label': t('themeFieldId'), onChange: (event) => { if (!idLocked) update({ id: event.target.value }) } })),
             h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldNameZh')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: name.zh ?? '', 'aria-label': t('themeFieldNameZh'), onChange: (event) => update({ name: { ...name, zh: event.target.value } }) })),
             h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldNameEn')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: name.en ?? '', 'aria-label': t('themeFieldNameEn'), onChange: (event) => update({ name: { ...name, en: event.target.value } }) }))),
           h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
@@ -5872,7 +5887,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             h('div', { className: 'dsh-jing-theme-array' },
               swatches.map((color, index) => h('span', { className: 'dsh-jing-theme-array-row', key: index },
                 h(ThemeColorField, { value: color, label: `${t('themeFieldSwatch')} ${index + 1}`, onChange: (value) => setSwatches(swatches.map((entry, at) => at === index ? value : entry)) }),
-                h('button', { type: 'button', className: 'dsh-jing-theme-reset', disabled: swatches.length <= 2, onClick: () => setSwatches(swatches.filter((_entry, at) => at !== index)) }, '−'))),
+                h('button', { type: 'button', className: 'dsh-jing-theme-reset', disabled: swatches.length <= 2, 'aria-label': `${t('themeRemoveItem')} ${t('themeFieldSwatch')} ${index + 1}`, onClick: () => setSwatches(swatches.filter((_entry, at) => at !== index)) }, '−'))),
               h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: swatches.length >= 8, onClick: () => setSwatches([...swatches, '#336699']) }, t('themeAddItem')))),
           h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldSeeds')),
           h('div', { className: 'dsh-jing-theme-field-grid' },
@@ -5889,7 +5904,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 h(ThemeColorField, { value: draft[mode]?.[key], label: `${mode}.${key}`, onChange: (value) => setBase(mode, key, value) })))))),
           h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldCustomCss')),
           !supportsCssScope() ? h('div', { className: 'dsh-jing-theme-missing', role: 'status' }, t('themeCustomCssUnsupported')) : null,
-          h('textarea', { className: 'dsh-jing-theme-custom-css', 'data-theme-custom-css': '', 'aria-label': t('themeFieldCustomCss'), value: draft.customCss ?? '', placeholder: ':scope { ... }', spellCheck: false, onChange: (event) => update({ customCss: event.target.value }) }),
+          h('textarea', { className: 'dsh-jing-theme-custom-css', 'data-theme-custom-css': '', 'aria-label': t('themeFieldCustomCss'), value: draft.customCss ?? '', placeholder: ':scope { ... }', spellCheck: false, onChange: (event) => {
+            const value = event.target.value
+            const next = { ...draft }
+            if (value === '') delete next.customCss
+            else next.customCss = value
+            onDraft(next)
+          } }),
           h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeCustomCssHint')),
           h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldDesign')),
           h(ThemeDesignForm, { draft, onDraft, t }),
@@ -6091,7 +6112,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           setThemeEditor((current) => {
             if (current === null || current.view === view) return current
             if (view === 'form') {
-              if (current.draft === null) { setThemeError(t('themeErr.invalid-json')); return current }
+              if (current.draft === null || current.jsonError !== '') { setThemeError(t('themeErr.invalid-json')); return current }
               return { ...current, view }
             }
             return { ...current, view, text: current.draft !== null ? JSON.stringify(current.draft, null, 2) : current.text }
@@ -6113,7 +6134,12 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           }
           if (Object.prototype.hasOwnProperty.call(parsed, 'customCss')) {
             const cssError = customCssError(parsed.customCss)
-            if (cssError !== null) { setThemeError(themeErrorMessageFromCode(cssError)); return }
+            if (cssError !== null) {
+              clearPreviewTimer()
+              setThemePreview(null)
+              setThemeError(themeErrorMessageFromCode(cssError))
+              return
+            }
           }
           if (themeEditor.mode === 'edit' && parsed.id !== themeEditor.id) {
             setThemeError(t('themeErr.id-mismatch'))
@@ -6174,7 +6200,6 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (!response.ok) { setThemeError(themeErrorText(payload)); return }
             if (themesHost !== null) await themesHost.refreshNow()
             else installExternalThemes([...externalThemeMap.values()].filter((entry) => entry.id !== theme.id))
-            if (themeEditor !== null && themeEditor.id === theme.id) setThemeEditor(null)
             const currentPrefs = getPrefs()
             if (themeEditor !== null && (themeEditor.id === theme.id || themeEditor.draft?.id === theme.id)) closeThemeEditor()
             if (currentPrefs.palette === theme.id) writePrefs({ palette: DEFAULT_THEME_ID })
@@ -6266,7 +6291,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                     h('div', { className: 'dsh-jing-theme-editor-title' }, t(themeEditor.mode === 'edit' ? 'themeJsonTitleEdit' : themeEditor.mode === 'copy' ? 'themeJsonTitleCopy' : 'themeJsonTitleImport')),
                     h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeJsonDesc')),
                     h('div', { className: 'dsh-jing-theme-editor-tabs', role: 'tablist', 'aria-label': t('themeFieldDesign') },
-                      h('button', { type: 'button', role: 'tab', className: 'dsh-jing-theme-editor-tab', 'data-theme-editor-tab': 'form', 'aria-selected': themeEditor.view === 'form' ? 'true' : 'false', disabled: themeBusy || themeEditor.draft === null, onClick: () => switchThemeEditorView('form') }, t('themeFormView')),
+                      h('button', { type: 'button', role: 'tab', className: 'dsh-jing-theme-editor-tab', 'data-theme-editor-tab': 'form', 'aria-selected': themeEditor.view === 'form' ? 'true' : 'false', disabled: themeBusy || themeEditor.draft === null || themeEditor.jsonError !== '', onClick: () => switchThemeEditorView('form') }, t('themeFormView')),
                       h('button', { type: 'button', role: 'tab', className: 'dsh-jing-theme-editor-tab', 'data-theme-editor-tab': 'json', 'aria-selected': themeEditor.view === 'json' ? 'true' : 'false', disabled: themeBusy, onClick: () => switchThemeEditorView('json') }, t('themeJsonView'))),
                     themeEditor.mode === 'import'
                       ? h('div', { className: 'dsh-jing-theme-editor-actions' },
@@ -6284,7 +6309,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                           }),
                           themeEditor.jsonError ? h('div', { className: 'dsh-jing-theme-error', role: 'alert' }, themeEditor.jsonError) : null)
                       : themeEditor.draft !== null
-                        ? h(ThemeForm, { draft: themeEditor.draft, onDraft: (next) => updateThemeDraft(next), t })
+                        ? h(ThemeForm, { draft: themeEditor.draft, onDraft: (next) => updateThemeDraft(next), t, idLocked: themeEditor.mode === 'edit' })
                         : null,
                     prefs.themeEnabled === false ? h('div', { className: 'dsh-jing-theme-notice' }, t('themePreviewDisabled')) : null,
                     h('div', { className: 'dsh-jing-theme-editor-actions' },
@@ -13298,7 +13323,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             return
           }
           const theme = previewTheme !== null ? previewTheme : (typeof id === 'string' ? resolveTheme(id) : id)
-          const resolvedId = theme?.id ?? id
           const sig = themeSignature(theme)
           if (sig === appliedThemeSig && paletteDispose !== null && paletteStyleElement !== null) { applyCustomCss(theme); return }
           activeDesign = resolveDesign(theme)

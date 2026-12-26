@@ -293,13 +293,7 @@ function validateCustomCss(css, where = 'customCss') {
       while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
       if (css[cursor] !== ')') fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
     } else {
-      const start = cursor
-      while (cursor < css.length && css[cursor] !== ')') {
-        if (/["'\s(]/.test(css[cursor])) fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
-        cursor += 1
-      }
-      if (cursor >= css.length) fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
-      url = css.slice(start, cursor)
+      fail(`${where} URL values must be quoted`, 'invalid-custom-css', where)
     }
     if (!/^data:image\/svg\+xml,/i.test(url)) fail(`${where} may only embed data:image/svg+xml URLs`, 'invalid-custom-css', where)
     try { checkDecodedSvg(url.slice('data:image/svg+xml,'.length), where) } catch (error) {
