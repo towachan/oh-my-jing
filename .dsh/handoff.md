@@ -21,7 +21,7 @@
 
 ## 下一步
 
-- **待办（用户要求暂缓）**：当前其他会话还在跑，**先不要重启 DSH 宿主**；空闲后重启以加载新增 `/oh-my-jing/prefs` Host 路由，再刷新页面验证 localStorage→Host 迁移、pending 与跨浏览器聚焦回读。重启前客户端会自动 localStorage-only 回退，不丢设置。
+- **Host prefs 重启待办：已完成（2026-12-26 用户已重启）**：`/oh-my-jing/prefs` 路由已加载；实测 `$DSH_HOME/oh-my-jing/prefs.json` 已生成（mode 600，mtime 13:49），说明迁移/写入链路已跑通；后续可继续刷新页面核对 revision 与跨浏览器聚焦回读。此前重启前客户端会 localStorage-only 回退，不丢设置。
 1. 已完成（用户确认）：设置页补充信息来源/工具图标规则与系统监控已刷新验证；运维仓 已停旧 Flask systemd、清 9091/UFW（旧监控服务 inactive/disabled、9091 无监听）。
 2. 用户设置 Host 持久化已实现并推送：`$DSH_HOME/oh-my-jing/prefs.json` + owner-only `/oh-my-jing/prefs` GET/PATCH/PUT + localStorage 缓存/pending/迁移/聚焦回读；测试 helper `test/prefs-helper.mjs`（既有 e2e 已全量迁移）。主题 B 仍仅设计文档：`docs/theme-b-plan.md`（B1 外部主题 JSON Host/UI；B2 customCss/可视化编辑器），实现前按 Pre-flight。
 3. 可选后续：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea/真实长 IME/Firefox/Safari。
