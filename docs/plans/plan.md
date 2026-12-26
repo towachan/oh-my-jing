@@ -18,23 +18,36 @@
 
 ## 手机端适配计划（2026-12-26 调研排期）
 
-> 来源：[dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile) 调研（外部仓库只支持宿主 `<0.4.0`，只借机制不借代码；本机宿主 0.4 已有 `<768px` 原生抽屉，本插件不接管抽屉/手势）。按优先级从上到下推进；每项先做设计/真机验证再落地。
+> 来源：[dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile) 调研（外部仓库只支持宿主 `<0.4.0`，只借机制不借代码；本机宿主 0.4 已有 `<768px` 原生抽屉，本插件不接管抽屉/手势）。按「简单低风险 → 需要少量 JS/真机验证 → 高风险」排序；每项先做设计/真机验证再落地。
 
-1. **iOS 输入聚焦缩放守卫**：自有文本控件（`.dsh-jing-theme-input`、`.dsh-jing-theme-editor textarea`、`.dsh-jing-activity-select`、`.dsh-jing-mon-input`）在 iOS/粗指针下抬到 `≥16px`，保留 pinch-zoom、不写 `maximum-scale`；验收：iOS 真机点设置输入框不放大，390/320 设置页不溢出。
-2. **`viewport-fit=cover` 与安全区完整处理**：宿主 `index.html` 无 `viewport-fit=cover`，现有 `env(safe-area-inset-bottom)` 取 0；客户端认领 viewport meta（宿主重写/替换时重申、卸载还原），并补齐 top/bottom/left/right 安全区（frame、顶栏/抽屉、全屏面板 `fullscreen` 形态限定、composer seat），padding 与 `box-sizing: border-box` 成对；验收：CDP `Emulation.setSafeAreaInsetsOverride`（47px）+ iOS 真机 PWA，停靠形态不双重 padding。
-3. **`visualViewport` 键盘/可见带模型**（用户真机已复现：键盘弹起时输入框会往上顶）：引入 `visualViewport` 订阅与可见带；面板定位、运行行/回底按钮不再只依赖 `window.innerHeight` + `resize`/`scroll`；评估稳定高度（键盘不缩，弹层定高）与可见带（跟随键盘）两个变量，写 `:root` 变量前比较、两帧确认；验收：iOS 真机键盘弹起/收起，面板、回底与输入区不被盖、不跳。
-4. **手机回车换行**：宿主 0.4 仍 Enter 发送、Shift+Enter 换行，手机键盘无 Shift；移动档把普通回车改为换行（保留组合键/IME/命令菜单行为，按设置页惯例提供配置开关）；验收：手机键盘回车换行、发送按钮正常、IME 选词回车不误触发。
-5. **提问卡手动全屏 + 回答框可见区滚动**：在提问卡卡头提供手动展开/收起按钮，按可见带（顶栏底 → composer 顶）撑满；`focusin`/视口变化把回答框滚回可见区（不依赖全屏态）；验收：长问题 + 键盘弹起时打字数可看见、无上下猛跳。
-6. **四键会话跳转**：上一条/下一条/回顶/回底，落点按可见带顶对齐，顶部先 `loadOlder`；仅在用户手动滚动/手势后显示；验收：长会话跨页跳转落在选中提问上、`reduced-motion` 下不强制平滑。
-7. **选区时顶栏退出命中**：文字选区期间让顶栏退出命中测试，防止选区手柄拖到顶栏时视口跳顶；验收：Android/iOS 选区手柄拖动不触发视口瞬移。
-8. **图片灯箱缩放**：聊天图片点击打开灯箱，支持 1–4x 缩放、双击 2.5x、平移边界夹取；验收：390/320 竖屏与横屏图片不出视口、单击关闭。
-9. **返回键历史栈**：为抽屉/弹层/菜单/面板逐层预挂 history entry，返回键逐层关闭（优先派发 Escape 走宿主关闭路径）；注意 WebView 会丢弃同任务 `pushState`，只在关闭前预推；风险最高，排在交互项最后；验收：Android 返回键逐层关闭、不退出应用，iOS PWA 行为不回退。
-10. **工程与验收方法**：宿主补丁按 `@patch` 四要素（for/why/until/test）登记，可先落在 `docs/reference/chat-dom-contract.md`；结构门测试带变异自检；验收分 390 手机、桌面（含 900×700 鼠标窄桌面窗口，不开触摸仿真）、iOS 真机 + CDP safe-area 注入；按需补手机端调试读数入口（诊断信息不常驻 UI）。
-11. **长会话性能评估**：先量长会话滚动与打开面板的 longtask/帧耗时，再评估聊天区子块 `content-visibility: auto` + `contain-intrinsic-size`；需回归滚动跟随、面板延伸与高度估算。
-12. **同批既有手机端遗留**（可穿插在以上项之间）：插件详情页内联设置页手机适配、320 宽度设置页、process-column 单列模式手机行高。
+### 第一批：纯 CSS / 低风险（先做）
+
+1. **触屏按压反馈与 `:hover` 粘滞治理**：`(width < 768px) and (pointer: coarse)` + `(hover: none)` 下关闭 `-webkit-tap-highlight-color`，用 `:active` 内阴影 + 图标按钮 `scale(.96)` 提供按压反馈（排除选中/禁用控件，`prefers-reduced-motion` 下关闭动效）；把自有 15 条 `:hover` 规则收进 `@media (hover: hover)`（`client.js:2524` 等）。验收：390/320 点击有反馈、松手不粘滞，桌面 hover 行为不变。
+2. **iOS 文本输入 ≥16px 聚焦缩放守卫**：自有文本控件（`.dsh-jing-theme-input`、`.dsh-jing-theme-editor textarea`、`.dsh-jing-activity-select`、`.dsh-jing-mon-input`）在 iOS/粗指针下抬到 `≥16px`，保留 pinch-zoom、不写 `maximum-scale`；验收：iOS 真机点设置输入框不放大，390/320 设置页不溢出。
+3. **自有控件触控热区**：设置 tab、开关、分段按钮、主题按钮等小控件在手机档抬到可点高度，或用 `::after { inset: -6 ~ -10px }` 扩大命中区而不改视觉尺寸；验收：390/320 可点区 ≥40px、布局不溢出。
+4. **消息区移动端细节**：消息操作栏 `overflow:hidden` + 时间列单行省略；聊天内图片 `max-width:100%` + `max-height: min(40dvh, 220px)`；触屏隐藏 `[role="tooltip"]` 防粘滞。验收：390/320 操作栏不压时间戳、大图不占满屏、无残留 tooltip。
+5. **选区边界 `user-select` clamp**：顶栏、侧栏抽屉、输入区外壳禁止文本选择，正文与输入域放行；验收：Android/iOS 长按拖选不把整页或顶栏选中（与第 14 项配合）。
+6. **Markdown 宽表移动端补丁**：`.md-table-wide` 表头 `white-space: nowrap`、单元格 `min-width: 4.5em`（宿主 0.4 已有横滚与 `width:auto`）；验收：390/320 宽表可横滑、表头不被压成一字一行。
+7. **弹层与标签页移动端样式**：对话框 footer 按钮 `white-space: nowrap` + 整按钮换行；顶栏 tabs 单行横滚 + `touch-action: pan-x` + `overscroll-behavior-x: contain` + `scroll-snap`，滚动条隐藏或变细；验收：320 弹窗按钮不折行裁字、tabs 不竖排溢出。
+8. **提问卡移动端样式重排**：整卡作为唯一滚动区、body 不内滚、footer 吸底带底色、长文本 `overflow-wrap:anywhere`、`overflow-x:hidden`、卡头操作悬浮到右上并用 `::after` 扩 44px 热区、选项区收窄 padding；验收：长问题 + 键盘弹起时选项/回答可滚可点、不横向溢出（与第 12 项叠加）。
+
+### 第二批：需要少量 JS / 真机测量
+
+9. **`viewport-fit=cover` 与安全区完整处理**：宿主 `index.html` 无 `viewport-fit=cover`，现有 `env(safe-area-inset-bottom)` 取 0；客户端认领 viewport meta（宿主重写/替换时重申、卸载还原），并补齐 top/bottom/left/right 安全区（frame、顶栏/抽屉、全屏面板 `fullscreen` 形态限定、composer seat），padding 与 `box-sizing: border-box` 成对；验收：CDP `Emulation.setSafeAreaInsetsOverride`（47px）+ iOS 真机 PWA，停靠形态不双重 padding。
+10. **`visualViewport` 键盘/可见带模型**（用户真机已复现：键盘弹起时输入框会往上顶）：引入 `visualViewport` 订阅与可见带；面板定位、运行行/回底按钮不再只依赖 `window.innerHeight` + `resize`/`scroll`；评估稳定高度（键盘不缩，弹层定高）与可见带（跟随键盘）两个变量，写 `:root` 变量前比较、两帧确认；验收：iOS 真机键盘弹起/收起，面板、回底与输入区不被盖、不跳。
+11. **手机回车换行**：宿主 0.4 仍 Enter 发送、Shift+Enter 换行，手机键盘无 Shift；移动档把普通回车改为换行（保留组合键/IME/命令菜单行为，按设置页惯例提供配置开关）；验收：手机键盘回车换行、发送按钮正常、IME 选词回车不误触发。
+12. **提问卡手动全屏 + 回答框可见区滚动**：在提问卡卡头提供手动展开/收起按钮，按可见带（顶栏底 → composer 顶）撑满；`focusin`/视口变化把回答框滚回可见区（不依赖全屏态）；验收：长问题 + 键盘弹起时打字数可看见、无上下猛跳。
+13. **四键会话跳转**：上一条/下一条/回顶/回底，落点按可见带顶对齐，顶部先 `loadOlder`；仅在用户手动滚动/手势后显示；验收：长会话跨页跳转落在选中提问上、`reduced-motion` 下不强制平滑。
+14. **选区时顶栏退出命中**：文字选区期间让顶栏退出命中测试，防止选区手柄拖到顶栏时视口跳顶；验收：Android/iOS 选区手柄拖动不触发视口瞬移。
+15. **底部弹层化**：手机上的全屏下拉菜单（如模式选择）改居中底部卡片（圆角 16、顶部 grabber、`max-height: min(55dvh, 440px)`、细滚动条）；验收：390/320 菜单不出屏、选项可滚动可点。
+16. **图片灯箱缩放**：聊天图片点击打开灯箱，支持 1–4x 缩放、双击 2.5x、平移边界夹取，并修正宿主灯箱铺满全屏；验收：390/320 竖屏与横屏图片不出视口、单击关闭。
+17. **返回键历史栈**：为抽屉/弹层/菜单/面板逐层预挂 history entry，返回键逐层关闭（优先派发 Escape 走宿主关闭路径）；注意 WebView 会丢弃同任务 `pushState`，只在关闭前预推；风险最高，排在交互项最后；验收：Android 返回键逐层关闭、不退出应用，iOS PWA 行为不回退。
+18. **长会话性能评估**：先量长会话滚动与打开面板的 longtask/帧耗时，再评估聊天区子块 `content-visibility: auto` + `contain-intrinsic-size`，以及手机档降低/关闭 `backdrop-filter` 毛玻璃（当前 38 处）；需回归滚动跟随、面板延伸与高度估算。
+19. **工程与验收方法（贯穿全程）**：宿主补丁按 `@patch` 四要素（for/why/until/test）登记，可先落在 `docs/reference/chat-dom-contract.md`；结构门测试带变异自检；验收分 390 手机、桌面（含 900×700 鼠标窄桌面窗口，不开触摸仿真）、iOS 真机 + CDP safe-area 注入；按需补手机端调试读数入口（诊断信息不常驻 UI）。
+20. **同批既有手机端遗留**（可穿插在以上项之间）：插件详情页内联设置页手机适配、320 宽度设置页、process-column 单列模式手机行高。
 
 **非目标（2026-12-26 用户定）**：
-- 横屏键盘 composer 压实（调研 #4）：不做；原「横屏多行输入展开」并入此项。
+- 横屏键盘 composer 压实：不做；原「横屏多行输入展开」并入此项。
 - 平板（≥768px 触屏）专项适配：暂不需要，不引入平板档。
 
 ## 未验证与风险
