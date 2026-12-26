@@ -90,6 +90,50 @@ try {
   const back = await read()
   check('hot switch to column restores card styling', back.attr === true && back.border === '1px' && back.radius === '8px', back)
 
+  const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'zh-CN', colorScheme: 'dark' })
+  const mobilePage = await mobileContext.newPage()
+  mobilePage.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  await mobilePage.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await mobilePage.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await mobilePage.waitForTimeout(500)
+  mock.setScenario('multi-tool-slow')
+  await mobilePage.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+  await mobilePage.keyboard.type('手机端单列过程行高')
+  const mobilePrimary = mobilePage.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+  if (await mobilePrimary.count() > 0) await mobilePrimary.first().click()
+  else await mobilePage.locator('[data-composer-card] button[class*="_primary"]').first().click()
+  await mobilePage.waitForSelector('[data-step-process-body]:not([hidden])', { timeout: 20000 })
+  await mobilePage.waitForTimeout(900)
+  const mobile = await mobilePage.evaluate(() => {
+    const body = document.querySelector('[data-step-process-body]:not([hidden])')
+    const content = body?.querySelector('[data-step-process-content]')
+    const rows = content ? [...content.children].filter((el) => el.matches('[data-chat-flow-kind]') && el.getBoundingClientRect().height > 0) : []
+    const info = rows.map((el) => {
+      const rect = el.getBoundingClientRect()
+      const disclosure = el.querySelector('[data-disclosure-row]')
+      const think = el.querySelector('[data-variant="think"]:not([data-expanded])')
+      const subcall = el.querySelector('[data-current-subcall]')
+      const inner = disclosure ?? think ?? subcall
+      const ics = inner ? getComputedStyle(inner) : null
+      return {
+        kind: el.getAttribute('data-chat-flow-kind'),
+        top: rect.top, bottom: rect.bottom, h: rect.height, marginTop: getComputedStyle(el).marginTop,
+        inner: disclosure !== null ? 'disclosure' : think !== null ? 'think' : subcall !== null ? 'subcall' : null,
+        innerH: inner ? inner.getBoundingClientRect().height : 0,
+        innerMinH: ics?.minHeight ?? null,
+      }
+    })
+    const gaps = []
+    for (let i = 1; i < info.length; i += 1) gaps.push(info[i].top - info[i - 1].bottom)
+    return { attr: document.body.hasAttribute('data-dsh-jing-process-column'), docW: document.documentElement.scrollWidth, vw: innerWidth, count: info.length, gaps, info }
+  })
+  check('390 process-column: mobile rows keep the 36px card rhythm without gaps', mobile.attr && mobile.count >= 2
+    && mobile.gaps.every((gap) => Math.abs(gap) <= 1)
+    && mobile.info.every((row) => row.h >= 35 && row.h <= 37 && row.marginTop === '0px'
+      && Math.abs(row.innerH - 36) <= 1 && row.innerMinH === '36px')
+    && mobile.docW <= mobile.vw, mobile)
+  await mobilePage.screenshot({ path: path.join(SHOTS, 'process-column-mobile.png') })
+  await mobileContext.close()
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
   console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))

@@ -4048,6 +4048,26 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     margin-top: 2px;
     margin-bottom: 2px;
   }
+  /* Single-column process card on phones: keep the card's own 36px row rhythm
+     instead of mixing the flat layout's 20px compact rows (which left the
+     disclosure padding squeezing text and the 2px member margin splitting rows
+     away from their separators). */
+  body[data-oh-my-jing][data-dsh-jing-process-column] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-chat-flow-key] {
+    margin-top: 0 !important;
+  }
+  body[data-oh-my-jing][data-dsh-jing-process-column] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-disclosure-row] {
+    box-sizing: border-box;
+    height: calc(36px + var(--dsh-content-font-delta, 0px));
+    min-height: 36px;
+    padding-block: 6px;
+    line-height: 20px;
+    font-size: 13px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-process-column] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-variant="think"]:not([data-expanded]),
+  body[data-oh-my-jing][data-dsh-jing-process-column] [data-conversation-scroll] [data-chat-flow] [data-step-process-body] [data-current-subcall] {
+    height: calc(36px + var(--dsh-content-font-delta, 0px));
+    min-height: 36px;
+  }
 }
 /* Short landscape phones: compact header/column/composer so the transcript
    keeps a useful viewport; drop the stats dock and bottom seat padding. */
@@ -4776,11 +4796,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
   .dsh-jing-activity-remove { width: 40px; min-width: 40px; height: 40px; }
   .dsh-jing-mascot-button { min-height: 40px; }
   .dsh-jing-activity-row { flex-wrap: wrap; }
+  /* Rows wrap their control below the copy when the control (wide segmented
+     options, import buttons) leaves no readable room on 320–390px phones. */
+  .dsh-jing-settings-row,
+  .dsh-jing-settings-card-top { flex-wrap: wrap; row-gap: 8px; }
+  .dsh-jing-settings-row-text { flex: 1 1 100px; min-width: 100px; }
+  .dsh-jing-settings-row-control { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+  .dsh-jing-settings-row-control > .dsh-jing-segment { max-width: 100%; min-width: 0; }
   /* Hit-area expansion keeps the visual size while reaching touch size. */
   .dsh-jing-theme-reset, .dsh-jing-focus-chip button { position: relative; }
   .dsh-jing-theme-reset::after { content: ''; position: absolute; inset: -8px -4px; }
   .dsh-jing-focus-chip button::after { content: ''; position: absolute; inset: -8px -5px; }
   .dsh-jing-switch::after { content: ''; position: absolute; inset: -10px -4px; }
+}
+@media (max-width: 360px) {
+  .dsh-jing-segment-option { padding-inline: 8px; }
 }
 `
 
