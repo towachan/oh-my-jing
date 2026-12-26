@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成；主题 B1 + B2（Host 外部主题 JSON、`@scope` customCss、可视化编辑/预览）均已落地）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；用户设置已迁到 Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `/oh-my-jing/prefs`，localStorage 缓存/pending/迁移/聚焦回读；已重启并由用户确认手机端可同步）；系统监控移动端已适配并补 e2e（390/320/横屏）；测试与验收见 `docs/testing.md` 至第一百五十一轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成；主题 B1 + B2（Host 外部主题 JSON、`@scope` customCss、可视化编辑/预览）均已落地）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；用户设置已迁到 Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `/oh-my-jing/prefs`，localStorage 缓存/pending/迁移/聚焦回读；已重启并由用户确认手机端可同步）；系统监控移动端已适配并补 e2e（390/320/横屏）；测试与验收见 `docs/testing.md` 至第一百五十五轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -142,5 +142,5 @@
 - 共享设计参数（2026-12-26）：`design.defaults` + 主题级 `design` 覆盖接入（代码块/思考/气泡/玻璃/形状/运行行/补充信息/底栏/设置/动效）；静态 CSS 变量化与 JS 常量读取 `getActiveDesign()`；测试见 docs/testing 第一百三十一轮。
 - 主题 A 阶段（2026-12-26）：新增 `theme.config.js`（三套主题的名称/swatch/明暗基础色/字体预设/样式变量与 SVG/运行图标）与 `scripts/build-client.mjs`（`--check` 防漂移）；`client.js` 保留 `buildThemeTokens()` 泛化派生（77 token/主题冻结哈希），新增 `buildPaletteStyleCss()` 生成当前主题样式（无按 palette id 的 CSS、明暗自动响应、浅色代码局部作用域、host/mask 运行图标）；设置页主题/字体名称动态来自配置；无自定义 CSS/外部主题（B 阶段再做）；测试与 Post-flight 修正见 docs/testing 第一百二十八至一百二十九轮。
 - 未验证项：DSH 0.4 运行态、Podman/nerdctl 字段、旧历史库迁移、真实长 IME/Firefox/Safari；系统监控移动端已补 390/320/横屏 e2e（用户确认显示正常）；主题 B1 + B2 已实现；B2 已由用户重启加载 Host 并实测 `customCss` 通过；Post-flight 四轮复核已通过（最终轮 53e422d）。
-- 待办：无强制待办；B2 已重启验收，B1 重启已完成。
+- 待办：`src/session-activity/turns.js` 历史子会话 turn 回退改动需重启 DSH 宿主加载；B2 已重启验收，B1 重启已完成。
 - 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。

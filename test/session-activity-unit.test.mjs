@@ -63,6 +63,34 @@ test('turn enricher reads Session events incrementally and tolerates missing ses
   assert.equal(await broken.turnKey('s1'), null)
 })
 
+test('turn enricher falls back to the durable session log for a closed sub-session', async () => {
+  let closed = false
+  const persistence = {
+    async open(id, access) {
+      assert.equal(id, 'sub-1')
+      assert.equal(access, 'read')
+      return {
+        async read(offset) {
+          assert.equal(offset, 0)
+          return { events: [
+            { type: 'turn/start', time: 1000, data: { turn: 3 } },
+            { type: 'turn/end', time: 2000, data: { turn: 3 } },
+          ] }
+        },
+        async close() { closed = true },
+      }
+    },
+  }
+  const ctx = {
+    get: (name) => name === 'sessions' ? { get: () => undefined } : name === 'sessionPersistence' ? persistence : undefined,
+  }
+  const enrich = createTurnEnricher(ctx)
+  const items = await enrich('sub-1', [{ id: 'a', time: 1500 }])
+  assert.equal(items[0].turn, 3)
+  assert.equal(closed, true)
+  assert.equal(await enrich.turnKey('sub-1'), '3:1000')
+})
+
 test('RPC list adds turn metadata, keeps raw store shape on failure, and stays owner-only', async () => {
   const service = { list: async () => ({ sessionId: 's1', revision: 1, runId: 'r', items: [{ id: 'a', time: 1500 }] }) }
   const handler = createRpcHandler(service, { enrich: async (_id, items) => items.map((item) => ({ ...item, turn: 1 })) })

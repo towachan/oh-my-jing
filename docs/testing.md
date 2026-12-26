@@ -1050,6 +1050,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 需求：父分组自动折叠触发从「回合结束」提前到「回答开始输出」。
 - 实现：`turnIsActive()` 新增最先判定：当前 turn 出现非 process-member 的 assistant-step 且内含 `[data-streaming]` 或非空文本 → 返回 false；其余（过程 shimmer、其他流式、running、最近回合未回答）保持不变；任一条目 running/attention/waiting 仍由 `groupIsActive` 强制展开该组。
 - 测试：`session-activity-groups` **10/10**（场景改为长流式输出，断言在 assistant 仍 streaming 时所有父分组已折叠）；`embedded` **15/15** 回归通过；`build-client --check` 通过。文档同步 session-activity/ui-glossary。
+## 2026-12-26 第一百五十五轮：历史子会话 session-activity 消失（turn 归属回退）
+
+- 反馈：子会话当时有 session-activity，之后再看整块不见；怀疑插件重载。
+- 定位：活动条目持久化在 `$DSH_HOME/state/session-activity/<sessionId>.json` 且数据仍在；但条目本身不存 `turn`，由 Host `createTurnEnricher` 从内存 `ctx.sessions` 读取事件归属 turn。子会话关闭/非活跃或插件重载后重新拉取时，内存 session 不存在 → items 没有 `turn` → 客户端 `renderFlowBlock` 只渲染有 turn 的条目 → 整块消失。客户端重载只是触发重新拉取，不是数据丢失；此外块位于过程组内容内，历史回合作过程组默认收起时仍需展开才能看到。
+- 修复：`src/session-activity/turns.js` 的 `turnsOf` 在 `sessions.get(sessionId)` 不可用时回退 `ctx.get('sessionPersistence').open(sessionId, 'read')` 读取持久化事件并重建 turns，缓存为 persisted 条目；活跃 session 路径不变；`turnKey` 同样受益。
+- 测试：`session-activity-unit` **13/13**（新增 closed sub-session 持久化回退用例）；全量单测 42/42；`build-client --check` 通过；Host 改动需重启 DSH 宿主加载。
 
 ## 边界
 
