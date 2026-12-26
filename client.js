@@ -2406,14 +2406,8 @@ body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped]
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-oh-my-jing] [data-dsh-jing-reason-window] {
-    height: auto !important;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
   body[data-oh-my-jing] [data-dsh-jing-reason-window] [data-dsh-jing-reason-text] {
-    transform: none !important;
-    transition: none;
+    transition: none !important;
   }
 }
 body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
@@ -6866,7 +6860,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           target = Math.min(state.offset, measure.reachable)
         }
         const distance = target - state.offset
-        if (distance > 0) {
+        if (reduceMotion.matches) {
+          state.text.style.transitionDuration = '0ms'
+        } else if (distance > 0) {
           const pace = Math.round(distance * STEP_MS / Math.max(1, measure.stepPx))
           state.text.style.transitionDuration = `${Math.min(HOLD_MS, Math.max(STEP_MS, pace))}ms`
         }
@@ -6879,9 +6875,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           state.timer = 0
           if (windows.get(row) !== state) return
           const expanded = row.hasAttribute('data-expanded')
-          const active = row.getAttribute('data-state') === 'running'
-            && expanded
-            && !reduceMotion.matches
+          const active = row.getAttribute('data-state') === 'running' && expanded
           if (!active) {
             if (state.active) {
               state.active = false
@@ -6907,9 +6901,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         frame = 0
         for (const row of document.querySelectorAll(THINK_ROW)) {
           const expanded = row.hasAttribute('data-expanded')
-          const active = row.getAttribute('data-state') === 'running'
-            && expanded
-            && !reduceMotion.matches
+          const active = row.getAttribute('data-state') === 'running' && expanded
           if (!active) {
             const state = windows.get(row)
             if (state === undefined) continue
@@ -6955,7 +6947,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             settle(state, true)
             scheduleTick(row, state)
           } else {
-            settle(state, false)
+            settle(state, reduceMotion.matches)
           }
         }
         for (const [row] of [...windows]) {
@@ -6983,9 +6975,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       }
 
       const onReduceChange = () => {
-        if (reduceMotion.matches) {
-          for (const row of [...windows.keys()]) clearWindow(row)
-        }
+        // Reduced motion only removes the stepping animation; the height cap
+        // and latest-line placement stay active.
         queue()
       }
 
