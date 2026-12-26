@@ -1,0 +1,81 @@
+# Host 设置持久化 + 配置 UI 分类 tab 设计
+
+> 状态：**设计稿，未落地**（2026-12-26）；与主题 B 阶段相互独立，可单独实施。主题 B 见 [docs/theme-b-plan.md](theme-b-plan.md)。
+> B 主题外部主题 Host 存储与 JSON 导入/导出仍按主题 B 文档推进；本文只处理用户设置从 localStorage 迁到 Host，以及设置页分类 tab。
+
+## 拍板结论
+
+- 用户设置主存储从浏览器 localStorage 迁到 **Host**：`$DSH_HOME/oh-my-jing/prefs.json`。
+- localStorage 保留为**首屏缓存 + 失败回退 + 首次迁移来源**，不再作为唯一来源。
+- 设置页当前 9 组拆成 **tab 分类**（已先落地当前 UI；Host 持久化尚未实现）：
+  - **外观**：主题外观、配色方案、字体
+  - **聊天与输入**：输入框、聊天区动效、阅读与滚动
+  - **扩展**：桌面角色、系统监控、补充信息
+- Host 持久化与 tab 分类可独立于主题 B 实施；tab 分类只改前端设置页，不依赖 Host API。
+
+## 当前存储现状（2026-12-26 核对）
+
+| 数据 | 当前存放 | 说明 |
+| --- | --- | --- |
+| 全部用户设置/偏好 | 浏览器 `localStorage['oh-my-jing:prefs']` | 主题开关、配色、字体、动效、输入框、角色包选择、监控开关/关注前缀、补充信息来源/工具图标规则等；每浏览器独立，无 Host 同步。旧键 `dsh-cetacean-ui:prefs` 首次读取迁移到新键。 |
+| 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；不随 UI 变化，不属于用户 prefs。 |
+| 角色包 | Host `$DSH_HOME/oh-my-jing/mascots/<id>/` | prefs 只存选中的 pack id/开关。 |
+| 系统监控历史 | Host `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 运行数据，不是设置。 |
+| 补充信息条目 | Host `$DSH_HOME/state/session-activity/` | 运行数据，不是设置。 |
+| Host 运行参数 | env / DSH plugin config（`monitor.*`、`sessionActivity`） | 部署级配置，不随浏览器 UI 变化；不搬入 prefs。 |
+| 外部主题 | 尚无（主题 B 设计） | `$DSH_HOME/oh-my-jing/themes/<id>.json`，见主题 B 文档。 |
+
+## Host 设置迁移（设计，未实现）
+
+### 目标
+
+- Host 成为用户设置的主存储；同一 DSH 实例不同浏览器/设备打开同一 profile 时以 Host 为准（刷新/聚焦时同步）。
+- 现有用户升级不丢设置：旧 localStorage prefs 自动迁移一次。
+- Host 路由不可用（旧 Host/重启中）时继续 localStorage-only，恢复后补同步，不阻塞 UI。
+
+### 存储与 API
+
+- 文件：`$DSH_HOME/oh-my-jing/prefs.json`，原子写（临时文件 + rename），目录/文件权限收紧（0700/0600），单文件上限约 128 KiB。
+- 结构：
+  ```json
+  {
+    "schemaVersion": 1,
+    "revision": 12,
+    "updatedAt": "2026-12-26T12:30:00+08:00",
+    "prefs": { "...": "与 normalizePrefs 同结构的对象" }
+  }
+  ```
+- owner-only 路由（复用 mascots 同一套 owner 鉴权与错误处理）：
+  - `GET /oh-my-jing/prefs` → `{ schemaVersion, revision, prefs }`；文件不存在时返回 `{ revision: 0, prefs: null }`。
+  - `PATCH /oh-my-jing/prefs` → body `{ baseRevision, patch }`；Host 校验 patch 为普通对象/类型合法，合并进当前 prefs，`revision + 1`，返回完整快照；`baseRevision` 过旧时仍按键合并但返回最新 revision（同一 key 最后写入生效，其它 key 不丢）。
+  - `PUT /oh-my-jing/prefs` 仅用于首次迁移/导入整包（同样校验、单次 revision 递增）；实现时可与 PATCH 合并成一个写接口。
+- 不把运行参数（monitor env/pluginConfig）搬入 prefs；它们是部署配置。
+
+### 客户端读写流程
+
+1. **启动**：同步读 localStorage 缓存并立即应用（避免首屏抖动）；随后异步 `GET /oh-my-jing/prefs`。
+2. **首次迁移**：Host 文件不存在且 localStorage 有旧 prefs → 客户端 `PUT` 当前规范化 prefs，Host 建文件；之后以 Host 为准。Host 已有文件时以 Host 覆盖本地缓存（不反向覆盖 Host）。
+3. **写入**：`writePrefs(patch)` 立即写 localStorage 并通知当前 UI；对 Host 做短 debounce 的 PATCH；收到快照后更新缓存/prefs；失败保留 local 并下次重试，不阻塞操作。
+4. **回读同步**：同浏览器标签页继续用 `storage` 事件；跨浏览器在窗口聚焦/可见性变化时重新 GET，并可在设置页打开时低频轮询；不要求毫秒级实时。
+5. **回退/兼容**：Host 路由不可用（旧 Host/重启中）时继续 localStorage-only；恢复后补同步。旧 `dsh-cetacean-ui:prefs` 先按现有逻辑归一化到新键，再参与迁移。文件损坏/非法时保留缓存并 warn，不覆盖原文件（或写入 `.corrupt-*` 备份后按默认启动）。
+
+### 测试计划（实现时）
+
+- Host 单测：GET 空/存在、PATCH 合并与并发 revision、非法 body/超限/原型键、原子写与权限、路径/鉴权。
+- 客户端：首次迁移不丢 key、Host 优先、PATCH 失败回退、跨标签页、旧键迁移、theme off/各功能开关；e2e 隔离 `$DSH_HOME` 验证 prefs 文件生成。
+
+## 设置页分类 tab（当前 UI 已实现，Host 持久化未实现）
+
+- 现状：`client.js` 的 `SettingsSection` 已把 9 个分组拆成 3 个 tab：
+  - 外观：主题外观 / 配色方案 / 字体
+  - 聊天与输入：输入框 / 聊天区动效 / 阅读与滚动
+  - 扩展：桌面角色 / 系统监控 / 补充信息
+- 交互：根节点写 `data-settings-tab`；tab 按钮 `role="tab"` + `data-settings-tab="appearance|chat|extras"` + `aria-selected`；分组保留在 DOM 并带 `data-settings-group` 与 `hidden`（切回保留输入状态，测试仍可统计 9 组）。
+- 测试：`test/settings.mjs` 适配 tab 切换（原 245 项 + 3 项 tab 断言 = **248/248**）；`caret.mjs`、`mascot.mjs`、`mobile.mjs` 的模拟点击/390 布局回归通过。
+- Host 持久化完成后，tab 不需要结构性改动；只需替换 prefs 读写来源。
+
+## 待确认（实现前）
+
+- 是否同时支持跨浏览器自动刷新：推荐聚焦回读 + 设置页低频轮询，不做 SSE/WebSocket。
+- prefs 写冲突：推荐按键 patch 合并、同 key 最后写入生效；若要求严格冲突提示需另加 UI。
+- 现有 e2e 大量直接写 localStorage，实现 Host prefs 时要提供测试隔离方式（Host 文件种子/测试 API）或调整测试写入路径，避免迁移后 Host 覆盖测试 prefs。

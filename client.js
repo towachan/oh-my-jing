@@ -3354,6 +3354,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-settings-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
 .dsh-jing-settings-desc { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
 .dsh-jing-settings-banner { padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-warn-label); background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 14%, transparent); }
+.dsh-jing-settings-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.dsh-jing-settings-tab { appearance: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 12px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+.dsh-jing-settings-tab:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.dsh-jing-settings-tab[aria-selected="true"] { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); border-color: var(--dsw-alias-border-l2); }
+.dsh-jing-settings-group[hidden] { display: none !important; }
 .dsh-jing-settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .dsh-jing-settings-group-title { margin: 0; font-size: 13px; line-height: 22px; font-weight: 500; color: var(--dsw-alias-label-primary); }
 .dsh-jing-settings-card { min-width: 0; padding: var(--dsh-design-settings-card-padding); border: var(--dsh-design-settings-card-border) solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsh-design-settings-card-radius); background: var(--dsw-alias-settings-card-fill); }
@@ -3442,6 +3447,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     const SETTINGS_TEXT = {
       zh: {
         nav: 'Oh My Jing',
+        settingsTabList: '设置分类',
+        settingsTabAppearance: '外观',
+        settingsTabChat: '聊天与输入',
+        settingsTabExtras: '扩展',
         title: '主题设置',
         desc: '主题的配色与聊天区动效设置，改动即时生效。',
         motionGroup: '聊天区动效',
@@ -3592,6 +3601,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       },
       en: {
         nav: 'Oh My Jing',
+        settingsTabList: 'Settings categories',
+        settingsTabAppearance: 'Appearance',
+        settingsTabChat: 'Chat & input',
+        settingsTabExtras: 'Extensions',
         title: 'Theme settings',
         desc: 'Colour scheme and chat-area animation preferences for the whale theme. Changes apply immediately.',
         motionGroup: 'Chat-area animation',
@@ -4624,6 +4637,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const t = props !== null && typeof props.t === 'function' ? props.t : fallbackT
         const [prefs, setPrefs] = React.useState(() => getPrefs())
         const [peer] = React.useState(() => hasChatUxPeer())
+        const [tab, setTab] = React.useState('appearance')
         React.useEffect(() => subscribePrefs((next) => setPrefs(next)), [])
         const themeOff = prefs.themeEnabled === false
         const motionOff = peer || themeOff || !prefs.chatAnimations
@@ -4699,12 +4713,23 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           setNewActivityIcon('auto')
           setActivityError('')
         }
-        return h('div', { className: 'dsh-jing-settings' },
+        const tabs = [
+          { id: 'appearance', label: 'settingsTabAppearance' },
+          { id: 'chat', label: 'settingsTabChat' },
+          { id: 'extras', label: 'settingsTabExtras' },
+        ]
+        return h('div', { className: 'dsh-jing-settings', 'data-settings-tab': tab },
           h('div', { className: 'dsh-jing-settings-head' },
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
             h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
           peer ? h('div', { className: 'dsh-jing-settings-banner', role: 'status' }, t('peerBanner')) : null,
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('div', { className: 'dsh-jing-settings-tabs', role: 'tablist', 'aria-label': t('settingsTabList') },
+            tabs.map((entry) => h('button', {
+              key: entry.id, type: 'button', role: 'tab', className: 'dsh-jing-settings-tab',
+              'data-settings-tab': entry.id, 'aria-selected': tab === entry.id ? 'true' : 'false',
+              onClick: () => setTab(entry.id),
+            }, t(entry.label)))),
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('themeGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -4716,7 +4741,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (on) => writePrefs({ themeEnabled: on }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('paletteGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-settings-palettes' },
               h('p', { className: 'dsh-jing-settings-palette-desc' }, t('paletteGroupDesc')),
@@ -4729,7 +4754,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   disabled: themeOff,
                   onPick: (value) => writePrefs({ palette: value }),
                 }))))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('fontGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -4786,7 +4811,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               h('div', { className: 'dsh-jing-font-preview', 'aria-hidden': 'true' },
                 h('div', { className: 'dsh-jing-font-preview-prose', style: { fontFamily: 'var(--dsh-jing-font-prose, var(--dsw-font-family))' } }, t('fontPreviewProse')),
                 h('div', { className: 'dsh-jing-font-preview-code', style: { fontFamily: 'var(--ds-font-family-code)' } }, t('fontPreviewCode'))))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('composerGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -4886,7 +4911,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (value) => writePrefs({ caretColor: value }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h('div', { className: 'dsh-jing-settings-card-top', 'data-disabled': peer || themeOff ? '' : undefined },
@@ -4954,7 +4979,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }),
               })),
           ),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('readingGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -4994,7 +5019,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (on) => writePrefs({ answerAnchor: on }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('mascotGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -5036,7 +5061,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }),
               }),
               h(MascotPanel, { prefs, t, themeOff }))),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('monitorGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -5088,7 +5113,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   }, t('activitySourceAdd'))),
                 focusError !== '' ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, focusError) : null)),
           ),
-          h('section', { className: 'dsh-jing-settings-group' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('activityGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-activity-config' },
               h('div', { className: 'dsh-jing-activity-legend' },

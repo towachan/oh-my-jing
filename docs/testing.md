@@ -919,6 +919,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
   - 顺带修正历史过时的 `test/composer.mjs` 断言：嵌入式 composer 自 `86e47b0` 起按 conversation 处理，测试改为断言 `data-dsh-jing-composer="conversation"`（非本次设计改动引入）。
 - 测试：`theme-config-unit` **10/10**（新增 design 覆盖/负例/theme off 回退），三套单测合计 **27/27**（10+5+12）；`build-client --check` 通过；补跑此前漏的 7 个 e2e：dock-colors 32、session-activity-groups 7、caret 23、composer 45、question-card 20、follow 7、running-roll 7，以及 running-color 28、settings 245；其余前轮 e2e 保持（fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、system-monitor 16、embedded 14、mascot 11）。
 - 未验证：带真实 `theme.design` 覆盖的完整浏览器视觉切换（单测覆盖合并/变量生成与校验，默认值 e2e 全回归）；DSH 0.4 运行态；响应式断点按用户要求不配置化；B 外部主题自定义 CSS 未开始。
+## 2026-12-26 第一百三十三轮：设置页分类 tab + B 阶段文档拆分
+
+- 用户要求配置 Host 持久化从主题 B 阶段单独拆出（可独立实施），并把过长的设置页改成分类 tab。
+- 设置页：`SettingsSection` 9 个分组拆成 3 tab（外观：主题外观/配色方案/字体；聊天与输入：输入框/聊天区动效/阅读与滚动；扩展：桌面角色/系统监控/补充信息）；根 `data-settings-tab`，tab 按钮 `role="tab"`/`data-settings-tab`/`aria-selected`，分组保留 DOM 并带 `hidden` 以保留状态；新增样式与中英文文案；`test/settings.mjs` 加 3 项 tab 断言（**248/248**），`caret` 23、`mascot` 11、`mobile` 16 适配后通过。
+- 文档拆分：新增 `docs/prefs-host-plan.md`（Host prefs 持久化 + 设置页分类 tab，未落地，与主题独立）；`docs/theme-b-plan.md` 只保留主题 B1/B2（外部主题 Host/JSON 导入、B2 customCss/可视化编辑器）；README/settings/plan/handoff/DECISIONS 同步。prefs Host 迁移仍未实现。
 
 ## 边界
 

@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成；B 阶段设计稿见 [docs/theme-b-plan.md](theme-b-plan.md)，未落地）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十二轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成；B 阶段设计稿见 [docs/theme-b-plan.md](theme-b-plan.md)，未落地）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十三轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -129,7 +129,8 @@
 
 ## B 阶段设计（未落地）
 
-- 外部主题 Host 存储、Host 设置迁移（B0）、JSON 导入/导出（B1）、`customCss` 与可视化编辑器（B2）的设计见 [docs/theme-b-plan.md](theme-b-plan.md)；本阶段仅文档，不改代码。
+- 外部主题 Host 存储、JSON 导入/导出（B1）、`customCss` 与可视化编辑器（B2）设计见 [docs/theme-b-plan.md](theme-b-plan.md)；用户设置 Host 持久化独立设计见 [docs/prefs-host-plan.md](prefs-host-plan.md)（B 阶段文档，均未落地）。
+- 设置页分类 tab 已落地（外观/聊天与输入/扩展），不依赖 Host 持久化；见 docs/features/settings.md。
 
 ## 六点二、2026-12-26 收尾状态与下一步
 

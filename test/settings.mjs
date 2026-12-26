@@ -49,6 +49,9 @@ const readSettings = () => page.evaluate(() => {
     title: root.querySelector('.dsh-jing-settings-title')?.textContent ?? null,
     navIcon: document.querySelector('.dsh-jing-settings-nav-icon') !== null,
     groups: root.querySelectorAll('.dsh-jing-settings-group').length,
+    settingsTab: root.getAttribute('data-settings-tab'),
+    tabs: [...root.querySelectorAll('.dsh-jing-settings-tab')].map((el) => ({ id: el.getAttribute('data-settings-tab'), selected: el.getAttribute('aria-selected') === 'true', label: el.textContent })),
+    visibleGroups: [...root.querySelectorAll('.dsh-jing-settings-group')].filter((el) => !el.hidden).map((el) => el.querySelector('.dsh-jing-settings-group-title')?.textContent ?? ''),
     switches,
     segments,
     prefs,
@@ -137,20 +140,40 @@ const contrastReport = () => page.evaluate(() => {
   }
 })
 
+const activateTab = async (id) => {
+  if (id === undefined || id === null) return
+  const tab = page.locator(`.dsh-jing-settings-tab[data-settings-tab="${id}"]`)
+  if (await tab.count() === 0) return
+  if ((await tab.getAttribute('aria-selected')) !== 'true') {
+    await tab.click()
+    await page.waitForTimeout(90)
+  }
+}
+const ensureTabForLocator = async (locator) => {
+  const group = await locator.first().evaluate((el) => el.closest('[data-settings-group]')?.getAttribute('data-settings-group')).catch(() => null)
+  await activateTab(group)
+}
 const clickPalette = async (id) => {
-  await page.locator(`.dsh-jing-palette[data-palette="${id}"]`).click()
+  const button = page.locator(`.dsh-jing-palette[data-palette="${id}"]`)
+  await ensureTabForLocator(button)
+  await button.click()
   await page.waitForTimeout(250)
 }
 const clickSwitch = async (label) => {
-  await page.locator(`.dsh-jing-settings [role="switch"][aria-label="${label}"]`).click()
+  const button = page.locator(`.dsh-jing-settings [role="switch"][aria-label="${label}"]`)
+  await ensureTabForLocator(button)
+  await button.click()
   await page.waitForTimeout(120)
 }
 const clickSegment = async (label, option) => {
-  await page.locator(`.dsh-jing-settings .dsh-jing-segment[aria-label="${label}"] button`, { hasText: option }).first().click()
+  const button = page.locator(`.dsh-jing-settings .dsh-jing-segment[aria-label="${label}"] button`, { hasText: option }).first()
+  await ensureTabForLocator(button)
+  await button.click()
   await page.waitForTimeout(120)
 }
 const fillFont = async (role, value) => {
   const input = page.locator(`.dsh-jing-settings .dsh-jing-font-input[data-font-role="${role}"]`)
+  await ensureTabForLocator(input)
   await input.fill(value)
   await input.press('Enter')
   await page.waitForTimeout(180)
@@ -252,6 +275,20 @@ try {
   check('settings page open', s !== null)
   check('title', s?.title === '主题设置', s?.title)
   check('nine groups', s?.groups === 9, s?.groups)
+  check('settings tabs split categories and show appearance by default', s?.settingsTab === 'appearance'
+    && s?.tabs.length === 3 && s.tabs.every((tab) => tab.label.length > 0)
+    && s?.tabs.find((tab) => tab.id === 'appearance')?.selected === true
+    && JSON.stringify(s?.visibleGroups) === JSON.stringify(['主题外观', '配色方案', '字体']), { tabs: s?.tabs, visible: s?.visibleGroups })
+  await activateTab('extras')
+  s = await readSettings()
+  check('settings tabs switch to extensions', s?.settingsTab === 'extras'
+    && JSON.stringify(s?.visibleGroups) === JSON.stringify(['桌面角色', '系统监控', '补充信息']), { tabs: s?.tabs, visible: s?.visibleGroups })
+  await activateTab('chat')
+  s = await readSettings()
+  check('settings tabs switch to chat and input', s?.settingsTab === 'chat'
+    && JSON.stringify(s?.visibleGroups) === JSON.stringify(['输入框', '聊天区动效', '阅读与滚动']), { tabs: s?.tabs, visible: s?.visibleGroups })
+  await activateTab('appearance')
+  s = await readSettings()
   check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
   check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })

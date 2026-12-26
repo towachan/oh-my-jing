@@ -16,6 +16,16 @@
 8. 系统监控：启用系统监控（总开关，默认关）、启用 journalctl 日志（默认关，受总开关禁用；文案说明 systemd-journal/adm 组与 `journalctl --user` 回退）、关注的服务前缀（`monitorFocusServices`，默认空；按前缀筛选活动系统服务，配置后出现全选复选框）
 9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；分组 auto 按首条「item.icon→工具图标规则→bolt」解析；子条目图标由生产方 `item.icon` 提供）；工具图标规则（`activityIconRules: [{match, icon}]`，按 `item.text` 首段工具名精确匹配或以 `*` 结尾前缀匹配，列表顺序先匹配先生效；最多 32 条；用于子行及分组 auto 回退），见 [session-activity.md](session-activity.md)
 
+## 设置页分类 tab
+
+设置页 9 个分组按 3 个 tab 展示（当前实现，不依赖 Host 持久化）：
+
+- **外观**：主题外观、配色方案、字体
+- **聊天与输入**：输入框、聊天区动效、阅读与滚动
+- **扩展**：桌面角色、系统监控、补充信息
+
+切换 tab 只改变可见分组；未激活分组保留在 DOM（`hidden`），输入状态不丢。
+
 ## 偏好键（`localStorage['oh-my-jing:prefs']`）
 
 - 主题/外观：`themeEnabled`、`palette`、`fontScheme`、`fontProse`、`fontUi`、`fontCode`
@@ -25,7 +35,7 @@
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
 
-旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。**当前**偏好按浏览器保存在 localStorage；B 阶段计划迁移到 Host（`$DSH_HOME/oh-my-jing/prefs.json`）并保留 localStorage 缓存/回退，设计见 [docs/theme-b-plan.md](../theme-b-plan.md)（未落地）。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移。**当前**偏好按浏览器保存在 localStorage；计划迁移到 Host（`$DSH_HOME/oh-my-jing/prefs.json`）并保留 localStorage 缓存/回退，独立设计见 [docs/prefs-host-plan.md](../prefs-host-plan.md)（未落地）。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 
 ## 生效与回退
 

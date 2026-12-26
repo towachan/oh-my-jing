@@ -1105,3 +1105,12 @@
 - 理由: Host 持久化跨浏览器/可备份；localStorage 作为同步缓存保留首屏与离线回退；分阶段控制异步启动、迁移与 CSS 注入风险。
 - 来源: 用户 2026-12-26 回复「1. 存Host 2. 可视化编辑器放到后面 3. 放到B2」及「配置是不是现在都存在localStorage…我想移到Host」；设计文档 `docs/theme-b-plan.md`（未实现）。
 - 遗留风险: B0/B1/B2 均未实现；prefs 迁移并发/首屏/跨端同步方案与 `@scope` 兼容性待实现前 Pre-flight 复核；Host prefs 文件格式/校验共享模块需避免与客户端 normalizePrefs 漂移。
+
+## [2026-12-26T12:50:00+08:00] 用户设置 Host 持久化从主题 B 拆出；设置页改 3 个分类 tab
+- 状态: accepted
+- 上下文: 用户要求把配置（用户 prefs 从 localStorage 迁 Host）从主题 B 阶段单独拆出、与主题独立实施；同时设置页 9 个分组过长，要求改成 tab 分类。
+- 方案: 设计拆为 `docs/prefs-host-plan.md`（Host `$DSH_HOME/oh-my-jing/prefs.json`、owner-only GET/PATCH、localStorage 缓存/回退/迁移；未落地）与 `docs/theme-b-plan.md`（仅主题 B1/B2）；当前设置页先落地 3 个 tab：外观（主题外观/配色方案/字体）、聊天与输入（输入框/聊天区动效/阅读与滚动）、扩展（桌面角色/系统监控/补充信息）；分组保留 DOM 并 hidden，新增 tab 样式/中英文文案/测试；prefs Host 迁移仍未实现。
+- 备选: 把配置迁移继续放主题 B（用户要求独立，否决）；仅用可折叠分组/纵向滚动代替 tab（用户明确 tab，否决）；卸载非激活 tab 内容（丢输入状态/测试统计变化，选保留 hidden 方案）。
+- 理由: 配置持久化与主题外部加载无耦合；tab 分类降低设置页长度并保持现有分组状态与测试可迁移；Host prefs 独立可先做。
+- 来源: 用户 2026-12-26「配置这个单独分出来吧 跟主题可以独立做…配置UI有点长了 改成tab分开不同类别」；`test/settings.mjs` 248/248、caret 23、mascot 11、mobile 16；设计文档 `docs/prefs-host-plan.md`、`docs/theme-b-plan.md`。
+- 遗留风险: Host prefs 未实现，现有 e2e 有 30 处直接写 localStorage，迁移时需测试隔离/种子方案；Host prefs 并发/首屏/跨端同步待实现前 Pre-flight；主题 B 仍未实现。
