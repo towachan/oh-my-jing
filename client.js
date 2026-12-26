@@ -2476,6 +2476,16 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content]:is([data-c
 /* Running status attached to the composer: a left-aligned line above the input
    card (not inside the conversation panel). The host running row stays in the
    DOM for updates but is hidden while we mirror it here. */
+/* Align the native DSH task panel with the composer card (native panel is
+   32px narrower than the card). The task header lead/title then line up with
+   the running row's icon/text. */
+body[data-oh-my-jing] [data-testid="todo-panel"] {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px));
+  margin-left: auto;
+  margin-right: auto;
+}
 body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   box-sizing: border-box;
   display: flex;
@@ -2484,7 +2494,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   width: calc(100% - 32px);
   max-width: min(var(--dsh-composer-card-max-width, 100%), calc(100% - 32px));
   margin: 0 auto 6px;
-  padding: 0 2px 0 26px;
+  padding: 0 2px 0 10px;
   min-height: var(--dsh-design-running-min-height);
   color: var(--dsh-jing-running-color, var(--dsw-alias-link, var(--dsw-alias-label-deep-diving, currentColor)));
   font-size: var(--dsh-content-font-size, 14px);
@@ -3951,7 +3961,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 }
 @media (max-width: 768px), (orientation: landscape) and (max-height: 480px) {
   body[data-oh-my-jing] .dsh-jing-mascot { display: none !important; }
-  body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] { padding-right: 2px; padding-left: 26px; }
+  body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] { padding-right: 2px; padding-left: 10px; }
 }
 `
     const MASCOT_SETTINGS_STYLE = `
