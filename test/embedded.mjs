@@ -354,13 +354,15 @@ try {
       mainExpanded: main?.querySelector('.session-activity-flow-group .session-activity-flow-summary')?.getAttribute('aria-expanded') ?? null,
     }
   })
-  check('finished source group auto-collapses with animation and drops the running shimmer', settled.embExpanded === 'false'
-    && settled.embBodyOpen === false && settled.embBodyHeight === 0 && settled.embBodyOpacity === '0'
-    && settled.embRunning === false && settled.mainExpanded === 'false', settled)
+  check('finished source group stays expanded while the turn is active and drops the running shimmer', settled.embExpanded === 'true'
+    && settled.embBodyOpen === true && settled.embBodyHeight > 0 && settled.embBodyOpacity === '1'
+    && settled.embRunning === false && settled.mainExpanded === 'true', settled)
 
-  // Expand groups manually to check session isolation.
-  await page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group .session-activity-flow-summary').first().click()
-  await page.locator('[data-conversation-content][data-conversation-variant="main"] .session-activity-flow-group .session-activity-flow-summary').first().click()
+  // Expand groups manually (if collapsed) to check session isolation.
+  const embeddedGroupSummary = page.locator('[data-conversation-content][data-conversation-variant="embedded"] .session-activity-flow-group > .session-activity-flow-summary').first()
+  const mainGroupSummary = page.locator('[data-conversation-content][data-conversation-variant="main"] .session-activity-flow-group > .session-activity-flow-summary').first()
+  if ((await embeddedGroupSummary.getAttribute('aria-expanded')) !== 'true') await embeddedGroupSummary.click()
+  if ((await mainGroupSummary.getAttribute('aria-expanded')) !== 'true') await mainGroupSummary.click()
   await page.waitForTimeout(260)
   const activity = await page.evaluate(() => {
     const main = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
