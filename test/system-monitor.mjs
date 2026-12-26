@@ -73,7 +73,8 @@ try {
 
   await page.locator('[data-conversation-tabs] [role="tab"]', { hasText: '系统监控' }).first().click()
   await page.waitForSelector('.dsh-jing-mon-view', { timeout: 10000 })
-  await page.waitForFunction(() => document.querySelectorAll('.dsh-jing-mon-card').length >= 8, undefined, { timeout: 15000 })
+  await page.waitForFunction(() => document.querySelectorAll('.dsh-jing-mon-card').length >= 8
+    && document.querySelectorAll('.dsh-jing-mon-view table').length >= 4, undefined, { timeout: 15000 })
   await page.waitForTimeout(900)
   const view = await page.evaluate(() => {
     const root = document.querySelector('.dsh-jing-mon-view')
@@ -82,8 +83,9 @@ try {
     const style = card ? getComputedStyle(card) : null
     const scrollStyle = scroll ? getComputedStyle(scroll) : null
     return {
-      overlay: root?.hasAttribute('data-conversation-composer-overlay') ?? false,
       isolation: root ? getComputedStyle(root).isolation : null,
+      rootOverflow: root ? getComputedStyle(root).overflow : null,
+      rootFlexGrow: root ? getComputedStyle(root).flexGrow : null,
       rootHeight: Math.round(root?.getBoundingClientRect().height ?? 0),
       cards: root?.querySelectorAll('.dsh-jing-mon-card').length ?? 0,
       canvases: root?.querySelectorAll('canvas').length ?? 0,
@@ -108,11 +110,13 @@ try {
     }
   })
   const requiredText = ['系统监控', '温度 / 风扇', 'CPU', '内存', '磁盘', '网络', 'systemd 服务', '进程 Top', '日志', '容器', '更新于']
-  check('React monitor view renders all cards/canvases/tables with generic labels', view.overlay && view.isolation === 'isolate'
+  check('React monitor view renders all cards/canvases/tables with generic labels', view.isolation === 'isolate'
     && view.rootHeight > 400 && view.cards === 8 && view.canvases === 5 && view.tables === 4
     && requiredText.every((text) => view.text.includes(text)), { ...view, text: view.text.slice(0, 200) })
   const pad = Number.parseFloat(view.paddingBottom)
-  check('view uses composer-overlay layout, hides the input card and scrolls on its own', view.scrollable && view.composerDisplay === 'none' && Number.isFinite(pad) && pad < 60, { paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight, composerDisplay: view.composerDisplay })
+  check('monitor view fills its flex area (no composer-overlay marker), hides the input card and scrolls on its own', view.rootOverflow === 'hidden'
+    && view.rootFlexGrow === '1' && view.rootHeight > 400
+    && view.scrollable && view.composerDisplay === 'none' && Number.isFinite(pad) && pad < 60, { rootOverflow: view.rootOverflow, rootFlexGrow: view.rootFlexGrow, rootHeight: view.rootHeight, paddingBottom: view.paddingBottom, scrollHeight: view.scrollHeight, clientHeight: view.clientHeight, composerDisplay: view.composerDisplay })
   check('monitor cards use theme surface/border tokens instead of hardcoded dark colors', /rgb/.test(view.cardBg ?? '') && view.cardBg !== 'rgba(0, 0, 0, 0)' && /rgb/.test(view.cardBorder ?? ''), { bg: view.cardBg, border: view.cardBorder })
   check('monitor view background, text color and font follow the active theme', view.rootBg === view.expectedBg && view.rootColor === view.expectedColor && view.rootFont === view.bodyFont, { rootBg: view.rootBg, expectedBg: view.expectedBg, rootColor: view.rootColor, expectedColor: view.expectedColor, rootFont: view.rootFont, bodyFont: view.bodyFont })
   check('monitor detail text uses the conversation body font size', view.fontSizeChecks.every((item) => item.size === view.expectedFontSize), { expected: view.expectedFontSize, values: view.fontSizeChecks })

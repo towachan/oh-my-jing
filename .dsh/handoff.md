@@ -1,5 +1,5 @@
-# 接续：主题 B2 / 后续 UI 修复与文档重组
-> 更新于 2026-12-26 19:25
+# 接续：DSH 0.4.0-alpha.2 适配（worktree 分支）
+> 更新于 2026-12-26 19:40
 
 ## 现状
 
@@ -27,7 +27,7 @@
 
 ## 下一步
 
-1. 无强制待办；主题 B2 与 session-activity 历史子会话修复均已由用户重启并验收通过。文档已完成完整整理：入口见 [docs/README.md](docs/README.md)，当前计划见 [docs/plans/plan.md](docs/plans/plan.md)，当前测试基线见 [docs/guides/testing.md](docs/guides/testing.md)，历史见 [docs/archive/](docs/archive/)。
+1. **DSH 0.4**：`dsh-0.4-alpha2` 分支已完成 G6 + 双版本验证；等停服窗口按 dev-server-setup 执行步骤合入 main / 部署，期间不要提前改生产 checkout。文档已完成完整整理：入口见 [docs/README.md](docs/README.md)，当前计划见 [docs/plans/plan.md](docs/plans/plan.md)，当前测试基线见 [docs/guides/testing.md](docs/guides/testing.md)，历史见 [docs/archive/](docs/archive/)。
 2. 可选后续（未拍板，详见 [docs/plans/plan.md](docs/plans/plan.md)）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端其它遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。
 3. 升级 DSH 后做 0.4 运行态复核（`apply(ctx, pluginConfig)`、DOM 契约、插件声明）；补 Podman/nerdctl JSON 实机验证；如需保留旧监控历史单独规划 `history.sqlite3` 迁移。
 

@@ -1246,3 +1246,12 @@
 - 理由: 每个测试独立 home/runtime/产物后无需串行；CPU/内存余量支持双浏览器并发；高并发时序抖动通过降档或重跑处理。
 - 来源: 用户 2026-12-26 反馈与「好 这些并发数可以记一下然后收一下尾」；实测 31 用例 Chromium jobs6 93–105s、WebKit jobs2 261s（31/31）、双开 6+4 105s/151s。
 - 遗留风险: 高并发下 running-align/composer/follow/embedded hover/system-monitor 等时序敏感用例偶发超时/抖动，未逐一增加等待/重试；WebKit 全量不等同 iOS 主屏 PWA 真机。
+
+## [2026-12-26T19:40:00+08:00] DSH 0.4.0-alpha.2 G6 监控页适配（worktree 分支）
+- 状态: accepted（分支待停服窗口合入）
+- 上下文: dev-server-setup 交接：0.4.0-alpha.2 升级指南 `conversation-scroll-marks`；`data-conversation-composer-overlay` 已移除，滚动标记只读滚动区域；`oh-my-jing` 是生产 link 包，直接改主 checkout 会热改 0.3。
+- 方案: 在 `.dsh/tmp/worktrees/dsh-0.4-alpha2` 分支 `dsh-0.4-alpha2` 做 G6：client 去掉 `data-conversation-composer-overlay`；`.dsh-jing-mon-view` 改 `display:flex; flex-direction:column; z-index:1; flex:1 1 0; min-height:0; overflow:hidden; isolation:isolate`（去 height:100%，不套指南负 margin，因监控 tab 仍用 `:has([data-dsh-jing-monitor-view]) > [data-composer-seat]` 隐藏输入卡）；system-monitor 测试去掉 overlay 属性断言，改为 root overflow/flex + 等待 8 卡/4 表渲染；同步 features/chat-dom-contract/ui-glossary/testing。
+- 备选: 直接改主 checkout（会热改生产 0.3，交接明确禁止，否决）；只去掉 overlay 不改 flex（0.4 下 View 高度/滚动不成立，否决）；照抄负 margin-block（监控页隐藏输入卡会多拉 152px，交接明确否决）。
+- 理由: 0.4 下 View 必须自己用 flex 占满 viewArea；0.3 下同 CSS 仍正常；隔离 worktree 不触发生产 HMR。
+- 来源: `dev-server-setup/docs/DSH-升级-0.4-oh-my-jing交接.md`、`v0.4.0-alpha.2/conversation-scroll-marks` 指南；分支测试 0.4 隔离前缀与 0.3 全局回归通过。
+- 遗留风险: 分支未合入 main / 未部署；0.4 测试用 `--ignore-scripts` 临时前缀，原生依赖未按正式安装验证；停服窗口按 dev-server-setup 执行步骤 1.5 合入。

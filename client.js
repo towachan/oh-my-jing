@@ -12590,7 +12590,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     'monitor.loadFailed': 'Connection failed (monitor unavailable)',
   }
   const SYSTEM_MONITOR_STYLE = `
-.dsh-jing-mon-view { display: flex; flex-direction: column; height: 100%; min-height: 0; isolation: isolate; background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base))); color: var(--dsw-alias-label-primary); font-family: var(--dsh-jing-font-prose, var(--dsw-font-family)); }
+.dsh-jing-mon-view { display: flex; flex-direction: column; z-index: 1; flex: 1 1 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--dsh-jing-flow-bg, var(--dsw-alias-bg-document-preview, var(--dsw-alias-bg-base))); color: var(--dsw-alias-label-primary); font-family: var(--dsh-jing-font-prose, var(--dsw-font-family)); }
 .dsh-jing-mon-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 22px 24px; color: var(--dsw-alias-label-primary); font-size: var(--dsh-content-font-size, 14px); }
 /* The System Monitor is a read-only dashboard: no input card while its tab is active. */
 [data-conversation-scroll]:has([data-dsh-jing-monitor-view]) > [data-composer-seat] { display: none !important; }
@@ -13169,7 +13169,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                 h('td', { className: row.active === 'active' ? 'dsh-jing-mon-ok' : (row.active === 'failed' ? 'dsh-jing-mon-bad' : 'dsh-jing-mon-warn') }, `${row.active}/${row.sub}`),
                 h('td', { className: 'is-desc', title: row.description ?? '' }, row.description ?? ''))))))
 
-    return h('div', { className: 'dsh-jing-mon-view', 'data-conversation-composer-overlay': '', 'data-dsh-jing-monitor-view': '' },
+    return h('div', { className: 'dsh-jing-mon-view', 'data-dsh-jing-monitor-view': '' },
       h('div', { className: 'dsh-jing-mon-scroll' },
         h('div', { className: 'dsh-jing-mon-head' },
           h('h2', null, t('view.heading')),
