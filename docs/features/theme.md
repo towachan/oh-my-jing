@@ -26,6 +26,12 @@
     - `bubble.light` / `bubble.dark`：用户气泡变量；
     - `runningIcon`：`{ kind: 'host' }`（保留宿主鲸尾）或 `{ kind: 'mask', mask, animation }`（隐藏宿主子节点 + `::before` 蒙版/动画）。
   - 字体：`fonts.schemes` 每项 `{ id, name, prose, isHostDefault? }`；host/serif/kai 与 fallback 都在这一个文件；用户 prefs `fontProse/fontUi/fontCode` 仍优先覆盖，设置页字体选项由配置生成。
+- **共享设计参数（`design`）**：`theme.config.js` 的 `design.defaults` 集中跨主题共享的视觉参数；每个 `themes/<id>.js` 可选 `design` 只覆盖想改的字段（运行时深合并，数组整体替换），优先级 **主题 `design` → `design.defaults`**，无需改 `client.js`。当前分组：
+  - `codeBlock`：圆角/边框宽/内边距/banner 分隔线/阴影；`thinking`：非代码文字主次墨色比例、左竖线宽/比例/内缩、内联 chip 底色/边框比例；`bubble`：最大宽/padding/圆角/角标宽/尺寸/圆角；
+  - `glass`：标题栏下缘渐隐高度/模糊/饱和度、浅/暗面板透明度与模糊、浅/暗玻璃滤镜、暗侧栏滤镜、粘性行浅/暗滤镜、输入区座位模糊；
+  - `shape`：面板/卡片圆角、边框宽、顶部光条高；`runningRow`：行高/min-height/流光秒数；`sessionActivity`：父分组高度、行高/padding/圆角、子行高度/padding、流光秒数；
+  - `dock`：上下文百分比色阶、缓存/速度色阶与阈值；`settings`：设置卡片的 padding/边框/圆角/行间距/字号/禁用透明度；`motion`：跟随滑入/思考步进/折叠/揭示/行入场/发送飞入/运行行词切换/等待徽标/光标滑动闪烁/底栏汇总数字滚动/超时等时长与缓动。
+  - 运行时在 `:root` 注入默认 `--dsh-design-*` 变量（`<style id="oh-my-jing-design-style">`），当前主题的覆盖与主题样式一起写入 `palette-style`；dock 色阶与 JS 动效常量经 `getActiveDesign()` 读取，主题切换时按设计签名重装相关功能组，因此覆盖实时生效。A 阶段仍不开放任意 CSS/外部主题。
 - **构建**：`node scripts/build-client.mjs` 用 `// @theme-config:start/end` 行锚点把配置序列化内联进 `client.js`（零第三方依赖）；`node scripts/build-client.mjs --check` 只校验不写入，测试/提交前可跑。`theme.config.js` 修改后必须重新构建并刷新页面；改 `client.js` 运行时逻辑仍需按宿主热更/重启规则处理。
 - **运行时**：`applyPalette(id)` 把当前主题 id 写入 `data-dsh-jing-palette`（供 dock/monitor 观察者与测试使用），同步更新 `<style id="oh-my-jing-palette-style">`（规则作用在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-code-wrap]`，不含任何 `[data-dsh-jing-palette="id"]` 选择器），并调用 `ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))`；明暗切换由宿主属性和 CSS 变量自动响应，不需要重跑 JS；`themeEnabled=false`/卸载清空该 style 并释放 override。
 - **新增主题**：新建 `themes/<id>.js`（名称/种子/明暗基础色/样式变量，字体沿用公共方案）→ 在 `theme.config.js` import 并加入 `themes` 数组 → 运行构建 → 刷新。设置页配色列表、卡片名称与 swatch 自动出现，无需改 locale/CSS/设置组件；不需要为每个主题写 CSS。`--check` 与 `test/theme-config-unit.test.mjs` 会校验配置完整性、安全性、构建同步与派生 token 冻结。

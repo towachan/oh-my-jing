@@ -184,8 +184,17 @@
 
 | 契约 | 说明 |
 | --- | --- |
-| `theme.config.js` + `themes/<id>.js` + `scripts/build-client.mjs` | 唯一主题配置源（公共字体/顺序 + 每主题一个文件）与无依赖内联构建；`--check` 校验同步；主题数组顺序即设置页展示顺序 |
+| `theme.config.js` + `themes/<id>.js` + `scripts/build-client.mjs` | 唯一主题配置源（公共字体/共享 `design.defaults`/顺序 + 每主题一个文件，可选 `design` 覆盖）与无依赖内联构建；`--check` 校验同步；主题数组顺序即设置页展示顺序 |
 | `<style id="oh-my-jing-palette-style" data-plugin="oh-my-jing">` | 当前主题的 palette 样式（浅色/深色变量、`[data-code-wrap]` Dark Hybrid 局部变量、气泡变量、运行图标 mask）；选择器只依赖 `body[data-oh-my-jing]`/`[data-ds-dark-theme]`，不含 `[data-dsh-jing-palette="id"]`；`themeEnabled=false`/卸载清空 |
 | `body[data-dsh-jing-palette]` | 仍保留为当前主题 id（设置/观察者/测试契约）；由主题解析结果写入；明暗切换不改变该值 |
 | `--dsh-jing-light-*` / `--dsh-jing-dark-*` / `--dsh-jing-bubble-*` / `--dsh-jing-running-mask` | 由主题配置生成，不再由静态 CHAT_STYLE 中按 palette id 的规则定义 |
 | `ctx.locale` 动态主题/字体名称 | 设置页名称来自 `theme.config.js` 的 `name` map，由 `THEME_SETTINGS_TEXT` 生成 `palette.<id>` / `fontScheme.<id>` 词典；不再写死 `PALETTES`/`PALETTE_LABEL_KEYS` |
+
+## 共享设计变量（2026-12-26）
+
+| 契约 | 说明 |
+| --- | --- |
+| `<style id="oh-my-jing-design-style">` | 插件加载期间在 `:root` 注入 `design.defaults` 的 `--dsh-design-*` 默认值；主题关闭时仍保留供设置/补充信息等共享 UI 使用 |
+| `<style id="oh-my-jing-palette-style">` | 除当前主题明暗/代码/气泡样式外，还在 `:root` 写入主题 `design` 覆盖后的 `--dsh-design-*` 变量 |
+| `--dsh-design-*` | 共享样式变量（代码块几何/思考区文字与 chip/气泡/玻璃滤镜/形状/运行行/补充信息/设置页/动效时序）；静态 CSS 只引用变量，不再写死这些数值 |
+| 主题级 `design` | 在 `themes/<id>.js` 中按组局部覆盖（如 `design: { codeBlock: { radius: 12 } }`）；运行时与 `design.defaults` 深合并，主题切换时更新变量并重装相关 JS 动效/底栏功能组 |

@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十一轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 
@@ -132,6 +132,7 @@
 - 已完成并推送：系统监控整合（`071783c` 起）、设置第 8 组两个开关默认关与 focus 前缀、监控主题/字号/布局修复；补充信息泛化（`7764d5c`、`b7027b0`、`0a82c27`）——按 source 通用分组、来源配置 `activitySources`、工具图标规则 `activityIconRules`、`item.icon` 可选字段、280px 父分组高度；`f83165a` 增加 AGENTS 设计原则（泛化/通用/配置化）；`f6bdc9d` 清除私有仓库名引用。
 - 当前测试基线：settings 245、system-monitor 16、embedded 14、session-activity-groups 7、session-activity-unit 12、system-monitor-unit 5、mascot 11；历史基线见 docs/testing.md。
 - 已完成确认（2026-12-26）：设置页「补充信息 → 来源显示配置 / 工具图标规则」与本机监控已刷新验证；运维仓 已停用旧 Flask 监控服务（旧监控服务 inactive/disabled、9091 无监听）并清理 UFW。
+- 共享设计参数（2026-12-26）：`design.defaults` + 主题级 `design` 覆盖接入（代码块/思考/气泡/玻璃/形状/运行行/补充信息/底栏/设置/动效）；静态 CSS 变量化与 JS 常量读取 `getActiveDesign()`；测试见 docs/testing 第一百三十一轮。
 - 主题 A 阶段（2026-12-26）：新增 `theme.config.js`（三套主题的名称/swatch/明暗基础色/字体预设/样式变量与 SVG/运行图标）与 `scripts/build-client.mjs`（`--check` 防漂移）；`client.js` 保留 `buildThemeTokens()` 泛化派生（77 token/主题冻结哈希），新增 `buildPaletteStyleCss()` 生成当前主题样式（无按 palette id 的 CSS、明暗自动响应、浅色代码局部作用域、host/mask 运行图标）；设置页主题/字体名称动态来自配置；无自定义 CSS/外部主题（B 阶段再做）；测试与 Post-flight 修正见 docs/testing 第一百二十八至一百二十九轮。
 - 未验证项：DSH 0.4 运行态、Podman/nerdctl 字段、手机窄屏传感器/主题编辑器、旧历史库迁移；主题 B 阶段（外部 JSON/导入 UI、可选自定义 CSS）未开始。
 - 可选后续（未拍板）：M6 工坊/跟随模型；M4 chat-files / row-skip / message-actions；`composer-markdown` 评估；手机端遗留（插件详情行内设置页、320 设置页、横屏多行输入、process-column 手机行高）；QueueDock textarea / 真实长 IME / Firefox / Safari。

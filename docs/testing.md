@@ -902,6 +902,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 ## 2026-12-26 第一百三十轮：主题配置按主题拆分为 themes/<id>.js
 
 - `theme.config.js` 改为 import `themes/{deepseek,gemini,kimi}.js` 并保留 `schemaVersion`/`defaultTheme`/`fonts`/主题顺序；`themes/<id>.js` 各自导出完整主题对象；`scripts/build-client.mjs` 与运行时内联结果不变（`--check` 通过），`test/theme-config-unit.test.mjs` 8/8；`package.json.files` 增加 `themes`。
+## 2026-12-26 第一百三十一轮：共享设计参数配置化 + 主题级覆盖
+
+- 用户要求把共享类别（代码块、思考区、气泡、玻璃/模糊、形状、运行行、补充信息布局、底栏色阶、设置页外观、动效时序）全部进配置，除响应式断点外；并支持每个主题覆盖共享参数。
+- `theme.config.js` 新增 `design.defaults`（`codeBlock`/`thinking`/`bubble`/`glass`/`shape`/`runningRow`/`sessionActivity`/`dock`/`settings`/`motion`）；`themes/<id>.js` 可选 `design` 局部覆盖；构建校验支持嵌套 schema、数值/颜色/数组/未知键/文本组合校验。
+- 运行时：新增 `resolveDesign`/深合并、`activeDesign` 与 `getActiveDesign()`；`<style id="oh-my-jing-design-style">` 写 `:root` 默认 `--dsh-design-*`，`palette-style` 写主题覆盖；静态 CSS 的代码块圆角/边框/padding/阴影、思考文字 72/28 与 chip 9/26、气泡结构、玻璃模糊矩阵、面板/卡片圆角/边框/顶线、运行行尺寸与流光、补充信息 280px/行高/padding/流光、设置页卡片指标、summary/caret 动画全部改为变量；底栏 `CONTEXT_STOPS`/`STAT_TONE_COLORS`/阈值与 JS 动效常量改为 `getActiveDesign()`；主题切换时相关功能组按 `designSig` 重装。
+- 测试：`theme-config-unit` **9/9**（新增 design 覆盖合并/生成 CSS 变量/校验正负例）；e2e 回归 settings 245、fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、running-color 28、system-monitor 16、embedded 14、mascot 11；单测合计 **26/26**（theme 9 + system-monitor 5 + session-activity 12）。
+- 未验证：真实主题级 design 覆盖的浏览器视觉截图（单测验证合并/生成 CSS，回归以默认值跑既有 e2e）；DSH 0.4 运行态；响应式断点按用户要求不配置化；B 阶段外部主题自定义 CSS 仍未开始。
 
 ## 边界
 
