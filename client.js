@@ -2479,7 +2479,9 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-conversation-content]:is([data-c
 /* Align the native DSH task panel with the composer card (native panel is
    32px narrower than the card). The task header lead/title then line up with
    the running row's icon/text. */
-body[data-oh-my-jing] [data-testid="todo-panel"] {
+body[data-oh-my-jing] [data-testid="todo-panel"],
+body[data-oh-my-jing] [data-goal-bar],
+body[data-oh-my-jing] .timeline-dock {
   box-sizing: border-box;
   width: calc(100% - 32px);
   max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px));

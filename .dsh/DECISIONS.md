@@ -1193,3 +1193,12 @@
 - 理由: 任务卡和输入卡处于同一 composer 区域，同宽最自然；运行行图标/标题与任务头共同对齐，不依赖任务卡存在时也保持与输入卡同盒宽。
 - 来源: 用户 2026-12-26 反馈（任务卡窄/运行行不贴输入卡）；running-align 7/7、mobile 16/16。
 - 遗留风险: 任务卡折叠/展开及 QueueDock 等其他 composer dock 面板未统一加宽；若 DSH 更改 `[data-testid="todo-panel"]` 或 composer 变量需复核。
+
+## [2026-12-26T16:55:00+08:00] composer dock 卡片清点：Goal 卡同宽；QueueDock/timeline/forge 边界
+- 状态: accepted
+- 上下文: 用户追问除任务卡外同位置是否还有目标卡及其他卡；核对 `conversation.input.dock` occupants 发现 Goal `[data-goal-bar]`（order 10）与 Todo 同位置且同 native 宽度公式（窄 32px），另有 Queue `[data-queue-dock]`（order 20，附卡队列面板）、插件可选 timeline `.timeline-dock` 与 forge worktree；`conversation.composer.dock` pill 在输入卡下方，`conversation.input.overlay` 为卡内浮层。
+- 方案: 同宽覆盖扩展至 `[data-testid="todo-panel"]`、`[data-goal-bar]`、`.timeline-dock`；goal 探针实测 x=312/w=749 与输入卡一致；QueueDock 保持 DSH 原生附着样式，forge 未在当前 profile 启用；文档/术语列出边界。
+- 备选: 用 `[data-slot="conversation.input.dock"]` 统一覆盖所有子卡（涉及 QueueDock 附着布局与未来插件，风险大，未选）；只覆盖 Todo（用户指出 Goal 同位置，否）；改输入卡宽度（偏离原生，否）。
+- 理由: Todo/Goal/Timeline 都是全宽独立卡片，同宽视觉一致；QueueDock 是贴在输入卡上的队列面板，保留其原生层叠样式。
+- 来源: 用户 2026-12-26 追问；goal 探针、running-align 7/7、单测 41/41。
+- 遗留风险: 未来新增的 composer.input.dock 插件卡片不会自动同宽；若用户要求 QueueDock 也同宽需另改其 padding/附着样式。

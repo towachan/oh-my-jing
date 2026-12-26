@@ -990,6 +990,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 用户追问：改后运行行看起来不再贴近输入卡，且任务卡比输入卡窄；希望任务卡也能和输入卡对齐。
 - 修改：任务卡（DSH 原生 `[data-testid="todo-panel"]`）覆盖为 `width: calc(100% - 32px); max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px)); margin-inline:auto;`，与输入卡同宽居中；运行行左内边距从 26px 改回 10px（图标 24px/任务 lead 16px 的宽度差取折中，实测 1400/390 icon 与 todoLead、text 与 todoTitle 偏差均 ≤2px），mascot 移动端覆盖同步 10px；会话/任务面板之间的 32px 原生宽度差保留在对话面板与 composer 之间（输入卡原生更宽，未改对话面板）。
 - 验证：`running-align` **7/7**（新增任务卡与输入卡盒对齐断言；1400 + 390），`mobile` 16/16 回归通过；`node scripts/build-client.mjs --check` 通过；`docs/features/chat.md`、`mobile.md`、PLAN/handoff/DECISIONS 同步。
+## 2026-12-26 第一百四十四轮：composer 区域其他卡片清点；目标卡/时间线卡纳入同宽对齐
+
+- 清点 `conversation.input.dock` 原生占用：Todo `todo`（task panel）、Goal `goal`（`[data-goal-bar]`，order 10）、Queue `queue`（`[data-queue-dock]`，order 20）、插件可选 timeline `timeline`（`.timeline-dock`）、forge `forge-panel.worktree`（实验/当前 profile 未启用）；`conversation.composer.dock` 是输入卡下方 Activity/Usage pill，`conversation.input.overlay` 是卡内浮层。
+- 修复：同宽覆盖扩展为 `[data-testid="todo-panel"]`、`[data-goal-bar]`、`.timeline-dock`；实测 create_goal 目标卡与输入卡同为 `x=312 / w=749`（1400 宽；`data-goal-bar` 原 native 公式与 todo 相同，窄 32px）；`running-align` 7/7、单测 41/41、build check 通过。QueueDock 保留原生附着样式未改，文档记录边界。
 
 ## 边界
 
