@@ -68,7 +68,11 @@ const openMonitor = async (page, label, scheme) => {
   mock.setScenario('text-overflow')
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type(`监控移动端 ${label}`)
-  await page.keyboard.press('Enter')
+  {
+    const primary = page.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+    if (await primary.count() > 0) await primary.first().click()
+    else await page.locator('[data-composer-card] button[class*="_primary"]').first().click()
+  }
   await page.waitForFunction(() => [...document.querySelectorAll('[data-conversation-tabs] [role="tab"]')].some((el) => el.textContent === '系统监控')
     || document.querySelector('button[aria-label="更多会话视图"]') !== null, undefined, { timeout: 20000 })
   let opened = false

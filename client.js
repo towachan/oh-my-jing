@@ -1094,6 +1094,7 @@ window.__ModuleLoader__.load({
       monitorFocusServices: normalizePrefixList(stored.monitorFocusServices),
       activityIconRules: normalizeIconRules(stored.activityIconRules),
       debugHud: stored.debugHud === true,
+      mobileEnterNewline: stored.mobileEnterNewline !== false,
     })
     const readStoredPrefs = () => {
       let raw = null
@@ -1178,6 +1179,7 @@ window.__ModuleLoader__.load({
       && activitySourcesEqual(a.activitySources, b.activitySources)
       && stringArrayEqual(a.monitorFocusServices, b.monitorFocusServices)
       && a.debugHud === b.debugHud
+      && a.mobileEnterNewline === b.mobileEnterNewline
       && Array.isArray(a.activityIconRules) && Array.isArray(b.activityIconRules)
       && a.activityIconRules.length === b.activityIconRules.length
       && a.activityIconRules.every((entry, index) => entry.match === b.activityIconRules[index].match && entry.icon === b.activityIconRules[index].icon)
@@ -4952,6 +4954,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapCompact: '紧凑',
         composerGapTheme: '默认',
         composerGapRoomy: '宽松',
+        mobileEnterTitle: '手机回车换行',
+        mobileEnterDesc: '触屏设备的软键盘上按回车改为插入换行而不是发送；发送请点发送按钮（Ctrl/Cmd+Enter 仍可发送）。',
       },
       en: {
         nav: 'Oh My Jing',
@@ -5185,6 +5189,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapCompact: 'Compact',
         composerGapTheme: 'Default',
         composerGapRoomy: 'Roomy',
+        mobileEnterTitle: 'Enter inserts newline on phones',
+        mobileEnterDesc: 'On touch devices, Enter in the soft keyboard inserts a line break instead of sending; use the send button (Ctrl/Cmd+Enter still sends).',
       },
     }
 
@@ -6808,6 +6814,17 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                     { value: 'roomy', label: t('composerGapRoomy') },
                   ],
                   onChange: (value) => writePrefs({ composerBottomGap: value }),
+                }),
+              }),
+              h(Row, {
+                title: t('mobileEnterTitle'),
+                desc: t('mobileEnterDesc'),
+                disabled: themeOff,
+                control: h(Switch, {
+                  checked: prefs.mobileEnterNewline !== false,
+                  label: t('mobileEnterTitle'),
+                  disabled: themeOff,
+                  onChange: (on) => writePrefs({ mobileEnterNewline: on }),
                 }),
               }),
               h(Row, {
@@ -14184,6 +14201,99 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             }
           }
 
+          function installMobileEnterNewline() {
+            if (typeof document === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+            const media = window.matchMedia('(pointer: coarse)')
+            const COMPOSER_INPUT = '[data-composer-input]'
+            const TRIGGER_MENU = '[data-trigger-menu]'
+            const FRONT_OF_CRITICAL = 4 | 8
+            const hooked = new WeakMap()
+            const disposers = new Set()
+            let armed = false
+            const editorOf = (root) => {
+              const editor = root.__lexicalEditor
+              if (editor === null || typeof editor !== 'object') return null
+              return typeof editor.registerCommand === 'function' && typeof editor.dispatchCommand === 'function' ? editor : null
+            }
+            const findCommand = (editor, type) => {
+              const commands = editor._commands
+              if (!(commands instanceof Map)) return null
+              for (const command of commands.keys()) {
+                if (command !== null && typeof command === 'object' && command.type === type) return command
+              }
+              return null
+            }
+            const triggerMenuOpen = () => {
+              for (const menu of document.querySelectorAll(TRIGGER_MENU)) {
+                const box = menu.getBoundingClientRect()
+                if (box.width > 0 && box.height > 0) return true
+              }
+              return false
+            }
+            const shouldNewline = (event) => {
+              if (triggerMenuOpen()) return false
+              if (event === null) return true
+              if (event.isComposing) return false
+              if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false
+              return true
+            }
+            const hook = (root) => {
+              const editor = editorOf(root)
+              if (editor === null || hooked.has(editor)) return
+              const enter = findCommand(editor, 'KEY_ENTER_COMMAND')
+              const lineBreak = findCommand(editor, 'INSERT_LINE_BREAK_COMMAND')
+              if (enter === null || lineBreak === null) return
+              const unregister = editor.registerCommand(enter, (payload) => {
+                const event = payload instanceof KeyboardEvent ? payload : null
+                if (payload !== null && event === null) return false
+                if (!shouldNewline(event)) return false
+                event?.preventDefault()
+                editor.dispatchCommand(lineBreak, false)
+                return true
+              }, FRONT_OF_CRITICAL)
+              const dispose = () => {
+                unregister()
+                disposers.delete(dispose)
+                hooked.delete(editor)
+              }
+              hooked.set(editor, dispose)
+              disposers.add(dispose)
+            }
+            const ensure = (event) => {
+              const target = event.target
+              if (!(target instanceof Element)) return
+              const root = target.closest(COMPOSER_INPUT)
+              if (root !== null) hook(root)
+            }
+            const arm = () => {
+              if (armed) return
+              armed = true
+              document.addEventListener('focusin', ensure, true)
+              document.addEventListener('keydown', ensure, true)
+              document.addEventListener('beforeinput', ensure, true)
+              const active = document.activeElement
+              if (active instanceof Element) {
+                const root = active.closest(COMPOSER_INPUT)
+                if (root !== null) hook(root)
+              }
+            }
+            const disarm = () => {
+              if (!armed) return
+              armed = false
+              document.removeEventListener('focusin', ensure, true)
+              document.removeEventListener('keydown', ensure, true)
+              document.removeEventListener('beforeinput', ensure, true)
+              for (const dispose of [...disposers]) dispose()
+            }
+            const onMedia = () => { if (media.matches) arm(); else disarm() }
+            if (typeof media.addEventListener === 'function') media.addEventListener('change', onMedia)
+            onMedia()
+            return () => {
+              if (typeof media.removeEventListener === 'function') media.removeEventListener('change', onMedia)
+              disarm()
+            }
+          }
+
           const wanted = [
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
@@ -14264,6 +14374,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['debugHud', prefs.debugHud === true ? 'on' : 'hash', () => [
               () => installDebugHud(prefs.debugHud === true),
+            ]],
+            ['mobileEnterNewline', prefs.mobileEnterNewline !== false ? 'on' : 'off', () => [
+              installMobileEnterNewline,
             ]],
             ['mascot', prefs.themeEnabled !== false && prefs.mascotEnabled && prefs.mascotPack
               ? `${prefs.mascotPack}:${prefs.mascotHeight}:${prefs.mascotSound ? '1' : '0'}`

@@ -34,11 +34,16 @@ const openMobile = async (browser, host, { width, height, scheme }) => {
   await page.waitForTimeout(500)
   return { context, page }
 }
+const clickSend = async (page) => {
+  const primary = page.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+  if (await primary.count() > 0) await primary.first().click()
+  else await page.locator('[data-composer-card] button[class*="_primary"]').first().click()
+}
 const send = async (page, text, scenario) => {
   mock.setScenario(scenario)
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type(text)
-  await page.keyboard.press('Enter')
+  await clickSend(page)
 }
 const readLayout = (page) => page.evaluate(() => {
   const R = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, right: b.right, bottom: b.bottom } }
@@ -732,6 +737,37 @@ try {
     check('844x390 landscape safe area: frame eats left/right insets and keeps bottom inset for the seat', land.padLeft === '44px'
       && land.padRight === '44px' && land.padBottom === '0px' && land.docW <= land.vw
       && land.frameLeft === 0 && land.frameWidth === land.vw, land)
+    await context.close()
+  }
+
+  // Second batch 11: Enter inserts a newline on phones; send button submits.
+  {
+    mock.setScenario('text-fast')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    const input = page.locator('[data-composer-input]')
+    await input.focus()
+    await page.keyboard.type('第一行')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(150)
+    await page.keyboard.type('第二行')
+    await page.waitForTimeout(150)
+    const before = await page.evaluate(() => {
+      const input = document.querySelector('[data-composer-input]')
+      return {
+        bubbles: document.querySelectorAll('[data-message-bubble]').length,
+        newline: input !== null && ((input.innerText ?? '').includes('\n') || input.querySelector('br') !== null || (input.textContent ?? '').includes('\n')),
+      }
+    })
+    check('390 enter: Enter inserts a newline and does not send', before.bubbles === 0 && before.newline, before)
+    await page.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]').first().click()
+    await page.waitForSelector('[data-message-bubble]', { timeout: 15000 })
+    await page.waitForTimeout(250)
+    const sent = await page.evaluate(() => {
+      const bubbles = [...document.querySelectorAll('[data-message-bubble]')]
+      const text = bubbles.map((b) => b.textContent ?? '').join('\n')
+      return { count: bubbles.length, text }
+    })
+    check('390 enter: send button submits both lines together', sent.count >= 1 && sent.text.includes('第一行') && sent.text.includes('第二行'), sent)
     await context.close()
   }
 
