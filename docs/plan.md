@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十一轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；测试与验收见 `docs/testing.md` 至第一百三十二轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 

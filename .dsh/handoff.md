@@ -13,7 +13,7 @@
   - **其它既有功能**：主题三套配色/扁平玻璃/微光/线绘/字体/输入框 v1.1/光标滑动/问题卡/过程单列/运行行镜像与滚动/嵌入式子代理主题/角色包首版（本地目录/ZIP 导入、canvas 播放、不内置素材）均保留；docs/features 已拆分索引。
 - 已完成确认（2026-12-26）：用户已刷新验证补充信息来源/工具图标规则与系统监控设置；运维仓 已完成旧 Flask 监控服务收尾（`旧监控服务.service` inactive/disabled、9091 无监听、UFW 已清理由用户确认）；本仓代码不依赖旧服务。
 - 当前未完成/待处理：无阻塞。旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、手机窄屏传感器/规则编辑器未实机验证；M6 工坊/跟随模型、M4 chat-files/row-skip/message-actions、`composer-markdown`、手机端遗留仍暂缓。
-- 本轮测试基线：`theme-config-unit` 9、`settings` 245、`system-monitor` 16、`embedded` 14、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 28、`light-code` 10、`dark-code` 8、`bubble` 18、`light-theme` 9、`fonts` 17、`mobile` 16、`caret` 23、`running-roll` 7；其余历史基线见 `docs/testing.md`。
+- 本轮测试基线：`theme-config-unit` 10、`settings` 245、`system-monitor` 16、`embedded` 14、`session-activity-groups` 7、`session-activity-unit` 12、`system-monitor-unit` 5、`mascot` 11、`composer` 45、`question-card` 20、`dark-theme` 25、`running-color` 28、`light-code` 10、`dark-code` 8、`bubble` 18、`light-theme` 9、`fonts` 17、`mobile` 16、`caret` 23、`running-roll` 7、`dock-colors` 32、`composer` 45、`follow` 7；其余历史基线见 `docs/testing.md`。
 - 关键提交：主题 A 阶段 `84101ee` + Post-flight 修正提交（`theme.config.js`/`scripts/build-client.mjs` 新增）；前序 `f6bdc9d`（私有名清理）、`0a82c27`（工具图标规则）、`b7027b0`（Post-flight 修正）、`7764d5c`（泛化收尾）、`f83165a`（AGENTS 原则）、`071783c`/`a73f00f`/`1fd9d66`/`db34474`（监控整合与后续）。
 
 ## 下一步

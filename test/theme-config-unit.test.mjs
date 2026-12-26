@@ -97,6 +97,30 @@ test('theme config validation rejects unsafe or malformed values', () => {
   const goodDesign = structuredClone(themeConfig)
   goodDesign.themes[0].design = { codeBlock: { radius: 12 }, thinking: { textMix: [60, 40] } }
   assert.doesNotThrow(() => validate(goodDesign))
+  const missingDefault = structuredClone(themeConfig)
+  delete missingDefault.design.defaults.codeBlock.radius
+  assert.throws(() => validate(missingDefault), /required in design.defaults/)
+  const wrongMix = structuredClone(themeConfig)
+  wrongMix.themes[0].design = { thinking: { textMix: [60, 30] } }
+  assert.throws(() => validate(wrongMix), /sum to 100/)
+  const overOpacity = structuredClone(themeConfig)
+  overOpacity.themes[0].design = { settings: { disabledOpacity: 1.2 } }
+  assert.throws(() => validate(overOpacity), /0\.\.1/)
+  const overWidth = structuredClone(themeConfig)
+  overWidth.themes[0].design = { bubble: { maxWidth: 250 } }
+  assert.throws(() => validate(overWidth), /0\.\.100/)
+  const badEase = structuredClone(themeConfig)
+  badEase.themes[0].design = { motion: { rowEnterEase: 'not-an-easing' } }
+  assert.throws(() => validate(badEase), /timing function/)
+  const protoKey = structuredClone(themeConfig)
+  protoKey.themes[0].design = { codeBlock: { toString: {} } }
+  assert.throws(() => validate(protoKey), /not a recognised design key/)
+  const shortDock = structuredClone(themeConfig)
+  shortDock.design.defaults.dock.cacheHitStops = [99, 95]
+  assert.throws(() => validate(shortDock), /strictly increasing/)
+  const shortColors = structuredClone(themeConfig)
+  shortColors.themes[0].design = { dock: { statToneColors: { dark: ['#111111', '#222222'], light: themeConfig.design.defaults.dock.statToneColors.light } } }
+  assert.throws(() => validate(shortColors), /at least as many colours/)
   const badDesign = structuredClone(themeConfig)
   badDesign.themes[0].design = { codeBlock: { radius: -1 } }
   assert.throws(() => validate(badDesign), /non-negative number/)
@@ -197,4 +221,8 @@ test('theme-level design overrides merge with shared defaults and emit CSS varia
   const customBase = runtime.buildPaletteStyleCss(base)
   assert.ok(customBase.includes('--dsh-design-code-radius: 8px;'))
   assert.ok(customBase.includes('--dsh-design-panel-dark-filter: blur(24px) saturate(160%);'))
+})
+
+test('resolveDesign(null) falls back to shared defaults for theme-off', () => {
+  assert.deepEqual(runtime.resolveDesign(null), themeConfig.design.defaults)
 })

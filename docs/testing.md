@@ -909,6 +909,16 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 运行时：新增 `resolveDesign`/深合并、`activeDesign` 与 `getActiveDesign()`；`<style id="oh-my-jing-design-style">` 写 `:root` 默认 `--dsh-design-*`，`palette-style` 写主题覆盖；静态 CSS 的代码块圆角/边框/padding/阴影、思考文字 72/28 与 chip 9/26、气泡结构、玻璃模糊矩阵、面板/卡片圆角/边框/顶线、运行行尺寸与流光、补充信息 280px/行高/padding/流光、设置页卡片指标、summary/caret 动画全部改为变量；底栏 `CONTEXT_STOPS`/`STAT_TONE_COLORS`/阈值与 JS 动效常量改为 `getActiveDesign()`；主题切换时相关功能组按 `designSig` 重装。
 - 测试：`theme-config-unit` **9/9**（新增 design 覆盖合并/生成 CSS 变量/校验正负例）；e2e 回归 settings 245、fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、running-color 28、system-monitor 16、embedded 14、mascot 11；单测合计 **26/26**（theme 9 + system-monitor 5 + session-activity 12）。
 - 未验证：真实主题级 design 覆盖的浏览器视觉截图（单测验证合并/生成 CSS，回归以默认值跑既有 e2e）；DSH 0.4 运行态；响应式断点按用户要求不配置化；B 阶段外部主题自定义 CSS 仍未开始。
+## 2026-12-26 第一百三十二轮：共享设计配置化 Post-flight 修正
+
+- 洛漓 Post-flight（shared-design-postflight.md）0 Blocker/5 Major/4 Nit，已修：
+  - 配置接线：`motion.followGlideEase`/`reasoningStepEase`/`sessionActivity.rowLineHeight` 补入配置；fold `durationFor` 按 `GLIDE_MS/180` 缩放；reasoning 步进 CSS 改 `--dsh-design-motion-reasoning-step(-ease)`；`badgeTimer` 按 `badgeOutMs+80`（≥200）与 `startGrow` 兜底按 `sendGrowMs+500`（≥1500）缩放；`statRampPaint` 色阶索引夹紧；`.session-activity-flow-summary` 行高接设计变量。
+  - 主题关闭：初始与 `applyPalette(null)` 的 `activeDesign` 改为 `resolveDesign(null)`（纯 `design.defaults`），避免默认主题覆盖在关闭时 CSS/JS 分裂。
+  - 校验：`Object.hasOwn` 修原型链键穿透；`*Mix`/`bubble.maxWidth` 0..100；`*Opacity` 0..1；时长 >0；`textMix` 浮点容差；`*Ease`/`caretBlinkTiming` timing-function 白名单（cubic-bezier x1/x2 0..1、steps）；dock 需要 ≥2 个 stop/阈值、严格递增且 statToneColors 长度 ≥ 最长阈值；对每个主题合并后校验 dock。
+  - Nit：composer/header 1px 边框、气泡角标 -1px 偏移、设置分隔线 0.5px 接入 `--dsh-design-*`；`docs/features/theme.md` 与 DECISIONS 两处表述校准；font/motion 组文档同步。
+  - 顺带修正历史过时的 `test/composer.mjs` 断言：嵌入式 composer 自 `86e47b0` 起按 conversation 处理，测试改为断言 `data-dsh-jing-composer="conversation"`（非本次设计改动引入）。
+- 测试：`theme-config-unit` **10/10**（新增 design 覆盖/负例/theme off 回退），三套单测合计 **27/27**（10+5+12）；`build-client --check` 通过；补跑此前漏的 7 个 e2e：dock-colors 32、session-activity-groups 7、caret 23、composer 45、question-card 20、follow 7、running-roll 7，以及 running-color 28、settings 245；其余前轮 e2e 保持（fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、system-monitor 16、embedded 14、mascot 11）。
+- 未验证：带真实 `theme.design` 覆盖的完整浏览器视觉切换（单测覆盖合并/变量生成与校验，默认值 e2e 全回归）；DSH 0.4 运行态；响应式断点按用户要求不配置化；B 外部主题自定义 CSS 未开始。
 
 ## 边界
 

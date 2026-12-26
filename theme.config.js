@@ -113,7 +113,8 @@ export default {
         "rowRadius": 4,
         "subRowMinHeight": 24,
         "subRowPadding": "2px 0",
-        "shimmerSeconds": 2.2
+        "shimmerSeconds": 2.2,
+        "rowLineHeight": 22
       },
       "dock": {
         "contextStops": {
@@ -226,7 +227,9 @@ export default {
         "caretSlideEase": "cubic-bezier(0.2, 0, 0, 1)",
         "caretBlinkMs": 1000,
         "caretBlinkTiming": "step-end",
-        "overtimeMs": 10000
+        "overtimeMs": 10000,
+        "followGlideEase": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        "reasoningStepEase": "cubic-bezier(0.22, 0.61, 0.36, 1)"
       }
     }
   },

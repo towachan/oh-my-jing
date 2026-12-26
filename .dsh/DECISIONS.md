@@ -1083,8 +1083,16 @@
 ## [2026-12-26T12:10:00+08:00] 共享设计参数配置化并支持主题级覆盖（响应式断点除外）
 - 状态: accepted
 - 上下文: 用户要求把此前列出的共享样式（代码块、思考区、气泡、玻璃、形状、运行行、补充信息、底栏色阶、设置页、动效时序）全部配置化，并支持在主题里覆盖；响应式断点按用户要求保留在 CSS 中。
-- 方案: `theme.config.js` 增 `design.defaults` 全局默认（含 fonts 样式组数据），`themes/<id>.js` 可选 `design` 局部覆盖；运行时深合并、`:root` 注入 `--dsh-design-*`（默认 + 当前主题覆盖），静态 CSS 改为变量引用；底栏色阶/阈值与 JS 动效常量改读 `getActiveDesign()`；主题切换将 design 签名计入相关功能组 key 以重装闭包；构建校验递归校验默认值与覆盖（负例/未知键/范围/颜色/文案）；A 阶段仍不支持任意 CSS/外部主题。
+- 方案: `theme.config.js` 增 `design.defaults` 全局默认（与顶层 `fonts` 并列），`themes/<id>.js` 可选 `design` 局部覆盖；运行时深合并、`:root` 注入 `--dsh-design-*`（默认 + 当前主题覆盖），静态 CSS 改为变量引用；底栏色阶/阈值与 JS 动效常量改读 `getActiveDesign()`；主题切换将 design 签名计入相关功能组 key 以重装闭包；构建校验递归校验默认值与覆盖（负例/未知键/范围/颜色/文案）；A 阶段仍不支持任意 CSS/外部主题。
 - 备选: 只做全局 `design` 不支持主题覆盖（用户明确要求覆盖，否决）；把所有 CSS 规则搬进配置（复杂/难验证，否决）；响应式断点也进配置（用户明确排除，保留 media query）；只改 CSS 变量但 JS 动效/底栏仍写死（无法主题级覆盖，否决）。
 - 理由: 共享默认值集中、主题可局部覆盖；颜色/结构/动效均可在不碰 client.js 的情况下调整；运行时变量与 JS 读同一合并对象。
 - 来源: 用户 2026-12-26「加上主题级覆盖 前面的两类除了响应式断点 都进配置」；`test/theme-config-unit.test.mjs` 9/9、e2e 回归；详见 docs/testing 第一百三十一轮。
 - 遗留风险: 主题级 design 覆盖的独立浏览器视觉验收未做（默认值 e2e 已回归）；DSH 0.4 运行态未实测；响应式断点/少量 hover 微过渡仍在 CSS；B 阶段外部主题自定义 CSS 未开始。
+
+## [2026-12-26T12:20:00+08:00] 共享设计配置化 Post-flight 修正
+- 状态: accepted
+- 上下文: 洛漓 Post-flight 复核 `3591f8a` 报 0 Blocker/5 Major/4 Nit：fold `durationFor` 未受 GLIDE_MS 驱动、reasoning 步进 CSS 失步、兜底定时器未缩放；theme off 回退到默认主题覆盖而非纯默认；dock 数组长度/单调性与色数未校验；validate 原型链键/百分比/非法 easing 漏检；7 个相关 e2e 未补跑。
+- 方案: 补 `followGlideEase`/`reasoningStepEase`/`rowLineHeight` 配置并接线，fold 按 GLIDE_MS/180 缩放，badge/sendGrow 兜底 timer 缩放，session 行高变量化；`activeDesign` 初始/theme off 改 `resolveDesign(null)`；build 校验改 `Object.hasOwn`、百分比/时长/timing 白名单、textMix 容差、dock 长度/严格递增/色数校验（合并后）；composer/header/气泡/设置分隔线零散硬编码接入变量；更新过时 composer 嵌入断言；补跑 7 个 e2e。
+- 理由: 关闭真实行为/校验缺口，使主题级 design 覆盖对 CSS 与 JS 均生效且安全。
+- 来源: 洛漓 Post-flight `shared-design-postflight.md`；测试：theme-config-unit 10/10、单测合计 27/27，补跑 e2e 见 docs/testing 第 132 轮。
+- 遗留风险: 真实 theme.design 覆盖的浏览器视觉切换未做；DSH 0.4 运行态未实测；响应式断点保持 CSS；B 外部主题自定义 CSS 未开始。

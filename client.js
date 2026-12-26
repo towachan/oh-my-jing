@@ -113,7 +113,8 @@ window.__ModuleLoader__.load({
         "rowRadius": 4,
         "subRowMinHeight": 24,
         "subRowPadding": "2px 0",
-        "shimmerSeconds": 2.2
+        "shimmerSeconds": 2.2,
+        "rowLineHeight": 22
       },
       "dock": {
         "contextStops": {
@@ -226,7 +227,9 @@ window.__ModuleLoader__.load({
         "caretSlideEase": "cubic-bezier(0.2, 0, 0, 1)",
         "caretBlinkMs": 1000,
         "caretBlinkTiming": "step-end",
-        "overtimeMs": 10000
+        "overtimeMs": 10000,
+        "followGlideEase": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        "reasoningStepEase": "cubic-bezier(0.22, 0.61, 0.36, 1)"
       }
     }
   },
@@ -593,7 +596,7 @@ window.__ModuleLoader__.load({
       return override
     }
     const resolveDesign = (theme) => mergeDesign(DESIGN_DEFAULTS, theme?.design)
-    let activeDesign = resolveDesign(resolveTheme(DEFAULT_THEME_ID))
+    let activeDesign = resolveDesign(null)
     const getActiveDesign = () => activeDesign
     const designCssVariables = (design) => {
       const d = design
@@ -638,6 +641,7 @@ window.__ModuleLoader__.load({
         '--dsh-design-running-shimmer': `${d.runningRow.shimmerSeconds}s`,
         '--dsh-design-session-group-max': `${d.sessionActivity.groupMaxHeight}px`,
         '--dsh-design-session-row-min-height': `${d.sessionActivity.rowMinHeight}px`,
+        '--dsh-design-session-row-line-height': `${d.sessionActivity.rowLineHeight}px`,
         '--dsh-design-session-row-padding': d.sessionActivity.rowPadding,
         '--dsh-design-session-row-radius': `${d.sessionActivity.rowRadius}px`,
         '--dsh-design-session-sub-min-height': `${d.sessionActivity.subRowMinHeight}px`,
@@ -654,6 +658,9 @@ window.__ModuleLoader__.load({
         '--dsh-design-settings-desc-size': `${d.settings.descSize}px`,
         '--dsh-design-settings-desc-line': `${d.settings.descLineHeight}px`,
         '--dsh-design-settings-disabled-opacity': String(d.settings.disabledOpacity),
+        '--dsh-design-motion-follow-glide-ease': d.motion.followGlideEase,
+        '--dsh-design-motion-reasoning-step': `${d.motion.reasoningStepMs}ms`,
+        '--dsh-design-motion-reasoning-step-ease': d.motion.reasoningStepEase,
         '--dsh-design-motion-summary-roll': `${d.motion.summaryRollMs}ms`,
         '--dsh-design-motion-summary-ease': d.motion.summaryRollEase,
         '--dsh-design-motion-caret-slide': `${d.motion.caretSlideMs}ms`,
@@ -1187,7 +1194,7 @@ window.__ModuleLoader__.load({
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const SLIDE_MS = getActiveDesign().motion.followSlideMs
-      const GLIDE = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+      const GLIDE = getActiveDesign().motion.followGlideEase
       const MAX_LEAD = 1200
       const DENSE_GAP_MS = getActiveDesign().motion.followDenseGapMs
       const CALM_GAP_MS = getActiveDesign().motion.followCalmGapMs
@@ -1557,7 +1564,7 @@ body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped]
 }
 body[data-oh-my-jing] [data-dsh-jing-reason-window] [data-dsh-jing-reason-text] {
   transform: translateY(0);
-  transition: transform 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform var(--dsh-design-motion-reasoning-step) var(--dsh-design-motion-reasoning-step-ease);
 }
 body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped] [data-dsh-jing-reason-text] {
   will-change: transform;
@@ -1955,7 +1962,7 @@ body[data-oh-my-jing] [role="tooltip"] kbd[data-dsh-jing-keycap-repeat]::after {
 body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
   --dsw-radius-panel: var(--dsh-design-panel-radius);
   border-radius: var(--dsh-design-panel-radius);
-  border: 1px solid var(--dsw-alias-border-l2, transparent);
+  border: var(--dsh-design-border-width) solid var(--dsw-alias-border-l2, transparent);
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-1));
   box-shadow: var(--dsw-shadow-lv2, none);
   gap: 8px;
@@ -2551,7 +2558,7 @@ body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.
     color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
   -webkit-backdrop-filter: var(--dsh-design-dark-glass-filter);
   backdrop-filter: var(--dsh-design-dark-glass-filter);
-  border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
+  border-bottom: var(--dsh-design-border-width) solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, var(--dsw-alias-link) 18%);
   box-shadow: none;
 }
 body[data-oh-my-jing][data-ds-dark-theme] [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
@@ -2788,7 +2795,7 @@ body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="convers
     color-mix(in srgb, var(--dsw-alias-link) 2%, transparent) 100%);
   -webkit-backdrop-filter: var(--dsh-design-panel-light-filter);
   backdrop-filter: var(--dsh-design-panel-light-filter);
-  border-bottom: 1px solid var(--dsh-jing-light-border);
+  border-bottom: var(--dsh-design-border-width) solid var(--dsh-jing-light-border);
   box-shadow: none;
 }
 body[data-oh-my-jing]:not([data-ds-dark-theme]) [data-phase] [data-slot="conversation.header"] header[data-window-drag]::after {
@@ -3002,8 +3009,8 @@ body[data-oh-my-jing] [data-message-bubble] {
 body[data-oh-my-jing] [data-message-bubble]::after {
   content: "";
   position: absolute;
-  left: -1px;
-  top: -1px;
+  left: calc(-1 * var(--dsh-design-border-width));
+  top: calc(-1 * var(--dsh-design-border-width));
   right: auto;
   bottom: auto;
   width: var(--dsh-design-bubble-accent-size);
@@ -3352,8 +3359,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-settings-card { min-width: 0; padding: var(--dsh-design-settings-card-padding); border: var(--dsh-design-settings-card-border) solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsh-design-settings-card-radius); background: var(--dsw-alias-settings-card-fill); }
 .dsh-jing-settings-card-top,
 .dsh-jing-settings-row { display: flex; align-items: center; gap: var(--dsh-design-settings-row-gap); padding: var(--dsh-design-settings-row-padding); min-width: 0; }
-.dsh-jing-settings-card-top { border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
-.dsh-jing-settings-row + .dsh-jing-settings-row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-jing-settings-card-top { border-bottom: var(--dsh-design-settings-card-border) solid var(--dsw-alias-border-l2); }
+.dsh-jing-settings-row + .dsh-jing-settings-row { border-top: var(--dsh-design-settings-card-border) solid var(--dsw-alias-border-l2); }
 .dsh-jing-settings-row-sub .dsh-jing-settings-row-text { padding-left: 14px; }
 .dsh-jing-settings-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dsh-jing-settings-row-title { font-size: var(--dsh-design-settings-title-size); line-height: var(--dsh-design-settings-title-line); font-weight: var(--dsh-design-settings-title-weight); color: var(--dsw-alias-label-primary); }
@@ -5417,7 +5424,10 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const GLIDE_EASE = getActiveDesign().motion.foldGlideEase
       // Longer folds take longer: 180ms for a small one, up to 380ms for a tall
       // block (about 270ms for the ~170px turn-process fold).
-      const durationFor = (distance) => Math.round(Math.min(380, Math.max(180, 260 * Math.sqrt(Math.max(distance, 1) / 150))))
+      const durationFor = (distance) => {
+        const scale = GLIDE_MS / 180
+        return Math.round(Math.min(380 * scale, Math.max(GLIDE_MS, 260 * Math.sqrt(Math.max(distance, 1) / 150) * scale)))
+      }
       const closing = new WeakSet()
       let replaying = false
       let disposed = false
@@ -6081,7 +6091,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           return
         }
         hide(state, echo)
-        rescue = setTimeout(() => finish(state), 1500)
+        rescue = setTimeout(() => finish(state), Math.max(1500, getActiveDesign().motion.sendGrowMs + 500))
         state.growInto = (row) => growBubble(state, row)
       }
       const startFlight = (echo) => {
@@ -7921,7 +7931,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .session-activity-flow { display: flex; flex-direction: column; min-width: 0; }
 .session-activity-flow[hidden] { display: none !important; }
 .session-activity-flow-item { min-width: 0; }
-.session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: var(--dsh-design-session-row-min-height); padding: var(--dsh-design-session-row-padding); border: 0; border-radius: var(--dsh-design-session-row-radius); background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(22px + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
+.session-activity-flow-summary { display: flex; width: 100%; align-items: center; gap: 6px; min-height: var(--dsh-design-session-row-min-height); padding: var(--dsh-design-session-row-padding); border: 0; border-radius: var(--dsh-design-session-row-radius); background: none; color: var(--dsw-alias-label-secondary); font: inherit; font-size: var(--dsh-content-font-size, 14px); line-height: calc(var(--dsh-design-session-row-line-height) + var(--dsh-content-font-delta, 0px)); text-align: left; cursor: pointer; }
 .session-activity-flow-summary:hover, .session-activity-flow-summary:focus-visible { color: var(--dsw-alias-label-primary); }
 .session-activity-flow-summary:focus-visible { outline: 1px solid var(--dsw-alias-link, currentColor); outline-offset: 1px; }
 .session-activity-flow-group-items { display: grid; grid-template-rows: 0fr; opacity: 0; min-width: 0; transition: grid-template-rows 180ms ease, opacity 160ms ease; }
@@ -8866,7 +8876,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       const a = thresholds[i]
       const b = thresholds[i + 1]
       const p = Math.round(Math.max(0, Math.min(1, (value - a) / (b - a))) * 100)
-      return { color: `color-mix(in oklch, ${colors[i]} ${100 - p}%, ${colors[i + 1]})`, tier: String(i) }
+      const ci = Math.min(colors.length - 1, i)
+      const cj = Math.min(colors.length - 1, i + 1)
+      return { color: `color-mix(in oklch, ${colors[ci]} ${100 - p}%, ${colors[cj]})`, tier: String(i) }
     }
     function installDockColors() {
       let frame = 0
@@ -10617,7 +10629,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         state.badgeAnim = anim
         anim.onfinish = done
         anim.oncancel = done
-        state.badgeTimer = setTimeout(done, 200)
+        state.badgeTimer = setTimeout(done, Math.max(200, getActiveDesign().motion.badgeOutMs + 80))
       }
       const showBadge = (running, state) => {
         if (state.badge !== null && state.badge.isConnected) return
@@ -11640,7 +11652,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               paletteDispose = null
             }
             appliedPalette = null
-            activeDesign = resolveDesign(resolveTheme(DEFAULT_THEME_ID))
+            activeDesign = resolveDesign(null)
             if (paletteStyleElement !== null) paletteStyleElement.textContent = ''
             return
           }

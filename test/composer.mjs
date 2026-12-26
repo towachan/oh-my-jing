@@ -431,7 +431,7 @@ try {
   })
   await page.waitForTimeout(300)
   const embeddedMarker = await page.evaluate(() => document.querySelector('#__embedded_composer_test [data-composer-card]')?.getAttribute('data-dsh-jing-composer'))
-  check('embedded composer not marked', embeddedMarker === null, embeddedMarker)
+  check('embedded composer shares conversation treatment', embeddedMarker === 'conversation', embeddedMarker)
   await page.evaluate(() => document.querySelector('#__embedded_composer_test')?.remove())
 
   lastStep = 'heroScope setPrefs'
