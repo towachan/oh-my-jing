@@ -73,7 +73,7 @@ try {
   await page.waitForTimeout(500)
   await openSettings(page)
 
-  const css = ':scope { --dsh-jing-css-probe: rgb(7, 8, 9); }\n@media (min-width: 1px) { :scope { --dsh-jing-css-media: rgb(10, 20, 30); } }\n.dsh-jing-settings { display: none !important; }'
+  const css = ':scope { --dsh-jing-css-probe: rgb(7, 8, 9); @media (min-width: 1px) { --dsh-jing-css-media: rgb(10, 20, 30); } }\n.dsh-jing-settings { display: none !important; }'
   await page.locator('input[data-theme-file]').setInputFiles({ name: 'css-theme.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(makeTheme('css-theme', css))) })
   await page.waitForSelector('.dsh-jing-theme-editor[data-theme-editor="import"]')
   await page.locator('.dsh-jing-theme-save').click()
