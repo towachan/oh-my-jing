@@ -1,6 +1,6 @@
 # 规划：oh-my-jing
 
-> 状态（2026-12-26 主题 A 阶段完成；主题 B1（Host 外部主题 JSON + 设置页导入/导出/复制/编辑/删除）已落地，B2（customCss/可视化编辑器）设计稿见 [docs/theme-b-plan.md](theme-b-plan.md)）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；用户设置已迁到 Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `/oh-my-jing/prefs`，localStorage 缓存/pending/迁移/聚焦回读；已重启并由用户确认手机端可同步）；系统监控移动端已适配并补 e2e（390/320/横屏）；测试与验收见 `docs/testing.md` 至第一百四十二轮；交接见 `.dsh/handoff.md`。
+> 状态（2026-12-26 主题 A 阶段完成；主题 B1（Host 外部主题 JSON + 设置页导入/导出/复制/编辑/删除）已落地，B2（customCss/可视化编辑器）设计稿见 [docs/theme-b-plan.md](theme-b-plan.md)）：主题/设置（9 组）/桌面角色/补充信息（按 source 通用分组、来源显示与工具图标规则配置）/系统监控（Node Host、通用 hwmon、关注服务前缀与配置化参数，两个开关默认关）已完成并推送；主题配色/明暗/字体/主题样式已集中到 `theme.config.js`（零依赖 `node scripts/build-client.mjs` 内联，新主题只改配置并构建）；用户设置已迁到 Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `/oh-my-jing/prefs`，localStorage 缓存/pending/迁移/聚焦回读；已重启并由用户确认手机端可同步）；系统监控移动端已适配并补 e2e（390/320/横屏）；测试与验收见 `docs/testing.md` 至第一百四十三轮；交接见 `.dsh/handoff.md`。
 > 2026-12-24 初稿已经洛漓 Pre-flight 复核并按复核结论修正；复核笔记见 `.dsh/review-notes/preflight-plan-and-license.md`；拍板记录见 `.dsh/DECISIONS.md`。
 > 背景调研见 `docs/dsh-claude-style-reference.md`。
 

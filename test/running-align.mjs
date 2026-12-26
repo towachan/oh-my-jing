@@ -53,6 +53,7 @@ try {
     const todo = document.querySelector('[data-testid="todo-panel"]')
     return {
       status: R(status), icon: R(icon), text: R(text), card: R(card),
+      todo: R(todo),
       todoLead: R(todo?.querySelector('[class*="_lead"]')),
       todoTitle: R(todo?.querySelector('[class*="_title"]')),
     }
@@ -63,6 +64,8 @@ try {
     const m = await measure()
     check(`${spec.label}: running row box stays aligned with the composer card`, m.status !== null && m.card !== null
       && Math.abs(m.status.x - m.card.x) <= 1 && Math.abs(m.status.right - m.card.right) <= 1, m)
+    check(`${spec.label}: task panel aligns with the composer card`, m.todo !== null && m.card !== null
+      && Math.abs(m.todo.x - m.card.x) <= 1 && Math.abs(m.todo.right - m.card.right) <= 1, m)
     check(`${spec.label}: running-row icon/text align with the task panel header`, m.icon !== null && m.text !== null && m.todoLead !== null && m.todoTitle !== null
       && Math.abs(m.icon.x - m.todoLead.x) <= 3 && Math.abs(m.text.x - m.todoTitle.x) <= 3, m)
     await page.screenshot({ path: path.join(SHOTS, `running-align-${spec.label}.png`) })

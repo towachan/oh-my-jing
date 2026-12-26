@@ -985,6 +985,11 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 实现：`renderSourceGroup` 自动展开条件改为 `turnActive || groupIsActive`，以回合级 `turnIsActive(turnKey)`（过程组 running shimmer / `[data-streaming]` / 最近回合的非 holding `[data-chat-running]` / 最近回合未出现 assistant 回答）为准；渲染 key 纳入 `turnActive`，并让流程 MutationObserver 关注 `data-chat-running`/`data-streaming`/`data-shimmer`/`data-holding`/`data-chat-flow-kind` 属性变化；回合内所有父分组默认展开并沿用自动滚底，回合结束统一折叠，手动覆盖仅在自动状态切换时清除；`group-inner` 加 `padding-right:12px`（窄屏 10px）。运行行容器改 `width/max-width: calc(100% - 32px)` + `max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px))`，左内边距 26px：实测 1400/658/390 宽下运行行图标/文字与 `[data-testid="todo-panel"]` 头部 lead/title 偏移 ≤3px，且盒子仍与输入卡左右对齐。
 - 测试：`session-activity-groups` **10/10**（回合内默认展开、手动折叠/展开、子行右内边距 12px、回合结束自动折叠）；`embedded` **15/15**（回合内保持展开并更新断言/手动展开保护）；新增 `running-align` **5/5**（1400 桌面 + 390 手机：状态行与输入卡盒对齐、图标/文字对齐任务面板、无 console error）；`mobile` 16/16、`running-roll` 7/7、`caret` 23/23 回归通过；`node scripts/build-client.mjs --check` 通过；单测 41/41。
 - 说明：回合结束判定依赖 DSH DOM 的运行/流式/回答信号；若宿主 DOM 契约变化需同步 `turnIsActive()` 与流程 observer 属性表。
+## 2026-12-26 第一百四十三轮：任务面板与输入卡同宽 + 运行行内容随任务头对齐（对 142 的修正）
+
+- 用户追问：改后运行行看起来不再贴近输入卡，且任务卡比输入卡窄；希望任务卡也能和输入卡对齐。
+- 修改：任务卡（DSH 原生 `[data-testid="todo-panel"]`）覆盖为 `width: calc(100% - 32px); max-width: min(var(--dsh-composer-card-max-width), calc(100% - 32px)); margin-inline:auto;`，与输入卡同宽居中；运行行左内边距从 26px 改回 10px（图标 24px/任务 lead 16px 的宽度差取折中，实测 1400/390 icon 与 todoLead、text 与 todoTitle 偏差均 ≤2px），mascot 移动端覆盖同步 10px；会话/任务面板之间的 32px 原生宽度差保留在对话面板与 composer 之间（输入卡原生更宽，未改对话面板）。
+- 验证：`running-align` **7/7**（新增任务卡与输入卡盒对齐断言；1400 + 390），`mobile` 16/16 回归通过；`node scripts/build-client.mjs --check` 通过；`docs/features/chat.md`、`mobile.md`、PLAN/handoff/DECISIONS 同步。
 
 ## 边界
 
