@@ -18,9 +18,9 @@
   - **系统监控移动端适配**：≤980 网格 `minmax(0,1fr)` + tables 子项 `min-width:0` 修 390/320 表格撑破；≤560 触控目标 ≥32px、表格列宽/padding 收紧；横屏 ≤480 高紧凑图表/传感器/日志/表格；新增 `test/system-monitor-mobile.mjs` 18/18（390 浅/深、320、844×390 横屏、设置扩展 tab；窄屏经「更多会话视图」菜单进入），回归 `system-monitor` 16/16、`mobile` 16/16（提交 `9586592`）。
   - **文档重组（2026-12-26）**：docs 按默认布局整理为 `features/`、`reference/`、`guides/`、`plans/`、`sessions/`、`archive/`；`docs/testing.md` 拆为 `docs/guides/testing.md`（设施/用法/当前基线）+ `docs/archive/testing/2026-12.md`（历史轮次）；`theme-b-plan`/`prefs-host-plan` 与旧计划归档到 `docs/archive/`；README 精简为前门；全部入站链接重算，`doc-check` 通过。
   - 前序能力保留：主题 A 阶段（`theme.config.js`/`themes/*.js` + `scripts/build-client.mjs`；B2 已实现并见上）；设置页 3 个分类 tab（外观/聊天与输入/扩展，9 组）；桌面角色包（不内置素材）；补充信息按 source 通用分组与 `activitySources`/`activityIconRules` 配置；系统监控 Node 采集/通用 hwmon/配置化参数/两个开关默认关；输入框/光标/运行行/过程列/问题卡/字体/主题等。
-- 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**；**session-activity 历史子会话 turn 回退已重启并确认重新可见**。
+- 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**；**session-activity 历史子会话 turn 回退已重启并确认重新可见**；**Playwright WebKit lane 已安装并跑通移动测试（含 iOS 减弱动态效果下思考高度上限修复 e4215a0）**。
 - 未完成/待处理：无强制待办（`src/session-activity/turns.js` 历史子会话 turn 回退已由用户重启并确认可见）；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测。
-- 当前测试基线：[docs/guides/testing.md#当前测试基线](docs/guides/testing.md#当前测试基线)；历史轮次归档：[docs/archive/testing/2026-12.md](docs/archive/testing/2026-12.md)。
+- 当前测试基线：[docs/guides/testing.md#当前测试基线](docs/guides/testing.md#当前测试基线)（含 WebKit lane 验证：`E2E_BROWSER=webkit` 下 mobile 16、system-monitor-mobile 18、mobile-stream 5 通过）；历史轮次归档：[docs/archive/testing/2026-12.md](docs/archive/testing/2026-12.md)。
 - 关键提交：`d22a97a`（主题 B2 初版）→ `90cc090`（B2 Post-flight 修复）→ `7806b70`（紧邻 URL 修复）→ `53e422d`（CSSNestedDeclarations 修复）→ `5f0e532`（终验文档）→ `a521fe8`（颜色字段空白点击修复）→ `04f250e`（首行锚定下移 12px）→ `37f1192`（思考窗口底部清晰）→ `c59e2c8`（父分组回答开始输出即折叠）→ `e0ae469`（历史子会话 turn 回退）；`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
 
 ## 下一步

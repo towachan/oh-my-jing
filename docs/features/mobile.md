@@ -12,7 +12,7 @@
 - **运行态面板**：手机运行态下面板 bottom 固定为 `seat.top - 1`，并放开 `[data-chat-following-tail]` 的 `overflow-y`，短对话或长对话滚到底时面板都延伸到运行行上方（gap 9px）。
 - **设置页**：390 宽度经侧栏抽屉→账号菜单→设置可打开，无横向溢出。
 - **桌面角色**：≤768px 或横屏 ≤480 高隐藏 canvas 角色并暂停播放（数据仍保留，不影响移动端布局）。
-- **测试**：`test/mobile.mjs` 16 项（390/320/暗色/横屏/运行态/设置页/过程条目）。
+- **测试**：`test/mobile.mjs` 16 项（390/320/暗色/横屏/运行态/设置页/过程条目）；`test/mobile-stream.mjs` 5 项（手机视口思考高度上限、普通/减弱动态效果、流式自动跟随到底部）；`test/system-monitor-mobile.mjs` 18 项。以上在 Chromium 与 Playwright WebKit（`E2E_BROWSER=webkit`）均已通过。
 
 ## 尚未处理（边角）
 
@@ -21,4 +21,4 @@
 - 横屏多行输入展开
 - process-column 单列模式在手机下端行高
 - DSH 0.4 运行态
-- PWA/standalone 与 iOS WebKit 实机未覆盖：现有 e2e 仅 Playwright Chromium 的 390/320/横屏视口模拟（`isMobile`/`hasTouch`），未覆盖 iOS 主屏 PWA、真实 safe-area、系统「减弱动态效果」、后台恢复滚动、WebKit 滚动行为
+- PWA/standalone 与 iOS 实机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的 390/320/横屏视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area、iOS 键盘、后台恢复滚动仍待真机验收
