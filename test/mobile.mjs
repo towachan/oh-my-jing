@@ -758,6 +758,24 @@ try {
       && hud.text.includes('meta:') && hud.text.includes('env:') && hud.text.includes('visual:')
       && hud.text.includes('frame:') && hud.text.includes('seat:')
       && hud.top >= 8 && hud.right <= hud.vw + 1 && hud.width <= Math.ceil(hud.vw * 0.65), hud)
+    const hudKeyboard = await page.evaluate(async () => {
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => 500 })
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 20 })
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      const el = document.querySelector('.dsh-jing-debug-hud')
+      const r = el?.getBoundingClientRect()
+      const out = r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height), width: Math.round(r.width) } : null
+      delete vv.height
+      delete vv.offsetTop
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 180))
+      return out
+    })
+    check('390 debug HUD: stays inside the visible band when the keyboard pans the viewport', hudKeyboard !== null
+      && hudKeyboard.top >= 20 + 6 && hudKeyboard.top <= 20 + 10 && hudKeyboard.bottom <= 20 + 500 + 1
+      && hudKeyboard.height > 0 && hudKeyboard.width <= 260, hudKeyboard)
     await page.locator('.dsh-jing-debug-hud-close').click()
     await page.waitForTimeout(120)
     const closed = await page.evaluate(() => ({
