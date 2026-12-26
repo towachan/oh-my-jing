@@ -50,12 +50,39 @@ export function attachTurns(items, turns) {
  */
 export function createTurnEnricher(ctx) {
   const cache = new Map()
+  const persistedTurns = async (sessionId) => {
+    const persistence = typeof ctx?.get === 'function' ? ctx.get('sessionPersistence') : undefined
+    if (persistence === undefined || typeof persistence.open !== 'function') return null
+    let handle
+    try {
+      handle = await persistence.open(sessionId, 'read')
+      const result = await handle.read(0)
+      const events = Array.isArray(result?.events) ? result.events : []
+      return turnsFromEvents(events, [])
+    } catch {
+      return null
+    } finally {
+      try { await handle?.close?.() } catch { /* ignore close failure */ }
+    }
+  }
   const turnsOf = async (sessionId) => {
     const sessions = typeof ctx?.get === 'function' ? ctx.get('sessions') : undefined
     const session = sessions?.get?.(sessionId)
-    if (session === undefined || typeof session.seq !== 'number' || typeof session.readEvents !== 'function') return null
+    if (session === undefined || typeof session.seq !== 'number' || typeof session.readEvents !== 'function') {
+      // Historical sub-sessions are no longer attached to the in-memory
+      // `sessions` store after they close. Fall back to the durable session log
+      // so activity items keep their turn attribution and stay visible.
+      const cached = cache.get(sessionId)
+      if (cached !== undefined && cached.persisted === true) return cached.turns
+      const turns = await persistedTurns(sessionId)
+      if (turns !== null) {
+        cache.set(sessionId, { session: null, seq: -1, turns, persisted: true })
+        return turns
+      }
+      return null
+    }
     let entry = cache.get(sessionId)
-    if (entry === undefined || entry.session !== session || entry.seq > session.seq) {
+    if (entry === undefined || entry.persisted === true || entry.session !== session || entry.seq > session.seq) {
       entry = { session, seq: 0, turns: [] }
       cache.set(sessionId, entry)
     }
