@@ -1309,3 +1309,12 @@
 - 理由: frame bottom padding 与 seat padding 都作用于同一底边，减法是线性去重；`max(24, env)` 在无刘海/浏览器 env=0 时保持旧基线，在 standalone env>24 时仍保安全区。
 - 来源: 用户 2026-12-26 截图「底栏不贴边」；`client.js` 安全区 seat 规则；Chromium mobile 37/37（含 CDP 47/34 断言更新）。
 - 遗留风险: 真机 iOS Chrome 的 `env(safe-area-inset-bottom)` 具体值尚未读到（按截图推断为约 21–34）；若用户实测仍偏大，需在真机读数脚本里补 `env` 值再定目标间距；未重跑 WebKit 移动子集（纯 CSS 算术改动）。
+
+## [2026-12-26T21:57:12+08:00] 真机 HUD 定位底栏留白：env=0，40px = seat 24px + 输入框底部间距 roomy 16px；手机 seat 基准降到 8px
+- 状态: accepted
+- 上下文: 用户 HUD 截图读数：`env T/R/B/L=0px`、`window=visual=402×690`、`frame 0,0 402×690 padT/B=0/0`、`seat 0,490 400×200 padB=24px`、`dock 72,624 256×26`，即 dock 底到 frame 底 40px；harness prefs 实证 `composerBottomGap: roomy`（+16px）。安全区不是原因，且旧 seat 基准 24px 本身偏大。
+- 方案: 手机竖屏 active seat 基准 `padding-bottom: calc(24px + env)` 改为 `calc(8px + env)`；安全区武装时 `max(0px, calc(8px - env))` 与 frame bottom 相加恒为 `max(8px, env)`；横屏短屏保持 8px 基准。总底距变为 `max(8, env) + 底部间距(紧凑0/默认4/宽松16)`：用户当前 roomy 从 40px 降到 24px，切默认/紧凑为 12px/8px。同步 contract/mobile/testing/plan。
+- 备选: 保持 24px 仅让用户切设置（roomy 下仍 24px 不贴边，否）；手机端忽略 `composerBottomGap`（设置失效，否）；改宿主 prefs 默认值（替用户改选择，否）。
+- 理由: HUD 实测确认 env=0 排除了安全区归因；基准 8px 与 set 0/4/16 叠加后各档位手感合理，且安全区 env>8 时仍取 env 不贴危险区。
+- 来源: 用户 2026-12-26 HUD 截图；`$DSH_HOME/oh-my-jing/prefs.json` 的 `composerBottomGap:"roomy"`；Chromium mobile 39/39（含 CDP 34 断言仍为 seat 0）。
+- 遗留风险: 用户需硬刷新确认；未重跑 WebKit 移动子集（纯 CSS 数值改动）；如仍觉得 24px 偏大，需在设置切「默认/紧凑」或另行调整 roomy 在手机档的增量。

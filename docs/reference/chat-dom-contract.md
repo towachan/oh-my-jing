@@ -124,7 +124,7 @@
 | 选择器 / 标记 | 用途 | 备注 |
 | --- | --- | --- |
 | `[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])` | 列宽抵消宿主 `.scroll` 32px 左右 padding，面板与输入卡同宽 | 依赖宿主列 `width:100%`/`max-width` 规则；宿主 scroll 无稳定 data 属性，当前用宿主 padding 16/32 的数值抵消 |
-| `[data-conversation-content]...active [data-composer-seat]` | 底部 `padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px))` | 仅 active；hero 居中布局不变 |
+| `[data-conversation-content]...active [data-composer-seat]` | 底部 `padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px))`（安全区武装时与 frame bottom padding 合计 `max(8px, env)`） | 仅 active；hero 居中布局不变 |
 | `[data-dsh-jing-composer-root="conversation"] > [data-composer-dock]` | 窄屏卡与 dock 间距 `margin-top:8px` | dock 内有 `[data-composer-stat="activity"]`（轮/步·tok/s）与 `"usage"`（token/缓存） |
 | `[data-composer-dock] [data-composer-stat="activity"]` | 窄屏隐藏活动统计，保留 usage + context meter | 若宿主改 stat id 需同步契约 |
 | `[data-dsh-jing-composer-status]` | 窄屏与输入卡同宽（`calc(100% - 32px)` 居中） | 桌面仍由 `--dsh-composer-card-max-width` 控制 |
