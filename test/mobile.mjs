@@ -666,13 +666,12 @@ try {
         else document.body.setAttribute('data-dsh-jing-composer-gap', gapAttr)
         return {
           padTop: fs.paddingTop, padBottom: fs.paddingBottom, seatPadBottom: getComputedStyle(seat).paddingBottom,
-          rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad, frameBg: fs.backgroundImage,
+          rootPad: root ? getComputedStyle(root).paddingBottom : null, roomyPad,
         }
       })
-      check('390 safe area: frame top inset, capped bottom inset and matching light-theme strip', safe.padTop === '47px'
-        && safe.padBottom === '16px' && safe.seatPadBottom === '0px'
-        && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px'))
-        && typeof safe.frameBg === 'string' && safe.frameBg.includes('linear-gradient'), safe)
+      check('390 safe area: top inset stays on frame, bottom inset moves into the composer seat (16px cap)', safe.padTop === '47px'
+        && safe.padBottom === '0px' && safe.seatPadBottom === '16px'
+        && (safe.rootPad === null || (safe.rootPad === '0px' && safe.roomyPad === '0px')), safe)
       await page.locator('[data-sidebar-opener]').first().click()
       await page.waitForTimeout(350)
       await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
@@ -730,8 +729,8 @@ try {
         frameWidth: Math.round(frame.getBoundingClientRect().width),
       }
     })
-    check('844x390 landscape safe area: frame padding eats left/right and capped bottom insets without overflow', land.padLeft === '44px'
-      && land.padRight === '44px' && land.padBottom === '16px' && land.docW <= land.vw
+    check('844x390 landscape safe area: frame eats left/right insets and keeps bottom inset for the seat', land.padLeft === '44px'
+      && land.padRight === '44px' && land.padBottom === '0px' && land.docW <= land.vw
       && land.frameLeft === 0 && land.frameWidth === land.vw, land)
     await context.close()
   }

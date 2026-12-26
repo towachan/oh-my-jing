@@ -1372,3 +1372,12 @@
 - 理由: 条带紧挨会话底部渐变末色，用同色只染底 16px 成本最低且不影响内容区。
 - 来源: 用户 2026-12-26「浅色主题那里的颜色能改吗 现在像是多了一条线」；Chromium mobile 40/40。
 - 遗留风险: 会话主内容底部径向 wash 局部有色差时条带可能仍有轻微过渡；真机确认。
+
+## [2026-12-26T22:32:00+08:00] 底部安全区移入 composer seat：借 seat 毛玻璃/会话渐变消除浅色色线（取代 frame 渐变方案）
+- 状态: accepted
+- 上下文: 用户反馈浅色主题底部仍明显、问是否输入卡毛玻璃导致；核对：浅色 active seat 为 `background: transparent; backdrop-filter: var(--dsh-design-seat-blur)`，会话根/内容底部有 link 渐变与 wash；frame 底部 padding 露出的纯色 frame 底无论怎么调色都与 seat 毛玻璃下的混合色有差，形成一条线。
+- 方案: frame safe-area `padding-bottom: 0`（top/left/right 不变；right fullscreen 面板补 `padding-bottom: min(env,16px)`）；底部安全区改由 active seat 承接：`padding-bottom: calc(min(16px, env) + max(0px, 8px - env))`；root 仍 `max(0, 8+gap-max(8,env))`；总底距与上一版一致（browser env=0 8+gap=12/24px；PWA env=34 封顶 16px；横屏 env=21 封顶 16px），但 16px 条带落在 seat 盒子内，随 seat 透明/毛玻璃和会话渐变一起绘制，不再露出 frame 纯色底；删除 22:27 的 frame 底部渐变 workaround。
+- 备选: 继续微调 frame 仿色（与毛玻璃/径向 wash 永远有差，否）；把安全区放 conversation 根 padding（改动大且 seat 本身仍会截断模糊，否）；保留 frame 纯色并关闭 seat 毛玻璃（改变已批准浅色主题观感，否）。
+- 理由: 线来自「毛玻璃 seat 底边 vs 外部纯色 frame」，把 inset 放到 seat 内从结构上消除接缝。
+- 来源: 用户 2026-12-26 底部截图与「是不是输入卡有毛玻璃」；Chromium mobile 40/40、WebKit mobile 37/37（CDP 断言：竖屏 active seat padB=16、frame padB=0；横屏 frame padB=0）。
+- 遗留风险: 横屏 hero/无 active seat 时底部 inset 由 frame=0 不提供（hero 无 dock，可接受）；真机确认浅色接缝消失。
