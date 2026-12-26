@@ -67,6 +67,18 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 升级后运行态：0.4 全量 Chromium **31/31（93.3s，jobs 6）**、WebKit 移动子集 3/3（47s）；适配 0.4 输入框推理等级 DOM（`_triggerEffort` / `_triggerCaption` 双选择器）后 `composer` 45/45、`dock-colors` 32/32；单测 42/42、`build-client --check` 通过。
 - `system-monitor` 测试等待 8 张卡片与 4 张表格全部渲染后再断言（避免 0.3 下容器表数据晚到造成偶发 tables=3）。
 
+## 手机真机验收（第二批 9/10/14：安全区、可见带、选区）
+
+> Playwright Chromium/WebKit 与 CDP 只能覆盖模拟；真实 iOS/Android 的软键盘、地址栏伸缩与刘海/Home Indicator 需按本节人工验收。
+
+- **前置**：手机打开当前 DSH Web 地址并硬刷新；确认主题开启。DevTools 控制台（iPhone：Mac Safari「开发」→ 设备；Android：`chrome://inspect`）粘贴下方读数；无电脑时至少保留截图/录屏与系统/浏览器/是否「添加到主屏幕」。
+- **读数脚本**：`(() => { const f = document.querySelector('#root > [data-slot="root"] > div'); const r = f?.getBoundingClientRect(); const c = getComputedStyle(document.documentElement); return { meta: document.querySelector('meta[name="viewport"]')?.content, coarse: matchMedia('(pointer: coarse)').matches, safe: document.body.hasAttribute('data-dsh-jing-safe-area'), vv: document.body.hasAttribute('data-dsh-jing-vv'), inner: [innerWidth, innerHeight], visual: [visualViewport?.width, visualViewport?.height, visualViewport?.offsetTop, visualViewport?.scale], css: { vh: c.getPropertyValue('--dsh-jing-vv-height').trim(), top: c.getPropertyValue('--dsh-jing-vv-top').trim(), stable: c.getPropertyValue('--dsh-jing-vh-stable').trim() }, frame: r && { top: Math.round(r.top), height: Math.round(r.height) } } })()`。
+- **判定基线**：`meta` 含 `viewport-fit=cover`，`coarse/safe/vv` 为 `true`；`scale≈1` 时 `frame.top ≈ round(visualViewport.offsetTop)`、`frame.height ≈ round(min(innerHeight, visualViewport.height))`，`css.vh/top` 与 `visualViewport` 对应值一致（收敛后）；`stable` 在键盘弹起时保持键盘前高度。
+- **安全区**：竖屏刘海机（iOS Safari 与「添加到主屏幕」PWA 各测一次）与 Android 手势条：状态栏/Home Indicator 不压标题、抽屉行、设置页标题与关闭按钮、底部输入卡；抽屉打开与右侧全屏面板（文件/预览/终端）不被刘海或圆角裁切；横屏左右刘海时顶栏、抽屉、右侧全屏面板、设置弹窗不被裁；`<768` 设置全屏底部可滚到安全区之上。Android 浏览器 `env(safe-area-inset-*)` 常为 0 属正常，记录数值即可；iOS PWA 是否延伸到状态栏取决于宿主 `apple-mobile-web-app-status-bar-style`（当前未设置，可能表现为不延伸，记录现象）。已知未覆盖：Toast 顶部、图片灯箱顶部与菜单底部安全区。
+- **键盘与地址栏**：聊天页点输入框弹键盘 → 顶栏仍在屏内、输入卡/运行行/底部 dock 贴在键盘上方、无空白夹层；输入多行、点发送、收起键盘、切后台回来、旋转后再试；`frame.top/height` 与 `visualViewport` 一致。记录 `innerHeight`、`visualViewport.height/offsetTop/scale` 与 `--dsh-jing-vv-*` 的实测值；若顶栏被推出屏外，记下 `offsetTop` 与 `scrollY`。双指放大 2x → 页面不压扁、布局不塌，恢复 1x 正常；地址栏收起/展开滚动对话 → 底栏仍贴可见底、无白边。
+- **选区**：长按选聊天正文 → 顶栏与左上 leading 按钮不应响应点击，拖动选区手柄越过顶栏不跳顶；清选区后按钮恢复。选中输入框/提问卡时不触发退让。
+- **回报格式**：设备型号 + 系统 + 浏览器/PWA 模式 + 竖/横屏 + 场景，附截图/录屏与读数脚本输出；描述「预期 / 实际」。所有模拟用例已通过不等于真机通过，本节结果单独记录。
+
 ## 边界
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
 - 测试会写 `.dsh/tmp/e2e/home`（每次运行重建，gitignored）；不触碰用户 `~/.dsh/profiles/web`。
