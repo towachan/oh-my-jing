@@ -22,7 +22,8 @@
 - **提问卡手动全屏与回答框可见区**（第二批 12）：手机断点下卡头 close 前多一个 24×24 展开/收起按钮（`[data-dsh-jing-question-expand]`，标题化/最小化/桌面不出现）；展开后 flow item 保留占位高度，卡片 surface 固定在顶栏底 → 输入卡座位顶之间（`--dsh-jing-question-full-*`，z-index 10，宽度对齐输入卡，`[data-question-scroll]` 撑满使 footer 沉底），「收起回答」复位；回答框聚焦、键盘弹起/视口变化或输入时 `keepAnswerVisible` 把它滚回可见区（交集 `header.bottom`/`seat.top`/`footer.top`，先滚卡内滚动区，非全屏再增量滚会话滚动容器；pinch-zoom 冻结；点击展开不触发列滑动动画）。标题右 padding 在带展开按钮的悬浮卡头为 104px，其余保持 72px。
 - **设置页 320 与插件详情内联设置、单列过程行**（第 20 项）：手机断点下设置行可换行（文案保底 `100px`，宽控件/分段自动落到下一行并右对齐，≤360px 分段选项收窄横向 padding），320/390 下设置弹窗与插件详情「配置 Oh My Jing」内联设置页三 tab 均不挤文案、不溢出；`process-column` 单列卡片在手机端保持 36px 行节奏（disclosure `padding-block:6px`，disclosure/think/subcall `calc(36px + delta)`，成员 `margin-top:0`），与行间分隔线齐平，不再混用平铺紧凑 20px 行。
 - **输入卡与底栏微调**：手机 32px 发送按钮在 42px 单行输入胶囊内上下各 5px 居中（`bottom: calc(var(--dsh-jing-composer-row-h) + 11px)`；桌面 28px 按钮保持原 13px 偏移）；`[data-composer-dock]` 在手机端的上边距 8→4px，模型选择器行下方到统计文字合计 8px（4px margin + 4px padding）。
-- **测试**：`test/mobile.mjs` Chromium 52 / WebKit 49（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）、`test/process-column.mjs` 8（含 390 单列行高）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
+- **运行行长活动词**：镜像运行行文本 `.dsh-jing-composer-status-text` 改为 flex 行（`flex:1 1 auto`），前缀/后缀固定、活动词 `flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis`；长活动词（如「正在运行命令：…」）在剩余宽度内收缩并自带省略号，不再被父级 `text-overflow:ellipsis` 把整个 inline-block 词丢掉而只显示「用时 X，…」。
+- **测试**：`test/mobile.mjs` Chromium 53 / WebKit 50（CDP 安全区 3 项仅 Chromium）、`test/mobile-stream.mjs` 5、`test/system-monitor-mobile.mjs` 18（触控阈值 40px、过滤输入 16px）、`test/process-column.mjs` 8（含 390 单列行高）。已验证视口 meta、CDP 竖/横屏安全区、模拟键盘/缩放冻结、选区命中与主题关闭还原；真机读数可用设置「扩展 → 调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD（见 [测试指南](../guides/testing.md)）；iOS 真机键盘/安全区仍待人工验收。
 
 ## 尚未处理（边角）
 

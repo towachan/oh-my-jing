@@ -149,6 +149,50 @@ try {
     await context.close()
   }
 
+  // Mobile running status: a long activity wording shrinks inside the available
+  // row width instead of dropping the whole word behind an early ellipsis.
+  {
+    mock.setScenario('multi-tool-slow')
+    const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
+    await send(page, '运行行长文案测试', 'multi-tool-slow')
+    await page.waitForFunction(() => {
+      const word = document.querySelector('[data-dsh-jing-composer-status] .dsh-jing-composer-status-word')
+      return word !== null && (word.textContent ?? '').includes('正在运行命令')
+    }, undefined, { timeout: 15000 })
+    await page.waitForTimeout(120)
+    const runText = await page.evaluate(() => {
+      const st = document.querySelector('[data-dsh-jing-composer-status]')
+      const textEl = st?.querySelector('.dsh-jing-composer-status-text')
+      if (!st || !textEl) return null
+      const word = textEl.querySelector('.dsh-jing-composer-status-word')
+      const parts = [...textEl.querySelectorAll('.dsh-jing-composer-status-part')]
+      const rect = (el) => { const b = el.getBoundingClientRect(); return { l: Math.round(b.left * 10) / 10, r: Math.round(b.right * 10) / 10, w: Math.round(b.width * 10) / 10 } }
+      const ts = getComputedStyle(textEl)
+      const ws = word ? getComputedStyle(word) : null
+      const sr = st.getBoundingClientRect()
+      const tr = textEl.getBoundingClientRect()
+      return {
+        display: ts.display,
+        text: rect(textEl), word: word ? rect(word) : null,
+        prefix: parts[0] ? rect(parts[0]) : null, suffix: parts[1] ? rect(parts[1]) : null,
+        wordText: word?.textContent ?? '',
+        wordOverflow: word ? ws.overflow : null, wordEllipsis: word ? ws.textOverflow : null,
+        wordScrollW: word?.scrollWidth ?? null, wordClientW: word?.clientWidth ?? null,
+        textScrollW: textEl.scrollWidth, textClientW: textEl.clientWidth,
+        stRight: Math.round(sr.right * 10) / 10, textRight: Math.round(tr.right * 10) / 10,
+      }
+    })
+    check('390 running: long activity wording uses the remaining row width', runText !== null
+      && runText.display === 'flex' && runText.wordText.includes('正在运行命令')
+      && runText.word !== null && runText.word.w >= 150
+      && runText.textScrollW <= runText.textClientW + 1
+      && runText.wordOverflow === 'hidden' && runText.wordEllipsis === 'ellipsis'
+      && runText.wordScrollW > runText.wordClientW
+      && runText.textRight <= runText.stRight + 1, runText)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-running-long.png') })
+    await context.close()
+  }
+
   // 320x568 narrow
   {
     mock.setScenario('text-overflow')

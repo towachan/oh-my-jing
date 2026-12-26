@@ -1429,3 +1429,13 @@
 - 理由: 按钮大小在手机断点已放大 4px，偏移需按同一断点补偿 2px；dock 间距只影响手机观感，减半即可收紧而不拥挤。
 - 来源: 用户 2026-12-26 截图 IMG_0337 与「发送按钮上内边距比下要小 / 模型选择器的下方有点宽 缩小一点」；实测 probe：top/bottom 3/7 → 5/5，dock 间距 8+4 → 4+4；`test/mobile.mjs` Chromium 52/52、WebKit 49/49，`test/composer.mjs` 45/45。
 - 遗留风险: 纯像素观感微调，真机需刷新确认；若仍想更紧/更松只需调 11px 与 dock 4px 两个值。
+
+
+## [2026-12-26T23:59:49+08:00] 镜像运行行长活动词被整体省略：文本行改 flex + 词自身收缩省略
+- 状态: accepted
+- 上下文: 用户反馈手机运行行（如「用时 2分12秒，…」/「用时 8分9秒，…」）右侧仍有大量空白却提前截断。复现（390 手机 + `multi-tool-slow` 首条工具有长活动词「正在运行命令：sleep 1.5 && echo step1」，mirror 文本总宽 337 > 可用 309）发现：`.dsh-jing-composer-status-text` 是带 `text-overflow:ellipsis` 的块，活动词 `.dsh-jing-composer-status-word` 是 `display:inline-block`（为了 WAAPI 换词动画）；纯文本 `用时 1秒，` 后接整个不可拆分的 inline-block 词超出剩余宽度时，浏览器把整个原子 inline 丢掉并在前缀后放省略号，词本身和剩余行宽全部浪费。没有工具活动、词短时（如「深度求索中」）显示正常。
+- 方案: `.dsh-jing-composer-status-text` 改 `display:flex; align-items:baseline; flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap`（去掉父级 `text-overflow:ellipsis`）；`.dsh-jing-composer-status-part` 加 `flex:none`；`.dsh-jing-composer-status-word` 改 `display:block; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:pre`（换词动画保持可用）；长词在剩余宽度内收缩并自身出省略号，前缀与尾部「 ···」固定。测试：`test/mobile.mjs` 新增 `390 running: long activity wording uses the remaining row width`（等待活动词出现，断言文本行 display flex、词宽 ≥150、子项总宽不超 textEl、词 overflow hidden/ellipsis 且 scrollWidth > clientWidth、文本右缘不越状态行）；Chromium mobile 53/53、WebKit 50/50，running-align/running-color 28/28/running-roll 7/7 通过。
+- 备选: 保留父级 ellipsis 只把词改 inline（可换行/可截断但 WAAPI translateY 对 inline 无效，换词动画失效，否）；给词去掉 inline-block 改纯文本不做词动画（丢功能，否）；缩短前缀/隐藏尾部点（不解决长词浪费宽度，否）；允许换行成两行（运行行高度变化会推挤输入卡，否）。
+- 理由: 让可伸缩的词承担截断，前缀时间与尾部点保持可见，文本行填满可用宽度；不改变镜像数据源与换词动画结构。
+- 来源: 用户 2026-12-26 截图 IMG_0338 / IMG_0339 与「运行行手机上右边还有空间但很早就截断了 / 应该是后面的文本很长」；复现 probe：`mirrorText` 337px → 词收缩 222px，修复前截图只显示「用时 1秒，…」，修复后「用时 1秒，正在运行命令：sleep 1.5 && ech… ···」。
+- 遗留风险: 极长活动词会带两层省略（词自身「…」+ 尾部「 ···」），属预期视觉；真机 iOS Safari 需刷新确认背景裁剪（background-clip:text）下的省略号可见性；桌面运行行文本行同样 flex 填满（已实跑 running-align/color/roll 通过）。
