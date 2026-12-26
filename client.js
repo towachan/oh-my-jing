@@ -3963,7 +3963,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
   body[data-oh-my-jing] [data-dsh-jing-composer-root="conversation"] > [data-composer-dock] {
-    margin-top: 8px;
+    margin-top: 4px;
   }
   body[data-oh-my-jing] [data-composer-dock] [data-composer-stat="activity"] {
     display: none;
@@ -3985,6 +3985,10 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
     width: 32px;
     height: 32px;
     border-radius: 9px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
+    /* 32px button centred in the 42px single-line pill: 5px top and bottom. */
+    bottom: calc(var(--dsh-jing-composer-row-h, 28px) + 11px);
   }
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_row"] button[class*="_trigger"] {
     height: 32px;

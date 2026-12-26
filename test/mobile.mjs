@@ -50,6 +50,7 @@ const readLayout = (page) => page.evaluate(() => {
   const cs = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el) : null }
   const panel = R('.dsh-jing-flow-panel'); const card = R('[data-composer-card]'); const dock = R('[data-composer-dock]'); const status = R('[data-dsh-jing-composer-status]')
   const seat = R('[data-composer-seat]')
+  const pill = R('[data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]')
   const colEl = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')
   const col = colEl ? getComputedStyle(colEl) : null
   const activity = cs('[data-composer-dock] [data-composer-stat="activity"]')
@@ -60,6 +61,7 @@ const readLayout = (page) => page.evaluate(() => {
   const addBtn = document.querySelector('[data-composer-card] [class*="_add"]')
   const primaryBtn = document.querySelector('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
     ?? document.querySelector('[data-composer-card] button[class*="_primary"]')
+  const primaryRect = primaryBtn ? primaryBtn.getBoundingClientRect() : null
   const triggerBtn = document.querySelector('[data-composer-card] button[class*="_trigger"]')
   const btnSize = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) } }
   const rows = [...document.querySelectorAll('[data-chat-flow-kind="assistant"]')].filter((el) => el.getBoundingClientRect().height > 0)
@@ -86,6 +88,7 @@ const readLayout = (page) => page.evaluate(() => {
   return {
     vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth,
     panel: norm(panel), card: norm(card), dock: norm(dock), status: norm(status), seat: norm(seat),
+    pill: norm(pill), sendBtn: norm(primaryRect),
     colWidth: colEl ? Math.round(colEl.getBoundingClientRect().width) : null, colPadL: col?.paddingLeft ?? null, colPadR: col?.paddingRight ?? null,
     activityDisplay: activity?.display ?? null, usageDisplay: usage?.display ?? null,
     dockScrollW: dockEl?.scrollWidth ?? null, dockClientW: dockEl?.clientWidth ?? null,
@@ -123,9 +126,13 @@ try {
       && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
       && m.colPadL === '14px' && m.colPadR === '14px', m)
     check('390: composer footer has gap, bottom room and condensed dock', m.card !== null && m.dock !== null
-      && m.dock.y - m.card.bottom >= 6 && m.vh - m.dock.bottom >= 12
+      && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6 && m.vh - m.dock.bottom >= 12
       && m.activityDisplay === 'none' && m.usageDisplay !== 'none'
       && m.dockScrollW <= m.dockClientW + 1, m)
+    check('390: send button is centred in the input pill', m.pill !== null && m.sendBtn !== null
+      && m.sendBtn.y >= m.pill.y && m.sendBtn.bottom <= m.pill.bottom
+      && m.sendBtn.x >= m.pill.x && m.sendBtn.right <= m.pill.right
+      && Math.abs((m.sendBtn.y - m.pill.y) - (m.pill.bottom - m.sendBtn.bottom)) <= 1, { pill: m.pill, send: m.sendBtn })
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-chat.png') })
 
     // running status alignment
@@ -155,7 +162,7 @@ try {
       && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
       && m.colWidth !== null && m.colWidth - 28 >= 240, m)
     check('320: composer footer has gap/bottom room and only usage+context remain', m.card !== null && m.dock !== null
-      && m.dock.y - m.card.bottom >= 6 && m.vh - m.dock.bottom >= 10
+      && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6 && m.vh - m.dock.bottom >= 10
       && m.activityDisplay === 'none' && m.dockScrollW <= m.dockClientW + 1, m)
     check('320: message actions do not overlap timestamp or overflow row', m.actionOverlap === false && m.actionOverflow === false, m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-320-chat.png') })
@@ -171,7 +178,7 @@ try {
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('390 dark: panel/footer basics hold in dark theme', m.panel !== null && m.card !== null && m.dock !== null
-      && Math.abs(m.panel.x - m.card.x) <= 1 && m.dock.y - m.card.bottom >= 6
+      && Math.abs(m.panel.x - m.card.x) <= 1 && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6
       && m.vh - m.dock.bottom >= 12 && m.activityDisplay === 'none', m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-dark-chat.png') })
     await context.close()
