@@ -38,6 +38,7 @@
   },
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
-    "check:client": "node scripts/build-client.mjs --check"
+    "check:client": "node scripts/build-client.mjs --check",
+    "test:e2e": "node test/run-e2e.mjs"
   }
 }

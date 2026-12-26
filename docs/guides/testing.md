@@ -32,6 +32,13 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
 
+## 并行运行全部 e2e
+
+- 运行：`node test/run-e2e.mjs --jobs 6`（或 `npm run test:e2e -- --jobs 6`）；`--filter mobile` 只选文件名含该片段的用例；`E2E_BROWSER=webkit` 可切换到 WebKit。
+- 每个用例通过 `E2E_LANE` 使用独立的 `$DSH_HOME`/runtime：`.dsh/tmp/e2e/lanes/<test>/home` 与 `.dsh/tmp/e2e/lanes/<test>/run`；pnpm store 与 Playwright 浏览器缓存共享；截图仍写 `.dsh/tmp/e2e/shots/`（各测试文件名前缀不同）。
+- 实测（2026-12-26，16 核/30GiB）：31 个 e2e 用例 `--jobs 6` 总墙钟 **93s**（各用例耗时之和 514.7s；串行约 8–9 分钟）。WebKit 移动子集（mobile/mobile-stream/system-monitor-mobile，`--jobs 3`）墙钟 47s。
+- 测试文件不要直接用同一个 `.dsh/tmp/e2e/home` 并行启动；单独运行仍默认该目录，批量请用 runner 或设置不同的 `E2E_LANE`。
+
 ## 读数说明（summary）
 - `flags`：本次采到的节点（`open` 思考行自动展开、`capped` 窗口封顶、`stepped` 文本步进、`output` 输出开始）。
 - `flowFrames` / `maxFlowY`：对话列 `transform` 位移的帧数与最大位移（聊天区滑入）。

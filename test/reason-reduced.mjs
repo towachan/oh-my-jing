@@ -42,7 +42,7 @@ try {
         transform: text === null ? null : getComputedStyle(text).transform,
       }
     })
-    if (info !== null && info.capped) break
+    if (info !== null && info.capped && info.textHeight > info.height) break
     await page.waitForTimeout(80)
   }
   check('with Reduce Motion, expanded thinking still gets a capped window', info !== null && info.capped === true && info.textHeight > info.height && info.height <= 300, info)

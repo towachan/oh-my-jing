@@ -21,6 +21,7 @@
 - 用户确认（iOS PWA 真机）：修复 `prefers-reduced-motion: reduce` 下思考高度上限后，思考展开高度限制恢复，流式回答自动跟随到底部也随之正常（之前同一条 reduce-motion 分支连带导致）。
 - 用户确认：设置改完手机端能同步；系统监控显示正常；旧 Flask/9091/UFW 已完成收尾（旧服务 inactive/disabled、9091 无监听）；**主题 B2 已重启 DSH 宿主加载新 Host 校验并实测 `customCss` 示例通过**；**session-activity 历史子会话 turn 回退已重启并确认重新可见**；**Playwright WebKit lane 已安装并跑通移动测试（含 iOS 减弱动态效果下思考高度上限修复 e4215a0）**。
 - 未完成/待处理：无强制待办（`src/session-activity/turns.js` 历史子会话 turn 回退已由用户重启并确认可见）；旧历史 `history.sqlite3` 未迁移；Podman/nerdctl 字段、DSH 0.4 运行态、真实长 IME/Firefox/Safari 未实测。
+- e2e 并发：`node test/run-e2e.mjs --jobs 6` 每测试独立 `E2E_LANE` home/runtime；实测 31 用例 93s（串行约 8–9 分钟）；WebKit 移动子集 47s。
 - 当前测试基线：[docs/guides/testing.md#当前测试基线](docs/guides/testing.md#当前测试基线)（含 WebKit lane 验证：`E2E_BROWSER=webkit` 下 mobile 16、system-monitor-mobile 18、mobile-stream 5 通过）；历史轮次归档：[docs/archive/testing/2026-12.md](docs/archive/testing/2026-12.md)。
 - 关键提交：`d22a97a`（主题 B2 初版）→ `90cc090`（B2 Post-flight 修复）→ `7806b70`（紧邻 URL 修复）→ `53e422d`（CSSNestedDeclarations 修复）→ `5f0e532`（终验文档）→ `a521fe8`（颜色字段空白点击修复）→ `04f250e`（首行锚定下移 12px）→ `37f1192`（思考窗口底部清晰）→ `c59e2c8`（父分组回答开始输出即折叠）→ `e0ae469`（历史子会话 turn 回退）；`b874b79`（Host prefs）→ `800afa4`（Post-flight 修正）→ `c8a5311`（父分组滚底 + 重启待办）→ `9586592`（监控移动端）→ `db5c21f`（重启待办完成）→ `024efd8`（主题 B1）→ Post-flight 修正提交（目录 symlink/客户端校验/错误码/storage 同步）。
 
