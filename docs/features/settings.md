@@ -12,7 +12,7 @@
 4. 输入框：重绘范围、底部间距、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字）；`dsh-chat-ux` 同场或主题关闭时禁用
 5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
 6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
-7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/mascot-packs.md](../mascot-packs.md)
+7. 桌面角色：启用、大小（小/中/大）、动作音效、本地目录/ZIP 导入、角色列表（使用/停用/移除/刷新），见 [docs/features/mascot-packs.md](mascot-packs.md)
 8. 系统监控：启用系统监控（总开关，默认关）、启用 journalctl 日志（默认关，受总开关禁用；文案说明 systemd-journal/adm 组与 `journalctl --user` 回退）、关注的服务前缀（`monitorFocusServices`，默认空；按前缀筛选活动系统服务，配置后出现全选复选框）
 9. 补充信息：来源显示配置（按 source 配置**分组**标签与图标：auto/sparkle/terminal/file/memory/web/bolt；最多 16 条、source 去重；分组 auto 按首条「item.icon→工具图标规则→bolt」解析；子条目图标由生产方 `item.icon` 提供）；工具图标规则（`activityIconRules: [{match, icon}]`，按 `item.text` 首段工具名精确匹配或以 `*` 结尾前缀匹配，列表顺序先匹配先生效；最多 32 条；用于子行及分组 auto 回退），见 [session-activity.md](session-activity.md)
 
@@ -35,7 +35,7 @@
 - 系统监控：`monitorEnabled`（默认 false）、`monitorJournal`（默认 false）、`monitorFocusServices`（默认 `[]`；最多 32 个前缀、去重、≤64 字符）
 - 补充信息：`activitySources`（`[{source,label,icon}]`，默认空；最多 16 条；未配置来源显示 `<source>（N）`，分组图标取首条 `item.icon`/bolt）、`activityIconRules`（`[{match,icon}]`，默认空；最多 32 条；精确或尾 `*` 前缀匹配工具名）
 
-偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。外部主题文件在 `$DSH_HOME/oh-my-jing/themes/<id>.json`（owner-only `/oh-my-jing/themes`，见 [theme-b-plan.md](../theme-b-plan.md)）；浏览器 `localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的单个外部主题。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/prefs-host-plan.md](../prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
+偏好主存：Host `$DSH_HOME/oh-my-jing/prefs.json`（owner-only `GET/PATCH/PUT /oh-my-jing/prefs`，`GET/PATCH/PUT` 快照统一 `{schemaVersion,revision,updatedAt,prefs}`）；浏览器 `localStorage['oh-my-jing:prefs']` 保留为**首屏缓存/离线回退/首次迁移来源**，未确认写入暂存 `oh-my-jing:prefs:pending`。外部主题文件在 `$DSH_HOME/oh-my-jing/themes/<id>.json`（owner-only `/oh-my-jing/themes`，见 [theme-b-plan.md](../archive/theme-b-plan.md)）；浏览器 `localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的单个外部主题。旧键 `dsh-cetacean-ui:prefs` 首次读取时迁移；旧 localStorage 在 Host 无文件时自动上传一次，Host 已有文件时以 Host 为准；跨浏览器在窗口聚焦/可见或设置页打开（12s 低频）时回读。实现细节见 [docs/archive/prefs-host-plan.md](../archive/prefs-host-plan.md)。角色包文件本体存宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`（跨浏览器共享）。
 
 ## 生效与回退
 

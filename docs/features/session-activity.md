@@ -113,4 +113,4 @@ sessionActivity?.upsert(dshSessionId, {
 
 - 旧独立 独立补充信息插件 若与本插件同时启用，整合版日志会提示 `sessionActivity already provided; skipping integrated session-activity`；在插件管理禁用旧插件并重启宿主即可。
 - 原数据在 `$DSH_HOME/state/session-activity/`，无需迁移；改 `index.js` 或 `src/session-activity/*` 后需重启 DSH 宿主（`dsh-hmr` 只覆盖客户端）。
-- 用户口语「补充信息 / 附加信息 / 来源分组 / 某个来源那一组」按 [ui-glossary.md](../ui-glossary.md) 映射到「补充信息行（流程内）」或「来源父分组」；主会话右上角会话面板不再有「补充信息」分区。
+- 用户口语「补充信息 / 附加信息 / 来源分组 / 某个来源那一组」按 [ui-glossary.md](../reference/ui-glossary.md) 映射到「补充信息行（流程内）」或「来源父分组」；主会话右上角会话面板不再有「补充信息」分区。

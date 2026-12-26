@@ -110,7 +110,7 @@
 
 ## 验证
 
-- `test/settings.mjs`：三套配色 × 明/暗的 token 实测值（`brand-primary` / `bg-base`）与设置页切换、刷新保持；对每套明暗检查 18 组对比度配对（正文/次文/三等/链接/主按钮/信息按钮/浮层/toast/侧栏/金色警示，以及对话面板 `--dsh-jing-flow-bg` 上的正文/次文/三等/链接/金色警示）全部达标（共 164 项检查通过），见 `docs/testing.md` 第二十六至二十八轮。
+- `test/settings.mjs`：三套配色 × 明/暗的 token 实测值（`brand-primary` / `bg-base`）与设置页切换、刷新保持；对每套明暗检查 18 组对比度配对（正文/次文/三等/链接/主按钮/信息按钮/浮层/toast/侧栏/金色警示，以及对话面板 `--dsh-jing-flow-bg` 上的正文/次文/三等/链接/金色警示）全部达标（共 164 项检查通过），见 `docs/guides/testing.md` 第二十六至二十八轮。
 - 视觉截图：`.dsh/tmp/e2e/shots/palette-*-{light,dark}.png`（设置页）与 `chat-*-{light,dark}.png`（会话页）。
 - 未验证：真实用户页面的最终观感、DSH 0.4 运行态。
 

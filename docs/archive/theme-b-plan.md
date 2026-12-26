@@ -1,24 +1,26 @@
 # 主题 B 阶段设计（外部主题 + Host 设置迁移）
+> 冻结归档：2026-12-26 文档整理时从 docs 根移入 archive；内容保留实现时的设计与决策记录。当前状态见 [docs/plans/plan.md](../plans/plan.md) 与 [.dsh/handoff.md](../../.dsh/handoff.md)。
 
-> 状态：**B1 与 B2 均已实现并经用户重启验证**（2026-12-26）。字体方案 **C**：不做主题字体编辑（继续用现有「字体」设置组）；可视化编辑器覆盖**颜色 + 全部 10 组 design + customCss**，`styles.*` 仍走 JSON。B2 已按 B2a customCss + B2b 可视化编辑器落地。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
-> 相关：A 阶段见 [docs/features/theme.md](features/theme.md)；当前设置说明见 [docs/features/settings.md](features/settings.md)。
+
+> 状态：**B1 与 B2 均已实现并经用户重启验证**（2026-12-26）。字体方案 **C**：不做主题字体编辑（继续用现有「字体」设置组）；可视化编辑器覆盖**颜色 + 全部 10 组 design + customCss**，`styles.*` 仍走 JSON。B2 已按 B2a customCss + B2b 可视化编辑器落地。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/archive/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
+> 相关：A 阶段见 [docs/features/theme.md](../features/theme.md)；当前设置说明见 [docs/features/settings.md](../features/settings.md)。
 
 ## 拍板结论
 
 - 外部主题存 **Host**：`$DSH_HOME/oh-my-jing/themes/<id>.json`，不放浏览器 localStorage。
 - 设置页 **可视化主题编辑器放到 B2**；B1 只做 JSON 导入/导出/复制/文本编辑/删除。
 - 主题 `customCss` 放到 **B2**；B1 只开放与内置主题相同的结构化 `styles` / `design` 覆盖。
-- 用户设置从 localStorage 迁移到 Host 持久化已拆到 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现）；不依赖主题 B。
+- 用户设置从 localStorage 迁移到 Host 持久化已拆到 [docs/archive/prefs-host-plan.md](prefs-host-plan.md)（已实现）；不依赖主题 B。
 - B1 已按 Pre-flight（3 Blocker/8 Major/5 Nit）修正后落地；B2 实现前需单独 Pre-flight。
 
 ## 当前存储现状（2026-12-26 核对）
 
 | 数据 | 当前存放 | 说明 |
 | --- | --- | --- |
-| 全部用户设置/偏好 | Host `$DSH_HOME/oh-my-jing/prefs.json`，浏览器 `localStorage['oh-my-jing:prefs']` 为首屏缓存/回退 | 29 个字段；Host 主存与 localStorage 缓存/迁移见 [docs/prefs-host-plan.md](prefs-host-plan.md)。 |
+| 全部用户设置/偏好 | Host `$DSH_HOME/oh-my-jing/prefs.json`，浏览器 `localStorage['oh-my-jing:prefs']` 为首屏缓存/回退 | 29 个字段；Host 主存与 localStorage 缓存/迁移见 [docs/archive/prefs-host-plan.md](prefs-host-plan.md)。 |
 | 内置主题定义 | 仓库 `theme.config.js` + `themes/<id>.js`，构建内联进 `client.js` | 开发配置；运行时不从 Host 读取。 |
 | 外部主题定义 | **已实现（B1/B2）** | 存 `$DSH_HOME/oh-my-jing/themes/<id>.json`（envelope）；外部主题可选 `customCss`。 |
-| 用户设置 Host 持久化 | 已实现（独立） | 见 [docs/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 分开。 |
+| 用户设置 Host 持久化 | 已实现（独立） | 见 [docs/archive/prefs-host-plan.md](prefs-host-plan.md)；与主题 B 分开。 |
 | 角色包 | Host `$DSH_HOME/oh-my-jing/mascots/<id>/` | 已由 `/oh-my-jing/mascots` owner-only 路由管理；prefs 只保存选中的 pack id/开关。 |
 | 系统监控历史 | Host `$DSH_HOME/oh-my-jing/monitor/history.sqlite3` | 运行数据，不是设置。 |
 | 补充信息条目 | Host `$DSH_HOME/state/session-activity/` | 运行数据，不是设置。 |
@@ -40,7 +42,7 @@
 
 ### 客户端加载与切换
 
-- 注册表 = 内置主题 + Host 外部主题；启动流程与 Host prefs 设计对齐（见 [docs/prefs-host-plan.md](prefs-host-plan.md)）：
+- 注册表 = 内置主题 + Host 外部主题；启动流程与 Host prefs 设计对齐（见 [docs/archive/prefs-host-plan.md](prefs-host-plan.md)）：
   - 先读本地 prefs；内置主题/外部已缓存主题可先应用；未知但格式合法的 `palette` id **不能回退写回 localStorage**，保留为待解析；
   - `GET /oh-my-jing/themes` 后合并、校验、重建设置页主题列表；若当前 prefs 命中外部主题则应用；找不到再回退默认并提示（是否写回默认由实现时确定，避免误删用户选择可先保留待解析标记）。
 - 首屏防闪：缓存当前选中外部主题的 JSON 快照到 localStorage（带版本/校验摘要）；启动先用缓存渲染，Host 返回后以 Host 为准；缓存缺失/失效才短暂显示默认。删除主题时清理对应缓存。
@@ -77,7 +79,7 @@
 - **共享校验**：`src/themes/schema.js` 供 `scripts/build-client.mjs` 与 Host 共用；对外部主题做顶层/样式键白名单、危险原型键拒绝、严格 `url(...)` 解析与 SVG data URL 扫描、资源上限、`customCss` 明确拒绝（`custom-css-unsupported`）；客户端缓存/Host 返回值再做轻量防御校验。
 - **客户端**：内置 + Host 外部主题动态合并（内置顺序不变，外部按 id 排序）；`localStorage['oh-my-jing:theme-cache']` 只缓存当前选中的**单个外部主题**（`{ schemaVersion:1, sig, theme }`）；启动先读缓存后 GET，聚焦/可见/online/设置页 12s 轮询回读；`applyPalette` 按内容签名去重，同 id 更新重应用 palette CSS/design/功能组；`data-dsh-jing-theme-rev` 变化驱动 Monitor/Dock/Caret 刷新；合法未知 palette 保留在 prefs 不自动写回，运行时回退默认并提示，用户主动点「使用默认主题」才写回；用户主动删除当前外部主题才写回默认并清缓存。
 - **设置页**：配色方案卡片列内置 + 外部（外部徽章/编辑主题/删除）；工具栏导入 JSON（文件或粘贴文本）、复制为自定义（自动新 id）、导出当前主题（下载裸 JSON）；JSON 编辑保存走 Host 校验；错误/提示使用当前语言；布局保持 390px 移动端不横向溢出。
-- **测试**：`test/themes-unit.test.mjs` 覆盖共享 schema 绕过/原型键/上限、envelope/列表隔离/排序/symlink/限额/路由 owner/409/404/405/413；`test/themes-b1.mjs` 覆盖 UI 导入/导出/复制/同 id 编辑重应用/非法 customCss/删除当前回退/未知 palette 提示/390 布局/跨浏览器 context 加载与聚焦同步；见 `docs/testing.md` 第一百三十八轮。
+- **测试**：`test/themes-unit.test.mjs` 覆盖共享 schema 绕过/原型键/上限、envelope/列表隔离/排序/symlink/限额/路由 owner/409/404/405/413；`test/themes-b1.mjs` 覆盖 UI 导入/导出/复制/同 id 编辑重应用/非法 customCss/删除当前回退/未知 palette 提示/390 布局/跨浏览器 context 加载与聚焦同步；见 `docs/archive/testing/2026-12.md` 第一百三十八轮。
 
 ## B2：自定义 CSS + 可视化编辑器
 
@@ -114,7 +116,7 @@
 
 ## 实施顺序与风险
 
-1. 配置 Host 持久化独立推进（[docs/prefs-host-plan.md](prefs-host-plan.md)）；主题 B 按 B1（外部主题 JSON + UI）→ B2（customCss + 可视化编辑器）推进。
+1. 配置 Host 持久化独立推进（[docs/archive/prefs-host-plan.md](prefs-host-plan.md)）；主题 B 按 B1（外部主题 JSON + UI）→ B2（customCss + 可视化编辑器）推进。
 2. 主要风险：启动异步/首屏闪主题、prefs 迁移覆盖、并发写入 revision、Host 与构建校验漂移、外部主题删除时当前选中回退、B2 `@scope` 兼容与 CSS 注入面、DSH 0.4 API 未实测。
 3. 主题 B1/B2 实现前需按项目规则做 Pre-flight 复核；完成后做 Post-flight 验收与全量主题/设置回归。
 

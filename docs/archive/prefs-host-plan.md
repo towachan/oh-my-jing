@@ -1,6 +1,8 @@
 # Host 设置持久化 + 配置 UI 分类 tab 设计
+> 冻结归档：2026-12-26 文档整理时从 docs 根移入 archive；内容保留实现时的设计与决策记录。当前状态见 [docs/plans/plan.md](../plans/plan.md) 与 [.dsh/handoff.md](../../.dsh/handoff.md)。
 
-> 状态：**Host prefs 已实现**（2026-12-26；Host `src/prefs/*` + 客户端同步 + e2e helper + 回归测试）；设置页分类 tab 也已实现。主题 B（外部主题/JSON、customCss、可视化编辑器）已实现，见 [docs/theme-b-plan.md](theme-b-plan.md)。
+
+> 状态：**Host prefs 已实现**（2026-12-26；Host `src/prefs/*` + 客户端同步 + e2e helper + 回归测试）；设置页分类 tab 也已实现。主题 B（外部主题/JSON、customCss、可视化编辑器）已实现，见 [docs/archive/theme-b-plan.md](theme-b-plan.md)。
 > 本文记录 Host 设置持久化实现与设置页分类 tab。
 
 ## 拍板结论

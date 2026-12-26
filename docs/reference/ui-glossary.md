@@ -1,7 +1,7 @@
 # UI 术语与组件命名表
 
 > 用途：统一用户口语与代码/文档里的叫法，避免「运行行」「过程行」「输入框」「底栏」这类说法在不同人那里指到不同位置。  
-> **本文件是 UI 术语的唯一来源**；具体 DOM 选择器契约仍以 [chat-dom-contract.md](chat-dom-contract.md) 为准，功能说明见 [docs/features/](features/)。新增 UI 区域、新的自有 `data-*`/class 或用户常用别名时，同步更新本表。  
+> **本文件是 UI 术语的唯一来源**；具体 DOM 选择器契约仍以 [chat-dom-contract.md](chat-dom-contract.md) 为准，功能说明见 [docs/features/](../features)。新增 UI 区域、新的自有 `data-*`/class 或用户常用别名时，同步更新本表。  
 > 核对基线：DSH 0.3.0-rc.4；0.4 升级后复核 DOM 锚点。
 
 ## 1. 运行状态相关
@@ -70,7 +70,7 @@
 | **发送 / 停止按钮** | 发送按钮、停止按钮、主按钮、箭头/方块按钮 | 输入卡右下角的主按钮；运行中变为停止；双主按钮并存时左移避让 | `button[class*="_primary"]`；样式片段 `_primary`；颜色设置 `runningColor` 用于运行行而非此按钮（发送按钮色是 token 引用） |
 | **输入卡占位提示** | 占位、placeholder、提示文字、输入提示 | 输入区为空且无附件时显示在编辑区里的提示文字（宿主自带） | `[data-composer-placeholder]` |
 | **输入光标 / 光标层** | 光标、caret、光标动画、方块光标、竖线光标、输入光标 | 根据设置绘制的输入光标：竖线（默认 2px）或方块（覆盖当前字符宽度、半透明）；不是鼠标指针，也不是桌面角色 | 输入标记 `[data-dsh-jing-caret]`；层 `[data-dsh-jing-caret-layer]`；父容器 `[data-dsh-jing-caret-host]`；形状 `data-dsh-jing-caret-shape="line|block"`；颜色 tone `body[data-dsh-jing-caret-tone]` |
-| **附件栏** | 附件、附件条、附件 rail | 输入卡上方的已添加附件行/缩略图区域 | `[class*="_rail"]` / `conversation.chat.attachments` 相关槽（见 docs/chat-dom-contract.md） |
+| **附件栏** | 附件、附件条、附件 rail | 输入卡上方的已添加附件行/缩略图区域 | `[class*="_rail"]` / `conversation.chat.attachments` 相关槽（见 docs/reference/chat-dom-contract.md） |
 
 > 单独说「底栏」时歧义最大：本表约定 **「输入卡工具行」= 卡片内按钮/模型行**，**「dock 统计栏」= 卡片下方的统计/上下文行**；写需求或排查时请直接写规范名。
 
@@ -78,14 +78,14 @@
 
 | 规范名称 | 常见说法 / 别名 | 指什么 | DOM / 代码锚点 |
 | --- | --- | --- | --- |
-| **左侧栏 / 侧栏** | 侧边栏、sidebar、左边栏 | 左侧导航/工作区/会话列表区域；主题做磨砂玻璃、激活左竖条、底部线绘 | `[data-slot="sidebar"]`；主题选择器见 docs/chat-dom-contract.md 手机/主题节 |
+| **左侧栏 / 侧栏** | 侧边栏、sidebar、左边栏 | 左侧导航/工作区/会话列表区域；主题做磨砂玻璃、激活左竖条、底部线绘 | `[data-slot="sidebar"]`；主题选择器见 docs/reference/chat-dom-contract.md 手机/主题节 |
 | **标题栏 / 顶栏** | header、顶部栏、会话标题栏、窗口顶栏 | 主会话顶部标题/标签栏；主题做顶部接触模糊、1px 底线、扁平淡染；窗口顶部还有 2px 线性光条（`body::before`） | `[data-slot="conversation.header"] header[data-window-drag]`；窗口顶线 `body::before` |
 | **主题设置页 / Oh My Jing 设置** | 设置页、主题设置、插件设置、Oh My Jing 设置 | DSH 设置弹窗里 `settings.section` id `oh-my-jing` 的整页内容（也在插件详情页内联显示）；包含主题外观/配色方案/字体/输入框/聊天区动效/阅读与滚动/桌面角色/系统监控/补充信息 9 组 | `.dsh-jing-settings`；分组 `.dsh-jing-settings-group`；导航图标 `.dsh-jing-settings-nav-icon`；详见 docs/features/settings.md |
 | **自定义主题卡片 / 主题编辑器（表单/JSON + 预览）** | 自定义主题、导入主题、配色 JSON、主题可视化编辑 | 设置页「配色方案」中的 Host 外部主题卡片；工具栏导入/复制/导出；编辑器表单视图覆盖名称/id/swatch/6 seed/darkFilled/明暗 8 基础色 + 10 组 design + customCss（`styles.*` 与字体不在表单）；JSON 视图保留完整裸主题；`design` 为局部覆盖并可逐字段恢复默认；草稿实时预览不写 Host，取消恢复；`themeEnabled=false` 停预览；保存走 Host API | `.dsh-jing-palette-card[data-theme-id]`；`.dsh-jing-theme-editor[data-theme-editor][data-theme-editor-view]`；`.dsh-jing-theme-editor-tab[data-theme-editor-tab]`；`.dsh-jing-theme-form`；`.dsh-jing-theme-design-group[data-design-group]`；`.dsh-jing-theme-custom-css`；`.dsh-jing-theme-json`；`.dsh-jing-theme-error`；`input[data-theme-file]`；prefs `palette`；缓存 `oh-my-jing:theme-cache`；运行时 `#oh-my-jing-custom-style` |
 | **设置导航图标** | 设置里的小图标、导航图标、鲸尾图标 | Oh My Jing 在设置左侧导航里的鲸尾/水波/水滴线条图标（自定义 `settings.section.icon` 槽） | `.dsh-jing-settings-nav-icon`；`settings.section.icon` id `oh-my-jing` |
 | **插件图标 / 包图标** | 插件页图标、包图标、鲸尾水花图、icon | 插件列表/详情页的包图标（`exports["./icon"]`）；当前主文件 `icon.webp`，`icon.svg` 只是旧进程兼容包装；**不是**设置导航图标 | `icon.webp`（主导出）、`icon.svg`（兼容包装）；`package.json` `exports["./icon"]` |
 | **桌面角色 / 吉祥物** | 角色、宠物、宠物角色、mascot、桌面宠物、小人 | 活动输入卡上方右侧的 canvas 角色播放器（idle/thinking/点击/拖拽）；单实例跟随当前活动输入卡（打开 embedded 子代理窗口时自动跟到其输入卡，点击/聚焦主或子输入卡可切换，关闭后回退可见输入卡）；加载自用户导入的角色包；手机/短横屏隐藏 | 容器 `.dsh-jing-mascot` / `[data-dsh-jing-mascot-root]`；canvas `.dsh-jing-mascot-canvas`；body 显示标记 `data-dsh-jing-mascot`；设置第 7 组「桌面角色」 |
-| **角色包** | 包、pack、角色素材包、aboutme 包、宠物包 | 用户本地导入的素材包（aboutme-pets 目录/ZIP 或标准 manifest/actions 包）；存储在宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`；**不是**代码包 `oh-my-jing` | 设置页 `.dsh-jing-mascot-panel`、`.dsh-jing-mascot-item`；详见 docs/mascot-packs.md |
+| **角色包** | 包、pack、角色素材包、aboutme 包、宠物包 | 用户本地导入的素材包（aboutme-pets 目录/ZIP 或标准 manifest/actions 包）；存储在宿主 `$DSH_HOME/oh-my-jing/mascots/<id>/`；**不是**代码包 `oh-my-jing` | 设置页 `.dsh-jing-mascot-panel`、`.dsh-jing-mascot-item`；详见 docs/features/mascot-packs.md |
 | **线绘** | 右下角线绘、插画、鲸尾水波、星轨星芒、弦月五线谱 | 浅色内容区右下角/侧栏右下角/暗色内容区的主题线稿装饰（三套配色各一）；纯 CSS mask/SVG，非语义内容 | 主内容 `[data-conversation-content][data-conversation-variant="main"]::after`；侧栏 `[data-slot="sidebar"] > div::after`；`--dsh-jing-light-art` 等 |
 | **点阵** | 微点阵、dots、20px 点阵、网格点 | 画布上的 20px 点阵纹理背景（浅色蚀刻微点，暗色低对比点） | 画布/内容背景渐变与点阵层；见 docs/features/theme.md / palettes.md |
 | **顶部接触模糊** | 顶部模糊、header 模糊、滚过标题栏的模糊渐隐 | 标题栏下缘 24px 的 blur12 渐隐带，内容滚过时柔化（扁平化后 header 本身无阴影/无径向） | header/内容 `::after` 模糊层；见 docs/features/theme.md |

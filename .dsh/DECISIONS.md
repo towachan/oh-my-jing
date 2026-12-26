@@ -1227,3 +1227,13 @@
 - 方案: 保留 B2 实现（scoped customCss + 可视化编辑器/预览），收口 handoff/plan/testing 状态；提醒用户重启 DSH 宿主加载 `src/themes/schema.js`/`store.js`；真实 Firefox/Safari 与设置/移动端由主会话基线覆盖。
 - 来源: `theme-b2-postflight-4.md`、提交 `53e422d`、docs/testing 第149轮。
 - 遗留风险: Host 重启前旧进程仍拒绝 `customCss`；Firefox/Safari `@scope`/CSSNestedDeclarations 未实测。
+
+## [2026-12-26T18:25:00+08:00] 文档按新版 doc-maintenance 地图完整重组
+- 状态: accepted
+- 上下文: 用户更新 doc-maintenance 后要求按新指引重跑；新版要求整理既有文档默认给完整方案并推荐完整档，不再只加索引。审计：27 个 Markdown、87 个链接、11 个索引条目；doc-check 仅缺 docs/README 索引；docs/testing.md 1064 行混设施/当前基线/155 个历史轮次。
+- 方案: docs 按默认布局迁移：features/（features + mascot-packs）、reference/（ui-glossary/chat-dom-contract/palettes/dsh-claude-style-reference）、guides/testing.md（测试设施 + 当前基线）、plans/plan.md（活跃计划）、archive/（theme-b-plan/prefs-host-plan/plan-2026-12/testing/2026-12）、sessions/；README 精简为前门；docs/README 改为按读者/用途/状态的索引；所有相对链接按新位置重算；旧路径写入本决策记录映射。
+- 旧→新: `docs/chat-dom-contract.md`→`docs/reference/chat-dom-contract.md`；`docs/dsh-claude-style-reference.md`→`docs/reference/`；`docs/palettes.md`→`docs/reference/`；`docs/ui-glossary.md`→`docs/reference/`；`docs/mascot-packs.md`→`docs/features/`；`docs/plan.md`→`docs/plans/plan.md`（旧内容归档 `docs/archive/plan-2026-12.md`）；`docs/theme-b-plan.md`→`docs/archive/theme-b-plan.md`；`docs/prefs-host-plan.md`→`docs/archive/prefs-host-plan.md`；`docs/testing.md`→`docs/guides/testing.md` + `docs/archive/testing/2026-12.md`。
+- 备选: 保留最小档仅补索引（不满足新版“不能只加索引就收”，否决）；保留根平铺仅移动少数文件（根目录混 ≥3 类用途，不符合默认布局，否决）。
+- 理由: 根目录混放计划/参考/测试且 testing 1000+ 行；按读者与用途拆分后入口短、历史冻结、当前状态单点（测试基线在 guides/testing.md）。
+- 来源: 用户 2026-12-26 更新 doc-maintenance 后要求重跑；doc-check 通过（25 个 md、96 个链接、5 个索引条目类目；重算后跑）。
+- 遗留风险: doc-check 不检查锚点/外链/非 Markdown 引用；历史归档中的轮次内容保留当时表述（已标冻结）；`.dsh/review-notes` 等历史临时笔记中的旧路径未批量改，不作为公开 docs 入口。

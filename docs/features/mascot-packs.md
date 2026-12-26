@@ -1,6 +1,6 @@
 # 桌面角色包（M6 最小闭环）
 
-> 2026-12-25 首版：本地角色包导入 + 选择 + 页面播放。仓库**不内置任何角色素材**；工坊选段/场景编辑、跟随模型暂未实现；**「发现角色」/ Gemini 预览与自动下载明确不做**。许可边界见 [NOTICE.md](../NOTICE.md) 与下文。
+> 2026-12-25 首版：本地角色包导入 + 选择 + 页面播放。仓库**不内置任何角色素材**；工坊选段/场景编辑、跟随模型暂未实现；**「发现角色」/ Gemini 预览与自动下载明确不做**。许可边界见 [NOTICE.md](../../NOTICE.md) 与下文。
 
 ## 支持的角色包
 
@@ -54,7 +54,7 @@ aboutme-pets 的动作通常是 `640×360 × 8 列 × 15 行`（`5120×5400`，�
 
 ## 许可提醒
 
-完整声明见 [NOTICE.md](../NOTICE.md)。本插件不随包分发任何第三方角色素材，「发现角色」/ Gemini 预览与自动下载不做。
+完整声明见 [NOTICE.md](../../NOTICE.md)。本插件不随包分发任何第三方角色素材，「发现角色」/ Gemini 预览与自动下载不做。
 
 - 来源：[hunmer/aboutme-pets](https://github.com/hunmer/aboutme-pets)。核对于 2026-12-25：仓库**没有根 LICENSE 文件**（GitHub 显示 `license: null`，`/license` 404），README 是唯一授权说明。
 - `pets/dsh` 来自 [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)：**素材禁止商用；二创在公开渠道须署名上游仓库**；上游 LICENSE 是代码 MIT，不覆盖素材限制。

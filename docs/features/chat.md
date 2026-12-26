@@ -1,6 +1,6 @@
 # 聊天区动效与阅读
 
-> 对应代码在 `client.js` 的 install* 功能组；DOM 契约见 [docs/chat-dom-contract.md](../chat-dom-contract.md)，测试矩阵见 [docs/testing.md](../testing.md)。
+> 对应代码在 `client.js` 的 install* 功能组；DOM 契约见 [docs/reference/chat-dom-contract.md](../reference/chat-dom-contract.md)，测试矩阵见 [docs/guides/testing.md](../guides/testing.md)。
 
 ## 滚动与跟随
 

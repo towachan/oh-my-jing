@@ -1,0 +1,56 @@
+# 测试设施：e2e lane
+
+> 测试设施、用法与当前基线；按轮次追加的历史结果已归档到 [docs/archive/testing/2026-12.md](../archive/testing/2026-12.md)。当前状态以 [plan.md](../plans/plan.md) 与 [.dsh/handoff.md](../../.dsh/handoff.md) 为准。
+
+> 2026-12-24 落地。用来在真实 DSH Web 里重复触发「思考 / 流式输出 / 折叠」并截图断言，不用每次发真实对话、不消耗真实 token。开发期自动化测试，不替代交付前在用户真实页面上的最终验收（`dsh-doc` verification.md 的 mock 页不算验证）。
+
+
+## 当前测试基线（2026-12-26）
+
+- 单测：`node --test test/*unit*.test.mjs` **42/42**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8）
+- 主题：`themes-b1` 16、`themes-css` 10、`themes-b2` 18；`themes-unit` 8
+- 交互回归：settings 248、mobile 16、composer 45、question-card 20、caret 23、bubble 18、dark-theme 25、running-color 28、dock-colors 32、fonts 17、light-theme 9、light-code 10、dark-code 8、process-column 7、follow 7、running-roll 7、running-align 7、answer-anchor 3、reason-mask 3
+- 会话/监控：embedded 15、session-activity-groups 10、system-monitor 16、system-monitor-mobile 18、mascot 11、prefs-host 11
+- 历史轮次归档：[docs/archive/testing/2026-12.md](../archive/testing/2026-12.md)
+
+## 组成
+| 文件 | 作用 |
+| --- | --- |
+| `test/mock-llm.mjs` | 本地假模型服务（Messages 协议 SSE），按场景吐 `thinking_delta`/`text_delta`，控制分片与间隔；标题生成等辅助请求（无 `tools`）单独回固定文本 |
+| `test/dsh-host.mjs` | 隔离 `$DSH_HOME`（`.dsh/tmp/e2e/home`）+ 预置 `workspace.json` + `dsh plugin --profile web add <插件>` + `--patch` 把 `llm-deepseek` 的 `baseURL` 指到 mock、静默 onboarding + `dsh --profile web --port 0 --no-open --host 127.0.0.1`，从 stdout 取带 token 的 URL |
+| `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
+
+依赖：`test/package.json` 的 `playwright@1.63.0`（`cd test && pnpm install`）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统已装 `fonts-noto-cjk`（中文渲染）。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+
+## 用法
+```bash
+node test/run.mjs thinking-long        # 当前插件
+E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
+```
+
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `oh-my-jing:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>`、`E2E_VIEWPORT_WIDTH=<px>` 改视口尺寸；`E2E_CONTENT_WIDTH=<px>` 写宿主 `dsh.conversation.contentWidth` 模拟拖宽后的对话列。
+
+产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
+
+## 读数说明（summary）
+- `flags`：本次采到的节点（`open` 思考行自动展开、`capped` 窗口封顶、`stepped` 文本步进、`output` 输出开始）。
+- `flowFrames` / `maxFlowY`：对话列 `transform` 位移的帧数与最大位移（聊天区滑入）。
+- `cappedFrames` / `maxWindowY` / `stepChanges`：思考窗口封顶帧数、文本最大平移、目标位移变化次数（步进）。
+- `afterTurn.thinks[].expanded`：回合结束后思考行是否自动收起；`afterTurn.windows` 应为 0。
+- `manual`：手动点开已结束的思考行后（等 1.2s）仍保持展开。
+- `okExpandedHeights`（在 summary 中未直接导出，可在 `-samples.json` 的 `think.h` 序列观察折叠/展开的高度动画过程）。
+- `consoleErrors`：页面 console error 与 pageerror。
+
+## 录屏与对照视频
+- `E2E_VIDEO=1 node test/run.mjs <scenario>`：Playwright 的 `recordVideo`（Chromium 自带 ffmpeg）录成 webm；`E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5` 录参考插件。
+- 对照合成（ffmpeg hstack，左 ours 右 claude-style）：`.dsh/tmp/e2e/videos/compare-thinking-long.mp4`、`compare-text-overflow.mp4`；`compare-thinking-long-sheet.png` 是逐秒抽帧拼图。两次录制各自从页面创建开始，起始时刻不完全对齐，横向时间轴不能逐帧严格对齐。
+- 录屏命令：`ffmpeg -i ours.webm -i ref.webm -filter_complex "[0:v]scale=720:-2[a];[1:v]scale=720:-2[b];[a][b]hstack=inputs=2:shortest=1[v]" -map "[v]" -c:v libx264 -pix_fmt yuv420p out.mp4`。
+
+## 真实会话夹具
+- `test/fixtures/spanner-session.json`：从用户会话「查询 Google Spanner CG 的作用」抽取的 7 轮 `prompt` / `reasoning` / `text`（只取文本，不含工具调用与路径）。
+- 对应场景：`spanner-session`（第 7 轮：reasoning 809 字、text 1339 字，4/8 字分片 20ms）、`spanner-long`（第 3 轮：reasoning 1850 字、text 2746 字）。宽列 1900 下 `spanner-session`：flowFrames 93、运行期 think 顶部每帧 ≤7px、结束收合 278→…→32 平滑（180ms）。
+
+## 边界
+- 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
+- 测试会写 `.dsh/tmp/e2e/home`（每次运行重建，gitignored）；不触碰用户 `~/.dsh/profiles/web`。
+- 参考插件对照会从 npm 安装 `dsh-claude-style@0.23.5` 到临时 home（网络）。

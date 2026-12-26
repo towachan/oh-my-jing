@@ -1,6 +1,6 @@
 # 主题与视觉
 
-> 对应代码：中央配置源 `theme.config.js` + `themes/<id>.js` → `node scripts/build-client.mjs` 内联进 `client.js`；运行时由 `buildThemeTokens()` 生成 DSH alias token、由 `buildPaletteStyleCss()` 生成当前主题的 palette 样式；通用结构样式在 `client.js` 的 `CHAT_STYLE`。精确色值/对比度/历史见 [docs/palettes.md](../palettes.md)。
+> 对应代码：中央配置源 `theme.config.js` + `themes/<id>.js` → `node scripts/build-client.mjs` 内联进 `client.js`；运行时由 `buildThemeTokens()` 生成 DSH alias token、由 `buildPaletteStyleCss()` 生成当前主题的 palette 样式；通用结构样式在 `client.js` 的 `CHAT_STYLE`。精确色值/对比度/历史见 [docs/reference/palettes.md](../reference/palettes.md)。
 
 ## 配色方案
 
@@ -35,7 +35,7 @@
 - **构建**：`node scripts/build-client.mjs` 用 `// @theme-config:start/end` 行锚点把配置序列化内联进 `client.js`（零第三方依赖）；`node scripts/build-client.mjs --check` 只校验不写入，测试/提交前可跑。`theme.config.js` 修改后必须重新构建并刷新页面；改 `client.js` 运行时逻辑仍需按宿主热更/重启规则处理。
 - **运行时**：`applyPalette(id)` 把当前主题 id 写入 `data-dsh-jing-palette`（供 dock/monitor 观察者与测试使用），同步更新 `<style id="oh-my-jing-palette-style">`（规则作用在 `body[data-oh-my-jing]` / `[data-ds-dark-theme]` / `[data-code-wrap]`，不含任何 `[data-dsh-jing-palette="id"]` 选择器），并调用 `ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(id))`；明暗切换由宿主属性和 CSS 变量自动响应，不需要重跑 JS；`themeEnabled=false`/卸载清空该 style 并释放 override。
 - **新增主题**：新建 `themes/<id>.js`（名称/种子/明暗基础色/样式变量，字体沿用公共方案）→ 在 `theme.config.js` import 并加入 `themes` 数组 → 运行构建 → 刷新。设置页配色列表、卡片名称与 swatch 自动出现，无需改 locale/CSS/设置组件；不需要为每个主题写 CSS。`--check` 与 `test/theme-config-unit.test.mjs` 会校验配置完整性、安全性、构建同步与派生 token 冻结。
-- **A/B 边界**：A 仍不读取外部主题；B1（已实现）支持 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除，复用同一 schema 与 `buildPaletteStyleCss()`；B2（已实现）支持外部主题 `customCss`（`<style id="oh-my-jing-custom-style">`，`@scope` + Donut Scope 排除设置页，64KiB 词法校验，`@property`/`@keyframes`/外链等拒绝）与可视化编辑器（颜色 + 全部 10 组 design + customCss 表单、局部 design 覆盖、JSON/表单双视图、独立预览草稿；`styles.*` 仍 JSON；字体不进入主题编辑，用现有字体组）。外部主题存 `$DSH_HOME/oh-my-jing/themes/<id>.json`（envelope），API `/oh-my-jing/themes` owner-only；客户端内置+外部动态合并、单主题缓存 `oh-my-jing:theme-cache`、内容签名重应用；合法未知 palette 不自动写回，缺失时运行时回退默认并提示。详见 [docs/theme-b-plan.md](../theme-b-plan.md)。
+- **A/B 边界**：A 仍不读取外部主题；B1（已实现）支持 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除，复用同一 schema 与 `buildPaletteStyleCss()`；B2（已实现）支持外部主题 `customCss`（`<style id="oh-my-jing-custom-style">`，`@scope` + Donut Scope 排除设置页，64KiB 词法校验，`@property`/`@keyframes`/外链等拒绝）与可视化编辑器（颜色 + 全部 10 组 design + customCss 表单、局部 design 覆盖、JSON/表单双视图、独立预览草稿；`styles.*` 仍 JSON；字体不进入主题编辑，用现有字体组）。外部主题存 `$DSH_HOME/oh-my-jing/themes/<id>.json`（envelope），API `/oh-my-jing/themes` owner-only；客户端内置+外部动态合并、单主题缓存 `oh-my-jing:theme-cache`、内容签名重应用；合法未知 palette 不自动写回，缺失时运行时回退默认并提示。详见 [docs/archive/theme-b-plan.md](../archive/theme-b-plan.md)。
 
 ## 背景与层次
 
@@ -60,7 +60,7 @@
 - 底栏推理等级：Low = 次文字、Medium = link/tertiary 混色、High = secondary accent、Max = 暖金（对比度校正）。
 - 底栏上下文百分比/环：≤40% 绿 → 62% 琥珀 → ≥80% 红，Oklch 平滑过渡（浅/暗各一套 claude 默认色标）。
 - 缓存命中率：`90/92/94/96/98/99%` 阈值红→橙→黄→青绿→浅绿→绿；tok/s：`20/40/70/100/130` 同色序。两者只染第二段文字（Range 测量 + label 文本裁剪渐变），不改宿主 DOM。
-- 更多细节/数值见 [docs/palettes.md](../palettes.md)。
+- 更多细节/数值见 [docs/reference/palettes.md](../reference/palettes.md)。
 
 ## 插件图标
 - 根目录 `icon.webp`（512×512 透明 WebP，约 138KB，用户提供的鲸尾水花图）经 `exports["./icon"]` 提供；设置导航使用同主题 currentColor 线条图标。DSH 包元信息限制图标 ≤256 KiB，因此不再使用 471KB 的原始 SVG；另保留约 184KB 的 `icon.svg`（内嵌同款 WebP）兼容旧宿主进程已缓存的 `./icon → icon.svg` 解析。
