@@ -50,7 +50,7 @@
 
 - 偏好 `runningColor`: `brand`（默认，发送按钮色）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 `oh-my-jing:prefs`，立即生效；旧值/缺省 `theme` 自动归一到 `brand`。
 - `body[data-dsh-jing-running-color]` 与 CSS 变量 `--dsh-jing-running-color` 统一驱动运行行：状态文字 `[data-dsh-jing-composer-status]`、宿主/镜像 `[class*="_runningIcon"]`（深海蓝鲸尾 currentColor）以及 gemini/kimi 的星轨/弦月 `::before` 蒙版背景色，图标与文字始终同色。
-- `brand` 取 `--dsw-alias-button-primary-fill`（与发送按钮填充同色，各主题/明暗不同），`link` 取 `--dsw-alias-link`（与发送按钮色在明暗下均有区分），`warm` 取 `--dsw-alias-state-warn-label`（对比度校正后的主题暖金），`secondary` 取 `--dsw-alias-label-secondary`；关闭主题时移除 body 属性。
+- `brand` 取 `--dsw-alias-button-primary-fill`（明暗均由顶层 `secondary` 种子派生），`link` 取 `--dsw-alias-link`（浅色来自 `secondary`、暗色来自 `accent`，A 阶段有意区分），`warm` 取 `--dsw-alias-state-warn-label`（来自 `warm` 种子），`secondary` 取 `--dsw-alias-label-secondary`（来自各模式 `secondaryText` 次文字色，不是顶层 `secondary` 种子）；关闭主题时移除 body 属性。2026-12-26 审计确认：Dock 色阶来自 `design.dock`（非种子），Monitor Canvas/底栏/气泡/代码块/字体等均走 CSS 变量或携带主题签名的重绘路径。
 
 **用户消息气泡（2026-12-25 晚，扁平 + 金色角标）**
 
@@ -91,7 +91,7 @@
 
 **不覆盖**宿主语义状态色里的 error / success / done / diff 等、代码高亮、图表、滚动条与遮罩；`state-warn-*` 用金色映射作提醒/徽章点缀（暖金本就是色板的 Alert Highlights 角色）。
 
-品牌色与按钮极性：明暗主按钮都改为**主题饱和色 + 白字**（`darkFilled: true`，`label-primary-foreground` 明暗均为白）：明暗都用主题顶层 `secondary` 种子经 `ensureContrast(secondary, white, 4.5)`（2026-12-26 修正：此前暗色取 `dark.primaryButton`，导致外部主题只改 `secondary` 时暗色 brand/运行行/光标不跟随；内置三套两值原本相同，token 快照不变）。强调色 `accent` 用于暗色链接、焦点环（`state-business-primary`）、选中/激活强调与高亮；浅色链接用主题次色经 `ensureContrast`；accent 不作浅底正文/链接色。
+品牌色与按钮极性：明暗主按钮都改为**主题饱和色 + 白字**（`darkFilled: true`，`label-primary-foreground` 明暗均为白）：明暗都用主题顶层 `secondary` 种子经 `ensureContrast(secondary, white, 4.5)`（2026-12-26 修正：此前暗色取 `dark.primaryButton`，导致外部主题只改 `secondary` 时暗色 brand/运行行/光标不跟随；内置三套两值原本相同，token 快照不变）；`darkFilled=false` 时暗色仍用 `dark.primaryText` 作 brand。`light/dark.primaryButton`、`secondaryButton` 保留为 schema 兼容字段，不驱动 brand。强调色 `accent` 用于暗色链接、焦点环（`state-business-primary`）、选中/激活强调与高亮；浅色链接用主题次色经 `ensureContrast`；accent 不作浅底正文/链接色。
 
 ## 对比度修正（相对原始色板）
 

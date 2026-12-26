@@ -973,6 +973,12 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 根因：`buildThemeTokens()` 的 `dBrand` 在暗色取 `D.primaryButton`，而亮色取 `p.secondary`；外部复制主题只改顶层 `secondary`，`dark.primaryButton` 保留旧值；运行行（`--dsh-jing-running-color: var(--dsw-alias-button-primary-fill)`）与品牌光标都读 `--dsw-alias-button-primary-fill`，故暗色不变。内置三套两值相同所以此前未暴露。
 - 修复：`dBrand` 与亮色统一从顶层 `p.secondary` 派生（`darkFilled=false` 仍用 `D.primaryText`）；内置 token 快照哈希不变；`docs/palettes.md` 同步说明；`themes-b1` 新增暗色外部主题改 `secondary` 的 brand token 回归（**16/16**）；单测 **41/41**、`node scripts/build-client.mjs --check` 通过。
 - 说明：`light/dark.primaryButton`、`secondaryButton` 等保留为外部主题 schema 兼容字段；品牌/按钮填充以顶层 `secondary` 种子为准。
+## 2026-12-26 第一百四十一轮：跟主题走的设置审计 + chatReveal 颜色缓存修正
+
+- 审计范围：运行状态颜色 `runningColor`（brand/link/warm/secondary）、光标 `caretColor`（native/brand/warm/secondary）与光标形态/动画、运行图标、底栏 `dockColors`、Monitor Canvas/迷你条、气泡/代码块/字体/主题卡片/设置页、外部主题同 ID 更新与 `themeEnabled=false`、`chatReveal`。
+- 发现并修：`installChatReveal` 在 `markParent()` 把 `getComputedStyle(parent).color` 写入父元素 `--dsh-jing-run-color` 后永久缓存；原 `chatReveal` 组签名不含 `themeSig`，切换主题/外部主题同 ID 改色时流式文字高亮保留旧主题色。现组签名加 `withTheme(...)`（含 `themeSig`），主题变化时清理并重建高亮/颜色缓存；清理函数已移除 `RUN_COLOR`。其余 JS 取色点核对：Dock `installDockColors` 每次扫描读 `getActiveDesign()` 并监听 `data-dsh-jing-theme-rev`；Monitor `monCssColor()` 随 `useMonitorThemeTick`（监听主题 rev）重绘；光标原生取色随 caret 组（签名含 `themeSig`）重建；运行行/图标/气泡/代码/字体全走 CSS 变量；未发现其它主题色静态缓存。
+- 语义确认（写进 docs/palettes.md）：brand 明暗都跟 `secondary`；link 浅色跟 `secondary`、暗色跟 `accent`（有意）；warm 跟 `warm`；`secondary` 选项是 `secondaryText` 次文字色（非顶层 `secondary`）；Dock 色阶来自 `design.dock`；`darkFilled=false` 时暗色 brand 用 `D.primaryText`。`light/dark.primaryButton`/`secondaryButton` 为兼容字段。
+- 回归：`themes-b1` **16/16**（含暗色 secondary→brand token 检查）；`running-color`、`caret`、`dock-colors`、`dark-theme`、`light-theme`、`bubble` 均通过；单测 **41/41**；`node scripts/build-client.mjs --check` 通过。
 
 ## 边界
 
