@@ -1070,3 +1070,12 @@
 - 方案: strict mask 整段解码扫描；普通 CSS 用 `matchAll` 遍历所有 `url(data:image/svg+xml,...)` 并逐段解码扫描危险片段；补单引号截断与第二段隐藏 script 负例。
 - 理由: 防止外部主题/配置校验绕过；内置 A 阶段配置不受影响。
 - 来源: 洛漓二轮 Post-flight；`node --test test/theme-config-unit.test.mjs` 8/8、`node scripts/build-client.mjs --check` 通过。
+
+## [2026-12-26T11:50:00+08:00] 主题配置按主题拆分为 themes/<id>.js，theme.config.js 只做公共配置与导入
+- 状态: accepted
+- 上下文: 主题 A 阶段把三套主题放在单个 `theme.config.js` 后，用户询问是否每套主题一个文件并由 `theme.config.js` import；后续 B 阶段也会按主题粒度加载/校验。
+- 方案: 新增 `themes/{deepseek,gemini,kimi}.js`（各自默认导出一套完整主题对象）；`theme.config.js` 保留 `schemaVersion`/`defaultTheme`/`fonts`/`themes` 顺序数组，显式 import 三个主题文件；`scripts/build-client.mjs` 仍只 import `theme.config.js` 并内联，序列化结果与之前一致；`package.json.files` 加入 `themes`。
+- 备选: 保持单文件（三套主题 20KB，继续加主题时文件变长且冲突面大，否决）；按主题目录拆 config/styles 多文件（A 阶段过度设计，暂不采用）。
+- 理由: 每加/改一套主题只动一个文件，减少 `theme.config.js` 冲突和阅读负担；公共字体/默认主题/顺序仍在总控文件；构建与运行时零改动。
+- 来源: 用户 2026-12-26 提问；`node scripts/build-client.mjs --check` 通过、`test/theme-config-unit.test.mjs` 8/8。
+- 遗留风险: 新增主题仍需记得在 `theme.config.js` import 并加入 `themes` 数组；B 阶段外部 JSON 主题可复用同一主题对象结构。

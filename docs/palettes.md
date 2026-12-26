@@ -1,6 +1,6 @@
 # 配色方案（M2）
 
-> 2026-12-25 接入。种子色来自用户提供的三套角色配色参考（`deepseek` / `gemini` / `kimi`，由 Gemini 生成；命名沿用目录名，参考图只作设计参考、不进仓库）。三套替代此前规划的深海 / 海沫 / 虎鲸 / 粉豚四候选，**默认「深海蓝」**。中央配置源是 `theme.config.js`（`themes[].light/dark/styles` + `fonts`），经 `node scripts/build-client.mjs` 内联进 `client.js`；运行时由 `buildThemeTokens()` 推导 token、`buildPaletteStyleCss()` 生成当前主题的明暗/代码块/气泡/运行图标样式。新增主题只改配置并重新构建，不再写按 palette id 的 CSS。
+> 2026-12-25 接入。种子色来自用户提供的三套角色配色参考（`deepseek` / `gemini` / `kimi`，由 Gemini 生成；命名沿用目录名，参考图只作设计参考、不进仓库）。三套替代此前规划的深海 / 海沫 / 虎鲸 / 粉豚四候选，**默认「深海蓝」**。中央配置源是 `theme.config.js`（`fonts`/主题顺序）+ `themes/<id>.js`（每套主题的 `light/dark/styles`），经 `node scripts/build-client.mjs` 内联进 `client.js`；运行时由 `buildThemeTokens()` 推导 token、`buildPaletteStyleCss()` 生成当前主题的明暗/代码块/气泡/运行图标样式。新增主题只改配置并重新构建，不再写按 palette id 的 CSS。
 
 ## 三套方案
 

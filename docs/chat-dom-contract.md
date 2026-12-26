@@ -184,7 +184,7 @@
 
 | 契约 | 说明 |
 | --- | --- |
-| `theme.config.js` + `scripts/build-client.mjs` | 唯一主题配置源与无依赖内联构建；`--check` 校验同步；主题数组顺序即设置页展示顺序 |
+| `theme.config.js` + `themes/<id>.js` + `scripts/build-client.mjs` | 唯一主题配置源（公共字体/顺序 + 每主题一个文件）与无依赖内联构建；`--check` 校验同步；主题数组顺序即设置页展示顺序 |
 | `<style id="oh-my-jing-palette-style" data-plugin="oh-my-jing">` | 当前主题的 palette 样式（浅色/深色变量、`[data-code-wrap]` Dark Hybrid 局部变量、气泡变量、运行图标 mask）；选择器只依赖 `body[data-oh-my-jing]`/`[data-ds-dark-theme]`，不含 `[data-dsh-jing-palette="id"]`；`themeEnabled=false`/卸载清空 |
 | `body[data-dsh-jing-palette]` | 仍保留为当前主题 id（设置/观察者/测试契约）；由主题解析结果写入；明暗切换不改变该值 |
 | `--dsh-jing-light-*` / `--dsh-jing-dark-*` / `--dsh-jing-bubble-*` / `--dsh-jing-running-mask` | 由主题配置生成，不再由静态 CHAT_STYLE 中按 palette id 的规则定义 |

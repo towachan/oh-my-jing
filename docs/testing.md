@@ -899,6 +899,10 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 - 二轮 Post-flight 1 Nit：`checkDecodedSvg` 改为严格 mask 整段解码、普通 CSS 遍历所有 `url(data:image/svg+xml,...)` 段并解码；单测补单引号截断/第二段 url 隐藏 script 负例。
 - 回归：`node --test test/theme-config-unit.test.mjs test/system-monitor-unit.test.mjs test/session-activity-unit.test.mjs` **25/25**（8+5+12）；`test/running-color.mjs` 28/28；其余前轮 e2e（settings 245、fonts 17、light-code 10、dark-code 8、bubble 18、light-theme 9、dark-theme 25、system-monitor 16、embedded 14、mascot 11）保持通过。`node scripts/build-client.mjs --check` 通过。
 
+## 2026-12-26 第一百三十轮：主题配置按主题拆分为 themes/<id>.js
+
+- `theme.config.js` 改为 import `themes/{deepseek,gemini,kimi}.js` 并保留 `schemaVersion`/`defaultTheme`/`fonts`/主题顺序；`themes/<id>.js` 各自导出完整主题对象；`scripts/build-client.mjs` 与运行时内联结果不变（`--check` 通过），`test/theme-config-unit.test.mjs` 8/8；`package.json.files` 增加 `themes`。
+
 ## 边界
 
 - 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
