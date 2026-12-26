@@ -1,6 +1,6 @@
 /**
  * Boots a scratch, isolated DSH Web host for the e2e lane: its own $DSH_HOME
- * under .dsh/tmp/e2e/home, the workspace seeded before boot, this plugin linked
+ * under .dsh/tmp/e2e/home (or .dsh/tmp/e2e/lanes/<E2E_LANE>/home for parallel lanes), the workspace seeded before boot, this plugin linked
  * into the scratch web profile, and the model route pointed at the local mock.
  */
 import { spawn, spawnSync } from 'node:child_process'
@@ -10,7 +10,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const BASE_E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const LANE = process.env.E2E_LANE
+const E2E = LANE ? path.join(BASE_E2E, 'lanes', LANE) : BASE_E2E
 
 const PROXY_KEYS = ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy']
 
@@ -43,14 +45,15 @@ export function laneEnv(home) {
   const env = { ...process.env }
   for (const key of PROXY_KEYS) delete env[key]
   const runtime = path.join(E2E, 'run')
+  const shared = path.join(BASE_E2E)
   fs.mkdirSync(runtime, { recursive: true })
   try { fs.chmodSync(runtime, 0o700) } catch {}
   return {
     ...env,
     DSH_HOME: home,
     XDG_RUNTIME_DIR: runtime,
-    PNPM_HOME: path.join(E2E, 'pnpm-home'),
-    pnpm_config_store_dir: path.join(E2E, 'pnpm-store'),
+    PNPM_HOME: path.join(shared, 'pnpm-home'),
+    pnpm_config_store_dir: path.join(shared, 'pnpm-store'),
     NO_PROXY: '127.0.0.1,localhost',
     no_proxy: '127.0.0.1,localhost',
   }
