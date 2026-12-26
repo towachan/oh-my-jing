@@ -2734,20 +2734,20 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   height: 28px;
   border-radius: 8px;
 }
-body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"] {
+body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"]) {
   color: var(--dsh-jing-effort-color, var(--dsw-alias-link, var(--dsw-alias-label-secondary)));
   font-weight: 500;
 }
-body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="low"] {
+body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])[data-dsh-jing-effort-tier="low"] {
   --dsh-jing-effort-color: var(--dsw-alias-label-secondary);
 }
-body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="medium"] {
+body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])[data-dsh-jing-effort-tier="medium"] {
   --dsh-jing-effort-color: color-mix(in srgb, var(--dsw-alias-link) 60%, var(--dsw-alias-label-tertiary) 40%);
 }
-body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="high"] {
+body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])[data-dsh-jing-effort-tier="high"] {
   --dsh-jing-effort-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link));
 }
-body[data-oh-my-jing] [data-composer-card] [class*="_triggerEffort"][data-dsh-jing-effort-tier="max"] {
+body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])[data-dsh-jing-effort-tier="max"] {
   --dsh-jing-effort-color: var(--dsw-alias-state-warn-label);
 }
 /* Context occupancy percentage + ring ramp: calm green (≤40%), amber (62%),
@@ -10629,7 +10629,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (!document.body.hasAttribute('data-oh-my-jing')) return
         const dark = document.body.hasAttribute('data-ds-dark-theme')
         for (const root of document.querySelectorAll('[data-composer-card]')) {
-          for (const el of root.querySelectorAll('[class*="_triggerEffort"]')) applyEffort(el)
+          for (const el of root.querySelectorAll('[class*="_triggerEffort"], [class*="_triggerCaption"]')) applyEffort(el)
         }
         for (const dock of document.querySelectorAll('[data-composer-dock]')) {
           for (const el of dock.querySelectorAll('[class*="_trigger"][aria-label*="%"]')) applyContext(el, dark)
