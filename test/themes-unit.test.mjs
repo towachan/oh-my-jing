@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import themeConfig from '../theme.config.js'
-import { validateTheme, validateThemeConfig } from '../src/themes/schema.js'
+import { validateTheme, validateThemeConfig, validateCustomCss } from '../src/themes/schema.js'
 import { createThemesStore, ThemeStoreError } from '../src/themes/store.js'
 import { createThemesHandler } from '../src/themes/route.js'
 import { MAX_THEME_FILE_BYTES } from '../src/themes/store.js'
@@ -56,6 +56,24 @@ test('shared theme schema rejects the preflight bypasses and resource abuse', ()
   const custom = baseTheme()
   custom.customCss = 'body { color: red }'
   assert.throws(() => validateTheme(custom, { designDefaults: defaults }), (error) => error.code === 'custom-css-unsupported')
+  assert.doesNotThrow(() => validateTheme(custom, { designDefaults: defaults, allowCustomCss: true }))
+  for (const badCss of [
+    '@import url("https://evil.example/x.css");',
+    '@property --x { syntax: "<color>"; inherits: true; initial-value: red; }',
+    '@keyframes leak { from { opacity: 0 } to { opacity: 1 } }',
+    ':scope { background: url("https://evil.example/x.png"); }',
+    'a { color: u\\72l("https://evil.example/x.png"); }',
+    'a { color: red; } } body { display: none; } a {',
+    ':scope { background: url("data:image/svg+xml;base64,PHN2Zz4="); }',
+    ':scope { background: url("data:image/svg+xml,%3Csvg%3E%3Cstyle%3E@import%20url%28https://evil.example/a.css%29%3C/style%3E%3C/svg%3E"); }',
+    ':scope { color: red; /* unterminated',
+  ]) {
+    const theme = baseTheme(); theme.customCss = badCss
+    assert.throws(() => validateTheme(theme, { designDefaults: defaults, allowCustomCss: true }), (error) => error.code === 'invalid-custom-css' || error.code === 'custom-css-too-large', badCss)
+    assert.equal(validateCustomCss.length >= 1, true)
+  }
+  assert.doesNotThrow(() => validateCustomCss(':scope { background: rgb(1, 2, 3); @media (prefers-color-scheme: dark) { color: white; } }'))
+  assert.throws(() => validateCustomCss('a { content: "' + 'x'.repeat(66000) + '"; }'), (error) => error.code === 'custom-css-too-large')
   const proto = JSON.parse(JSON.stringify(baseTheme()))
   Object.defineProperty(proto, '__proto__', { value: { polluted: true }, enumerable: true })
   assert.throws(() => validateTheme(proto, { designDefaults: defaults }), (error) => error.code === 'invalid-theme')
@@ -163,10 +181,18 @@ test('theme route enforces owner, paths, methods, limits and structured errors',
     assert.equal(imported.status, 200)
     assert.equal(imported.body.theme.id, 'custom-ocean')
     assert.equal((await callRoute(handler, 'POST', '/oh-my-jing/themes/import', baseTheme(), owner)).status, 409)
-    const customCss = baseTheme(); customCss.customCss = 'body{}'
+    const customCss = baseTheme(); customCss.customCss = ':scope { --dsh-jing-probe: rgb(4, 5, 6); }'
     const customRes = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', { ...customCss, id: 'with-css' }, owner)
-    assert.equal(customRes.status, 400)
-    assert.equal(customRes.body.error, 'custom-css-unsupported')
+    assert.equal(customRes.status, 200)
+    assert.match(customRes.body.theme.customCss, /:scope/)
+    const badCss = baseTheme(); badCss.id = 'bad-css'; badCss.customCss = '@import url("https://evil.example/x.css");'
+    const badCssRes = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', badCss, owner)
+    assert.equal(badCssRes.status, 400)
+    assert.equal(badCssRes.body.error, 'invalid-custom-css')
+    const tooBigCss = baseTheme(); tooBigCss.id = 'too-big-css'; tooBigCss.customCss = 'a { content: "' + 'x'.repeat(66000) + '"; }'
+    const tooBigRes = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', tooBigCss, owner)
+    assert.equal(tooBigRes.status, 413)
+    assert.equal(tooBigRes.body.error, 'custom-css-too-large')
     const badJson = await callRoute(handler, 'POST', '/oh-my-jing/themes/import', '{bad', owner)
     assert.equal(badJson.status, 400)
     assert.equal(badJson.body.error, 'invalid-json')
@@ -240,7 +266,7 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
     return override
   }
   const resolveDesign = (theme) => merge(themeConfig.design.defaults, theme?.design)
-  const runtime = new Function('THEME_ID_PATTERN', 'BUILTIN_THEME_IDS', 'resolveDesign', `${clientSource.slice(start, end)}; return { isSafeExternalTheme }`)(
+  const runtime = new Function('THEME_ID_PATTERN', 'BUILTIN_THEME_IDS', 'resolveDesign', `${clientSource.slice(start, end)}; return { isSafeExternalTheme, sanitizeExternalTheme, customCssError }`)(
     /^[a-z0-9][a-z0-9_-]{0,47}$/, new Set(builtInIds), resolveDesign,
   )
   const base = baseTheme()
@@ -257,11 +283,28 @@ test('client external-theme validator rejects the Post-flight bypass negatives',
   assert.equal(runtime.isSafeExternalTheme(badDock), false)
   const bubble = baseTheme(); bubble.styles.bubble = { light: Object.fromEntries(Array.from({ length: 200 }, (_value, index) => [`--x-${index}`, '1px'])), dark: {} }
   assert.equal(runtime.isSafeExternalTheme(bubble), false)
+  const withCss = baseTheme(); withCss.customCss = ':scope { --dsh-jing-probe: rgb(1, 2, 3); }'
+  assert.equal(runtime.isSafeExternalTheme(withCss), true)
+  assert.equal(runtime.sanitizeExternalTheme(withCss).customCss, withCss.customCss)
+  const badCssTheme = baseTheme(); badCssTheme.customCss = '@import url("https://evil.example/x.css");'
+  const sanitized = runtime.sanitizeExternalTheme(badCssTheme)
+  assert.equal(sanitized.id, badCssTheme.id)
+  assert.equal(Object.hasOwn(sanitized, 'customCss'), false)
+  for (const badCss of [
+    '@import url("https://evil.example/x.css");',
+    '@property --x { syntax: "<color>"; }',
+    '@keyframes leak { from { opacity: 0 } }',
+    ':scope { background: url("https://evil.example/x.png"); }',
+    'a { color: u\\72l("https://evil.example/x.png"); }',
+    'a { color: red; } } body { display: none; } a {',
+    ':scope { background: url("data:image/svg+xml;base64,PHN2Zz4="); }',
+    ':scope { color: red; /* unterminated',
+  ]) assert.notEqual(runtime.customCssError(badCss), null, badCss)
 })
 
 test('client themeErr dictionary covers Host/schema error codes', () => {
   const keys = new Set([...clientSource.matchAll(/'themeErr\.([a-z0-9-]+)':/g)].map((match) => match[1]))
-  for (const code of ['invalid-theme', 'custom-css-unsupported', 'reserved-id', 'theme-exists', 'id-mismatch', 'theme-not-found', 'not-found', 'payload-too-large', 'theme-too-large', 'too-many-themes', 'invalid-svg', 'invalid-style', 'invalid-name', 'invalid-design', 'forbidden-key', 'invalid-id', 'unsupported-schema', 'invalid-envelope', 'invalid-json', 'request-aborted', 'unsupported-media-type', 'method-not-allowed', 'forbidden', 'theme-error']) {
+  for (const code of ['invalid-theme', 'custom-css-unsupported', 'invalid-custom-css', 'custom-css-too-large', 'reserved-id', 'theme-exists', 'id-mismatch', 'theme-not-found', 'not-found', 'payload-too-large', 'theme-too-large', 'too-many-themes', 'invalid-svg', 'invalid-style', 'invalid-name', 'invalid-design', 'forbidden-key', 'invalid-id', 'unsupported-schema', 'invalid-envelope', 'invalid-json', 'request-aborted', 'unsupported-media-type', 'method-not-allowed', 'forbidden', 'theme-error']) {
     assert.equal(keys.has(code), true, `missing themeErr.${code}`)
   }
 })

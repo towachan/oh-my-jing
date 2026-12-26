@@ -994,6 +994,18 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 - 清点 `conversation.input.dock` 原生占用：Todo `todo`（task panel）、Goal `goal`（`[data-goal-bar]`，order 10）、Queue `queue`（`[data-queue-dock]`，order 20）、插件可选 timeline `timeline`（`.timeline-dock`）、forge `forge-panel.worktree`（实验/当前 profile 未启用）；`conversation.composer.dock` 是输入卡下方 Activity/Usage pill，`conversation.input.overlay` 是卡内浮层。
 - 修复：同宽覆盖扩展为 `[data-testid="todo-panel"]`、`[data-goal-bar]`、`.timeline-dock`；实测 create_goal 目标卡与输入卡同为 `x=312 / w=749`（1400 宽；`data-goal-bar` 原 native 公式与 todo 相同，窄 32px）；`running-align` 7/7、单测 41/41、build check 通过。QueueDock 保留原生附着样式未改，文档记录边界。
+## 2026-12-26 第一百四十五轮：主题 B2a customCss
+
+- 用户拍板：字体 C（不做主题字体编辑）；可视化编辑器覆盖颜色+全部 10 组 design+customCss，`styles.*` 保持 JSON。洛漓 Pre-flight（theme-b2-preflight.md）3 Blocker/7 Major/5 Nit；按建议定死：at-rule 仅许 `@media/@supports/@container/@layer`（禁 `@keyframes/@property/...`，避免全局动画/自定义属性泄漏）；`url()` 严格解析只允许安全 `data:image/svg+xml,`；禁止反斜杠转义、`</style`/`<script`/表达式等；`@scope (body[...]) to (.dsh-jing-settings)` Donut Scope 排除设置页；`:scope`/`&` 允许；Host/Editor 严格拒绝非法 customCss（`invalid-custom-css`/`custom-css-too-large`），客户端加载/缓存只剥离非法 customCss + warn、保留其余主题；不支持 @scope 时跳过注入+warn 一次+设置页提示；64KiB UTF-8 字节双边一致；`allowCustomCss` 仅外部；同步修复客户端/Host dock 数组上限 64 与 steps(≥1) 漂移。
+- 测试：`themes-unit` 8/8（schema/store/route/client-marker 各误例，customCss 接受/拒绝/HTML URL/SVG/超限、错误码字典）；`themes-b1` 16/16（非法 customCss 改 @import 拒绝）；新增 `themes-css` 10/10（导入注入 + `@scope`/Donut 文本、`@media` 允许、切内置清除/切回重注、同 ID 更新、非法保存保留旧样式、theme off/on 清理恢复、`CSSScopeRule` 不支持降级+提示、删除清理、无 console error）。单测合计 41/41；build check 通过。
+- 注意：`src/themes/schema.js`/`store.js` 修改需重启 DSH 宿主加载；B2a/B2b 文档与代码已落盘（B2a+B2b 合并提交）。
+
+## 2026-12-26 第一百四十六轮：主题 B2b 可视化编辑器
+
+- 实现：主题编辑器「表单 / JSON」双视图；表单覆盖名称/id/swatch、6 seed 色+darkFilled、明暗 8 基础色、全部 10 组 `design`（按 `DESIGN_DEFAULTS` 类型生成数字/文本/颜色/数组；`textMix` 和 100；`dock.contextStops`/`statToneColors`/`cacheHitStops`/`speedStops` 列表 + 联动提示；逐字段/组恢复默认；保持局部覆盖不物化默认值）、`customCss` 文本区；`styles.*` 提示走 JSON；不含字体（C）。JSON/表单同一草稿，非法 JSON 不允许切表单；颜色输入 #RGB 自动展开 #rrggbb；数字输入保留字符串态。
+- 预览：独立 `previewTheme` 槽 + 90ms 防抖；不写 Host/prefs/cache；`buildThemeTokens(theme|id)` 支持草稿对象，applyPalette/设计签名/`data-dsh-jing-theme-rev`（`preview:` 前缀）/customCss 同步；取消/关闭/Esc/组件卸载恢复；Host 轮询不覆盖；themeEnabled=false 暂停并提示；保存成功 `refreshNow → 新 id writePrefs → 清预览 → 关编辑器`；400/413 清预览，409/网络保持预览；点击其他主题卡片先关编辑器。
+- 测试：新增 `themes-b2` 13/13（表单默认视图、颜色实时预览不动 Host 文件、取消恢复、保存种子色、design 局部覆盖保存/恢复默认、JSON↔表单同步、表单 customCss 预览、390 展开 dock 表单不溢出、无 console error）；`themes-b1` 16/16、`themes-css` 10/10、单测 41/41、`settings` 248/248、`mobile` 16/16 回归通过；build check 通过。
+- 待办：`src/themes/*` 修改需重启 DSH 宿主；Post-flight 待做。
 
 ## 边界
 

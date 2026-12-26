@@ -1202,3 +1202,12 @@
 - 理由: Todo/Goal/Timeline 都是全宽独立卡片，同宽视觉一致；QueueDock 是贴在输入卡上的队列面板，保留其原生层叠样式。
 - 来源: 用户 2026-12-26 追问；goal 探针、running-align 7/7、单测 41/41。
 - 遗留风险: 未来新增的 composer.input.dock 插件卡片不会自动同宽；若用户要求 QueueDock 也同宽需另改其 padding/附着样式。
+
+## [2026-12-26T17:05:00+08:00] 主题 B2 落地：scoped customCss + 可视化编辑器与独立预览
+- 状态: accepted
+- 上下文: 用户拍板 C（字体不做主题编辑，沿用设置页字体组）与可视化编辑器覆盖颜色+全部 10 组 design+customCss、`styles.*` 留 JSON；洛漓 B2 Pre-flight 3 Blocker/7 Major/5 Nit（@scope 穿透/词法绕过错觉、预览架构断链、非法 customCss 语义/UTF-8 计数、表单字段/局部覆盖/双视图状态机、双边校验漂移、B1 测试迁移等）。
+- 方案: B2a 共享+客户端词法级 `customCss` 校验（禁反斜杠/控制符/HTML/外链/危险函数；at-rule 仅 `@media/@supports/@container/@layer`，禁 `@keyframes/@property`；64KiB UTF-8；Host/Editor 严格拒绝，客户端加载/缓存只剥离非法 customCss + warn）；注入 `@scope (body[data-oh-my-jing][data-dsh-jing-palette="<id>"]) to (.dsh-jing-settings)`（Donut Scope 保护设置页，`:scope`/`&` 允许），`CSSScopeRule` 探针失败跳过+warn 一次+UI 提示；生命周期随 applyPalette/主题关闭/删除/同 ID 更新清理。B2b 表单/JSON 双视图：颜色、10 组 design 局部覆盖（按默认值类型生成控件、dock 数组联动、逐字段/组恢复默认）、customCss；styles 留 JSON、字体不做；独立 `previewTheme` 槽 90ms 防抖，不写 Host/prefs/cache，applyPalette/buildThemeTokens 支持草稿对象，取消/卸载恢复，保存零闪交接，400/413 清预览、409/网络保留。同步修复客户端/Host dock 数组 64 与 steps(≥1) 漂移；B1/B2 测试迁移。
+- 备选: 用黑名单放行 @keyframes/URL（实测可逃逸，否）；裸注入全局 CSS（用户/安全边界不可接受，否）；把草稿写进 registry/cache 再预览（污染持久层/轮询冲突，否）；字体新增 per-theme fonts（用户选 C，否）；可视化只做标量 design 把 dock 留 JSON（偏离用户「全部 10 组」，否决）。
+- 理由: Donut Scope + 词法校验闭合已知穿透面；独立预览避免污染 Host/cache；局部 design 覆盖保留继承；表单只覆盖用户需要的颜色/design/customCss，复杂 styles 保留 JSON。
+- 来源: 用户 2026-12-26「1. C 2. 按你建议的来」；Pre-flight `theme-b2-preflight.md`；测试 themes-unit 8/8、themes-b1 16/16、themes-css 10/10、themes-b2 13/13、settings 248/248、mobile 16/16、单测 41/41。
+- 遗留风险: B2 修改 `src/themes/schema.js`/`store.js` 需重启 DSH 宿主加载；真实 Firefox/Safari @scope 未测；公式/字段标签仅用 key 名（中文分组标签），后续可补字段级文案；B2 实现尚未做 Post-flight。

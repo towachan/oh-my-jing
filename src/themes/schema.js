@@ -222,6 +222,93 @@ function checkStyleValue(value, where, { strictUrl = false } = {}) {
   }
 }
 
+const MAX_CUSTOM_CSS_BYTES = 64 * 1024
+const CUSTOM_CSS_AT_RULES = new Set(['media', 'supports', 'container', 'layer'])
+const CUSTOM_CSS_FORBIDDEN_FUNCTIONS = /(?:^|[^a-z0-9_-])(?:-webkit-image-set|image-set|image|src|cross-fade|-webkit-cross-fade|element)\s*\(/i
+
+function validateCustomCss(css, where = 'customCss') {
+  if (typeof css !== 'string') fail(`${where} must be a string`, 'invalid-custom-css', where)
+  if (Buffer.byteLength(css, 'utf8') > MAX_CUSTOM_CSS_BYTES) fail(`${where} exceeds 64 KiB`, 'custom-css-too-large', where)
+  if (css.trim() === '') return
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(css)) fail(`${where} contains control characters`, 'invalid-custom-css', where)
+  if (css.includes('\\')) fail(`${where} must not contain CSS escapes`, 'invalid-custom-css', where)
+  const lower = css.toLowerCase()
+  if (/<\/?style\b|<\/?script\b|<!--|-->|javascript:|vbscript:/.test(lower)) fail(`${where} contains forbidden HTML/script markup`, 'invalid-custom-css', where)
+  // Build a same-length skeleton with comments and strings removed; delimiters,
+  // at-rules, selectors and function names are checked on this stream.
+  const chars = css.split('')
+  const blank = (from, to) => { for (let i = from; i < to; i += 1) if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ' }
+  let index = 0
+  while (index < chars.length) {
+    if (css[index] === '/' && css[index + 1] === '*') {
+      const end = css.indexOf('*/', index + 2)
+      if (end < 0) fail(`${where} has an unterminated comment`, 'invalid-custom-css', where)
+      blank(index, end + 2)
+      index = end + 2
+    } else if (css[index] === '"' || css[index] === "'") {
+      const quote = css[index]
+      let cursor = index + 1
+      while (cursor < css.length && css[cursor] !== quote) {
+        if (css[cursor] === '\n' || css[cursor] === '\r') fail(`${where} has a newline inside a string`, 'invalid-custom-css', where)
+        cursor += 1
+      }
+      if (cursor >= css.length) fail(`${where} has an unterminated string`, 'invalid-custom-css', where)
+      blank(index + 1, cursor)
+      index = cursor + 1
+    } else {
+      index += 1
+    }
+  }
+  const skeleton = chars.join('')
+  const stack = []
+  for (let cursor = 0; cursor < skeleton.length; cursor += 1) {
+    const ch = skeleton[cursor]
+    if (ch === '{' || ch === '(' || ch === '[') stack.push(ch)
+    else if (ch === '}' || ch === ')' || ch === ']') {
+      const open = ch === '}' ? '{' : ch === ')' ? '(' : '['
+      if (stack.length === 0 || stack[stack.length - 1] !== open) fail(`${where} has unbalanced brackets`, 'invalid-custom-css', where)
+      stack.pop()
+    }
+  }
+  if (stack.length !== 0) fail(`${where} has unbalanced brackets`, 'invalid-custom-css', where)
+  for (const match of skeleton.matchAll(/@([a-zA-Z-]+)/g)) {
+    if (!CUSTOM_CSS_AT_RULES.has(match[1].toLowerCase())) fail(`${where} uses unsupported at-rule @${match[1]}`, 'invalid-custom-css', where)
+  }
+  if (CUSTOM_CSS_FORBIDDEN_FUNCTIONS.test(skeleton)) fail(`${where} uses a forbidden CSS function`, 'invalid-custom-css', where)
+  if (/\b(?:expression|-moz-binding|behavior)\s*\(|behavior\s*:/i.test(skeleton)) fail(`${where} contains a forbidden CSS expression`, 'invalid-custom-css', where)
+  const urlPattern = /(?:^|[^a-z0-9_-])url\s*\(/gi
+  let urlMatch
+  while ((urlMatch = urlPattern.exec(skeleton)) !== null) {
+    let cursor = urlMatch.index + urlMatch[0].length
+    while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
+    let url = ''
+    if (css[cursor] === '"' || css[cursor] === "'") {
+      const quote = css[cursor]
+      cursor += 1
+      const start = cursor
+      while (cursor < css.length && css[cursor] !== quote) cursor += 1
+      if (cursor >= css.length) fail(`${where} has an unterminated URL string`, 'invalid-custom-css', where)
+      url = css.slice(start, cursor)
+      cursor += 1
+      while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
+      if (css[cursor] !== ')') fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
+    } else {
+      const start = cursor
+      while (cursor < css.length && css[cursor] !== ')') {
+        if (/["'\s(]/.test(css[cursor])) fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
+        cursor += 1
+      }
+      if (cursor >= css.length) fail(`${where} has a malformed URL`, 'invalid-custom-css', where)
+      url = css.slice(start, cursor)
+    }
+    if (!/^data:image\/svg\+xml,/i.test(url)) fail(`${where} may only embed data:image/svg+xml URLs`, 'invalid-custom-css', where)
+    try { checkDecodedSvg(url.slice('data:image/svg+xml,'.length), where) } catch (error) {
+      throw new ThemeValidationError(error instanceof Error ? error.message : 'invalid customCss SVG', 'invalid-custom-css', where)
+    }
+    urlPattern.lastIndex = cursor + 1
+  }
+}
+
 function checkName(value, where) {
   if (typeof value === 'string') {
     if (value.trim() === '') fail(`${where} must not be empty`, 'invalid-name', where)
@@ -251,11 +338,14 @@ const STYLE_KEYS = new Set(['light', 'dark', 'lightCode', 'bubble', 'runningIcon
 const BUBBLE_KEYS = new Set(['light', 'dark'])
 const RUNNING_ICON_KEYS = new Set(['kind', 'mask', 'animation'])
 
-function validateTheme(theme, { designDefaults = null, where = 'theme' } = {}) {
+function validateTheme(theme, { designDefaults = null, where = 'theme', allowCustomCss = false } = {}) {
   if (theme === null || typeof theme !== 'object' || Array.isArray(theme)) fail(`${where} must be an object`, 'invalid-theme', where)
   if (hasDangerousKeys(theme)) fail(`${where} contains a dangerous object key`, 'invalid-theme', where)
-  if (Object.hasOwn(theme, 'customCss')) fail(`${where}.customCss is only supported in B2`, 'custom-css-unsupported', `${where}.customCss`)
-  for (const key of Object.keys(theme)) if (!THEME_KEYS.has(key)) fail(`${where}.${key} is not a recognised theme key`, 'invalid-theme', `${where}.${key}`)
+  if (Object.hasOwn(theme, 'customCss')) {
+    if (!allowCustomCss) fail(`${where}.customCss is only supported for external themes`, 'custom-css-unsupported', `${where}.customCss`)
+    validateCustomCss(theme.customCss, `${where}.customCss`)
+  }
+  for (const key of Object.keys(theme)) if (key !== 'customCss' && !THEME_KEYS.has(key)) fail(`${where}.${key} is not a recognised theme key`, 'invalid-theme', `${where}.${key}`)
   if (typeof theme.id !== 'string' || !ID_RE.test(theme.id)) fail(`${where}.id must match ${ID_RE}`, 'invalid-theme', `${where}.id`)
   checkName(theme.name, `${where}.name`)
   if (!Array.isArray(theme.swatch) || theme.swatch.length < 2 || theme.swatch.length > 8 || theme.swatch.some((color) => typeof color !== 'string' || !HEX_RE.test(color))) fail(`${where}.swatch must contain 2 to 8 hex colours`, 'invalid-theme', `${where}.swatch`)
@@ -336,5 +426,5 @@ function validateThemeConfig(config) {
   checkStyleValue(fonts.fallbacks.code, 'fonts.fallbacks.code')
 }
 
-export { REQUIRED_COLORS, ID_RE, HEX_RE, DESIGN_SHAPE, mergeDesign, hasDangerousKeys, validateTheme, validateThemeConfig }
+export { REQUIRED_COLORS, ID_RE, HEX_RE, DESIGN_SHAPE, MAX_CUSTOM_CSS_BYTES, mergeDesign, hasDangerousKeys, validateCustomCss, validateTheme, validateThemeConfig }
 

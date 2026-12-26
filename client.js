@@ -814,7 +814,7 @@ window.__ModuleLoader__.load({
     }
 
     function buildThemeTokens(id) {
-      const p = resolveTheme(id) ?? THEME_LIST[0]
+      const p = (id !== null && typeof id === 'object') ? id : (resolveTheme(id) ?? THEME_LIST[0])
       const L = p.light
       const D = p.dark
       const white = '#FFFFFF'
@@ -1461,7 +1461,7 @@ window.__ModuleLoader__.load({
     // entering the runtime registry or the first-paint cache.
     const THEME_CACHE_KEY = 'oh-my-jing:theme-cache'
     // @theme-client-validation:start
-    const EXTERNAL_THEME_KEYS = new Set(['id', 'name', 'swatch', 'primary', 'secondary', 'accent', 'warm', 'darkSurface', 'darkText', 'darkFilled', 'light', 'dark', 'styles', 'design'])
+    const EXTERNAL_THEME_KEYS = new Set(['id', 'name', 'swatch', 'primary', 'secondary', 'accent', 'warm', 'darkSurface', 'darkText', 'darkFilled', 'light', 'dark', 'styles', 'design', 'customCss'])
     const EXTERNAL_COLOR_KEYS = ['background', 'surface', 'primaryText', 'secondaryText', 'primaryButton', 'secondaryButton', 'accent', 'divider']
     const EXTERNAL_STYLE_KEYS = new Set(['light', 'dark', 'lightCode', 'bubble', 'runningIcon'])
     const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
@@ -1469,6 +1469,7 @@ window.__ModuleLoader__.load({
     const externalThemeMap = new Map()
     const themeSignatureMap = new Map()
     let themeNameResolver = null
+    let previewTheme = null
     const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
     const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
     const hasUnsafeKeys = (value, seen = new Set()) => {
@@ -1575,14 +1576,15 @@ window.__ModuleLoader__.load({
         const nums = cubic.slice(1).map(Number)
         return nums.every(Number.isFinite) && nums[0] >= 0 && nums[0] <= 1 && nums[2] >= 0 && nums[2] <= 1
       }
-      return /^steps\(\s*\d+\s*(?:,\s*(?:start|end))?\s*\)$/.test(value)
+      const steps = /^steps\(\s*(\d+)\s*(?:,\s*(?:start|end))?\s*\)$/.exec(value)
+      return steps !== null && Number(steps[1]) >= 1
     }
     const safeDockValue = (dock) => {
       if (!isPlainObject(dock)) return false
       if (!isPlainObject(dock.contextStops) || !isPlainObject(dock.statToneColors)) return false
       for (const mode of ['light', 'dark']) {
         const stops = dock.contextStops[mode]
-        if (!Array.isArray(stops) || stops.length < 2 || stops.length > 32) return false
+        if (!Array.isArray(stops) || stops.length < 2 || stops.length > 64) return false
         for (let index = 0; index < stops.length; index += 1) {
           const stop = stops[index]
           if (!isPlainObject(stop) || typeof stop.at !== 'number' || !Number.isFinite(stop.at) || stop.at < 0 || stop.at > 100 || typeof stop.color !== 'string' || !HEX_COLOR_RE.test(stop.color)) return false
@@ -1593,7 +1595,7 @@ window.__ModuleLoader__.load({
       }
       for (const key of ['cacheHitStops', 'speedStops']) {
         const list = dock[key]
-        if (!Array.isArray(list) || list.length < 2 || list.length > 32) return false
+        if (!Array.isArray(list) || list.length < 2 || list.length > 64) return false
         for (let index = 0; index < list.length; index += 1) {
           if (typeof list[index] !== 'number' || !Number.isFinite(list[index]) || list[index] < 0) return false
           if (index > 0 && !(list[index] > list[index - 1])) return false
@@ -1641,9 +1643,154 @@ window.__ModuleLoader__.load({
       }
       return false
     }
+    const MAX_CUSTOM_CSS_BYTES = 64 * 1024
+    const CUSTOM_CSS_AT_RULES = new Set(['media', 'supports', 'container', 'layer'])
+    const CUSTOM_CSS_FORBIDDEN_FUNCTIONS = /(?:^|[^a-z0-9_-])(?:-webkit-image-set|image-set|image|src|cross-fade|-webkit-cross-fade|element)\s*\(/i
+    const warnedCustomCss = new Set()
+    const customCssBytes = (css) => {
+      try { return typeof TextEncoder === 'function' ? new TextEncoder().encode(css).byteLength : css.length } catch { return css.length }
+    }
+    const customCssError = (css) => {
+      if (typeof css !== 'string') return 'invalid-custom-css'
+      if (customCssBytes(css) > MAX_CUSTOM_CSS_BYTES) return 'custom-css-too-large'
+      if (css.trim() === '') return null
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(css)) return 'invalid-custom-css'
+      if (css.includes('\\')) return 'invalid-custom-css'
+      if (/<\/?style\b|<\/?script\b|<!--|-->|javascript:|vbscript:/i.test(css)) return 'invalid-custom-css'
+      const chars = css.split('')
+      const blank = (from, to) => { for (let i = from; i < to; i += 1) if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ' }
+      let index = 0
+      while (index < chars.length) {
+        if (css[index] === '/' && css[index + 1] === '*') {
+          const end = css.indexOf('*/', index + 2)
+          if (end < 0) return 'invalid-custom-css'
+          blank(index, end + 2)
+          index = end + 2
+        } else if (css[index] === '"' || css[index] === "'") {
+          const quote = css[index]
+          let cursor = index + 1
+          while (cursor < css.length && css[cursor] !== quote) {
+            if (css[cursor] === '\n' || css[cursor] === '\r') return 'invalid-custom-css'
+            cursor += 1
+          }
+          if (cursor >= css.length) return 'invalid-custom-css'
+          blank(index + 1, cursor)
+          index = cursor + 1
+        } else index += 1
+      }
+      const skeleton = chars.join('')
+      const stack = []
+      for (let cursor = 0; cursor < skeleton.length; cursor += 1) {
+        const ch = skeleton[cursor]
+        if (ch === '{' || ch === '(' || ch === '[') stack.push(ch)
+        else if (ch === '}' || ch === ')' || ch === ']') {
+          const open = ch === '}' ? '{' : ch === ')' ? '(' : '['
+          if (stack.length === 0 || stack[stack.length - 1] !== open) return 'invalid-custom-css'
+          stack.pop()
+        }
+      }
+      if (stack.length !== 0) return 'invalid-custom-css'
+      for (const match of skeleton.matchAll(/@([a-zA-Z-]+)/g)) if (!CUSTOM_CSS_AT_RULES.has(match[1].toLowerCase())) return 'invalid-custom-css'
+      if (CUSTOM_CSS_FORBIDDEN_FUNCTIONS.test(skeleton)) return 'invalid-custom-css'
+      if (/\b(?:expression|-moz-binding|behavior)\s*\(|behavior\s*:/i.test(skeleton)) return 'invalid-custom-css'
+      const urlPattern = /(?:^|[^a-z0-9_-])url\s*\(/gi
+      let match
+      while ((match = urlPattern.exec(skeleton)) !== null) {
+        let cursor = match.index + match[0].length
+        while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
+        let url = ''
+        if (css[cursor] === '"' || css[cursor] === "'") {
+          const quote = css[cursor]
+          cursor += 1
+          const start = cursor
+          while (cursor < css.length && css[cursor] !== quote) cursor += 1
+          if (cursor >= css.length) return 'invalid-custom-css'
+          url = css.slice(start, cursor)
+          cursor += 1
+          while (cursor < css.length && /\s/.test(css[cursor])) cursor += 1
+          if (css[cursor] !== ')') return 'invalid-custom-css'
+        } else {
+          const start = cursor
+          while (cursor < css.length && css[cursor] !== ')') {
+            if (/["'\s(]/.test(css[cursor])) return 'invalid-custom-css'
+            cursor += 1
+          }
+          if (cursor >= css.length) return 'invalid-custom-css'
+          url = css.slice(start, cursor)
+        }
+        if (!/^data:image\/svg\+xml,/i.test(url)) return 'invalid-custom-css'
+        let decoded = url.slice('data:image/svg+xml,'.length)
+        try { decoded = decodeURIComponent(decoded) } catch { return 'invalid-custom-css' }
+        if (/<\/?(?:script|style|foreignObject|iframe|object|embed)|@import|url\s*\(|javascript:|\bon[a-z]+\s*=|(?:xlink:)?href\s*=/i.test(decoded)) return 'invalid-custom-css'
+        urlPattern.lastIndex = cursor + 1
+      }
+      return null
+    }
+    const isValidCustomCss = (css) => customCssError(css) === null
+    const warnCustomCss = (id, code) => {
+      const key = `${String(id)}:${code}`
+      if (warnedCustomCss.has(key)) return
+      warnedCustomCss.add(key)
+      try { console.warn(`[oh-my-jing] customCss ignored for theme "${String(id)}": ${code}`) } catch {}
+    }
+    const sanitizeExternalTheme = (theme) => {
+      if (!isPlainObject(theme) || hasUnsafeKeys(theme)) return null
+      const out = { ...theme }
+      if (Object.prototype.hasOwnProperty.call(out, 'customCss')) {
+        const error = customCssError(out.customCss)
+        if (error !== null) {
+          warnCustomCss(out.id, error)
+          delete out.customCss
+        }
+      }
+      return isSafeExternalTheme(out) ? out : null
+    }
+    const setThemePreview = (theme) => {
+      if (theme === null || theme === undefined) {
+        if (previewTheme !== null) {
+          previewTheme = null
+          notifyThemes()
+        }
+        return true
+      }
+      if (!isPlainObject(theme)) return false
+      if (Object.prototype.hasOwnProperty.call(theme, 'customCss') && customCssError(theme.customCss) !== null) return false
+      const safe = sanitizeExternalTheme(theme)
+      if (safe === null) return false
+      previewTheme = safe
+      notifyThemes()
+      return true
+    }
+    let cssScopeSupport = null
+    let warnedCssScope = false
+    const supportsCssScope = () => {
+      if (cssScopeSupport !== null) return cssScopeSupport
+      try {
+        if (typeof window === 'undefined' || typeof window.CSSScopeRule !== 'function' || typeof window.CSSStyleSheet !== 'function') {
+          cssScopeSupport = false
+        } else {
+          const sheet = new window.CSSStyleSheet()
+          sheet.replaceSync('@scope (body) { a { color: red } }')
+          cssScopeSupport = sheet.cssRules.length > 0 && sheet.cssRules[0] instanceof window.CSSScopeRule
+        }
+      } catch { cssScopeSupport = false }
+      return cssScopeSupport
+    }
+    const buildCustomStyleCss = (theme) => {
+      if (theme === null || theme === undefined || BUILTIN_THEME_IDS.has(theme.id)) return ''
+      const css = theme.customCss
+      if (typeof css !== 'string' || css.trim() === '' || !isValidCustomCss(css)) return ''
+      if (!supportsCssScope()) {
+        if (!warnedCssScope) {
+          warnedCssScope = true
+          try { console.warn('[oh-my-jing] customCss skipped: CSS @scope is not supported by this browser') } catch {}
+        }
+        return ''
+      }
+      return `@scope (body[data-oh-my-jing][data-dsh-jing-palette="${theme.id}"]) to (.dsh-jing-settings) {\n${css}\n}`
+    }
     const isSafeExternalTheme = (theme) => {
       if (!isPlainObject(theme) || hasUnsafeKeys(theme)) return false
-      if (Object.prototype.hasOwnProperty.call(theme, 'customCss')) return false
       for (const key of Object.keys(theme)) if (!EXTERNAL_THEME_KEYS.has(key)) return false
       if (typeof theme.id !== 'string' || !THEME_ID_PATTERN.test(theme.id) || theme.id === 'import') return false
       if (BUILTIN_THEME_IDS.has(theme.id)) return false
@@ -1690,8 +1837,9 @@ window.__ModuleLoader__.load({
     const installExternalThemes = (themes) => {
       const next = []
       const seen = new Set(BUILTIN_THEME_IDS)
-      for (const theme of Array.isArray(themes) ? themes : []) {
-        if (!isSafeExternalTheme(theme) || seen.has(theme.id)) continue
+      for (const rawTheme of Array.isArray(themes) ? themes : []) {
+        const theme = sanitizeExternalTheme(rawTheme)
+        if (theme === null || seen.has(theme.id)) continue
         seen.add(theme.id)
         next.push(theme)
       }
@@ -1723,17 +1871,18 @@ window.__ModuleLoader__.load({
         const raw = window.localStorage.getItem(THEME_CACHE_KEY)
         if (raw === null) return null
         const parsed = JSON.parse(raw)
-        if (!isPlainObject(parsed) || parsed.schemaVersion !== 1 || !isSafeExternalTheme(parsed.theme)) return null
-        return parsed.theme
+        if (!isPlainObject(parsed) || parsed.schemaVersion !== 1) return null
+        return sanitizeExternalTheme(parsed.theme)
       } catch { return null }
     }
     const writeThemeCache = (theme) => {
       try {
-        if (theme === null || !isSafeExternalTheme(theme)) {
+        const safe = sanitizeExternalTheme(theme)
+        if (safe === null) {
           window.localStorage.removeItem(THEME_CACHE_KEY)
           return
         }
-        window.localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({ schemaVersion: 1, sig: themeContentSig(theme), theme }))
+        window.localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({ schemaVersion: 1, sig: themeContentSig(safe), theme: safe }))
       } catch {}
     }
     const clearThemeCache = () => {
@@ -4092,6 +4241,34 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
 .dsh-jing-theme-error { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-error-label)); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 .dsh-jing-theme-notice { color: var(--dsw-alias-state-success-primary, var(--dsw-alias-state-business-primary)); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 .dsh-jing-theme-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--dsw-alias-state-warn-primary, var(--dsw-alias-border-l2)); border-radius: 8px; color: var(--dsw-alias-state-warn-label); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.dsh-jing-theme-editor-tabs { display: inline-flex; gap: 4px; align-self: flex-start; padding: 2px; border-radius: 8px; background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l2); }
+.dsh-jing-theme-editor-tab { border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; padding: 3px 10px; cursor: pointer; }
+.dsh-jing-theme-editor-tab[aria-selected="true"] { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.dsh-jing-theme-editor-tab:disabled { opacity: 0.45; cursor: default; }
+.dsh-jing-theme-form { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dsh-jing-theme-form-subtitle { margin: 4px 0 0; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+.dsh-jing-theme-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px 10px; min-width: 0; }
+.dsh-jing-theme-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; }
+.dsh-jing-theme-field-wide { grid-column: 1 / -1; }
+.dsh-jing-theme-field-label { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; overflow-wrap: anywhere; }
+.dsh-jing-theme-input { width: 100%; min-width: 0; box-sizing: border-box; height: 28px; padding: 0 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; }
+.dsh-jing-theme-number-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.dsh-jing-theme-number-wrap .dsh-jing-theme-input { flex: 1 1 auto; min-width: 0; }
+.dsh-jing-theme-color { width: 34px; min-width: 34px; height: 28px; padding: 2px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-base); cursor: pointer; }
+.dsh-jing-theme-array { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dsh-jing-theme-array-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.dsh-jing-theme-array-row .dsh-jing-theme-input { flex: 1 1 auto; min-width: 0; }
+.dsh-jing-theme-reset { flex: none; min-width: 24px; height: 24px; padding: 0 5px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
+.dsh-jing-theme-reset:disabled { opacity: 0.4; cursor: default; }
+.dsh-jing-theme-base-colors { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dsh-jing-theme-design-groups { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dsh-jing-theme-design-group { border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); min-width: 0; }
+.dsh-jing-theme-design-summary { cursor: pointer; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-primary); }
+.dsh-jing-theme-design-count { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.dsh-jing-theme-design-body { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-top: 1px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-theme-design-subgroup { display: flex; flex-direction: column; gap: 6px; padding-left: 8px; border-left: 1px solid var(--dsw-alias-border-l2); min-width: 0; }
+.dsh-jing-theme-design-child { min-width: 0; }
+.dsh-jing-theme-editor .dsh-jing-theme-custom-css { min-height: 130px; font-family: var(--dsh-jing-font-code, var(--dsw-font-mono, ui-monospace, monospace)); }
 .dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-text,
 .dsh-jing-settings-card-top[data-disabled] .dsh-jing-settings-row-control { opacity: 0.45; }
 .dsh-jing-font-input { width: 220px; max-width: 46vw; height: 30px; padding: 4px 10px; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: 18px; }
@@ -4276,7 +4453,35 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeJsonTitleImport: '导入主题 JSON',
         themeJsonTitleCopy: '复制为自定义主题',
         themeJsonTitleEdit: '编辑主题 JSON',
-        themeJsonDesc: '粘贴或编辑裸主题 JSON；保存前校验，customCss 仅 B2 支持。',
+        themeJsonDesc: '粘贴或编辑裸主题 JSON；保存前校验；customCss 仅外部主题支持（CSS @scope 依赖浏览器能力）。',
+        themeCustomCssUnsupported: '当前浏览器不支持 CSS @scope，customCss 未生效；其余主题样式仍已应用。',
+        themeFormView: '表单',
+        themeJsonView: 'JSON',
+        themeResetField: '恢复默认',
+        themeRemoveItem: '移除',
+        themeAddItem: '添加',
+        themeFieldId: '主题 id',
+        themeFieldNameZh: '名称（中文）',
+        themeFieldNameEn: '名称（English）',
+        themeFieldSwatch: '色板',
+        themeFieldSeeds: '种子色',
+        themeFieldBaseColors: '明暗基础色',
+        themeFieldCustomCss: '自定义 CSS',
+        themeFieldDesign: 'Design 参数',
+        themeCustomCssHint: 'customCss 会包在 @scope 当前主题根内（排除设置页）；仅建议本地使用，非法内容不会应用。',
+        themeStylesJsonHint: 'styles（线绘/气泡/代码块变量等）请用 JSON 视图编辑；字体仍在「字体」组设置。',
+        themePreviewDisabled: '主题总开关已关闭：可以编辑/保存，但实时预览已暂停。',
+        themeDockHint: 'dock 色阶 / 阈值数组必须严格递增，statToneColors 长度不少于最长阈值列表。',
+        'themeDesignGroup.codeBlock': '代码块',
+        'themeDesignGroup.thinking': '思考流',
+        'themeDesignGroup.bubble': '用户气泡',
+        'themeDesignGroup.glass': '玻璃与面板',
+        'themeDesignGroup.shape': '形状',
+        'themeDesignGroup.runningRow': '运行行',
+        'themeDesignGroup.sessionActivity': '补充信息',
+        'themeDesignGroup.dock': '底栏',
+        'themeDesignGroup.settings': '设置页',
+        'themeDesignGroup.motion': '动效',
         themeJsonPlaceholder: '粘贴主题 JSON…',
         themeJsonSave: '保存并应用',
         themeJsonCancel: '取消',
@@ -4288,6 +4493,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeMissing: '未找到主题「{id}」，当前使用默认主题。',
         themeUseDefault: '使用默认主题',
         'themeErr.invalid-json': 'JSON 解析失败',
+        'themeErr.invalid-custom-css': 'customCss 包含不安全的 CSS 语法或内容。',
+        'themeErr.custom-css-too-large': 'customCss 超过 64 KiB 限制。',
         'themeErr.custom-css-unsupported': 'customCss 仅支持主题 B2 阶段，B1 请先移除该字段。',
         'themeErr.reserved-id': '该主题 id 与内置主题或保留名冲突，请改名。',
         'themeErr.theme-exists': '已存在同 id 的自定义主题，请改名或编辑现有主题。',
@@ -4476,7 +4683,35 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeJsonTitleImport: 'Import theme JSON',
         themeJsonTitleCopy: 'Copy as custom theme',
         themeJsonTitleEdit: 'Edit theme JSON',
-        themeJsonDesc: 'Paste or edit a bare theme JSON object; it is validated before saving. customCss is B2 only.',
+        themeJsonDesc: 'Paste or edit a bare theme JSON object; it is validated before saving. customCss is external-theme only (requires CSS @scope support).',
+        themeCustomCssUnsupported: 'This browser does not support CSS @scope, so customCss is not applied; the rest of the theme is active.',
+        themeFormView: 'Form',
+        themeJsonView: 'JSON',
+        themeResetField: 'Reset to default',
+        themeRemoveItem: 'Remove',
+        themeAddItem: 'Add',
+        themeFieldId: 'Theme id',
+        themeFieldNameZh: 'Name (Chinese)',
+        themeFieldNameEn: 'Name (English)',
+        themeFieldSwatch: 'Swatches',
+        themeFieldSeeds: 'Seed colours',
+        themeFieldBaseColors: 'Light/dark base colours',
+        themeFieldCustomCss: 'Custom CSS',
+        themeFieldDesign: 'Design values',
+        themeCustomCssHint: 'customCss is wrapped in @scope for the active theme and excludes the settings page; use locally only, invalid input is ignored.',
+        themeStylesJsonHint: 'Edit styles (line art/bubble/code variables) in the JSON view; fonts remain in the Fonts group.',
+        themePreviewDisabled: 'Theme master switch is off: editing/saving works, live preview is paused.',
+        themeDockHint: 'Dock stops/thresholds must be strictly increasing and statToneColors must cover the longest threshold list.',
+        'themeDesignGroup.codeBlock': 'Code blocks',
+        'themeDesignGroup.thinking': 'Thinking stream',
+        'themeDesignGroup.bubble': 'User bubble',
+        'themeDesignGroup.glass': 'Glass & panels',
+        'themeDesignGroup.shape': 'Shape',
+        'themeDesignGroup.runningRow': 'Running row',
+        'themeDesignGroup.sessionActivity': 'Supplemental activity',
+        'themeDesignGroup.dock': 'Composer dock',
+        'themeDesignGroup.settings': 'Settings page',
+        'themeDesignGroup.motion': 'Motion',
         themeJsonPlaceholder: 'Paste theme JSON…',
         themeJsonSave: 'Save and apply',
         themeJsonCancel: 'Cancel',
@@ -4488,6 +4723,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         themeMissing: 'Theme "{id}" was not found; the default theme is in use.',
         themeUseDefault: 'Use default theme',
         'themeErr.invalid-json': 'Invalid JSON',
+        'themeErr.invalid-custom-css': 'customCss contains unsafe or invalid CSS.',
+        'themeErr.custom-css-too-large': 'customCss exceeds the 64 KiB limit.',
         'themeErr.custom-css-unsupported': 'customCss is only supported in theme B2; remove it for B1.',
         'themeErr.reserved-id': 'This theme id conflicts with a built-in theme or reserved name; choose another id.',
         'themeErr.theme-exists': 'A custom theme with this id already exists; rename it or edit the existing theme.',
@@ -5437,6 +5674,228 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           }, activityTrashIcon()))
       }
 
+      const cloneJsonValue = (value) => JSON.parse(JSON.stringify(value))
+      const getAtPath = (root, path) => path.reduce((value, key) => (value !== null && value !== undefined ? value[key] : undefined), root)
+      const hasAtPath = (root, path) => {
+        let cursor = root
+        for (const key of path) {
+          if (!isPlainObject(cursor) || !Object.prototype.hasOwnProperty.call(cursor, key)) return false
+          cursor = cursor[key]
+        }
+        return true
+      }
+      const setAtPath = (root, path, value) => {
+        const out = cloneJsonValue(root ?? {})
+        let cursor = out
+        for (let index = 0; index < path.length - 1; index += 1) {
+          const key = path[index]
+          if (!isPlainObject(cursor[key])) cursor[key] = {}
+          cursor = cursor[key]
+        }
+        cursor[path[path.length - 1]] = value
+        return out
+      }
+      const deleteAtPath = (root, path) => {
+        const out = cloneJsonValue(root ?? {})
+        const stack = [out]
+        let cursor = out
+        for (let index = 0; index < path.length - 1; index += 1) {
+          const key = path[index]
+          if (!isPlainObject(cursor[key])) return out
+          cursor = cursor[key]
+          stack.push(cursor)
+        }
+        delete cursor[path[path.length - 1]]
+        for (let index = stack.length - 1; index >= 0; index -= 1) {
+          const node = stack[index]
+          if (isPlainObject(node) && Object.keys(node).length === 0 && index > 0) delete stack[index - 1][path[index - 1]]
+        }
+        return out
+      }
+      const countOverrideLeaves = (value) => {
+        if (value === null || value === undefined) return 0
+        if (Array.isArray(value)) return 1
+        if (isPlainObject(value)) return Object.values(value).reduce((sum, entry) => sum + countOverrideLeaves(entry), 0)
+        return 1
+      }
+      const normalizeColorInput = (value) => {
+        if (typeof value !== 'string') return '#000000'
+        const hex = value.trim().toLowerCase()
+        if (/^#[0-9a-f]{6}$/.test(hex)) return hex
+        if (/^#[0-9a-f]{3}$/.test(hex)) return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+        return '#000000'
+      }
+      const ThemeResetButton = ({ path, label, onClear, t }) => h('button', {
+        type: 'button', className: 'dsh-jing-theme-reset', title: t('themeResetField'),
+        'aria-label': `${t('themeResetField')} ${label}`, 'data-theme-reset': path.join('.'),
+        onClick: onClear,
+      }, '↺')
+      const ThemeNumberField = ({ value, label, onChange, reset }) => {
+        const [text, setText] = React.useState(() => String(value))
+        React.useEffect(() => { setText(String(value)) }, [value])
+        return h('span', { className: 'dsh-jing-theme-number-wrap' },
+          h('input', {
+            type: 'number', step: 'any', className: 'dsh-jing-theme-input', value: text, 'aria-label': label,
+            onChange: (event) => {
+              const raw = event.target.value
+              setText(raw)
+              if (raw.trim() !== '' && Number.isFinite(Number(raw))) onChange(Number(raw))
+            },
+            onBlur: () => { if (text.trim() === '' || !Number.isFinite(Number(text))) setText(String(value)) },
+          }),
+          reset)
+      }
+      const ThemeColorField = ({ value, label, onChange }) => h('input', {
+        type: 'color', className: 'dsh-jing-theme-color', value: normalizeColorInput(value), 'aria-label': label,
+        onChange: (event) => onChange(event.target.value),
+      })
+
+      const ThemeDesignForm = ({ draft, onDraft, t }) => {
+        const override = isPlainObject(draft.design) ? draft.design : {}
+        const effective = mergeDesign(DESIGN_DEFAULTS, override)
+        const emitDesign = (nextDesign) => {
+          const next = { ...draft }
+          if (isPlainObject(nextDesign) && Object.keys(nextDesign).length > 0) next.design = nextDesign
+          else delete next.design
+          onDraft(next)
+        }
+        const setOverride = (path, value) => {
+          const baseValue = getAtPath(DESIGN_DEFAULTS, path)
+          if (JSON.stringify(value) === JSON.stringify(baseValue)) emitDesign(deleteAtPath(override, path))
+          else emitDesign(setAtPath(override, path, value))
+        }
+        const clearOverride = (path) => emitDesign(deleteAtPath(override, path))
+        const renderArrayField = (base, value, path, label, keyName) => {
+          const array = Array.isArray(value) ? value : []
+          const replace = (next) => setOverride(path, next)
+          const remove = (index) => replace(array.filter((_entry, at) => at !== index))
+          const isStops = path.includes('contextStops')
+          const isTones = path.includes('statToneColors')
+          const add = () => {
+            if (keyName === 'textMix') return
+            if (isStops) {
+              const lastAt = array.length > 0 && typeof array[array.length - 1]?.at === 'number' ? array[array.length - 1].at : 0
+              replace([...array, { at: Math.min(100, lastAt + 10), color: '#336699' }])
+              return
+            }
+            const last = array.length > 0 ? array[array.length - 1] : undefined
+            if (path[path.length - 2] === 'statToneColors') replace([...array, '#336699'])
+            else if (typeof last === 'number') replace([...array, last + 10])
+            else if (typeof last === 'string') replace([...array, last])
+            else replace([...array, base[0] !== undefined ? cloneJsonValue(base[0]) : ''])
+          }
+          if (keyName === 'textMix') {
+            const pair = array.length === 2 ? array : [50, 50]
+            return h('div', { className: 'dsh-jing-theme-field' },
+              h('span', { className: 'dsh-jing-theme-field-label' }, label, ' % sum 100'),
+              h('span', { className: 'dsh-jing-theme-array-row' },
+                h(ThemeNumberField, { value: pair[0], label: `${label}[0]`, onChange: (v) => replace([Math.max(0, Math.min(100, v)), 100 - Math.max(0, Math.min(100, v))]) }),
+                h(ThemeNumberField, { value: pair[1], label: `${label}[1]`, onChange: (v) => replace([100 - Math.max(0, Math.min(100, v)), Math.max(0, Math.min(100, v))]) }),
+                h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t })))
+          }
+          const minItems = keyName === 'textMix' ? 2 : keyName === 'statToneColors' || isTones ? 1 : 2
+          return h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
+            h('span', { className: 'dsh-jing-theme-field-label' }, label, ` (${array.length})`),
+            h('div', { className: 'dsh-jing-theme-array' },
+              array.map((entry, index) => h('div', { className: 'dsh-jing-theme-array-row', key: index },
+                isStops && isPlainObject(entry)
+                  ? h(React.Fragment, null,
+                      h(ThemeNumberField, { value: entry.at, label: `${label}[${index}].at`, onChange: (v) => { const next = array.map((item, at) => at === index ? { ...item, at: v } : item); replace(next) } }),
+                      h(ThemeColorField, { value: entry.color, label: `${label}[${index}].color`, onChange: (v) => { const next = array.map((item, at) => at === index ? { ...item, color: v } : item); replace(next) } }))
+                  : isTones || (typeof base[0] === 'string' && HEX_COLOR_RE.test(base[0]))
+                    ? h(ThemeColorField, { value: entry, label: `${label}[${index}]`, onChange: (v) => { const next = array.map((item, at) => at === index ? v : item); replace(next) } })
+                    : typeof base[0] === 'number'
+                      ? h(ThemeNumberField, { value: entry, label: `${label}[${index}]`, onChange: (v) => { const next = array.map((item, at) => at === index ? v : item); replace(next) } })
+                      : h('input', { className: 'dsh-jing-theme-input', type: 'text', value: typeof entry === 'string' ? entry : JSON.stringify(entry), 'aria-label': `${label}[${index}]`, onChange: (event) => { const next = array.map((item, at) => at === index ? event.target.value : item); replace(next) } }),
+                h('button', { type: 'button', className: 'dsh-jing-theme-reset', disabled: array.length <= minItems, 'aria-label': `${t('themeRemoveItem')} ${label} ${index + 1}`, onClick: () => remove(index) }, '−'))),
+              h('div', { className: 'dsh-jing-theme-editor-actions' },
+                h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: array.length >= 64, onClick: add }, t('themeAddItem')),
+                h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t }))))
+        }
+        const renderNode = (base, value, path, keyName) => {
+          const label = keyName ?? path[path.length - 1] ?? ''
+          const reset = hasAtPath(override, path)
+            ? h(ThemeResetButton, { path, label, onClear: () => clearOverride(path), t })
+            : null
+          if (Array.isArray(base)) return renderArrayField(base, value, path, label, keyName)
+          if (typeof base === 'number') {
+            return h('div', { className: 'dsh-jing-theme-field' },
+              h('span', { className: 'dsh-jing-theme-field-label' }, label),
+              h(ThemeNumberField, { value, label, onChange: (next) => setOverride(path, next), reset }))
+          }
+          if (typeof base === 'string') {
+            if (HEX_COLOR_RE.test(base)) {
+              return h('div', { className: 'dsh-jing-theme-field' },
+                h('span', { className: 'dsh-jing-theme-field-label' }, label),
+                h('span', { className: 'dsh-jing-theme-array-row' },
+                  h(ThemeColorField, { value, label, onChange: (next) => setOverride(path, next) }), reset))
+            }
+            return h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
+              h('span', { className: 'dsh-jing-theme-field-label' }, label),
+              h('span', { className: 'dsh-jing-theme-array-row' },
+                h('input', { className: 'dsh-jing-theme-input', type: 'text', value: typeof value === 'string' ? value : '', 'aria-label': label, onChange: (event) => setOverride(path, event.target.value) }),
+                reset))
+          }
+          if (isPlainObject(base)) {
+            return h('div', { className: 'dsh-jing-theme-design-subgroup' },
+              Object.keys(base).map((key) => h('div', { key, className: 'dsh-jing-theme-design-child' }, renderNode(base[key], value?.[key], [...path, key], key))))
+          }
+          return null
+        }
+        return h('div', { className: 'dsh-jing-theme-design-groups' },
+          Object.keys(DESIGN_DEFAULTS).map((groupKey) => {
+            const count = countOverrideLeaves(override[groupKey])
+            return h('details', { key: groupKey, className: 'dsh-jing-theme-design-group', 'data-design-group': groupKey },
+              h('summary', { className: 'dsh-jing-theme-design-summary' },
+                h('span', null, t(`themeDesignGroup.${groupKey}`)),
+                count > 0 ? h('span', { className: 'dsh-jing-theme-design-count' }, `${count} override`) : null),
+              h('div', { className: 'dsh-jing-theme-design-body' },
+                renderNode(DESIGN_DEFAULTS[groupKey], effective[groupKey], [groupKey], groupKey),
+                groupKey === 'dock' ? h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeDockHint')) : null))
+          }))
+      }
+
+      const ThemeForm = ({ draft, onDraft, t }) => {
+        const update = (patch) => onDraft({ ...draft, ...patch })
+        const name = isPlainObject(draft.name) ? draft.name : { zh: typeof draft.name === 'string' ? draft.name : '', en: typeof draft.name === 'string' ? draft.name : '' }
+        const setColor = (key, value) => update({ [key]: value })
+        const setBase = (mode, key, value) => update({ [mode]: { ...(draft[mode] ?? {}), [key]: value } })
+        const swatches = Array.isArray(draft.swatch) ? draft.swatch : []
+        const setSwatches = (next) => update({ swatch: next })
+        return h('div', { className: 'dsh-jing-theme-form' },
+          h('div', { className: 'dsh-jing-theme-field-grid' },
+            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldId')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: draft.id ?? '', disabled: true, readOnly: true, 'aria-label': t('themeFieldId') })),
+            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldNameZh')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: name.zh ?? '', 'aria-label': t('themeFieldNameZh'), onChange: (event) => update({ name: { ...name, zh: event.target.value } }) })),
+            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldNameEn')), h('input', { className: 'dsh-jing-theme-input', type: 'text', value: name.en ?? '', 'aria-label': t('themeFieldNameEn'), onChange: (event) => update({ name: { ...name, en: event.target.value } }) }))),
+          h('div', { className: 'dsh-jing-theme-field dsh-jing-theme-field-wide' },
+            h('span', { className: 'dsh-jing-theme-field-label' }, t('themeFieldSwatch')),
+            h('div', { className: 'dsh-jing-theme-array' },
+              swatches.map((color, index) => h('span', { className: 'dsh-jing-theme-array-row', key: index },
+                h(ThemeColorField, { value: color, label: `${t('themeFieldSwatch')} ${index + 1}`, onChange: (value) => setSwatches(swatches.map((entry, at) => at === index ? value : entry)) }),
+                h('button', { type: 'button', className: 'dsh-jing-theme-reset', disabled: swatches.length <= 2, onClick: () => setSwatches(swatches.filter((_entry, at) => at !== index)) }, '−'))),
+              h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: swatches.length >= 8, onClick: () => setSwatches([...swatches, '#336699']) }, t('themeAddItem')))),
+          h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldSeeds')),
+          h('div', { className: 'dsh-jing-theme-field-grid' },
+            ['primary', 'secondary', 'accent', 'warm', 'darkSurface', 'darkText'].map((key) => h('label', { key, className: 'dsh-jing-theme-field' },
+              h('span', { className: 'dsh-jing-theme-field-label' }, key),
+              h(ThemeColorField, { value: draft[key], label: key, onChange: (value) => setColor(key, value) }))),
+            h('label', { className: 'dsh-jing-theme-field' }, h('span', { className: 'dsh-jing-theme-field-label' }, 'darkFilled'), h('input', { type: 'checkbox', checked: draft.darkFilled === true, 'aria-label': 'darkFilled', onChange: (event) => update({ darkFilled: event.target.checked }) }))),
+          h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldBaseColors')),
+          ['light', 'dark'].map((mode) => h('div', { key: mode, className: 'dsh-jing-theme-base-colors' },
+            h('span', { className: 'dsh-jing-theme-field-label' }, mode),
+            h('div', { className: 'dsh-jing-theme-field-grid' },
+              EXTERNAL_COLOR_KEYS.map((key) => h('label', { key, className: 'dsh-jing-theme-field' },
+                h('span', { className: 'dsh-jing-theme-field-label' }, key),
+                h(ThemeColorField, { value: draft[mode]?.[key], label: `${mode}.${key}`, onChange: (value) => setBase(mode, key, value) })))))),
+          h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldCustomCss')),
+          !supportsCssScope() ? h('div', { className: 'dsh-jing-theme-missing', role: 'status' }, t('themeCustomCssUnsupported')) : null,
+          h('textarea', { className: 'dsh-jing-theme-custom-css', 'data-theme-custom-css': '', 'aria-label': t('themeFieldCustomCss'), value: draft.customCss ?? '', placeholder: ':scope { ... }', spellCheck: false, onChange: (event) => update({ customCss: event.target.value }) }),
+          h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeCustomCssHint')),
+          h('h4', { className: 'dsh-jing-theme-form-subtitle' }, t('themeFieldDesign')),
+          h(ThemeDesignForm, { draft, onDraft, t }),
+          h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeStylesJsonHint')))
+      }
+
       return function SettingsSection(props) {
         const fallbackT = (key) => THEME_SETTINGS_TEXT.zh[key] ?? key
         const t = props !== null && typeof props.t === 'function' ? props.t : fallbackT
@@ -5449,8 +5908,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [themeError, setThemeError] = React.useState('')
         const [themeNotice, setThemeNotice] = React.useState('')
         const themeFileRef = React.useRef(null)
+        const previewTimerRef = React.useRef(0)
         React.useEffect(() => subscribePrefs((next) => setPrefs(next)), [])
         React.useEffect(() => subscribeThemes(() => setThemeRevision((value) => value + 1)), [])
+        React.useEffect(() => () => {
+          if (previewTimerRef.current !== 0) {
+            window.clearTimeout(previewTimerRef.current)
+            previewTimerRef.current = 0
+          }
+          setThemePreview(null)
+        }, [])
         React.useEffect(() => {
           if (prefsHost === null && themesHost === null) return undefined
           prefsHost?.beginPolling()
@@ -5536,34 +6003,79 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         }
         const currentTheme = resolveTheme(prefs.palette)
         const missingTheme = typeof prefs.palette === 'string' && THEME_ID_PATTERN.test(prefs.palette) && !THEME_BY_ID.has(prefs.palette)
-        const themeErrorText = (payload) => {
-          const code = typeof payload?.error === 'string' ? payload.error : 'generic'
+        const customCssSkipped = prefs.themeEnabled !== false
+          && currentTheme !== null && currentTheme !== undefined
+          && !BUILTIN_THEME_IDS.has(currentTheme.id)
+          && typeof currentTheme.customCss === 'string' && currentTheme.customCss.trim() !== ''
+          && !supportsCssScope()
+        const themeErrorMessageFromCode = (code, field = '') => {
           const key = `themeErr.${code}`
           const translated = t(key)
           const base = translated === key ? t('themeErr.generic') : translated
-          return typeof payload?.field === 'string' && payload.field !== '' ? `${base} (${payload.field})` : base
+          return typeof field === 'string' && field !== '' ? `${base} (${field})` : base
         }
-        const openThemeEditor = (mode, template) => {
-          let text = ''
-          if (mode === 'copy') {
-            const clone = JSON.parse(JSON.stringify(template))
-            clone.id = nextThemeId(template.id)
-            text = JSON.stringify(clone, null, 2)
-          } else if (mode === 'edit') {
-            text = JSON.stringify(template, null, 2)
+        const themeErrorText = (payload) => themeErrorMessageFromCode(typeof payload?.error === 'string' ? payload.error : 'generic', payload?.field)
+
+        const clearPreviewTimer = () => {
+          if (previewTimerRef.current !== 0) {
+            window.clearTimeout(previewTimerRef.current)
+            previewTimerRef.current = 0
           }
+        }
+        const closeThemeEditor = () => {
+          clearPreviewTimer()
+          setThemePreview(null)
+          setThemeEditor(null)
           setThemeError('')
           setThemeNotice('')
-          setThemeEditor({ mode, id: mode === 'edit' ? template.id : null, text })
+        }
+        const parseDraftText = (text) => {
+          try {
+            let parsed = JSON.parse(text)
+            if (isPlainObject(parsed) && isPlainObject(parsed.theme) && (parsed.schemaVersion === undefined || parsed.schemaVersion === 1)) parsed = parsed.theme
+            return isPlainObject(parsed) ? parsed : null
+          } catch { return null }
+        }
+        const schedulePreview = (draft) => {
+          clearPreviewTimer()
+          if (draft === null || draft === undefined) return
+          if (getPrefs().themeEnabled === false) { setThemePreview(null); return }
+          previewTimerRef.current = window.setTimeout(() => {
+            previewTimerRef.current = 0
+            if (getPrefs().themeEnabled === false) { setThemePreview(null); return }
+            setThemePreview(draft)
+          }, 90)
+        }
+        const openThemeEditor = (mode, template) => {
+          clearPreviewTimer()
+          setThemeError('')
+          setThemeNotice('')
+          if (mode === 'import') {
+            setThemePreview(null)
+            setThemeEditor({ mode: 'import', id: null, view: 'json', draft: null, text: '', jsonError: '' })
+            return
+          }
+          const draft = cloneJsonValue(template)
+          if (mode === 'copy') draft.id = nextThemeId(template.id)
+          if (!isPlainObject(draft.name)) {
+            const nameText = typeof draft.name === 'string' ? draft.name : (draft.id ?? '')
+            draft.name = { zh: nameText, en: nameText }
+          }
+          setThemeEditor({ mode, id: mode === 'edit' ? template.id : null, view: 'form', draft, text: JSON.stringify(draft, null, 2), jsonError: '' })
+          schedulePreview(draft)
         }
         const importThemeFile = async (event) => {
           const file = event?.target?.files?.[0]
           try {
             if (file) {
               const text = await file.text()
+              clearPreviewTimer()
               setThemeError('')
               setThemeNotice('')
-              setThemeEditor({ mode: 'import', id: null, text })
+              const draft = parseDraftText(text)
+              setThemeEditor({ mode: 'import', id: null, view: 'json', draft, text, jsonError: draft === null ? t('themeErr.invalid-json') : '' })
+              if (draft !== null) schedulePreview(draft)
+              else setThemePreview(null)
             }
           } catch {
             setThemeError(t('themeErr.invalid-json'))
@@ -5571,16 +6083,38 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (event?.target) event.target.value = ''
           }
         }
+        const updateThemeDraft = (next, preview = true) => {
+          setThemeEditor((current) => current === null ? current : { ...current, draft: next, text: JSON.stringify(next, null, 2), jsonError: '' })
+          if (preview) schedulePreview(next)
+        }
+        const switchThemeEditorView = (view) => {
+          setThemeEditor((current) => {
+            if (current === null || current.view === view) return current
+            if (view === 'form') {
+              if (current.draft === null) { setThemeError(t('themeErr.invalid-json')); return current }
+              return { ...current, view }
+            }
+            return { ...current, view, text: current.draft !== null ? JSON.stringify(current.draft, null, 2) : current.text }
+          })
+        }
+        const onThemeJsonChange = (text) => {
+          const draft = parseDraftText(text)
+          setThemeEditor((current) => current === null ? current : { ...current, text, draft: draft ?? current.draft, jsonError: draft === null ? t('themeErr.invalid-json') : '' })
+          if (draft !== null) schedulePreview(draft)
+        }
         const saveThemeEditor = async () => {
           if (themeEditor === null || themeBusy) return
-          let parsed
-          try { parsed = JSON.parse(themeEditor.text) } catch {
+          const parsed = themeEditor.view === 'form'
+            ? (isPlainObject(themeEditor.draft) ? cloneJsonValue(themeEditor.draft) : null)
+            : parseDraftText(themeEditor.text)
+          if (parsed === null || !isPlainObject(parsed)) {
             setThemeError(t('themeErr.invalid-json'))
             return
           }
-          if (isPlainObject(parsed) && isPlainObject(parsed.theme) && (parsed.schemaVersion === undefined || parsed.schemaVersion === 1)) parsed = parsed.theme
-          if (!isPlainObject(parsed)) { setThemeError(t('themeErr.invalid-theme')); return }
-          if (Object.prototype.hasOwnProperty.call(parsed, 'customCss')) { setThemeError(t('themeErr.custom-css-unsupported')); return }
+          if (Object.prototype.hasOwnProperty.call(parsed, 'customCss')) {
+            const cssError = customCssError(parsed.customCss)
+            if (cssError !== null) { setThemeError(themeErrorMessageFromCode(cssError)); return }
+          }
           if (themeEditor.mode === 'edit' && parsed.id !== themeEditor.id) {
             setThemeError(t('themeErr.id-mismatch'))
             return
@@ -5603,14 +6137,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             try { payload = await response.json() } catch {}
             if (!response.ok) {
               setThemeError(themeErrorText(payload))
+              if (response.status === 400 || response.status === 413) {
+                clearPreviewTimer()
+                setThemePreview(null)
+              }
               return
             }
             const saved = payload !== null && isPlainObject(payload.theme) ? payload.theme : parsed
             if (themesHost !== null) await themesHost.refreshNow()
             else installExternalThemes([...externalThemeMap.values(), saved])
+            if (themeEditor.mode !== 'edit') writePrefs({ palette: saved.id })
+            clearPreviewTimer()
+            setThemePreview(null)
             setThemeEditor(null)
             setThemeNotice(t('themeSaved').replace('{name}', getThemeDisplayName(saved)))
-            if (themeEditor.mode !== 'edit') writePrefs({ palette: saved.id })
           } catch {
             setThemeError(t('themeErr.generic'))
           } finally {
@@ -5635,7 +6175,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (themesHost !== null) await themesHost.refreshNow()
             else installExternalThemes([...externalThemeMap.values()].filter((entry) => entry.id !== theme.id))
             if (themeEditor !== null && themeEditor.id === theme.id) setThemeEditor(null)
-            if (getPrefs().palette === theme.id) writePrefs({ palette: DEFAULT_THEME_ID })
+            const currentPrefs = getPrefs()
+            if (themeEditor !== null && (themeEditor.id === theme.id || themeEditor.draft?.id === theme.id)) closeThemeEditor()
+            if (currentPrefs.palette === theme.id) writePrefs({ palette: DEFAULT_THEME_ID })
             setThemeNotice(t('themeDeleted').replace('{name}', name))
           } catch {
             setThemeError(t('themeErr.generic'))
@@ -5701,7 +6243,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   t,
                   disabled: themeOff,
                   busy: themeBusy,
-                  onPick: (value) => writePrefs({ palette: value }),
+                  onPick: (value) => { if (themeEditor !== null) closeThemeEditor(); writePrefs({ palette: value }) },
                   onEdit: (target) => openThemeEditor('edit', target),
                   onDelete: (target) => { void deleteTheme(target) },
                 }))),
@@ -5710,6 +6252,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                     t('themeMissing').replace('{id}', prefs.palette),
                     h('button', { type: 'button', className: 'dsh-jing-theme-button', onClick: () => writePrefs({ palette: DEFAULT_THEME_ID }) }, t('themeUseDefault')))
                 : null,
+              customCssSkipped
+                ? h('div', { className: 'dsh-jing-theme-missing', role: 'status' }, t('themeCustomCssUnsupported'))
+                : null,
               h('div', { className: 'dsh-jing-theme-tools' },
                 h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: () => openThemeEditor('import', null) }, t('themeImport')),
                 h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: () => openThemeEditor('copy', currentTheme) }, t('themeCopy')),
@@ -5717,24 +6262,34 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 h('input', { ref: themeFileRef, type: 'file', accept: '.json,application/json', 'data-theme-file': '', style: { display: 'none' }, onChange: (event) => { void importThemeFile(event) } })),
               themeNotice ? h('div', { className: 'dsh-jing-theme-notice', role: 'status' }, themeNotice) : null,
               themeEditor
-                ? h('div', { className: 'dsh-jing-theme-editor', 'data-theme-editor': themeEditor.mode },
+                ? h('div', { className: 'dsh-jing-theme-editor', 'data-theme-editor': themeEditor.mode, 'data-theme-editor-view': themeEditor.view },
                     h('div', { className: 'dsh-jing-theme-editor-title' }, t(themeEditor.mode === 'edit' ? 'themeJsonTitleEdit' : themeEditor.mode === 'copy' ? 'themeJsonTitleCopy' : 'themeJsonTitleImport')),
                     h('p', { className: 'dsh-jing-settings-palette-desc' }, t('themeJsonDesc')),
+                    h('div', { className: 'dsh-jing-theme-editor-tabs', role: 'tablist', 'aria-label': t('themeFieldDesign') },
+                      h('button', { type: 'button', role: 'tab', className: 'dsh-jing-theme-editor-tab', 'data-theme-editor-tab': 'form', 'aria-selected': themeEditor.view === 'form' ? 'true' : 'false', disabled: themeBusy || themeEditor.draft === null, onClick: () => switchThemeEditorView('form') }, t('themeFormView')),
+                      h('button', { type: 'button', role: 'tab', className: 'dsh-jing-theme-editor-tab', 'data-theme-editor-tab': 'json', 'aria-selected': themeEditor.view === 'json' ? 'true' : 'false', disabled: themeBusy, onClick: () => switchThemeEditorView('json') }, t('themeJsonView'))),
                     themeEditor.mode === 'import'
                       ? h('div', { className: 'dsh-jing-theme-editor-actions' },
                           h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: () => themeFileRef.current?.click() }, t('themeChooseFile')))
                       : null,
-                    h('textarea', {
-                      className: 'dsh-jing-theme-json',
-                      'aria-label': t(themeEditor.mode === 'edit' ? 'themeJsonTitleEdit' : themeEditor.mode === 'copy' ? 'themeJsonTitleCopy' : 'themeJsonTitleImport'),
-                      value: themeEditor.text,
-                      placeholder: t('themeJsonPlaceholder'),
-                      spellCheck: false,
-                      onChange: (event) => setThemeEditor({ ...themeEditor, text: event.target.value }),
-                    }),
+                    themeEditor.view === 'json'
+                      ? h(React.Fragment, null,
+                          h('textarea', {
+                            className: 'dsh-jing-theme-json',
+                            'aria-label': t(themeEditor.mode === 'edit' ? 'themeJsonTitleEdit' : themeEditor.mode === 'copy' ? 'themeJsonTitleCopy' : 'themeJsonTitleImport'),
+                            value: themeEditor.text,
+                            placeholder: t('themeJsonPlaceholder'),
+                            spellCheck: false,
+                            onChange: (event) => onThemeJsonChange(event.target.value),
+                          }),
+                          themeEditor.jsonError ? h('div', { className: 'dsh-jing-theme-error', role: 'alert' }, themeEditor.jsonError) : null)
+                      : themeEditor.draft !== null
+                        ? h(ThemeForm, { draft: themeEditor.draft, onDraft: (next) => updateThemeDraft(next), t })
+                        : null,
+                    prefs.themeEnabled === false ? h('div', { className: 'dsh-jing-theme-notice' }, t('themePreviewDisabled')) : null,
                     h('div', { className: 'dsh-jing-theme-editor-actions' },
                       h('button', { type: 'button', className: 'dsh-jing-theme-button dsh-jing-theme-save', disabled: themeBusy, onClick: () => { void saveThemeEditor() } }, t('themeJsonSave')),
-                      h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: () => { setThemeEditor(null); setThemeError('') } }, t('themeJsonCancel'))))
+                      h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: closeThemeEditor }, t('themeJsonCancel'))))
                 : null,
               themeError ? h('div', { className: 'dsh-jing-theme-error', role: 'alert' }, themeError) : null)),
           h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
@@ -12712,6 +13267,24 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         let paletteDispose = null
         let appliedThemeSig = null
         let paletteStyleElement = null
+        let customStyleElement = null
+        const applyCustomCss = (theme) => {
+          const css = buildCustomStyleCss(theme)
+          if (css === '') {
+            if (customStyleElement !== null) {
+              customStyleElement.remove()
+              customStyleElement = null
+            }
+            return
+          }
+          if (customStyleElement === null) {
+            customStyleElement = document.createElement('style')
+            customStyleElement.id = 'oh-my-jing-custom-style'
+            customStyleElement.setAttribute('data-plugin', 'oh-my-jing')
+            document.head.appendChild(customStyleElement)
+          }
+          if (customStyleElement.textContent !== css) customStyleElement.textContent = css
+        }
         const applyPalette = (id) => {
           if (id === null) {
             if (paletteDispose !== null) {
@@ -12721,17 +13294,19 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             appliedThemeSig = null
             activeDesign = resolveDesign(null)
             if (paletteStyleElement !== null) paletteStyleElement.textContent = ''
+            applyCustomCss(null)
             return
           }
-          const theme = resolveTheme(id)
+          const theme = previewTheme !== null ? previewTheme : (typeof id === 'string' ? resolveTheme(id) : id)
           const resolvedId = theme?.id ?? id
           const sig = themeSignature(theme)
-          if (sig === appliedThemeSig && paletteDispose !== null && paletteStyleElement !== null) return
+          if (sig === appliedThemeSig && paletteDispose !== null && paletteStyleElement !== null) { applyCustomCss(theme); return }
           activeDesign = resolveDesign(theme)
           if (paletteStyleElement !== null) paletteStyleElement.textContent = buildPaletteStyleCss(theme)
+          applyCustomCss(theme)
           // overrideTokens replaces the previous same-source layer atomically, so
           // there is no intermediate host-token frame while switching themes.
-          paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(resolvedId))
+          paletteDispose = ctx.theme.overrideTokens('oh-my-jing', buildThemeTokens(theme))
           appliedThemeSig = sig
         }
         ctx.effect(() => {
@@ -12762,6 +13337,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             designStyle.remove()
             paletteStyle.remove()
             paletteStyleElement = null
+            if (customStyleElement !== null) {
+              customStyleElement.remove()
+              customStyleElement = null
+            }
             clearTypography()
             clearComposerRestyle()
             document.body.removeAttribute('data-oh-my-jing')
@@ -12801,9 +13380,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             return
           }
           document.body.setAttribute('data-oh-my-jing', '')
-          const themeSig = themeSignature(resolveTheme(prefs.palette))
-          document.body.setAttribute('data-dsh-jing-palette', resolveTheme(prefs.palette)?.id ?? prefs.palette)
-          document.body.setAttribute('data-dsh-jing-theme-rev', themeSig)
+          const effectiveTheme = previewTheme !== null ? previewTheme : resolveTheme(prefs.palette)
+          const themeSig = themeSignature(effectiveTheme)
+          document.body.setAttribute('data-dsh-jing-palette', effectiveTheme?.id ?? prefs.palette)
+          document.body.setAttribute('data-dsh-jing-theme-rev', `${previewTheme !== null ? 'preview:' : ''}${themeSig}`)
           document.body.setAttribute('data-dsh-jing-running-color', prefs.runningColor || 'brand')
           applyTypography(prefs)
           if (prefs.composerScope !== 'off') {
@@ -12813,7 +13393,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             document.body.removeAttribute('data-dsh-jing-composer-scope')
             document.body.removeAttribute('data-dsh-jing-composer-gap')
           }
-          applyPalette(prefs.palette)
+          applyPalette(effectiveTheme)
           const peer = hasChatUxPeer()
           if (prefs.chatAnimations && !peer) document.body.setAttribute('data-dsh-jing-chat-anim', '')
           else document.body.removeAttribute('data-dsh-jing-chat-anim')
@@ -12959,6 +13539,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           return () => {
             unsubscribe()
             unsubscribeThemes()
+            if (previewTheme !== null) { previewTheme = null; notifyThemes() }
             if (themeNameResolver === resolveName) themeNameResolver = null
             for (const group of groups.values()) group.dispose()
             groups.clear()

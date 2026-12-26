@@ -1,6 +1,6 @@
 # 主题 B 阶段设计（外部主题 + Host 设置迁移）
 
-> 状态：**B1 已实现**（2026-12-26）；**B2（customCss + 可视化编辑器）仍为设计稿**。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
+> 状态：**B1 与 B2 均已实现**（2026-12-26）。字体方案 **C**：不做主题字体编辑（继续用现有「字体」设置组）；可视化编辑器覆盖**颜色 + 全部 10 组 design + customCss**，`styles.*` 仍走 JSON。B2 已按 B2a customCss + B2b 可视化编辑器落地。A 阶段（内置主题中央配置 + 主题级 design 覆盖）已完成；B1 的 Host 外部主题 JSON + 设置页导入/导出/复制/文本编辑/删除已落地，用户设置 Host 持久化见 [docs/prefs-host-plan.md](prefs-host-plan.md)（已实现，与主题 B 分开）。
 > 相关：A 阶段见 [docs/features/theme.md](features/theme.md)；当前设置说明见 [docs/features/settings.md](features/settings.md)。
 
 ## 拍板结论
@@ -93,9 +93,24 @@
 
 ### 可视化编辑器
 
-- 在 B1 的 JSON 编辑/复制能力之上，再提供颜色（明/暗 seed/基础色）、字体、design 各组与 customCss 的表单/预览；保存仍走同一 schema 校验和 Host 写接口。
+- 在 B1 的 JSON 编辑/复制能力之上，再提供颜色（明/暗 seed/基础色）、全部 10 组 design 与 customCss 的表单/预览；**不做主题字体编辑**（用户 2026-12-26 选 C：字体继续用现有设置页「字体」组；外部主题 schema 不新增 `fonts`）；`styles.*`（线绘 SVG/气泡变量等）保持 JSON 编辑；保存仍走同一 schema 校验和 Host 写接口。
 - 实时预览：在设置页临时应用草稿（仅当前页面），取消/关闭恢复已保存主题；失败回滚。
 - 后续可选：主题包 zip/分享导入导出、`extends` 模板继承；明确不纳入 B2 除非后续另拍板。
+
+## B2 实施契约（2026-12-26 拍板）
+
+### B2a：customCss（已实现 2026-12-26）
+
+- **Schema/Host**：外部主题可选 `customCss`（UTF-8 字节 ≤64 KiB；仅 external；内置 `themeConfig` 校验仍拒绝）；共享 `src/themes/schema.js` 增加 CSS 安全校验（平衡括号/字符串/注释；拒绝 `@import`、`@font-face`/`@namespace`/外部 url、`javascript:`、`<script`/`</style`、`expression()`、`-moz-binding`、`behavior` 等；data:image/svg+xml 走现有解码安全扫描；拒绝会越界的全局根选择器 `html`/`:root`/`:scope` 直接命中或按 `@scope` 实测收紧）；Host 文件 256 KiB 总限保持不变；错误码结构化并补客户端翻译。客户端轻量校验 mirror（缓存也过校验）；B1 的 `custom-css-unsupported` 拒绝逻辑/测试更新为 B2 接受。
+- **运行时**：仅当前外部主题且 `themeEnabled` 时注入 `<style id="oh-my-jing-custom-style" data-plugin="oh-my-jing">`；内容 `@scope (body[data-oh-my-jing][data-dsh-jing-palette="<id>"]) to (.dsh-jing-settings) { ... }`（Donut Scope 排除设置页自身，防止 `*` 规则锁死设置弹窗；`:scope`/`&` 允许用于锚定主题 body；`@keyframes` 禁止避免全局动画名泄漏，仅允许 `@media`/`@supports`/`@container`/`@layer`）；`@scope` 支持检测（`CSSScopeRule` + `replaceSync` 探针；实测目标 Playwright Chromium 153 支持；不支持时跳过注入 + 只 warn 一次 + UI 提示，绝不裸注入）；切换/关闭/删除/同 ID 更新/编辑器草稿预览时同步更新或清空移除；非法/超长 CSS 在 Host 保存时拒绝，客户端运行时/缓存仅剥离非法 `customCss` + warn（保留主题其余部分），注入前复检；样式注入失败不影响主题。
+- **UI**：JSON 编辑器允许/校验 `customCss`；可视化编辑器的 customCss 文本区（B2b 共用）。
+
+### B2b：可视化编辑器（已实现 2026-12-26）
+
+- **入口/布局**：B1 主题编辑器增加「表单 / JSON」双视图（同一草稿）；JSON 视图保留完整裸主题对象；表单视图字段：`name.zh/en`、id（编辑锁 id）、`swatch`、7 个 seed 色 + `darkFilled`、`light`/`dark` 各 8 个基础色、全部 10 组 `design`、`customCss`。`styles.*` 不在表单中，提示用 JSON 编辑；**不含字体字段**。
+- **Design 表单**：按 `DESIGN_SHAPE` 类型生成控件（数字/单行文本/颜色/文本域/时间函数）；`thinking.textMix` 两项百分比和 100；`dock` 的 `contextStops`（at/color 行）、`statToneColors`、`cacheHitStops`/`speedStops` 用可增删列表；主题 `design` 保持**局部覆盖**：表单显示生效值，只有修改/显式设置才写入 `design` override，提供单字段/组「恢复默认」；表单校验与 JSON 校验同源（客户端轻量 + Host 共享 schema）。
+- **实时预览（已实现语义）**：表单/JSON 草稿在设置页临时应用为当前页面主题（独立 `previewTheme` 槽，不写 Host/prefs/cache、不进正式 registry）；取消/关闭/卸载恢复已保存主题；Host themes 刷新期间预览不被覆盖；预览 90ms 防抖；`themeEnabled=false` 时暂停预览并提示但可编辑保存；保存成功按 `refreshNow → 新 id writePrefs → 清预览 → 关编辑器` 零闪交接；保存失败保留草稿与错误：内容校验失败（400/413）清预览回退已保存主题，409 重名/网络错误保持当前有效预览；主题 off 时禁用预览；点击其它主题卡片会先关闭编辑器/清预览。
+- **测试**：B2a `themes-unit`（customCss 接受/拒绝、scope 越界、HTML/URL 绕过、字节上限、错误码）；e2e customCss 注入/清理/切主题/同 ID 更新/主题关闭/删除/不支持 @scope 模拟/非法 CSS；B2b e2e 表单编辑字段、设计覆盖局部写入、恢复默认、预览取消回滚、JSON/表单同步、保存失败、390 移动端、无 console error；回归 themes-b1 16/16、settings 248、mobile 16 等。
 
 ## 实施顺序与风险
 
@@ -105,4 +120,4 @@
 
 ## 待确认（B2 实现前）
 
-- B1 已按推荐拒绝 `customCss`（明确错误码 `custom-css-unsupported`，不静默忽略），B2 再开放并做 `@scope`/注入安全；B2 实现前单独预检。
+- B1 已按推荐拒绝 `customCss`（明确错误码 `custom-css-unsupported`，不静默忽略）；B2 范围已定（C 字体不做；颜色+全部 design+customCss 表单；styles JSON），实现前做 Pre-flight。
