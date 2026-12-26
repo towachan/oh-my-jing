@@ -9,6 +9,8 @@ const FONTS_DIR = fileURLToPath(new URL('../../assets/fonts/', import.meta.url))
 const ALLOWED = new Map([
   ['sarasa-mono-sc-400-52308bdd.woff2', 'sarasa-mono-sc/sarasa-mono-sc-400-52308bdd.woff2'],
   ['sarasa-mono-sc-700-f9ba6eb7.woff2', 'sarasa-mono-sc/sarasa-mono-sc-700-f9ba6eb7.woff2'],
+  ['fira-code-vf-408e876a.woff2', 'fira-code/fira-code-vf-408e876a.woff2'],
+  ['noto-sans-sc-vf-e60598ef.woff2', 'noto-sans-sc/noto-sans-sc-vf-e60598ef.woff2'],
 ])
 const cache = new Map()
 

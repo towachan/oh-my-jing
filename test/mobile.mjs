@@ -154,30 +154,48 @@ try {
   {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
-    await patchHostPrefs(page, { fontProse: 'Sarasa Mono SC' })
+    await patchHostPrefs(page, { fontProse: 'Sarasa Mono SC', fontUi: 'Noto Sans SC', fontCode: 'Fira Code' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)
     const bundledFont = await page.evaluate(async () => {
       const regular = await document.fonts.load('16px "OhMyJing Sarasa Mono SC"', '中文Aa')
       const bold = await document.fonts.load('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa')
+      const notoRegular = await document.fonts.load('16px "OhMyJing Noto Sans SC"', '中文Aa')
+      const notoSemi = await document.fonts.load('600 16px "OhMyJing Noto Sans SC"', '中文Aa')
+      const firaRegular = await document.fonts.load('16px "OhMyJing Fira Code"', 'const x = 1')
       const style = document.getElementById('oh-my-jing-font-face-style')
       const body = getComputedStyle(document.body)
       const res = await fetch(new URL('oh-my-jing/fonts/sarasa-mono-sc-700-f9ba6eb7.woff2', document.baseURI))
       const bytes = await res.arrayBuffer()
+      const resNoto = await fetch(new URL('oh-my-jing/fonts/noto-sans-sc-vf-e60598ef.woff2', document.baseURI))
+      const notoBytes = (await resNoto.arrayBuffer()).byteLength
+      const resFira = await fetch(new URL('oh-my-jing/fonts/fira-code-vf-408e876a.woff2', document.baseURI))
+      const firaBytes = (await resFira.arrayBuffer()).byteLength
       return {
         loaded: regular.length > 0 && bold.length > 0,
         checkRegular: document.fonts.check('16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
         checkBold: document.fonts.check('700 16px "OhMyJing Sarasa Mono SC"', '中文Aa'),
         proseVar: body.getPropertyValue('--dsh-jing-font-prose').trim(),
+        uiVar: body.getPropertyValue('--dsw-font-family').trim(),
+        codeVar: body.getPropertyValue('--ds-font-family-code').trim(),
         styleExists: style !== null,
         route: { status: res.status, type: res.headers.get('content-type'), size: bytes.byteLength },
+        notoLoaded: notoRegular.length > 0 && notoSemi.length > 0 && document.fonts.check('600 16px "OhMyJing Noto Sans SC"', '中文Aa'),
+        firaLoaded: firaRegular.length > 0 && document.fonts.check('700 16px "OhMyJing Fira Code"', 'const x = 1'),
+        notoRoute: { status: resNoto.status, type: resNoto.headers.get('content-type'), size: notoBytes },
+        firaRoute: { status: resFira.status, type: resFira.headers.get('content-type'), size: firaBytes },
       }
     })
     check('390 bundled font: Sarasa subset loads for prose Regular and Bold', bundledFont.loaded
       && bundledFont.checkRegular && bundledFont.checkBold && bundledFont.styleExists
       && bundledFont.proseVar.replace(/["']/g, '').startsWith('OhMyJing Sarasa Mono SC, Sarasa Mono SC, ')
       && bundledFont.route.status === 200 && bundledFont.route.type === 'font/woff2' && bundledFont.route.size > 1500000, bundledFont)
+    check('390 bundled fonts: Noto Sans SC UI and Fira Code code load on phones', bundledFont.notoLoaded && bundledFont.firaLoaded
+      && bundledFont.uiVar.replace(/["']/g, '').startsWith('OhMyJing Noto Sans SC, Noto Sans SC, ')
+      && bundledFont.codeVar.replace(/["']/g, '').startsWith('OhMyJing Fira Code, Fira Code, ')
+      && bundledFont.notoRoute.status === 200 && bundledFont.notoRoute.type === 'font/woff2' && bundledFont.notoRoute.size > 2000000
+      && bundledFont.firaRoute.status === 200 && bundledFont.firaRoute.type === 'font/woff2' && bundledFont.firaRoute.size > 100000, bundledFont)
     await context.close()
   }
 
