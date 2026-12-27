@@ -59,8 +59,8 @@ try {
       page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`[${testCase.label}] ${m.text()}`) })
       const now = Date.now()
       let activityItems = [
-        { id: 'esc-1', source: 'approval', status: 'running', text: '提权自检 · bash', time: now, turn: 1 },
-        { id: 'acp-1', source: 'acp', status: 'running', text: 'read_file · a.js', time: now + 1, turn: 1 },
+        { id: 'esc-1', source: 'mock-review', status: 'running', text: '提权自检 · bash', time: now, turn: 1 },
+        { id: 'acp-1', source: 'mock-acp', status: 'running', text: 'read_file · a.js', time: now + 1, turn: 1 },
       ]
       await page.route('**/session-activity/list', async (route) => {
         const body = JSON.parse(route.request().postData() || '{}')
@@ -129,14 +129,14 @@ try {
         // Wait until the turn closed and the idle poller is armed, then start a new turn with a done item for turn 2.
         await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 20000 })
         await page.waitForTimeout(3000)
-        activityItems = [{ id: 'esc-2', source: 'approval', status: 'done', text: '第二轮自检', time: Date.now(), turn: 2 }]
+        activityItems = [{ id: 'esc-2', source: 'mock-review', status: 'done', text: '第二轮自检', time: Date.now(), turn: 2 }]
         await fetch(`${mock.url}/__scenario`, { method: 'POST', body: JSON.stringify({ scenario: secondScenario }) })
         const startedAt = Date.now()
         await page.locator('[data-composer-input]').click()
         await page.keyboard.type('第二轮唤醒')
         await page.keyboard.press('Enter')
         const woke = await page.waitForFunction(() => {
-          const group = document.querySelector('.session-activity-flow[data-session-activity-turn="2"] .session-activity-flow-group[data-session-activity-group="approval"]')
+          const group = document.querySelector('.session-activity-flow[data-session-activity-turn="2"] .session-activity-flow-group[data-session-activity-group="mock-review"]')
           return group !== null && group.querySelector(':scope > .session-activity-flow-summary')?.getAttribute('aria-expanded') === 'true'
         }, undefined, { timeout: 3000 }).then(() => true).catch(() => false)
         check('[detailed] new running turn wakes the idle activity poller within 3s', woke && Date.now() - startedAt < 3000, Date.now() - startedAt)

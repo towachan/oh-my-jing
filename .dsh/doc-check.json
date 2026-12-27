@@ -1,0 +1,10 @@
+{
+  "ignore": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/.git/**",
+    "**/archive/**",
+    ".dsh/tmp/**",
+    "docs/sessions/**"
+  ]
+}
