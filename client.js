@@ -2788,10 +2788,12 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-text {
   /* Flex row so the animatable inline-block wording can shrink inside the
      remaining space instead of being dropped whole by an ellipsis on the
-     parent (which left the rest of the row empty for long activity details). */
+     parent (which left the rest of the row empty for long activity details).
+     No flex-grow: the wait badge must sit right after the visible text, not
+     be pushed to the far right edge of the status row. */
   display: flex;
   align-items: baseline;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
