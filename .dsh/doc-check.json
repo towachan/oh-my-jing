@@ -6,5 +6,6 @@
     "**/archive/**",
     ".dsh/tmp/**",
     "docs/sessions/**"
-  ]
+  ],
+  "indexCoverage": "all"
 }
