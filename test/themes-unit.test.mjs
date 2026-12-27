@@ -255,7 +255,7 @@ test('theme store rejects malformed envelopes and SVG style/@import payloads', a
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test('client external-theme validator rejects the bypass negatives', () => {
+test('client external-theme validator rejects bypass negatives', () => {
   const start = clientSource.indexOf('    // @theme-client-validation:start')
   const end = clientSource.indexOf('    // @theme-client-validation:end')
   assert.ok(start >= 0 && end > start)
