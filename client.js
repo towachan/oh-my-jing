@@ -10529,11 +10529,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     const groupOverrides = context.groupOverrides ?? new Map()
     const groupAuto = context.groupActive ?? new Map()
     // Parent groups stay expanded while the turn is processing (even after their
-    // own items finish); they collapse once the assistant answer starts outputting.
+    // own items finish); they collapse while the assistant answer row is streaming.
     // Active items still force-open a group when the turn signal is unavailable.
     const autoOpen = context.turnActive === true || groupIsActive
     const previousAuto = groupAuto.get(groupKey)
-    if (previousAuto !== undefined && previousAuto !== autoOpen) groupOverrides.delete(groupKey)
+    if (previousAuto !== undefined && previousAuto !== autoOpen) {
+      // Keep a manual collapse for the whole group lifetime; clear a manual
+      // expand whenever the automatic state switches.
+      if (groupOverrides.get(groupKey) === true) groupOverrides.delete(groupKey)
+    }
     groupAuto.set(groupKey, autoOpen)
     const override = groupOverrides.get(groupKey)
     const targetOpen = override === undefined ? autoOpen : override
@@ -10653,6 +10657,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       root.scrollMemory.clear()
       root.groupOverrides.clear()
       root.groupActive.clear()
+      if (root.sessionId !== null && typeof store.setSessionRunning === 'function') store.setSessionRunning(root.sessionId, false)
       root.sessionId = null
     }
 
@@ -10678,11 +10683,15 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       schedule()
     }
 
+    const FLOW_RELEVANT_ATTRS = ['data-conversation-session', 'data-chat-running', 'data-streaming', 'data-shimmer', 'data-holding', 'data-chat-flow-kind', 'data-chat-turn', 'data-chat-group-part', 'data-state']
     const onMutations = (records) => {
       let relevant = false
       for (const record of records) {
         if (record.type === 'attributes') {
-          if (['data-conversation-session', 'data-chat-running', 'data-streaming', 'data-shimmer', 'data-holding', 'data-chat-flow-kind'].includes(record.attributeName)) { relevant = true; break }
+          const target = record.target instanceof Element ? record.target : null
+          if (target !== null && target.closest('.session-activity-flow') !== null) continue
+          if (record.attributeName === 'data-state' && (target === null || target.getAttribute('data-variant') !== 'think')) continue
+          if (FLOW_RELEVANT_ATTRS.includes(record.attributeName)) { relevant = true; break }
           continue
         }
         const target = record.target instanceof Element ? record.target : record.target.parentElement
@@ -10697,6 +10706,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
 
     const syncRoot = (content, root) => {
       if (root.sessionId === null) return
+      if (typeof store.setSessionRunning === 'function') {
+        store.setSessionRunning(root.sessionId, content.querySelector('[data-chat-running]:not([data-holding])') !== null)
+      }
       const allRaw = store.aggregate.getSnapshot().get(root.sessionId)
       const allItems = allRaw === undefined ? [] : Array.from(allRaw.values())
       if (allItems.length === 0) {
@@ -10735,26 +10747,26 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (Number.isFinite(num) && num > latestTurnNumber) { latestTurnNumber = num; latestTurnKey = key }
       }
       if (latestTurnKey === null && turnKeys.size > 0) latestTurnKey = [...turnKeys][turnKeys.size - 1]
-      const ANSWER_SELECTOR = '[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])'
+      const isAnswerRow = (el) => !el.hasAttribute('data-step-process')
+        && el.getAttribute('data-chat-flow-kind') === 'assistant-step'
+        && el.getAttribute('data-chat-group-part') !== 'reasoning'
       const turnIsActive = (turnKey) => {
         const turnElements = structural.filter((el) => el.getAttribute('data-chat-turn') === turnKey)
+        if (turnElements.some((el) => el.getAttribute('data-chat-flow-kind') === 'turn-tail')) return false
         const processGroups = groups.filter((group) => (group.getAttribute('data-chat-turn') ?? group.getAttribute('data-chat-group-key') ?? group.getAttribute('data-chat-flow-key') ?? '') === turnKey)
-        // Once the assistant's answer starts producing output, the preceding
-        // process groups fold; individual running items still force-open their
-        // own group through groupIsActive.
-        const answerStarted = turnElements.some((el) => {
-          const answer = el.matches(ANSWER_SELECTOR) ? el : el.querySelector(ANSWER_SELECTOR)
-          return answer !== null && (answer.querySelector('[data-streaming]') !== null || (answer.textContent ?? '').trim() !== '')
-        })
-        if (answerStarted) return false
+        // A live process group or a streaming reasoning tail means the turn is
+        // still processing, even after an interim reply or finished activity.
         if (processGroups.some((group) => {
           const header = group.querySelector('button[data-process-activity]')
           return header !== null && header.querySelector('[data-shimmer]') !== null
         })) return true
+        if (turnElements.some((el) => el.querySelector('[data-variant="think"][data-state="running"]') !== null)) return true
+        const answerRows = turnElements.filter(isAnswerRow)
+        // Collapse only while the answer row is actually streaming its text.
+        if (answerRows.some((row) => row.querySelector('[data-streaming]') !== null)) return false
         if (turnElements.some((el) => el.matches('[data-streaming]') || el.querySelector('[data-streaming]') !== null)) return true
-        if (latestTurnKey === turnKey && content.querySelector('[data-chat-running]:not([data-holding])') !== null) return true
-        const answered = turnElements.some((el) => el.matches(ANSWER_SELECTOR) || el.querySelector(ANSWER_SELECTOR) !== null)
-        if (latestTurnKey === turnKey && !answered) return true
+        const running = content.querySelector('[data-chat-running]:not([data-holding])') !== null
+        if (latestTurnKey === turnKey && answerRows.length === 0 && running) return true
         return false
       }
       const wanted = new Map()
@@ -10868,7 +10880,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-conversation-session'],
+        attributeFilter: FLOW_RELEVANT_ATTRS,
       })
       sync()
     }
@@ -10926,6 +10938,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           controller: undefined,
           visibilityHandler: undefined,
           paused: false,
+          sessionRunning: false,
           refresh: undefined,
         }
         entries.set(sessionId, entry)
@@ -10934,6 +10947,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     }
 
     const hasActive = (items) => items.some(item => item.status === 'running' || item.status === 'attention' || item.status === 'waiting')
+    const pollDelay = (entry) => (hasActive(entry.items) || entry.sessionRunning) ? activeIntervalMs : idleIntervalMs
     const isHidden = () => typeof document !== 'undefined'
       && (document.hidden === true || document.visibilityState === 'hidden')
 
@@ -11002,7 +11016,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           // for a full request): back off instead of spinning at 0ms.
           schedule(entry, errorIntervalMs)
         } else if (value.revision === entry.revision && value.runId === entry.runId && value.turnKey === entry.turnKey) {
-          schedule(entry, hasActive(entry.items) ? activeIntervalMs : idleIntervalMs)
+          schedule(entry, pollDelay(entry))
         } else {
           entry.revision = null
           entry.runId = null
@@ -11040,7 +11054,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         for (const listener of [...entry.subscribers]) listener()
         publish(entry.sessionId, rawMap)
       }
-      schedule(entry, hasActive(entry.items) ? activeIntervalMs : idleIntervalMs)
+      schedule(entry, pollDelay(entry))
     }
 
     const refresh = (entry) => {
@@ -11105,6 +11119,18 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
     }
 
+    const setSessionRunning = (sessionId, running) => {
+      if (disposed) return
+      const entry = entries.get(sessionId)
+      if (entry === undefined) return
+      const next = running === true
+      if (entry.sessionRunning === next) return
+      entry.sessionRunning = next
+      if (!next || entry.subscribers.size === 0 || entry.paused || isHidden()) return
+      clearTimer(entry)
+      if (entry.controller === undefined) refresh(entry)
+    }
+
     const observe = (sessionId) => {
       const entry = ensureEntry(sessionId)
       return {
@@ -11141,7 +11167,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       published = new Map()
     }
 
-    return { observe, aggregate, dispose, resumeAll }
+    return { observe, aggregate, dispose, resumeAll, setSessionRunning }
   }
 
 

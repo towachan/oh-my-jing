@@ -63,7 +63,7 @@ export function laneEnv(home) {
  * @param options.mockUrl - base URL of the scripted model service.
  * @returns `{ url, home, profile, stop(), exited }`; `url` carries the launch token.
  */
-export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT } = {}) {
+export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT, extraPatch = [] } = {}) {
   const home = path.join(E2E, 'home')
   const profile = 'web'
   if (fresh) fs.rmSync(home, { recursive: true, force: true })
@@ -88,6 +88,7 @@ export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plu
     '- id: ui-settings-models',
     '  config:',
     '    credentialOnboarding: false',
+    ...extraPatch,
     '',
   ].join('\n'))
 
