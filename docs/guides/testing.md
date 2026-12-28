@@ -1,0 +1,85 @@
+# 测试指南
+
+> 测试设施、用法与当前基线；当前状态以 [plan.md](../plans/plan.md) 为准。
+>
+> 面向真实 DSH Web 的开发期自动化测试：重复触发「思考 / 流式输出 / 折叠」并截图断言，不用每次发真实对话、不消耗真实 token；不替代交付前在用户真实页面上的最终验收。
+
+## 当前测试基线
+
+- 单测（核对环境 2026-12-27）：`node --test test/*unit*.test.mjs` **42/42**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8）。
+- e2e 用例：runner 自动发现 `test/` 下 33 个 `.mjs` 用例文件（排除 helper/runner 与 `*.test.mjs`）：`answer-anchor`、`bubble`、`caret`、`composer`、`dark-code`、`dark-theme`、`dock-colors`、`embedded`、`follow`、`fonts`、`light-code`、`light-theme`、`mascot`、`mobile`、`mobile-stream`、`prefs-host`、`process-column`、`question-card`、`reason-mask`、`reason-reduced`、`running-align`、`running-badge`、`running-color`、`running-roll`、`session-activity-autofold`、`session-activity-groups`、`settings`、`steer`、`system-monitor`、`system-monitor-mobile`、`themes-b1`、`themes-b2`、`themes-css`。
+- 最近一次全量 e2e 基线（2026-12-28，DSH `0.4.0-rc.1`）：Chromium 33 例，4 并发首轮 32/33（`running-align` 并发等待运行行超时，单跑 1/1 通过）、其余通过；WebKit 移动子集本轮未复跑（上一基线 2026-12-26 DSH `0.4.0-alpha.2`：Chromium 31/31、WebKit 3/3）。
+- 单测与 e2e 的具体用例数会随测试增删变化，以实跑输出为准；分文档只保留测试文件链接，不手抄计数。
+
+## 组成
+| 文件 | 作用 |
+| --- | --- |
+| `test/mock-llm.mjs` | 本地假模型服务（Messages 协议 SSE），按场景吐 `thinking_delta`/`text_delta`，控制分片与间隔；标题生成等辅助请求（无 `tools`）单独回固定文本 |
+| `test/dsh-host.mjs` | 隔离 `$DSH_HOME`（`.dsh/tmp/e2e/home`）+ 预置 `workspace.json` + `dsh plugin --profile web add <插件>` + `--patch` 把 `llm-deepseek` 的 `baseURL` 指到 mock、静默 onboarding + `dsh --profile web --port 0 --no-open --host 127.0.0.1`，从 stdout 取带 token 的 URL |
+| `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
+
+依赖（以下均为外部第三方工具/软件包，非本项目提供；仅开发/测试可选，不随插件运行）：[Playwright](https://playwright.dev/) `1.63.0`（`test/package.json` 固定版本；`cd test && pnpm install`，另需 pnpm——核对环境 `12.18.0`，官方文档 <https://pnpm.io/>；浏览器二进制/系统库由 Playwright 安装，版本未固定）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统字体包 `fonts-noto-cjk`（中文渲染，随发行版、未固定版本）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+
+## 用法
+```bash
+node test/run.mjs thinking-long        # 当前插件
+E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long   # 参考插件对照
+```
+
+场景（`test/mock-llm.mjs` 的 `SCENARIOS`）：`thinking-short`、`thinking-long`、`thinking-uncapped`、`text-slow`、`text-long`、`text-overflow`、`text-fast`、`message-long`（长用户消息触发折叠）。`E2E_VIDEO=1` 录制 webm 到 `.dsh/tmp/e2e/videos/<label>-<scenario>.webm`（Playwright `recordVideo`）；`E2E_PREFS=<json>` 设置 `oh-my-jing:prefs`（如 `{"reasoningDisplay":"collapsed"}`、`{"reasoningDisplay":"continuous"}`、`{"chatAnimations":false}`）；`E2E_SYNTH_PROCESS=1` 在页面里追加一个合成过程组验证内部追赶。`E2E_LABEL` 给产物加前缀（`ours-*` / `ref-*`）；`E2E_VIEWPORT_HEIGHT=<px>`、`E2E_VIEWPORT_WIDTH=<px>` 改视口尺寸；`E2E_CONTENT_WIDTH=<px>` 写宿主 `dsh.conversation.contentWidth` 模拟拖宽后的对话列。
+
+产物在 `.dsh/tmp/e2e/shots/`：`<label>-<scenario>-00-before.png`、`01-thinking-open`、`02-thinking-capped`、`03-thinking-step`、`04-output`、`05-after-turn`、`06-manual-open`、`07-manual-open-still`；`<label>-<scenario>-summary.json` 与 `-samples.json`（逐帧读数）。
+
+## 并行运行全部 e2e
+
+- 运行：`node test/run-e2e.mjs --jobs 6`（或 `npm run test:e2e -- --jobs 6`）；`--filter mobile` 只选文件名含该片段的用例；`E2E_BROWSER=webkit` 可切换到 WebKit。
+- 每个用例通过 `E2E_LANE` 使用独立的 `$DSH_HOME`/runtime/产物目录：`.dsh/tmp/e2e/lanes/<lane>/home`、`run`、`shots`；pnpm store 与 Playwright 浏览器缓存共享。单独运行测试（未设置 `E2E_LANE`）仍使用 `.dsh/tmp/e2e/shots/`。
+- 高并发下个别时序敏感用例（running-align/composer/follow/embedded hover/system-monitor）可能偶发超时或断言抖动，失败用例单独重跑；日常双开建议 Chromium 4 + WebKit 2。
+- 测试文件不要直接用同一个 `.dsh/tmp/e2e/home` 并行启动；单独运行仍默认该目录，批量请用 runner 或设置不同的 `E2E_LANE`。
+- 两个 runner 可同时跑不同浏览器：lane 前缀自动包含浏览器名与进程号，也可用 `--run-id` 指定；例如 `E2E_BROWSER=chromium node test/run-e2e.mjs --jobs 6 --run-id c1 & E2E_BROWSER=webkit node test/run-e2e.mjs --jobs 3 --run-id w1 & wait`。每个 lane 的产物写 `.dsh/tmp/e2e/lanes/<lane>/shots/`，双浏览器/多 run 同时跑不会覆盖截图。
+
+## 读数说明（summary）
+- `flags`：本次采到的节点（`open` 思考行自动展开、`capped` 窗口封顶、`stepped` 文本步进、`output` 输出开始）。
+- `flowFrames` / `maxFlowY`：对话列 `transform` 位移的帧数与最大位移（聊天区滑入）。
+- `cappedFrames` / `maxWindowY` / `stepChanges`：思考窗口封顶帧数、文本最大平移、目标位移变化次数（步进）。
+- `afterTurn.thinks[].expanded`：回合结束后思考行是否自动收起；`afterTurn.windows` 应为 0。
+- `manual`：手动点开已结束的思考行后（等 1.2s）仍保持展开。
+- `okExpandedHeights`（在 summary 中未直接导出，可在 `-samples.json` 的 `think.h` 序列观察折叠/展开的高度动画过程）。
+- `consoleErrors`：页面 console error 与 pageerror。
+
+## 录屏与对照视频
+- `E2E_VIDEO=1 node test/run.mjs <scenario>`：Playwright 的 `recordVideo`（Playwright 自带 ffmpeg，外部组件）录成 webm；`E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5` 录外部参考插件。
+- 对照合成（外部工具 [ffmpeg](https://ffmpeg.org/) hstack，非本项目提供、可选；核对环境 `7.1.6`，左 ours 右 claude-style）：`.dsh/tmp/e2e/videos/compare-thinking-long.mp4`、`compare-text-overflow.mp4`；`compare-thinking-long-sheet.png` 是逐秒抽帧拼图。两次录制各自从页面创建开始，起始时刻不完全对齐，横向时间轴不能逐帧严格对齐。
+- 录屏命令：`ffmpeg -i ours.webm -i ref.webm -filter_complex "[0:v]scale=720:-2[a];[1:v]scale=720:-2[b];[a][b]hstack=inputs=2:shortest=1[v]" -map "[v]" -c:v libx264 -pix_fmt yuv420p out.mp4`。
+
+## 会话场景文本
+- `reply-long` 与 `reply-longer` 场景的文本由 `test/mock-llm.mjs` 内联合成，不读取外部会话文件。
+
+## DSH 运行态与隔离验证
+
+- 当前安装版本用 `dsh --version` 核对（2026-12-27 为 `0.4.0-rc.1`）；最近一次全量运行态基线采集于 `0.4.0-alpha.2`（2026-12-26），`0.4.0-rc.1` 全量 e2e 待重跑。升级前隔离验证方法：把 `npm install --prefix <临时前缀> @deepseek-ai/dsh@<版本> --ignore-scripts` 的 `<前缀>/node_modules/.bin` 放到 PATH 最前，不修改全局/生产 profile。
+- 升级 DSH 后的回归顺序：`node --test test/*unit*.test.mjs` → `node scripts/build-client.mjs --check` → `node test/run-e2e.mjs --jobs 4`；WebKit 通道 `E2E_BROWSER=webkit node test/run-e2e.mjs --filter mobile --jobs 2`；同时按 [chat-dom-contract.md](../reference/chat-dom-contract.md) 逐项复核宿主结构。
+
+
+## 结构门与验收矩阵
+
+- **宿主依赖登记**：改到宿主选择器/结构时同次更新 [chat-dom-contract.md](../reference/chat-dom-contract.md)（用途 + 验证版本 + 守卫测试）；升级 DSH 按表复核。
+- **结构门断言 + 变异自检**：关键宿主结构在 e2e 里做显式断言（如 `[data-phase]` 包含 header/content、frame 选择器存在、seat 包含输入卡、提问卡 expand 按钮位于 close 之前且卡头 3 个按钮、全屏 surface `z-index:10`/`max-height:none`）。新增或修改这类断言后做一次临时变异（例如把 `close` 选择器从 `last-of-type` 改成 `first-of-type` 让按钮插错位置），确认对应断言变红再还原；只对结构门做，不要求全量测试都跑变异。
+- **验收矩阵**：390 手机（Chromium + WebKit）；桌面 1440 + 900×700 鼠标窄窗（不开触摸仿真）；iOS 真机 + CDP `setSafeAreaInsetsOverride` 注入（见下节）。自动化覆盖前三者的 Playwright 部分，真机项按真机验收节人工回报。
+
+## 手机真机验收
+
+> Playwright Chromium/WebKit 与 CDP 只能覆盖模拟；真实 iOS/Android 的软键盘、地址栏伸缩与刘海/Home Indicator 需按本节人工验收。
+
+- **前置**：手机打开当前 DSH Web 地址并硬刷新；确认主题开启。**无 Mac 时**在设置「扩展 → 调试 → 显示调试读数」打开页面内读数 HUD（PWA 推荐，`debugHud: true` 持久化），或直接在地址后加 `#oh-my-jing-debug` 临时打开（显示 meta / mode / attrs / env / window / visual / css / frame / header / seat / card / dock；随视口与选区事件刷新，点「关闭」会同步把 `debugHud` 置 false 并清掉 hash 标记，关设置开关也会移除；HUD 最宽 `min(64vw, 280px)`，不遮设置右上关闭按钮；hash 参数不会在 token 303 跳转中丢失）。需要更多控制台能力时：Android 用电脑 `chrome://inspect`；iPhone 只有 macOS Safari「开发」菜单支持 Web 检查器，Windows/Linux 无可靠的现代 iOS 远程调试方案。
+- **读数脚本**：`(() => { const f = document.querySelector('#root > [data-slot="root"] > div'); const r = f?.getBoundingClientRect(); const c = getComputedStyle(document.documentElement); return { meta: document.querySelector('meta[name="viewport"]')?.content, coarse: matchMedia('(pointer: coarse)').matches, safe: document.body.hasAttribute('data-dsh-jing-safe-area'), vv: document.body.hasAttribute('data-dsh-jing-vv'), inner: [innerWidth, innerHeight], visual: [visualViewport?.width, visualViewport?.height, visualViewport?.offsetTop, visualViewport?.scale], css: { vh: c.getPropertyValue('--dsh-jing-vv-height').trim(), top: c.getPropertyValue('--dsh-jing-vv-top').trim(), stable: c.getPropertyValue('--dsh-jing-vh-stable').trim() }, frame: r && { top: Math.round(r.top), height: Math.round(r.height) } } })()`。
+- **判定基线**：`meta` 含 `viewport-fit=cover`，`coarse/safe/vv` 为 `true`；`scale≈1` 时 `frame.top ≈ round(visualViewport.offsetTop)`、`frame.height ≈ round(min(innerHeight, visualViewport.height))`，`css.vh/top` 与 `visualViewport` 对应值一致（收敛后）；`stable` 在键盘弹起时保持键盘前高度；底距按 `frame padB = 0`、`seat padB = min(16px, env) + max(0, 8px - env)`、`输入框根容器 padB = max(0, 8px + 底部间距(紧凑0/默认4/宽松16px) - max(8px, env))` 计算：浏览器 env=0 时为 8+间距（12/24px），standalone env=34 时合计封顶 16px 且不叠加间距，横屏 env=21 同样封顶 16px；底部条带属于 seat（含浅色毛玻璃）而非 frame 纯色底。
+- **安全区**：竖屏刘海机（iOS Safari 与「添加到主屏幕」PWA 各测一次）与 Android 手势条：状态栏/Home Indicator 不压标题、抽屉行、设置页标题与关闭按钮、底部输入卡；抽屉打开与右侧全屏面板（文件/预览/终端）不被刘海或圆角裁切；横屏左右刘海时顶栏、抽屉、右侧全屏面板、设置弹窗不被裁；`<768` 设置全屏底部可滚到安全区之上。Android 浏览器 `env(safe-area-inset-*)` 常为 0 属正常，记录数值即可；iOS PWA 是否延伸到状态栏取决于宿主 `apple-mobile-web-app-status-bar-style`（当前未设置，可能表现为不延伸，记录现象）。已知未覆盖：Toast 顶部、图片灯箱顶部与菜单底部安全区。
+- **键盘与地址栏**：聊天页点输入框弹键盘 → 顶栏仍在屏内、输入卡/运行行/底部 dock 贴在键盘上方、无空白夹层；输入多行、点发送、收起键盘、切后台回来、旋转后再试；`frame.top/height` 与 `visualViewport` 一致。记录 `innerHeight`、`visualViewport.height/offsetTop/scale` 与 `--dsh-jing-vv-*` 的实测值；若顶栏被推出屏外，记下 `offsetTop` 与 `scrollY`。双指放大 2x → 页面不压扁、布局不塌，恢复 1x 正常；地址栏收起/展开滚动对话 → 底栏仍贴可见底、无白边。
+- **选区**：长按选聊天正文 → 顶栏与左上 leading 按钮不应响应点击，拖动选区手柄越过顶栏不跳顶；清选区后按钮恢复。选中输入框/提问卡时不触发退让。
+- **回报格式**：设备型号 + 系统 + 浏览器/PWA 模式 + 竖/横屏 + 场景，附截图/录屏与读数脚本输出；描述「预期 / 实际」。所有模拟用例已通过不等于真机通过，本节结果单独记录。
+
+## 边界
+- 模型是本地 mock（仅 token 来源替换）；Host、Web GUI、插件都是真实运行。仍然不替代用户真实页面的最终验收。
+- 测试会写 `.dsh/tmp/e2e/home`（每次运行重建，gitignored）；不触碰用户 `$DSH_HOME/profiles/web`。
+- 参考插件对照会从外部 npm registry（<https://docs.npmjs.com/>）安装外部参考插件 `dsh-claude-style@0.23.5` 到临时 home（网络；可选，非本项目提供、非依赖）。

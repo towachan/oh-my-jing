@@ -1,0 +1,26 @@
+# 聊天区动效与阅读
+
+> 对应代码在 `client.js` 的 install* 功能组；DOM 契约见 [docs/reference/chat-dom-contract.md](../reference/chat-dom-contract.md)，测试矩阵见 [docs/guides/testing.md](../guides/testing.md)。
+
+## 滚动与跟随
+
+- **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到外部插件 `dsh-chat-ux`（非本项目提供、非依赖；检测契约见 [chat-dom-contract.md](../reference/chat-dom-contract.md)）启用时让位。
+- **思考流窗口（stepped）**：展开的运行中思考正文限高 280px 并滚动最新行；`prefers-reduced-motion: reduce` 时仍保留高度上限，只关闭步进动画。
+- **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行锚定在对话区顶部下方 12px（避免贴着顶部栏；可用 CSS 变量 `--dsh-jing-answer-anchor-gap` 调整 0–96px）；用户滚动即释放。
+
+## 折叠与摘要
+
+- **chat-fold / reasoningDisplay**：思考行运行中自动展开、结束后自动收起；三档 `stepped`（两行步进）/`continuous`/`collapsed`；思考流 280px 裁切窗口（2 行/步、840ms 节奏）；过程组自动折叠与摘要（计数分项 160ms 滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；宿主折叠动画、FLIP 与滚动位置补偿。
+- **process-column（opt-in）**：设置「过程行布局」平铺（默认）/ 单列；单列把展开过程组画成 1px 边框 + 8px 圆角卡片，行间 0.5px 分隔线；手机端保持 36px 行节奏与无缝分隔（不套用平铺模式的 20px 紧凑行/2px 成员间距）；纯 CSS + body 属性，不改宿主 DOM。
+- **手机端过程条目**：≤560px 下 turn/activity 标题、思考/运行/上下文行高与间距收紧（见 [mobile.md](mobile.md)）。
+
+## 运行状态与输入反馈
+
+- **chat-wait**：运行行计时、活动词轮换与等待徽标；空闲 ≥10s 显示「暂未响应」（镜像行中紧跟可见运行文本、不贴行右端）；主会话与右侧栏 embedded 子代理会话各自独立实例（每个会话各自镜像到自己的输入卡上方，素材/活动词/等待徽标/计时按 `[data-conversation-content]` 隔离），主会话与子会话同时运行时互不抢占。主题把 composer 上方的全宽卡片——任务卡 `[data-testid="todo-panel"]`、目标卡 `[data-goal-bar]`、时间线任务卡 `.timeline-dock`——调到与输入卡同宽（`calc(100% - 32px)` 与 `--dsh-composer-card-max-width` 取小，居中）；镜像运行行容器与输入卡同宽，左内边距 10px，使图标/文字与任务面板头部图标/标题对齐（1400/390 实测偏移 ≤1px；`test/running-align.mjs` 覆盖，goal 探针宽度与 card 一致）。`QueueDock`（`[data-queue-dock]`，贴在输入卡上沿的排队面板）仍沿用 DSH 原生附着样式，不带入同宽覆盖；`conversation.composer.dock`（Activity/Usage pill）在输入卡下方，overlay 槽（slash menu/command popup/feedback/read-aloud/drop）是卡内浮层，均不在这一组卡片里。镜像行按宿主的活动词拆成静态前缀/后缀 + 可动画词段：活动词变化时旧词上移淡出（120ms）、新词从下方上移进入（150ms），计时后缀保持静止；宿主行同步把**目标活动词**写入 `data-dsh-jing-status-target`，镜像行与之同帧开始 out 动画（不再等隐藏宿主词段在 120ms out 结束后才更新文本），避免旧词多滞留 120ms；镜像行把**用时片段前置**（显示为「用时 4秒，活动词 ···」；时钟始终保留在最前，只有后面的活动词滚动，尾部 `···` 保持静态）；**文字流光渐变必须挂在各叶子片段（用时/活动词/尾部）而不是父容器**：父容器 `background-clip:text` 会把透明子 span 的字形按未变换位置再画一遍，活动词 translateY 时出现「旧词/上层残影」，所以父容器只负责裁剪，叶子各自 `background-clip:text` + shimmer；outAnim 在切换文本前先 `cancel()` 移除旧填充层；时钟每秒更新不触发动画；`prefers-reduced-motion` 时直接换词不滚动。
+- **chat-send**：发送后用户气泡入场：`flight`（默认，从输入框飞到目标位）或 `grow`。
+- **chat-reveal**：流式新文字 CSS Custom Highlight 淡入（240ms/8 步/错峰 ≤24ms，不改写流式 DOM）。
+- **运行状态镜像**：`installComposerRunningStatus` 把运行行镜像到输入卡上方左侧；图标按配色切换（鲸尾 / 空四角星 / 空凸月）；运行颜色见 [theme.md](theme.md#运行状态行与底栏动态配色)。
+
+## 提问卡片
+
+- **question-card**（默认开）：把模型提问卡片搬到对话流末尾并重绘（标题带、选项/单选/多选、自定义「其他」、跳过/提交、已回答状态）；保留最小化/关闭/倒计时；不抢读者滚动位置；关闭开关恢复宿主卡片；纯 CSS `:has()` 处理 fallback 输入框显示。
