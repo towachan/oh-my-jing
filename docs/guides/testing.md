@@ -57,7 +57,7 @@ E2E_LABEL=ref E2E_PLUGIN=dsh-claude-style@0.23.5 node test/run.mjs thinking-long
 
 ## DSH 运行态与隔离验证
 
-- 当前安装版本用 `dsh --version` 核对（2026-12-27 为 `0.4.0-rc.1`）；最近一次全量运行态基线采集于 `0.4.0-alpha.2`（2026-12-26），`0.4.0-rc.1` 全量 e2e 待重跑。升级前隔离验证方法：把 `npm install --prefix <临时前缀> @deepseek-ai/dsh@<版本> --ignore-scripts` 的 `<前缀>/node_modules/.bin` 放到 PATH 最前，不修改全局/生产 profile。
+- 当前安装版本用 `dsh --version` 核对（2026-12-27 为 `0.4.0-rc.1`）；最近一次全量运行态基线见上节（2026-12-28，DSH `0.4.0-rc.1`）。升级前隔离验证方法：把 `npm install --prefix <临时前缀> @deepseek-ai/dsh@<版本> --ignore-scripts` 的 `<前缀>/node_modules/.bin` 放到 PATH 最前，不修改全局/生产 profile。
 - 升级 DSH 后的回归顺序：`node --test test/*unit*.test.mjs` → `node scripts/build-client.mjs --check` → `node test/run-e2e.mjs --jobs 4`；WebKit 通道 `E2E_BROWSER=webkit node test/run-e2e.mjs --filter mobile --jobs 2`；同时按 [chat-dom-contract.md](../reference/chat-dom-contract.md) 逐项复核宿主结构。
 
 
