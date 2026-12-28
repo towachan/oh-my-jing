@@ -94,7 +94,7 @@ try {
     await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)
-    await replaceHostPrefs(page, { composerScope: 'all', palette: 'deepseek' })
+    await replaceHostPrefs(page, { composerScope: 'all', palette: 'sapphire' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)

@@ -23,7 +23,10 @@ test('client.js inline config matches theme.config.js and preserves theme order'
   assert.deepEqual(runtime.THEME_CONFIG, themeConfig)
   assert.deepEqual(runtime.PALETTE_IDS, ids)
   assert.equal(ids.length, 3)
-  assert.equal(themeConfig.defaultTheme, 'deepseek')
+  assert.equal(themeConfig.defaultTheme, 'sapphire')
+  assert.equal(runtime.resolveTheme('deepseek').id, 'sapphire')
+  assert.equal(runtime.resolveTheme('gemini').id, 'violet')
+  assert.equal(runtime.resolveTheme('kimi').id, 'nocturne')
   assert.deepEqual(runtime.FONT_SCHEMES.map((scheme) => scheme.id), ['builtin', 'host', 'serif', 'kai'])
   assert.equal(runtime.resolveTheme('does-not-exist').id, themeConfig.defaultTheme)
 })
@@ -60,13 +63,13 @@ test('generated palette stylesheet is theme-scoped, light/dark aware and has no 
     }
     assert.ok(css.includes('--dsh-jing-bubble-bg'))
   }
-  const gemini = runtime.resolveTheme('gemini')
-  const geminiCss = runtime.buildPaletteStyleCss(gemini)
-  assert.ok(geminiCss.includes('--dsw-alias-markdown-code-block: #0D0915;'))
-  assert.ok(geminiCss.includes('--dsw-alias-markdown-code-block-banner: #1D0C21;'))
-  const kimiCss = runtime.buildPaletteStyleCss(runtime.resolveTheme('kimi'))
-  assert.ok(kimiCss.includes('--dsw-alias-markdown-code-block: #0E0F1F;'))
-  assert.ok(kimiCss.includes('--dsw-alias-markdown-code-block-banner: #18192D;'))
+  const violet = runtime.resolveTheme('violet')
+  const violetCss = runtime.buildPaletteStyleCss(violet)
+  assert.ok(violetCss.includes('--dsw-alias-markdown-code-block: #0D0915;'))
+  assert.ok(violetCss.includes('--dsw-alias-markdown-code-block-banner: #1D0C21;'))
+  const nocturneCss = runtime.buildPaletteStyleCss(runtime.resolveTheme('nocturne'))
+  assert.ok(nocturneCss.includes('--dsw-alias-markdown-code-block: #0E0F1F;'))
+  assert.ok(nocturneCss.includes('--dsw-alias-markdown-code-block-banner: #18192D;'))
 })
 
 test('font presets are centralized in theme.config.js', () => {
@@ -133,7 +136,7 @@ test('theme config validation rejects unsafe or malformed values', () => {
 })
 
 test('valid unknown palette IDs are preserved for external themes; unknown fonts fall back without writing localStorage', () => {
-  const prefsEnd = clientSource.indexOf('    let currentPrefs = null', start)
+  const prefsEnd = clientSource.indexOf('    const prefsListeners = new Set()', start)
   assert.ok(prefsEnd > start)
   const store = new Map([['oh-my-jing:prefs', JSON.stringify({ palette: 'external-custom-theme', fontScheme: 'external-font', themeEnabled: false })]])
   let writes = 0
@@ -143,7 +146,7 @@ test('valid unknown palette IDs are preserved for external themes; unknown fonts
       setItem: (key, value) => { writes += 1; store.set(key, value) },
     },
   }
-  const prefsRuntime = new Function('window', `${clientSource.slice(start, prefsEnd)}; return { normalizePrefs, readStoredPrefs }`)(fakeWindow)
+  const prefsRuntime = new Function('window', `${clientSource.slice(start, prefsEnd)}; return { normalizePrefs, prepareStoredPrefs, readStoredPrefs }`)(fakeWindow)
   const prefs = prefsRuntime.readStoredPrefs()
   assert.equal(prefs.palette, 'external-custom-theme')
   assert.equal(prefs.fontScheme, themeConfig.fonts.defaultScheme)
@@ -151,6 +154,15 @@ test('valid unknown palette IDs are preserved for external themes; unknown fonts
   assert.equal(writes, 0)
   assert.equal(JSON.parse(store.get('oh-my-jing:prefs')).palette, 'external-custom-theme')
   assert.equal(prefsRuntime.normalizePrefs({ palette: 'Bad ID' }).palette, themeConfig.defaultTheme)
+  assert.equal(prefsRuntime.normalizePrefs({ palette: 'deepseek' }).palette, 'sapphire')
+  assert.equal(prefsRuntime.normalizePrefs({ palette: 'gemini' }).palette, 'violet')
+  assert.equal(prefsRuntime.normalizePrefs({ palette: 'kimi' }).palette, 'nocturne')
+  const storedLegacy = prefsRuntime.prepareStoredPrefs({ palette: 'gemini', fontScheme: 'builtin' }, prefsRuntime.normalizePrefs({ palette: 'gemini', fontScheme: 'builtin' }))
+  assert.equal(storedLegacy.palette, 'violet')
+  assert.equal(storedLegacy.fontScheme, 'builtin')
+  store.set('oh-my-jing:prefs', JSON.stringify({ palette: 'deepseek' }))
+  assert.equal(prefsRuntime.readStoredPrefs().palette, 'sapphire')
+  assert.equal(writes, 0)
 })
 
 test('validation rejects short/long hex, missing names, encoded SVG scripts and mask escape', () => {
@@ -160,6 +172,12 @@ test('validation rejects short/long hex, missing names, encoded SVG scripts and 
   const badName = structuredClone(themeConfig)
   delete badName.themes[0].name
   assert.throws(() => validate(badName), /name/)
+  const badLegacy = structuredClone(themeConfig)
+  badLegacy.legacyThemeIds = { old: 'missing-theme' }
+  assert.throws(() => validate(badLegacy), /legacyThemeIds/)
+  const shadowLegacy = structuredClone(themeConfig)
+  shadowLegacy.legacyThemeIds = { sapphire: 'violet' }
+  assert.throws(() => validate(shadowLegacy), /legacyThemeIds/)
   const badEncoded = structuredClone(themeConfig)
   badEncoded.themes[0].styles.light['--x'] = 'url("data:image/svg+xml,%3Cscript%3Ealert(1)%3C/script%3E")'
   assert.throws(() => validate(badEncoded), /SVG fragment/)
@@ -206,7 +224,7 @@ test('build-client script checks drift, preserves $& and escapes line separators
 })
 
 test('theme-level design overrides merge with shared defaults and emit CSS variables', () => {
-  const base = runtime.resolveTheme('deepseek')
+  const base = runtime.resolveTheme('sapphire')
   const defaults = themeConfig.design.defaults
   assert.equal(runtime.resolveDesign(base).codeBlock.radius, defaults.codeBlock.radius)
   const custom = {

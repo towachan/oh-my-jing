@@ -193,12 +193,12 @@ try {
   await page3.addInitScript(() => {
     try {
       localStorage.setItem('oh-my-jing:prefs', JSON.stringify({
-        themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
+        themeEnabled: true, palette: 'violet', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono', monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
       }))
     } catch {}
   })
   seedHostPrefs(host.home, {
-    themeEnabled: true, palette: 'gemini', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono',
+    themeEnabled: true, palette: 'violet', fontScheme: 'serif', fontUi: 'Georgia', fontCode: 'JetBrains Mono',
     monitorEnabled: true, monitorJournal: false, monitorFocusServices: ['__no-match-service__'],
   })
   await page3.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
@@ -232,7 +232,7 @@ try {
       noMatchText: root?.innerText?.includes('没有匹配的服务') ?? false,
     }
   })
-  check('themed light palette and custom font drive monitor font and colours', themed.themeOn && themed.palette === 'gemini' && themed.dark === false
+  check('themed light palette and custom font drive monitor font and colours', themed.themeOn && themed.palette === 'violet' && themed.dark === false
     && themed.font.includes('Georgia') && themed.bg === themed.expectedBg && themed.color === themed.expectedColor
     && /rgb/.test(themed.cardBg) && themed.cardBg !== 'rgba(0, 0, 0, 0)', themed)
   check('journalctl switch off removes the journal card, stops journal polling and keeps processes', themed.journalCard === false && journalRequests3.length === 0

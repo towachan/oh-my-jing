@@ -9,7 +9,12 @@ window.__ModuleLoader__.load({
     // @theme-config:start
     const THEME_CONFIG = {
   "schemaVersion": 1,
-  "defaultTheme": "deepseek",
+  "defaultTheme": "sapphire",
+  "legacyThemeIds": {
+    "deepseek": "sapphire",
+    "gemini": "violet",
+    "kimi": "nocturne"
+  },
   "fonts": {
     "defaultScheme": "builtin",
     "defaults": {
@@ -247,7 +252,7 @@ window.__ModuleLoader__.load({
   },
   "themes": [
     {
-      "id": "deepseek",
+      "id": "sapphire",
       "name": {
         "zh": "深海蓝",
         "en": "Deep Sapphire"
@@ -355,7 +360,7 @@ window.__ModuleLoader__.load({
       }
     },
     {
-      "id": "gemini",
+      "id": "violet",
       "name": {
         "zh": "星界紫",
         "en": "Celestial Violet"
@@ -465,7 +470,7 @@ window.__ModuleLoader__.load({
       }
     },
     {
-      "id": "kimi",
+      "id": "nocturne",
       "name": {
         "zh": "夜曲蓝",
         "en": "Nocturne Blue"
@@ -586,8 +591,11 @@ window.__ModuleLoader__.load({
     const BUILTIN_THEME_LIST = [...THEME_LIST]
     const BUILTIN_THEME_IDS = new Set(BUILTIN_THEME_LIST.map((theme) => theme.id))
     const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,47}$/
-    const DEFAULT_THEME_ID = THEME_BY_ID.has(THEME_CONFIG.defaultTheme) ? THEME_CONFIG.defaultTheme : (PALETTE_IDS[0] ?? 'deepseek')
-    const resolveTheme = (id) => THEME_BY_ID.get(id) ?? THEME_BY_ID.get(DEFAULT_THEME_ID)
+    const LEGACY_THEME_IDS = THEME_CONFIG.legacyThemeIds !== null && typeof THEME_CONFIG.legacyThemeIds === 'object' && !Array.isArray(THEME_CONFIG.legacyThemeIds) ? THEME_CONFIG.legacyThemeIds : {}
+    const normalizeThemeId = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(LEGACY_THEME_IDS, id) ? LEGACY_THEME_IDS[id] : id
+    const RESERVED_THEME_IDS = new Set([...BUILTIN_THEME_IDS, ...Object.keys(LEGACY_THEME_IDS)])
+    const DEFAULT_THEME_ID = THEME_BY_ID.has(THEME_CONFIG.defaultTheme) ? THEME_CONFIG.defaultTheme : (PALETTE_IDS[0] ?? 'sapphire')
+    const resolveTheme = (id) => THEME_BY_ID.get(normalizeThemeId(id)) ?? THEME_BY_ID.get(DEFAULT_THEME_ID)
     const FONT_CONFIG = THEME_CONFIG.fonts ?? {}
     const FONT_SCHEMES = Array.isArray(FONT_CONFIG.schemes) ? FONT_CONFIG.schemes : []
     const FONT_SCHEME_BY_ID = new Map(FONT_SCHEMES.map((scheme) => [scheme.id, scheme]))
@@ -1104,7 +1112,6 @@ window.__ModuleLoader__.load({
     // The settings page reads and writes this store; features subscribe and
     // adopt changes live. A storage failure keeps the in-memory value.
     const PREF_STORAGE_KEY = 'oh-my-jing:prefs'
-    const LEGACY_PREF_STORAGE_KEY = 'oh-my-jing:prefs'
     const ACTIVITY_ICON_KINDS = ['auto', 'sparkle', 'terminal', 'file', 'memory', 'web', 'bolt']
     const normalizeActivitySources = (raw) => {
       if (!Array.isArray(raw)) return []
@@ -1163,6 +1170,10 @@ window.__ModuleLoader__.load({
       }
       return result
     }
+    const normalizePalettePref = (value) => {
+      const palette = normalizeThemeId(value)
+      return typeof palette === 'string' && THEME_ID_PATTERN.test(palette) ? palette : DEFAULT_THEME_ID
+    }
     const normalizePrefs = (stored) => ({
       chatAnimations: stored.chatAnimations !== false,
       reasoningDisplay: stored.reasoningDisplay === 'continuous' || stored.reasoningDisplay === 'collapsed'
@@ -1172,7 +1183,7 @@ window.__ModuleLoader__.load({
       chatSend: stored.chatSend !== false,
       messageEnter: stored.messageEnter === 'grow' ? 'grow' : 'flight',
       answerAnchor: stored.answerAnchor === true,
-      palette: typeof stored.palette === 'string' && THEME_ID_PATTERN.test(stored.palette) ? stored.palette : DEFAULT_THEME_ID,
+      palette: normalizePalettePref(stored.palette),
       themeEnabled: stored.themeEnabled !== false,
       fontScheme: FONT_SCHEME_BY_ID.has(stored.fontScheme) ? stored.fontScheme : FONT_DEFAULT_SCHEME,
       fontProse: normalizeFontStackPref(stored.fontProse, ''),
@@ -1206,13 +1217,6 @@ window.__ModuleLoader__.load({
       let raw = null
       try {
         raw = window.localStorage.getItem(PREF_STORAGE_KEY)
-        if (raw === null) {
-          const legacy = window.localStorage.getItem(LEGACY_PREF_STORAGE_KEY)
-          if (legacy !== null) {
-            window.localStorage.setItem(PREF_STORAGE_KEY, legacy)
-            raw = legacy
-          }
-        }
       } catch {}
       let stored = {}
       try { stored = JSON.parse(raw || '{}') || {} } catch {}
@@ -1224,8 +1228,7 @@ window.__ModuleLoader__.load({
     const PREF_PENDING_KEY = 'oh-my-jing:prefs:pending'
     const readRawLocalPrefs = () => {
       try {
-        let raw = window.localStorage.getItem(PREF_STORAGE_KEY)
-        if (raw === null) raw = window.localStorage.getItem(LEGACY_PREF_STORAGE_KEY)
+        const raw = window.localStorage.getItem(PREF_STORAGE_KEY)
         if (raw === null) return null
         const parsed = JSON.parse(raw)
         return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
@@ -1249,7 +1252,9 @@ window.__ModuleLoader__.load({
       const out = { ...normalized }
       if (raw !== null && typeof raw === 'object') {
         for (const key of ['palette', 'fontScheme']) {
-          if (typeof raw[key] === 'string' && THEME_ID_PATTERN.test(raw[key])) out[key] = raw[key]
+          if (typeof raw[key] === 'string' && THEME_ID_PATTERN.test(raw[key])) {
+            out[key] = key === 'palette' ? normalizeThemeId(raw[key]) : raw[key]
+          }
         }
       }
       return out
@@ -1924,7 +1929,7 @@ window.__ModuleLoader__.load({
       if (Object.prototype.hasOwnProperty.call(theme, 'customCss') && customCssError(theme.customCss) !== null) return false
       for (const key of Object.keys(theme)) if (!EXTERNAL_THEME_KEYS.has(key)) return false
       if (typeof theme.id !== 'string' || !THEME_ID_PATTERN.test(theme.id) || theme.id === 'import') return false
-      if (BUILTIN_THEME_IDS.has(theme.id)) return false
+      if (RESERVED_THEME_IDS.has(theme.id)) return false
       const validName = (value, checkMap) => typeof value === 'string'
         ? value.trim() !== '' && value.length <= 80 && !/[\r\n]/.test(value)
         : (checkMap && isPlainObject(value) && Object.keys(value).length > 0 && Object.keys(value).every((lang) => lang === 'zh' || lang === 'en') && ['zh', 'en'].every((lang) => typeof value[lang] === 'string' && value[lang].trim() !== '' && value[lang].length <= 80 && !/[\r\n]/.test(value[lang])))
@@ -1967,7 +1972,7 @@ window.__ModuleLoader__.load({
     // @theme-client-validation:end
     const installExternalThemes = (themes) => {
       const next = []
-      const seen = new Set(BUILTIN_THEME_IDS)
+      const seen = new Set(RESERVED_THEME_IDS)
       for (const rawTheme of Array.isArray(themes) ? themes : []) {
         const theme = sanitizeExternalTheme(rawTheme)
         if (theme === null || seen.has(theme.id)) continue
@@ -2112,10 +2117,10 @@ window.__ModuleLoader__.load({
       }
     }
 
-    // The peer chat plugin owns the chat interactions ported here: yield when it is on the page.
+    // The peer chat plugin owns the chat interactions ported here: yield when it is in the
+    // host-composed client boot graph. Do not probe its private DOM/style ids.
     const CHAT_UX_ENTRY = 'dsh-chat-ux'
     const hasChatUxPeer = () => {
-      if (document.getElementById('dsh-chat-ux-style') !== null) return true
       const entries = window.__DSH_BOOT__ && Array.isArray(window.__DSH_BOOT__.entries) ? window.__DSH_BOOT__.entries : []
       return entries.some((entry) => {
         const id = entry && typeof entry.id === 'string' ? entry.id : ''
@@ -5852,7 +5857,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
     }
     const mascotNormalizePack = async (entries, onProgress) => {
       const manifests = entries.paths.filter(path => /(^|\/)manifest\.json$/i.test(path) && !/(^|\/)__MACOSX\//.test(path))
-      if (manifests.length === 0) throw new Error('未找到 manifest.json，请选择一个角色包目录（例如 pets/gemini）')
+      if (manifests.length === 0) throw new Error('未找到 manifest.json，请选择一个包含 manifest.json 的角色包目录')
       if (manifests.length > 1) throw new Error('检测到多个角色包，请一次只导入一个角色包目录或 ZIP')
       const manifestPath = manifests[0]
       const prefix = manifestPath.slice(0, -'manifest.json'.length)
@@ -6011,7 +6016,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         for (let attempt = 1; attempt < 100; attempt += 1) {
           const suffix = attempt === 1 ? '-copy' : `-copy-${attempt}`
           const candidate = `${suffixBase.slice(0, 48 - suffix.length)}${suffix}`
-          if (THEME_ID_PATTERN.test(candidate) && !BUILTIN_THEME_IDS.has(candidate) && !THEME_BY_ID.has(candidate) && candidate !== 'import') return candidate
+          if (THEME_ID_PATTERN.test(candidate) && !RESERVED_THEME_IDS.has(candidate) && !THEME_BY_ID.has(candidate) && candidate !== 'import') return candidate
         }
         return `theme-copy-${Date.now().toString(36).slice(-6)}`
       }

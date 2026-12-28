@@ -19,15 +19,15 @@ const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
 
 const EXPECT = {
-  deepseek: {
+  sapphire: {
     light: { bg: 'rgb(225, 236, 249)', border: 'rgb(189, 212, 238)', text: 'rgb(18, 23, 38)', code: 'rgba(27, 39, 75, 0.08)', gold: 'rgb(208, 161, 80)' },
     dark: { bg: 'rgb(19, 30, 54)', border: 'rgb(40, 69, 117)', text: 'rgb(182, 190, 204)', code: 'rgb(11, 18, 34)', gold: 'rgb(208, 161, 80)' },
   },
-  gemini: {
+  violet: {
     light: { bg: 'rgb(234, 227, 250)', border: 'rgb(208, 194, 240)', text: 'rgb(17, 11, 34)', code: 'rgba(30, 20, 56, 0.08)', gold: 'rgb(236, 169, 56)' },
     dark: { bg: 'rgb(27, 19, 51)', border: 'rgb(63, 46, 115)', text: 'rgb(193, 187, 210)', code: 'rgb(16, 10, 32)', gold: 'rgb(236, 169, 56)' },
   },
-  kimi: {
+  nocturne: {
     light: { bg: 'rgb(228, 232, 250)', border: 'rgb(197, 204, 232)', text: 'rgb(18, 20, 41)', code: 'rgba(31, 36, 77, 0.08)', gold: 'rgb(217, 190, 122)' },
     dark: { bg: 'rgb(22, 27, 56)', border: 'rgb(58, 63, 115)', text: 'rgb(187, 194, 210)', code: 'rgb(13, 16, 36)', gold: 'rgb(217, 190, 122)' },
   },
@@ -90,7 +90,7 @@ try {
     await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)
-    await replaceHostPrefs(page, { composerScope: 'all', palette: 'deepseek' })
+    await replaceHostPrefs(page, { composerScope: 'all', palette: 'sapphire' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(500)
@@ -101,7 +101,7 @@ try {
     await page.waitForSelector('[data-message-bubble]', { timeout: 10000 })
     await page.waitForTimeout(600)
 
-    for (const palette of ['deepseek', 'gemini', 'kimi']) {
+    for (const palette of ['sapphire', 'violet', 'nocturne']) {
       await setPrefs(page, { palette })
       const b = await readBubble(page)
       const e = EXPECT[palette][mode]
@@ -117,7 +117,7 @@ try {
         && b.after.radius === '10px' && b.after.left === e.gold && b.after.top === e.gold
         && b.code !== null && b.code.bg === e.code
         && b.code.padding === '1px 5px' && b.code.radius === '4px', b)
-      if (palette === 'deepseek') {
+      if (palette === 'sapphire') {
         await page.evaluate(() => { const sc = document.querySelector('[data-conversation-scroll]'); if (sc) sc.scrollTop = 0 })
         await page.waitForTimeout(400)
         await page.screenshot({ path: path.join(SHOTS, `bubble-${mode}.png`) })

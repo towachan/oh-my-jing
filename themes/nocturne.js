@@ -1,7 +1,7 @@
-// Theme preset: Nocturne Blue (kimi).
+// Theme preset: Nocturne Blue (nocturne).
 // Edit this file, then run `node scripts/build-client.mjs` to inline the config into client.js.
 export default {
-  "id": "kimi",
+  "id": "nocturne",
   "name": {
     "zh": "夜曲蓝",
     "en": "Nocturne Blue"

@@ -14,7 +14,7 @@ import { MAX_THEME_FILE_BYTES } from '../src/themes/store.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const clientSource = readFileSync(join(root, 'client.js'), 'utf8')
-const builtInIds = themeConfig.themes.map((theme) => theme.id)
+const builtInIds = [...themeConfig.themes.map((theme) => theme.id), ...Object.keys(themeConfig.legacyThemeIds ?? {})]
 const defaults = themeConfig.design.defaults
 const baseTheme = () => { const theme = structuredClone(themeConfig.themes[0]); theme.id = 'custom-ocean'; return theme }
 const owner = { principal: { kind: 'owner' }, signal: { aborted: false } }
@@ -128,8 +128,10 @@ test('theme store writes envelopes, lists sorted valid themes and isolates bad f
     assert.deepEqual(listed.themes.map((entry) => entry.id), ['alpha-theme', 'custom-ocean'])
     assert.deepEqual(listed.errors, [])
     await assert.rejects(() => store.import(theme), (error) => error instanceof ThemeStoreError && error.status === 409 && error.code === 'theme-exists')
-    const reserved = baseTheme(); reserved.id = 'deepseek'
+    const reserved = baseTheme(); reserved.id = 'sapphire'
     await assert.rejects(() => store.import(reserved), (error) => error.status === 400 && error.code === 'reserved-id')
+    const legacyReserved = baseTheme(); legacyReserved.id = 'deepseek'
+    await assert.rejects(() => store.import(legacyReserved), (error) => error.status === 400 && error.code === 'reserved-id')
     const imported = baseTheme(); imported.id = 'import'
     await assert.rejects(() => store.import(imported), (error) => error.status === 400 && error.code === 'reserved-id')
     const mismatch = baseTheme(); mismatch.id = 'other-id'
@@ -146,6 +148,7 @@ test('theme store writes envelopes, lists sorted valid themes and isolates bad f
     await assert.rejects(() => store.delete('missing'), (error) => error.status === 404)
     await store.delete('custom-ocean')
     assert.equal(readdirSync(dir).includes('custom-ocean.json'), false)
+    await assert.rejects(() => store.delete('sapphire'), (error) => error.status === 400 && error.code === 'reserved-id')
     await assert.rejects(() => store.delete('deepseek'), (error) => error.status === 400 && error.code === 'reserved-id')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
@@ -270,8 +273,8 @@ test('client external-theme validator rejects bypass negatives', () => {
     return override
   }
   const resolveDesign = (theme) => merge(themeConfig.design.defaults, theme?.design)
-  const runtime = new Function('THEME_ID_PATTERN', 'BUILTIN_THEME_IDS', 'resolveDesign', `${clientSource.slice(start, end)}; return { isSafeExternalTheme, sanitizeExternalTheme, customCssError }`)(
-    /^[a-z0-9][a-z0-9_-]{0,47}$/, new Set(builtInIds), resolveDesign,
+  const runtime = new Function('THEME_ID_PATTERN', 'BUILTIN_THEME_IDS', 'RESERVED_THEME_IDS', 'resolveDesign', `${clientSource.slice(start, end)}; return { isSafeExternalTheme, sanitizeExternalTheme, customCssError }`)(
+    /^[a-z0-9][a-z0-9_-]{0,47}$/, new Set(builtInIds), new Set(builtInIds), resolveDesign,
   )
   const base = baseTheme()
   assert.equal(runtime.isSafeExternalTheme(base), true)
@@ -281,6 +284,8 @@ test('client external-theme validator rejects bypass negatives', () => {
   assert.equal(runtime.isSafeExternalTheme(quote), false)
   const reserved = baseTheme(); reserved.id = 'import'
   assert.equal(runtime.isSafeExternalTheme(reserved), false)
+  const legacyReserved = baseTheme(); legacyReserved.id = 'deepseek'
+  assert.equal(runtime.isSafeExternalTheme(legacyReserved), false)
   const badDesign = baseTheme(); badDesign.design = { motion: { rowEnterMs: 0, rowEnterEase: 'not-an-easing' } }
   assert.equal(runtime.isSafeExternalTheme(badDesign), false)
   const badDock = baseTheme(); badDock.design = { dock: { cacheHitStops: [99, 95] } }

@@ -1,7 +1,7 @@
-// Theme preset: Deep Sapphire (deepseek).
+// Theme preset: Deep Sapphire (sapphire).
 // Edit this file, then run `node scripts/build-client.mjs` to inline the config into client.js.
 export default {
-  "id": "deepseek",
+  "id": "sapphire",
   "name": {
     "zh": "深海蓝",
     "en": "Deep Sapphire"

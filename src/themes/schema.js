@@ -402,6 +402,14 @@ function validateThemeConfig(config) {
     ids.add(theme.id)
   }
   if (typeof config.defaultTheme !== 'string' || !ids.has(config.defaultTheme)) fail('defaultTheme must reference a theme id')
+  if (config.legacyThemeIds !== undefined) {
+    if (!isPlainObject(config.legacyThemeIds)) fail('legacyThemeIds must be an object')
+    for (const [from, to] of Object.entries(config.legacyThemeIds)) {
+      if (!ID_RE.test(from)) fail(`legacyThemeIds.${from} is not a valid theme id`)
+      if (ids.has(from)) fail(`legacyThemeIds.${from} must not shadow a built-in theme id`)
+      if (typeof to !== 'string' || !ids.has(to)) fail(`legacyThemeIds.${from} must reference a built-in theme id`)
+    }
+  }
   const fonts = config.fonts
   if (fonts === null || typeof fonts !== 'object' || Array.isArray(fonts)) fail('fonts must be an object')
   if (!Array.isArray(fonts.schemes) || fonts.schemes.length === 0) fail('fonts.schemes must be a non-empty array')

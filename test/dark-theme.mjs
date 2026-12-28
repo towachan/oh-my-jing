@@ -284,14 +284,14 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 15000 })
   await page.waitForTimeout(300)
 
-  await setPrefs(page, { palette: 'gemini' })
-  const gemini = await readHero()
-  check('gemini switches glow/glass/art vars', gemini.glow1 === 'rgba(100, 75, 180, 0.22)' && gemini.glass === 'rgba(26, 22, 36, 0.72)'
-    && gemini.art !== hero.art, { glow1: gemini.glow1, glass: gemini.glass, artChanged: gemini.art !== hero.art })
-  await setPrefs(page, { palette: 'kimi' })
-  const kimi = await readHero()
-  check('kimi switches glow/glass/art vars', kimi.glow1 === 'rgba(122, 114, 184, 0.22)' && kimi.glass === 'rgba(24, 28, 39, 0.72)'
-    && kimi.art !== gemini.art && kimi.art !== hero.art, { glow1: kimi.glow1, glass: kimi.glass })
+  await setPrefs(page, { palette: 'violet' })
+  const violet = await readHero()
+  check('violet switches glow/glass/art vars', violet.glow1 === 'rgba(100, 75, 180, 0.22)' && violet.glass === 'rgba(26, 22, 36, 0.72)'
+    && violet.art !== hero.art, { glow1: violet.glow1, glass: violet.glass, artChanged: violet.art !== hero.art })
+  await setPrefs(page, { palette: 'nocturne' })
+  const nocturne = await readHero()
+  check('nocturne switches glow/glass/art vars', nocturne.glow1 === 'rgba(122, 114, 184, 0.22)' && nocturne.glass === 'rgba(24, 28, 39, 0.72)'
+    && nocturne.art !== violet.art && nocturne.art !== hero.art, { glow1: nocturne.glow1, glass: nocturne.glass })
 
   // Light mode: tinted wash + etched dots, frosted white glass, tinted shadows.
   const lightContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', colorScheme: 'light' })

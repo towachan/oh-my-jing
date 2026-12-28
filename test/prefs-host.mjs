@@ -82,37 +82,37 @@ try {
     await openPluginSettings(page)
     await page.locator('.dsh-jing-settings [role="switch"][aria-label="应用主题"]').click()
     await page.waitForTimeout(250)
-    await page.locator('.dsh-jing-palette[data-palette="deepseek"]').click()
+    await page.locator('.dsh-jing-palette[data-palette="sapphire"]').click()
     await page.waitForTimeout(500)
-    const reset = await waitFor(() => readHost(host.home).prefs.palette === 'deepseek', 4000, 120)
+    const reset = await waitFor(() => readHost(host.home).prefs.palette === 'sapphire', 4000, 120)
     check('explicitly choosing a built-in palette clears an unknown stored palette ID', reset
-      && readHost(host.home).prefs.palette === 'deepseek', readHost(host.home).prefs)
+      && readHost(host.home).prefs.palette === 'sapphire', readHost(host.home).prefs)
     await context.close()
   }
 
   // 3) Host prefs win over a stale localStorage cache after boot.
   clearHostPrefs(host.home)
-  seedHostPrefs(host.home, { palette: 'kimi', themeEnabled: true })
+  seedHostPrefs(host.home, { palette: 'nocturne', themeEnabled: true })
   {
-    const { context, page } = await openPage(browser, host, { initPrefs: { palette: 'gemini', themeEnabled: true } })
-    const applied = await waitFor(() => page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'kimi'))
+    const { context, page } = await openPage(browser, host, { initPrefs: { palette: 'violet', themeEnabled: true } })
+    const applied = await waitFor(() => page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'nocturne'))
     check('Host prefs override stale localStorage cache', applied)
     await context.close()
   }
 
   // 4) Host API persistence + cross-context focus readback.
   clearHostPrefs(host.home)
-  seedHostPrefs(host.home, { palette: 'deepseek', themeEnabled: true })
+  seedHostPrefs(host.home, { palette: 'sapphire', themeEnabled: true })
   {
     const a = await openPage(browser, host)
-    await patchHostPrefs(a.page, { palette: 'kimi' })
+    await patchHostPrefs(a.page, { palette: 'nocturne' })
     const b = await openPage(browser, host)
-    const bApplied = await waitFor(() => b.page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'kimi'))
+    const bApplied = await waitFor(() => b.page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'nocturne'))
     check('another browser context loads Host prefs', bApplied)
-    await patchHostPrefs(a.page, { palette: 'gemini' })
+    await patchHostPrefs(a.page, { palette: 'violet' })
     await new Promise((resolve) => setTimeout(resolve, 1700))
     await b.page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    const synced = await waitFor(() => b.page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'gemini'), 6000, 150)
+    const synced = await waitFor(() => b.page.evaluate(() => document.body.getAttribute('data-dsh-jing-palette') === 'violet'), 6000, 150)
     check('focus readback syncs a remote Host change into an already-open context', synced)
     check('Host file keeps the latest revision', readHost(host.home).revision >= 3)
     await a.context.close()
@@ -121,7 +121,7 @@ try {
 
   // 5) Offline write keeps local cache/pending, then syncs after recovery via focus readback.
   clearHostPrefs(host.home)
-  seedHostPrefs(host.home, { palette: 'deepseek', themeEnabled: true })
+  seedHostPrefs(host.home, { palette: 'sapphire', themeEnabled: true })
   {
     const { context, page } = await openPage(browser, host)
     await openPluginSettings(page)
@@ -130,20 +130,20 @@ try {
       if (failWrites && route.request().method() !== 'GET') return route.abort()
       return route.continue()
     })
-    await page.locator('.dsh-jing-palette[data-palette="gemini"]').click()
+    await page.locator('.dsh-jing-palette[data-palette="violet"]').click()
     await page.waitForTimeout(500)
     const local = await page.evaluate(() => ({
       prefs: JSON.parse(localStorage.getItem('oh-my-jing:prefs') || '{}'),
       pending: localStorage.getItem('oh-my-jing:prefs:pending'),
     }))
-    check('failed Host write keeps local prefs and pending patch', local.prefs.palette === 'gemini'
-      && local.pending !== null && JSON.parse(local.pending).palette === 'gemini'
-      && readHost(host.home).prefs.palette === 'deepseek', { local, host: readHost(host.home).prefs })
+    check('failed Host write keeps local prefs and pending patch', local.prefs.palette === 'violet'
+      && local.pending !== null && JSON.parse(local.pending).palette === 'violet'
+      && readHost(host.home).prefs.palette === 'sapphire', { local, host: readHost(host.home).prefs })
     failWrites = false
     await page.unroute('**/oh-my-jing/prefs')
     await new Promise((resolve) => setTimeout(resolve, 1700))
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    const synced = await waitFor(() => readHost(host.home).prefs.palette === 'gemini', 6000, 150)
+    const synced = await waitFor(() => readHost(host.home).prefs.palette === 'violet', 6000, 150)
     const pendingAfter = await page.evaluate(() => localStorage.getItem('oh-my-jing:prefs:pending'))
     check('focus readback flushes pending local prefs after Host recovery', synced && pendingAfter === null, { synced, pendingAfter, host: readHost(host.home).prefs })
     await context.close()

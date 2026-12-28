@@ -752,7 +752,10 @@ export function apply(ctx, pluginConfig) {
     try {
       store = createThemesStore({
         dir: resolveThemesDir(ctx),
-        builtInIds: Array.isArray(themeConfig.themes) ? themeConfig.themes.map((theme) => theme.id) : [],
+        builtInIds: [
+          ...(Array.isArray(themeConfig.themes) ? themeConfig.themes.map((theme) => theme.id) : []),
+          ...(themeConfig.legacyThemeIds !== null && typeof themeConfig.legacyThemeIds === 'object' ? Object.keys(themeConfig.legacyThemeIds) : []),
+        ],
         designDefaults: themeConfig.design?.defaults ?? null,
         logger: ctx?.logger,
       })

@@ -91,7 +91,7 @@ try {
   await openSettings(page)
 
   const initial = await readThemeUi(page)
-  check('B1 settings starts with only the three built-in themes and theme tools', initial.cards.join(',') === 'deepseek,gemini,kimi'
+  check('B1 settings starts with only the three built-in themes and theme tools', initial.cards.join(',') === 'sapphire,violet,nocturne'
     && (await page.locator('.dsh-jing-theme-tools .dsh-jing-theme-button').count()) === 3, initial)
 
   // Import a valid custom theme through the real file input + editor.
@@ -213,8 +213,8 @@ try {
   await page.locator('.dsh-jing-palette-card[data-theme-id="ocean"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '删除' }).click()
   await waitFor(async () => !(await readThemeUi(page)).cards.includes('ocean'))
   const deleted = await readThemeUi(page)
-  check('deleting the selected external theme falls back to the default and clears its file/cache', deleted.bodyPalette === 'deepseek'
-    && deleted.prefs.palette === 'deepseek' && !fs.existsSync(hostFile)
+  check('deleting the selected external theme falls back to the default and clears its file/cache', deleted.bodyPalette === 'sapphire'
+    && deleted.prefs.palette === 'sapphire' && !fs.existsSync(hostFile)
     && deleted.cache === null, deleted)
 
   // A valid but missing palette id is preserved on startup and only reset by explicit user action.
@@ -224,21 +224,21 @@ try {
   await page.waitForTimeout(700)
   await openSettings(page)
   const missing = await readThemeUi(page)
-  check('unknown external palette stays selected, falls back visually and shows a hint', missing.bodyPalette === 'deepseek'
+  check('unknown external palette stays selected, falls back visually and shows a hint', missing.bodyPalette === 'sapphire'
     && missing.prefs.palette === 'missing-theme' && missing.missing !== null && missing.missing.includes('missing-theme'), missing)
   await page.locator('.dsh-jing-theme-missing .dsh-jing-theme-button').click()
-  await waitFor(async () => (await readThemeUi(page)).prefs.palette === 'deepseek')
-  check('the hint action writes the default theme explicitly', (await readThemeUi(page)).prefs.palette === 'deepseek')
+  await waitFor(async () => (await readThemeUi(page)).prefs.palette === 'sapphire')
+  check('the hint action writes the default theme explicitly', (await readThemeUi(page)).prefs.palette === 'sapphire')
 
   // Mobile layout with external cards/tools/editor stays inside the viewport.
   await page.locator('.dsh-jing-theme-tools .dsh-jing-theme-button', { hasText: '复制为自定义' }).click()
   await page.locator('.dsh-jing-theme-save').click()
-  await waitFor(async () => (await readThemeUi(page)).cards.includes('deepseek-copy'))
+  await waitFor(async () => (await readThemeUi(page)).cards.includes('sapphire-copy'))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(350)
   const mobile = await readThemeUi(page)
   check('settings with custom theme cards/tools/editor fits a 390px viewport', mobile.docW <= mobile.vw && mobile.settingsW <= mobile.settingsC + 1
-    && mobile.cards.includes('deepseek-copy'), mobile)
+    && mobile.cards.includes('sapphire-copy'), mobile)
   await page.screenshot({ path: path.join(SHOTS, 'themes-b1-mobile-settings.png') })
 
   // Reload keeps the selected copy from Host and cache.
@@ -246,8 +246,8 @@ try {
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(700)
   const reloaded = await page.evaluate(() => ({ bodyPalette: document.body.getAttribute('data-dsh-jing-palette'), cache: localStorage.getItem('oh-my-jing:theme-cache') }))
-  check('selected custom theme persists across reload through Host/cache', reloaded.bodyPalette === 'deepseek-copy' && reloaded.cache !== null
-    && JSON.parse(reloaded.cache).theme.id === 'deepseek-copy', reloaded)
+  check('selected custom theme persists across reload through Host/cache', reloaded.bodyPalette === 'sapphire-copy' && reloaded.cache !== null
+    && JSON.parse(reloaded.cache).theme.id === 'sapphire-copy', reloaded)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3))
   const failed = checks.filter((c) => !c.ok)

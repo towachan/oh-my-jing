@@ -1,7 +1,7 @@
-// Theme preset: Celestial Violet (gemini).
+// Theme preset: Celestial Violet (violet).
 // Edit this file, then run `node scripts/build-client.mjs` to inline the config into client.js.
 export default {
-  "id": "gemini",
+  "id": "violet",
   "name": {
     "zh": "星界紫",
     "en": "Celestial Violet"

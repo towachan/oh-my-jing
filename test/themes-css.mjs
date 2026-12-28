@@ -88,8 +88,8 @@ try {
     && await page.evaluate(() => getComputedStyle(document.querySelector('.dsh-jing-settings')).display !== 'none'), injected)
 
   // Switching to a built-in theme removes the custom style; switching back re-injects it.
-  await page.locator('.dsh-jing-palette[data-palette="deepseek"]').click()
-  await waitFor(async () => (await readCssState(page)).palette === 'deepseek')
+  await page.locator('.dsh-jing-palette[data-palette="sapphire"]').click()
+  await waitFor(async () => (await readCssState(page)).palette === 'sapphire')
   check('switching to a built-in theme removes customCss style', (await readCssState(page)).exists === false)
   await page.locator('.dsh-jing-palette[data-palette="css-theme"]').click()
   await waitFor(async () => (await readCssState(page)).palette === 'css-theme')
@@ -146,10 +146,10 @@ try {
   // Deleting the current theme removes the style and returns to default.
   page.once('dialog', (dialog) => { void dialog.accept() })
   await page.locator('.dsh-jing-palette-card[data-theme-id="css-theme"] .dsh-jing-palette-actions .dsh-jing-theme-button', { hasText: '删除' }).click()
-  await waitFor(async () => (await readCssState(page)).palette === 'deepseek')
+  await waitFor(async () => (await readCssState(page)).palette === 'sapphire')
   const afterDelete = await readCssState(page)
   check('deleting the selected external theme removes customCss and falls back to default', afterDelete.exists === false
-    && afterDelete.palette === 'deepseek' && afterDelete.prefs.palette === 'deepseek', afterDelete)
+    && afterDelete.palette === 'sapphire' && afterDelete.prefs.palette === 'sapphire', afterDelete)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3))
   const failed = checks.filter((c) => !c.ok)

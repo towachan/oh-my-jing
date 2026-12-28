@@ -35,7 +35,7 @@ test('snapshot route exposes the monitor contract, owner auth and read-only head
     assert.ok(Array.isArray(data.services_system))
     assert.equal(typeof data.containers_ready, 'boolean')
     assert.equal(typeof data.updated_at, 'number')
-    // Disk percent follows the used/(used+bavail) metric formula (not used/total).
+    // Disk percent follows used/(used+bavail) (not used/total).
     for (const disk of data.disks) {
       assert.ok(disk.percent >= 0 && disk.percent <= 100)
       assert.ok(disk.used <= disk.total)

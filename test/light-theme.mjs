@@ -91,45 +91,45 @@ try {
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
   await page.waitForTimeout(700)
 
-  const deepseek = await readSurfaces(page)
-  check('light flow panel is flat frosted glass (no shadow)', deepseek.panelBg === 'rgba(255, 255, 255, 0.48)'
-    && (deepseek.panelBackdrop ?? '').includes('blur(24px)')
-    && deepseek.panelShadow === 'none' && (deepseek.panelBorder ?? '').includes('rgba('), deepseek)
-  check('light conversation pill is flat frosted acrylic (no shadow)', (deepseek.pillBg ?? '').startsWith('rgba(255, 255, 255,')
-    && alphaOf(deepseek.pillBg) < 1 && alphaOf(deepseek.pillBg) > 0.4
-    && (deepseek.pillBackdrop ?? '').includes('blur(20px)') && deepseek.pillShadow === 'none', deepseek)
-  check('light header uses flat glass + global 2px rim (no diffuse glow/shadow)', (deepseek.headerBg ?? '').startsWith('rgba(255, 255, 255,')
-    && (deepseek.headerBackdrop ?? '').includes('blur(24px)')
-    && deepseek.headerShadow === 'none'
-    && deepseek.headerAfterContent !== 'none' && (deepseek.headerAfterBackdrop ?? '').includes('blur(12px)')
-    && (deepseek.headerAfterMask ?? '').includes('linear-gradient')
-    && deepseek.rimH === '2px' && (deepseek.rimBg ?? '').includes('linear-gradient') && deepseek.rimPos === 'fixed'
-    && deepseek.headerBg !== deepseek.sidebarBg
-    && (deepseek.sidebarBg ?? '').startsWith('rgba(') && alphaOf(deepseek.sidebarBg) < 1
-    && (deepseek.sidebarBackdrop ?? '').includes('blur(20px)'), deepseek)
-  check('light conversation outer background carries bottom-right line art', (deepseek.contentLineMask ?? '').includes('url(')
-    && deepseek.contentLineOpacity === '0.24'
-    && (deepseek.contentLineSize ?? '').includes('340px')
-    && (deepseek.contentLinePosition ?? '').includes('28px') && (deepseek.contentLinePosition ?? '').includes('148px')
-    && (deepseek.sidebarLineMask ?? '').includes('url(') && deepseek.sidebarLineOpacity === '0.22', deepseek)
-  check('active conversation column no longer paints line art inside the panel', deepseek.columnLineBg === 'none', deepseek.columnLineBg)
-  check('light composer seat is transparent blurred glass over the canvas', deepseek.seatBg === 'rgba(0, 0, 0, 0)'
-    && (deepseek.seatBackdrop ?? '').includes('blur(20px)'), { bg: deepseek.seatBg, backdrop: deepseek.seatBackdrop })
+  const sapphire = await readSurfaces(page)
+  check('light flow panel is flat frosted glass (no shadow)', sapphire.panelBg === 'rgba(255, 255, 255, 0.48)'
+    && (sapphire.panelBackdrop ?? '').includes('blur(24px)')
+    && sapphire.panelShadow === 'none' && (sapphire.panelBorder ?? '').includes('rgba('), sapphire)
+  check('light conversation pill is flat frosted acrylic (no shadow)', (sapphire.pillBg ?? '').startsWith('rgba(255, 255, 255,')
+    && alphaOf(sapphire.pillBg) < 1 && alphaOf(sapphire.pillBg) > 0.4
+    && (sapphire.pillBackdrop ?? '').includes('blur(20px)') && sapphire.pillShadow === 'none', sapphire)
+  check('light header uses flat glass + global 2px rim (no diffuse glow/shadow)', (sapphire.headerBg ?? '').startsWith('rgba(255, 255, 255,')
+    && (sapphire.headerBackdrop ?? '').includes('blur(24px)')
+    && sapphire.headerShadow === 'none'
+    && sapphire.headerAfterContent !== 'none' && (sapphire.headerAfterBackdrop ?? '').includes('blur(12px)')
+    && (sapphire.headerAfterMask ?? '').includes('linear-gradient')
+    && sapphire.rimH === '2px' && (sapphire.rimBg ?? '').includes('linear-gradient') && sapphire.rimPos === 'fixed'
+    && sapphire.headerBg !== sapphire.sidebarBg
+    && (sapphire.sidebarBg ?? '').startsWith('rgba(') && alphaOf(sapphire.sidebarBg) < 1
+    && (sapphire.sidebarBackdrop ?? '').includes('blur(20px)'), sapphire)
+  check('light conversation outer background carries bottom-right line art', (sapphire.contentLineMask ?? '').includes('url(')
+    && sapphire.contentLineOpacity === '0.24'
+    && (sapphire.contentLineSize ?? '').includes('340px')
+    && (sapphire.contentLinePosition ?? '').includes('28px') && (sapphire.contentLinePosition ?? '').includes('148px')
+    && (sapphire.sidebarLineMask ?? '').includes('url(') && sapphire.sidebarLineOpacity === '0.22', sapphire)
+  check('active conversation column no longer paints line art inside the panel', sapphire.columnLineBg === 'none', sapphire.columnLineBg)
+  check('light composer seat is transparent blurred glass over the canvas', sapphire.seatBg === 'rgba(0, 0, 0, 0)'
+    && (sapphire.seatBackdrop ?? '').includes('blur(20px)'), { bg: sapphire.seatBg, backdrop: sapphire.seatBackdrop })
   await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-chat.png') })
 
-  await setPrefs(page, { palette: 'gemini' })
-  const gemini = await readSurfaces(page)
-  check('gemini light sidebar/panel border switch palette tint', gemini.sidebarBg !== deepseek.sidebarBg
-    && (gemini.panelBorder ?? '').includes('rgba(17, 11, 34') && gemini.panelShadow === 'none'
-    && gemini.contentLineMask !== deepseek.contentLineMask, gemini)
-  await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-gemini.png') })
+  await setPrefs(page, { palette: 'violet' })
+  const violet = await readSurfaces(page)
+  check('violet light sidebar/panel border switch palette tint', violet.sidebarBg !== sapphire.sidebarBg
+    && (violet.panelBorder ?? '').includes('rgba(17, 11, 34') && violet.panelShadow === 'none'
+    && violet.contentLineMask !== sapphire.contentLineMask, violet)
+  await page.screenshot({ path: path.join(SHOTS, 'light-atmosphere-violet.png') })
 
-  await setPrefs(page, { palette: 'kimi' })
-  const kimi = await readSurfaces(page)
-  check('kimi light sidebar/panel border switch palette tint', kimi.sidebarBg !== deepseek.sidebarBg
-    && kimi.sidebarBg !== gemini.sidebarBg
-    && (kimi.panelBorder ?? '').includes('rgba(18, 20, 41') && kimi.panelShadow === 'none'
-    && kimi.contentLineMask !== deepseek.contentLineMask && kimi.contentLineMask !== gemini.contentLineMask, kimi)
+  await setPrefs(page, { palette: 'nocturne' })
+  const nocturne = await readSurfaces(page)
+  check('nocturne light sidebar/panel border switch palette tint', nocturne.sidebarBg !== sapphire.sidebarBg
+    && nocturne.sidebarBg !== violet.sidebarBg
+    && (nocturne.panelBorder ?? '').includes('rgba(18, 20, 41') && nocturne.panelShadow === 'none'
+    && nocturne.contentLineMask !== sapphire.contentLineMask && nocturne.contentLineMask !== violet.contentLineMask, nocturne)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)

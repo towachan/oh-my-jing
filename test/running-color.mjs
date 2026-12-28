@@ -58,7 +58,7 @@ try {
   host = await startHost({ mockUrl: mock.url })
   browser = await chromium.launch()
   for (const mode of ['light', 'dark']) {
-    const palette = mode === 'light' ? 'deepseek' : 'gemini'
+    const palette = mode === 'light' ? 'sapphire' : 'violet'
     const options = [
       { value: 'brand', token: '--dsw-alias-button-primary-fill' },
       { value: 'link', token: '--dsw-alias-link' },
@@ -106,7 +106,7 @@ try {
       check(`${mode}/${palette}/${option.value}: running line is larger with shimmer sweep`, r.statusFont === '14px'
         && (r.textAnim ?? '').includes('shimmer') && (r.textBg ?? '').includes('linear-gradient'),
       { font: r.statusFont, anim: r.textAnim, bg: (r.textBg ?? '').slice(0, 140) })
-      if (palette === 'deepseek') {
+      if (palette === 'sapphire') {
         check(`${mode}/${palette}: host running icon is kept (no pseudo mask)`, r.childDisplay !== 'none'
           && (r.iconBefore === 'none' || r.iconBefore === 'normal' || r.iconBefore === null), { ...r })
       } else {
@@ -118,7 +118,7 @@ try {
       await context.close()
     }
   }
-  for (const extra of [{ palette: 'kimi', animation: 'float', reducedMotion: 'no-preference' }, { palette: 'kimi', animation: 'none', reducedMotion: 'reduce' }]) {
+  for (const extra of [{ palette: 'nocturne', animation: 'float', reducedMotion: 'no-preference' }, { palette: 'nocturne', animation: 'none', reducedMotion: 'reduce' }]) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN', colorScheme: 'light', reducedMotion: extra.reducedMotion })
     const page = await context.newPage()
     await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })

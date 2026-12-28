@@ -290,20 +290,20 @@ try {
     && JSON.stringify(s?.visibleGroups) === JSON.stringify(['输入框', '聊天区动效', '阅读与滚动']), { tabs: s?.tabs, visible: s?.visibleGroups })
   await activateTab('appearance')
   s = await readSettings()
-  check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["deepseek","gemini","kimi"]', s?.palettes)
+  check('three palettes offered', JSON.stringify(s?.palettes?.options) === '["sapphire","violet","nocturne"]', s?.palettes)
   check('palette labels', JSON.stringify(s?.palettes?.labels) === '["深海蓝","星界紫","夜曲蓝"]', s?.palettes?.labels)
-  check('default palette deepseek', s?.palettes?.active === 'deepseek' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
-  await clickPalette('gemini')
+  check('default palette sapphire', s?.palettes?.active === 'sapphire' && s?.tokens?.brand === '#3464A4', { palettes: s?.palettes, tokens: s?.tokens })
+  await clickPalette('violet')
   s = await readSettings()
-  check('palette gemini applied live', s?.prefs?.palette === 'gemini' && s?.palettes?.active === 'gemini'
+  check('palette violet applied live', s?.prefs?.palette === 'violet' && s?.palettes?.active === 'violet'
     && s?.tokens?.brand === '#644BB4' && s?.tokens?.bg === '#E1DCEC', { palettes: s?.palettes, tokens: s?.tokens })
-  await clickPalette('kimi')
+  await clickPalette('nocturne')
   s = await readSettings()
-  check('palette kimi applied live', s?.prefs?.palette === 'kimi' && s?.palettes?.active === 'kimi'
+  check('palette nocturne applied live', s?.prefs?.palette === 'nocturne' && s?.palettes?.active === 'nocturne'
     && s?.tokens?.brand === '#746CAF' && s?.tokens?.bg === '#E0E2EC', { palettes: s?.palettes, tokens: s?.tokens })
-  await clickPalette('deepseek')
+  await clickPalette('sapphire')
   s = await readSettings()
-  check('palette deepseek back', s?.prefs?.palette === 'deepseek' && s?.tokens?.brand === '#3464A4', s?.tokens)
+  check('palette sapphire back', s?.prefs?.palette === 'sapphire' && s?.tokens?.brand === '#3464A4', s?.tokens)
   check('monitor settings group present', await page.locator('.dsh-jing-settings-group-title', { hasText: '系统监控' }).count() === 1)
   check('monitor switches default off', s?.switches.find((x) => x.label === '启用系统监控')?.checked === false
     && s?.switches.find((x) => x.label === '启用 journalctl 日志')?.checked === false
@@ -565,7 +565,7 @@ try {
   await shot('03-custom')
 
   // Palette joins the persisted preferences.
-  await clickPalette('gemini')
+  await clickPalette('violet')
 
   // Reload: prefs and controls persist.
   await page.reload({ waitUntil: 'domcontentloaded' })
@@ -584,18 +584,18 @@ try {
     && s?.prefs?.runningColor === 'warm' && s?.runningColorAttr === 'warm', { prefs: s?.prefs, attr: s?.runningColorAttr })
   check('persist caretMotion off', s?.segments.find((x) => x.label === '光标动画')?.active === '直接跳到'
     && s?.prefs?.caretMotion === 'off', s?.prefs)
-  check('persist palette gemini', s?.palettes?.active === 'gemini' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
+  check('persist palette violet', s?.palettes?.active === 'violet' && s?.tokens?.brand === '#644BB4', { palettes: s?.palettes, tokens: s?.tokens })
   check('persist composer scope conversation', s?.segments.find((x) => x.label === '重绘范围')?.active === '仅对话' && s?.prefs?.composerScope === 'conversation', s?.prefs)
   check('persist composer gap compact', s?.segments.find((x) => x.label === '底部间距')?.active === '紧凑' && s?.prefs?.composerBottomGap === 'compact', s?.prefs)
   await shot('04-after-reload')
-  await clickPalette('deepseek')
+  await clickPalette('sapphire')
   await clickSegment('重绘范围', '关闭')
   await clickSegment('过程行布局', '平铺')
   await clickSegment('运行状态颜色', '发送按钮色')
   await clickSegment('光标动画', '跟随滑动')
   await clickSwitch('重绘提问卡片')
   s = await readSettings()
-  check('palette back to deepseek', s?.tokens?.brand === '#3464A4', s?.tokens)
+  check('palette back to sapphire', s?.tokens?.brand === '#3464A4', s?.tokens)
   check('questionCard restored on after reload', s?.prefs?.questionCard === true && s?.switches.find((x) => x.label === '重绘提问卡片')?.checked === true, s?.prefs)
   check('processRows reset flat after reload', s?.prefs?.processRows === 'flat' && s?.processColumnAttr === false, s?.prefs)
   check('runningColor reset brand after reload', s?.prefs?.runningColor === 'brand'
@@ -661,9 +661,9 @@ try {
 
   // Contrast checks across all three palettes in light and dark.
   const expected = {
-    deepseek: { light: ['#3464A4', '#DDE3EE', '#E3E8F2'], dark: ['#3464A4', '#07080B', '#0F1115'] },
-    gemini: { light: ['#644BB4', '#E1DCEC', '#E6E2F0'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
-    kimi: { light: ['#746CAF', '#E0E2EC', '#E5E7F0'], dark: ['#746CAF', '#07080C', '#0E1017'] },
+    sapphire: { light: ['#3464A4', '#DDE3EE', '#E3E8F2'], dark: ['#3464A4', '#07080B', '#0F1115'] },
+    violet: { light: ['#644BB4', '#E1DCEC', '#E6E2F0'], dark: ['#644BB4', '#08060C', '#0F0C15'] },
+    nocturne: { light: ['#746CAF', '#E0E2EC', '#E5E7F0'], dark: ['#746CAF', '#07080C', '#0E1017'] },
   }
   const tokenPair = () => page.evaluate(() => {
     const cs = getComputedStyle(document.body)
@@ -674,7 +674,7 @@ try {
     }
   })
   await openSettings()
-  for (const palette of ['deepseek', 'gemini', 'kimi']) {
+  for (const palette of ['sapphire', 'violet', 'nocturne']) {
     await clickPalette(palette)
     const tokens = await tokenPair()
     check(`light ${palette} tokens`, tokens.brand === expected[palette].light[0] && tokens.bg === expected[palette].light[1] && tokens.flow === expected[palette].light[2], tokens)
@@ -685,7 +685,7 @@ try {
   }
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForTimeout(400)
-  for (const palette of ['deepseek', 'gemini', 'kimi']) {
+  for (const palette of ['sapphire', 'violet', 'nocturne']) {
     await clickPalette(palette)
     const tokens = await tokenPair()
     check(`dark ${palette} tokens`, tokens.brand === expected[palette].dark[0] && tokens.bg === expected[palette].dark[1] && tokens.flow === expected[palette].dark[2], tokens)

@@ -3,13 +3,18 @@
 // Edit a preset (or add one and import it here), then run
 // `node scripts/build-client.mjs` to inline the config into client.js.
 // `--check` verifies client.js is in sync.
-import deepseek from './themes/deepseek.js'
-import gemini from './themes/gemini.js'
-import kimi from './themes/kimi.js'
+import deepSapphire from './themes/sapphire.js'
+import celestialViolet from './themes/violet.js'
+import nocturneBlue from './themes/nocturne.js'
 
 export default {
   "schemaVersion": 1,
-  "defaultTheme": "deepseek",
+  "defaultTheme": "sapphire",
+  "legacyThemeIds": {
+    "deepseek": "sapphire",
+    "gemini": "violet",
+    "kimi": "nocturne"
+  },
   "fonts": {
     "defaultScheme": "builtin",
     "defaults": {
@@ -246,8 +251,8 @@ export default {
     }
   },
   "themes": [
-    deepseek,
-    gemini,
-    kimi
+    deepSapphire,
+    celestialViolet,
+    nocturneBlue
   ]
 }

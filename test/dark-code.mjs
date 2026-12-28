@@ -69,34 +69,34 @@ try {
   await page.waitForSelector('[data-code-wrap]', { timeout: 25000 })
   await page.waitForTimeout(700)
 
-  const deepseek = await readCode(page)
-  check('deepseek code body/banner are palette-tinted dark', deepseek !== null
-    && deepseek.bg === 'rgb(13, 17, 29)' && deepseek.bannerBg === 'rgb(19, 33, 48)'
-    && deepseek.radius === '8px' && deepseek.bannerBorder === '1px' && deepseek.shadow === 'none', deepseek)
-  check('code frame is flat (1px tinted border, no shadow)', deepseek !== null
-    && deepseek.shadow === 'none' && deepseek.wrapBorderWidth === '1px'
-    && (deepseek.wrapBorderColor ?? '').includes('rgba(74, 179, 214, 0.32)'), { shadow: deepseek?.shadow, border: deepseek?.wrapBorderColor, width: deepseek?.wrapBorderWidth })
-  check('inline code chip has visible palette tint', deepseek !== null && deepseek.inlineBg === 'rgb(21, 36, 57)', deepseek?.inlineBg)
-  check('code foreground uses soft cool white', deepseek !== null
-    && deepseek.preColor === 'rgb(220, 230, 245)' && deepseek.codeColor === 'rgb(220, 230, 245)', { pre: deepseek?.preColor, code: deepseek?.codeColor })
-  check('syntax tokens use pastel theme + warm gold strings', deepseek !== null
-    && deepseek.keyword === 'rgb(147, 199, 255)'
-    && deepseek.string === 'rgb(226, 188, 127)'
-    && deepseek.number === 'rgb(235, 203, 150)', { kw: deepseek?.keyword, str: deepseek?.string, num: deepseek?.number, spans: deepseek?.spans })
-  await page.screenshot({ path: path.join(SHOTS, 'dark-code-deepseek.png') })
+  const sapphire = await readCode(page)
+  check('sapphire code body/banner are palette-tinted dark', sapphire !== null
+    && sapphire.bg === 'rgb(13, 17, 29)' && sapphire.bannerBg === 'rgb(19, 33, 48)'
+    && sapphire.radius === '8px' && sapphire.bannerBorder === '1px' && sapphire.shadow === 'none', sapphire)
+  check('code frame is flat (1px tinted border, no shadow)', sapphire !== null
+    && sapphire.shadow === 'none' && sapphire.wrapBorderWidth === '1px'
+    && (sapphire.wrapBorderColor ?? '').includes('rgba(74, 179, 214, 0.32)'), { shadow: sapphire?.shadow, border: sapphire?.wrapBorderColor, width: sapphire?.wrapBorderWidth })
+  check('inline code chip has visible palette tint', sapphire !== null && sapphire.inlineBg === 'rgb(21, 36, 57)', sapphire?.inlineBg)
+  check('code foreground uses soft cool white', sapphire !== null
+    && sapphire.preColor === 'rgb(220, 230, 245)' && sapphire.codeColor === 'rgb(220, 230, 245)', { pre: sapphire?.preColor, code: sapphire?.codeColor })
+  check('syntax tokens use pastel theme + warm gold strings', sapphire !== null
+    && sapphire.keyword === 'rgb(147, 199, 255)'
+    && sapphire.string === 'rgb(226, 188, 127)'
+    && sapphire.number === 'rgb(235, 203, 150)', { kw: sapphire?.keyword, str: sapphire?.string, num: sapphire?.number, spans: sapphire?.spans })
+  await page.screenshot({ path: path.join(SHOTS, 'dark-code-sapphire.png') })
 
-  await setPalette(page, 'gemini')
-  const gemini = await readCode(page)
-  check('gemini code block switches tint and tokens', gemini !== null
-    && gemini.bg !== deepseek.bg && gemini.bannerBg !== deepseek.bannerBg
-    && gemini.keyword === 'rgb(214, 180, 255)' && gemini.preColor === 'rgb(231, 224, 245)', gemini)
-  await page.screenshot({ path: path.join(SHOTS, 'dark-code-gemini.png') })
+  await setPalette(page, 'violet')
+  const violet = await readCode(page)
+  check('violet code block switches tint and tokens', violet !== null
+    && violet.bg !== sapphire.bg && violet.bannerBg !== sapphire.bannerBg
+    && violet.keyword === 'rgb(214, 180, 255)' && violet.preColor === 'rgb(231, 224, 245)', violet)
+  await page.screenshot({ path: path.join(SHOTS, 'dark-code-violet.png') })
 
-  await setPalette(page, 'kimi')
-  const kimi = await readCode(page)
-  check('kimi code block switches tint and tokens', kimi !== null
-    && kimi.bg !== deepseek.bg && kimi.bg !== gemini.bg
-    && kimi.keyword === 'rgb(168, 185, 255)' && kimi.preColor === 'rgb(223, 231, 245)', kimi)
+  await setPalette(page, 'nocturne')
+  const nocturne = await readCode(page)
+  check('nocturne code block switches tint and tokens', nocturne !== null
+    && nocturne.bg !== sapphire.bg && nocturne.bg !== violet.bg
+    && nocturne.keyword === 'rgb(168, 185, 255)' && nocturne.preColor === 'rgb(223, 231, 245)', nocturne)
 
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   const failed = checks.filter((c) => !c.ok)
