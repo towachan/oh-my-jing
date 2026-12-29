@@ -14,8 +14,16 @@ window.__ModuleLoader__.load({
       maxTokens: 256,
       stopOnNewline: false,
       shortcut: 'ctrl+c',
+      triggerMode: 'manual',
+      sampleRate: 0.25,
+      cooldownMs: 30000,
     })
     const SHORTCUTS = new Set(['ctrl+c', 'off'])
+    const TRIGGER_MODES = new Set(['manual', 'auto'])
+    const TRIGGER_MODE_OPTIONS = [
+      ['manual', 'triggerModeManual'],
+      ['auto', 'triggerModeAuto'],
+    ]
     const SHORTCUT_OPTIONS = [
       ['ctrl+c', 'shortcutCtrlC'],
       ['off', 'shortcutOff'],
@@ -26,13 +34,14 @@ window.__ModuleLoader__.load({
       maxInputChars: [200, 20000],
       timeoutMs: [1000, 120000],
       maxTokens: [16, 2048],
+      cooldownMs: [0, 3600000],
     }
     const TEXT = {
       zh: {
         nav: 'Echo Jing',
         title: '输入建议',
         enabled: '启用输入建议',
-        enabledHint: '默认关闭。开启后，在空输入框中手动请求生成下一条消息建议；只填入输入框，不会自动发送。',
+        enabledHint: '默认关闭。开启后，在空输入框中手动请求生成下一条消息建议；也可在触发方式中开启自动触发（默认手动）；只填入输入框，不会自动发送。',
         costNote: '每次生成会调用所配模型并产生真实费用；只发送最近对话的纯文本，不发送系统提示、工具输出和附件。',
         modelNote: '模型路由由 DSH 辅助模型任务「输入建议」（input-suggestion）控制：在插件详情页的模型设置中可选择跟随共享辅助模型、主模型或固定模型；不可用时回退当前会话模型。',
         maxChars: '建议长度上限（字符）',
@@ -44,6 +53,12 @@ window.__ModuleLoader__.load({
         shortcut: '触发快捷键',
         shortcutCtrlC: 'Ctrl+C',
         shortcutOff: '关闭',
+        triggerMode: '触发方式',
+        triggerModeManual: '手动',
+        triggerModeAuto: '自动',
+        sampleRate: '自动采样率（0–1，仅自动模式）',
+        cooldownMs: '自动冷却（毫秒，仅自动模式）',
+        autoCostNote: '自动模式下，每次命中采样都会调用所配模型并产生真实费用；受采样率与同会话冷却限制。',
         save: '保存',
         saving: '保存中…',
         saved: '已保存',
@@ -65,7 +80,7 @@ window.__ModuleLoader__.load({
         nav: 'Echo Jing',
         title: 'Input suggestion',
         enabled: 'Enable input suggestions',
-        enabledHint: 'Off by default. When on, manually request a suggested next message in an empty composer; it only fills the draft and never sends it.',
+        enabledHint: 'Off by default. When on, manually request a suggested next message in an empty composer; auto trigger can be enabled in Trigger mode (manual by default); it only fills the draft and never sends it.',
         costNote: 'Each generation calls the configured model and may incur real charges. Only recent plain-text conversation is sent; system prompts, tool output and attachments are excluded.',
         modelNote: 'Model routing is controlled by the DSH auxiliary task "Input suggestion" (input-suggestion): choose the shared auxiliary model, the primary model, or a fixed model on this plugin detail page. When unavailable it falls back to the current session model.',
         maxChars: 'Suggestion length limit (characters)',
@@ -77,6 +92,12 @@ window.__ModuleLoader__.load({
         shortcut: 'Trigger shortcut',
         shortcutCtrlC: 'Ctrl+C',
         shortcutOff: 'Off',
+        triggerMode: 'Trigger mode',
+        triggerModeManual: 'Manual',
+        triggerModeAuto: 'Auto',
+        sampleRate: 'Auto sample rate (0–1, auto mode only)',
+        cooldownMs: 'Auto cooldown (ms, auto mode only)',
+        autoCostNote: 'In auto mode each sampled trigger calls the configured model and may incur real charges; limited by the sample rate and per-session cooldown.',
         save: 'Save',
         saving: 'Saving…',
         saved: 'Saved',
@@ -111,6 +132,15 @@ window.__ModuleLoader__.load({
 .echo-jing-kbd{flex:none;padding:0 5px;border:1px solid var(--dsw-alias-border-2,currentColor);border-radius:4px;color:var(--dsw-alias-label-secondary,inherit);font:inherit;font-size:11px;opacity:.8}
 .echo-jing-bar-close{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,inherit);font-size:16px;line-height:1;cursor:pointer}
 .echo-jing-bar-close:hover{background:var(--dsw-alias-bg-hover,rgba(127,127,127,.12))}
+.echo-jing-trigger[data-loading][data-loading-trigger="auto"]{cursor:pointer}
+@media (pointer: coarse), (max-width: 768px){
+.echo-jing-kbd{display:none}
+.echo-jing-trigger{width:34px;height:34px}
+.echo-jing-bar{padding:6px 10px 6px 6px}
+.echo-jing-bar-accept{min-height:40px}
+.echo-jing-bar-close{width:40px;height:40px;font-size:18px}
+.echo-jing-trigger,.echo-jing-bar-accept,.echo-jing-bar-close{touch-action:manipulation}
+}
 .echo-jing-notice{position:relative;z-index:30;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:4px 10px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-secondary,inherit);font-size:12px;line-height:18px}
 .echo-jing-settings{display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-primary,inherit)}
 .echo-jing-settings h2{margin:0;font-size:16px;font-weight:600}
@@ -136,6 +166,8 @@ window.__ModuleLoader__.load({
       if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled
       if (typeof raw.stopOnNewline === 'boolean') out.stopOnNewline = raw.stopOnNewline
       if (typeof raw.shortcut === 'string' && SHORTCUTS.has(raw.shortcut)) out.shortcut = raw.shortcut
+      if (typeof raw.triggerMode === 'string' && TRIGGER_MODES.has(raw.triggerMode)) out.triggerMode = raw.triggerMode
+      if (typeof raw.sampleRate === 'number' && Number.isFinite(raw.sampleRate) && raw.sampleRate >= 0 && raw.sampleRate <= 1) out.sampleRate = raw.sampleRate
       for (const [key, range] of Object.entries(INT_FIELDS)) {
         const value = raw[key]
         if (typeof value === 'number' && Number.isInteger(value) && value >= range[0] && value <= range[1]) out[key] = value
@@ -151,6 +183,9 @@ window.__ModuleLoader__.load({
       maxTokens: String(prefs.maxTokens),
       stopOnNewline: prefs.stopOnNewline === true,
       shortcut: prefs.shortcut,
+      triggerMode: prefs.triggerMode,
+      sampleRate: String(prefs.sampleRate),
+      cooldownMs: String(prefs.cooldownMs),
     })
     const matchesShortcut = (event, shortcut) => {
       if (shortcut === 'off') return false
@@ -214,7 +249,7 @@ window.__ModuleLoader__.load({
         let entry = entries.get(sessionId)
         if (entry === undefined) {
           entry = {
-            snapshot: { phase: 'idle', suggestion: null, notice: null },
+            snapshot: { phase: 'idle', suggestion: null, notice: null, loadingTrigger: null },
             listeners: new Set(),
             seq: 0,
             controller: null,
@@ -237,8 +272,8 @@ window.__ModuleLoader__.load({
         if (entry === undefined) return
         entry.seq += 1
         abortEntry(entry)
-        if (entry.snapshot.phase !== 'idle' || entry.snapshot.suggestion !== null || entry.snapshot.notice !== null) {
-          emitEntry(entry, { phase: 'idle', suggestion: null, notice: null })
+        if (entry.snapshot.phase !== 'idle' || entry.snapshot.suggestion !== null || entry.snapshot.notice !== null || entry.snapshot.loadingTrigger !== null) {
+          emitEntry(entry, { phase: 'idle', suggestion: null, notice: null, loadingTrigger: null })
         }
       }
       const clearAll = () => { for (const sessionId of entries.keys()) clear(sessionId) }
@@ -249,39 +284,42 @@ window.__ModuleLoader__.load({
           return () => entry.listeners.delete(listener)
         },
         getSnapshot(sessionId) { return entryFor(sessionId).snapshot },
-        async request(sessionId) {
+        async request(sessionId, trigger = 'manual') {
           const currentPrefs = prefsSnapshot
           if (!currentPrefs.loaded || currentPrefs.prefs.enabled !== true) return
+          if (trigger === 'auto' && currentPrefs.prefs.triggerMode !== 'auto') return
           const entry = entryFor(sessionId)
           abortEntry(entry)
           entry.seq += 1
           const seq = entry.seq
           const controller = new AbortController()
           entry.controller = controller
-          emitEntry(entry, { phase: 'loading', suggestion: null, notice: null })
+          emitEntry(entry, { phase: 'loading', suggestion: null, notice: null, loadingTrigger: trigger })
           try {
-            const result = await connection.rpc.call(CHANNEL, 'suggest', { sessionId, trigger: 'manual' }, controller.signal)
+            const result = await connection.rpc.call(CHANNEL, 'suggest', { sessionId, trigger }, controller.signal)
             if (entry.seq !== seq || controller.signal.aborted) return
             entry.controller = null
             if (result?.ok === true && result.value?.status === 'suggestion' && typeof result.value.suggestion === 'string' && result.value.suggestion !== '') {
-              emitEntry(entry, { phase: 'ready', suggestion: result.value.suggestion, notice: null })
+              emitEntry(entry, { phase: 'ready', suggestion: result.value.suggestion, notice: null, loadingTrigger: null })
             } else {
               const value = result?.ok === true ? result.value : null
               let notice = null
-              if (result?.ok !== true || value?.status === 'none') {
-                const reason = value?.reason
-                if (reason === 'timeout') notice = 'timeout'
-                else if (reason === 'no-context' || reason === 'unparseable' || reason === 'empty') notice = 'empty'
-                else notice = 'failed'
-              } else if (value?.status === 'unavailable') {
-                notice = 'unavailable'
+              if (trigger === 'manual') {
+                if (result?.ok !== true || value?.status === 'none') {
+                  const reason = value?.reason
+                  if (reason === 'timeout') notice = 'timeout'
+                  else if (reason === 'no-context' || reason === 'unparseable' || reason === 'empty') notice = 'empty'
+                  else notice = 'failed'
+                } else if (value?.status === 'unavailable') {
+                  notice = 'unavailable'
+                }
               }
-              emitEntry(entry, { phase: 'idle', suggestion: null, notice })
+              emitEntry(entry, { phase: 'idle', suggestion: null, notice, loadingTrigger: null })
             }
           } catch {
             if (entry.seq !== seq || controller.signal.aborted) return
             entry.controller = null
-            emitEntry(entry, { phase: 'idle', suggestion: null, notice: 'failed' })
+            emitEntry(entry, { phase: 'idle', suggestion: null, notice: trigger === 'manual' ? 'failed' : null, loadingTrigger: null })
           }
         },
         dismissNotice(sessionId) {
@@ -345,6 +383,7 @@ window.__ModuleLoader__.load({
           const subagent = props.useSession(state => state.subagent)
           const blank = props.useSession(state => state.blank)
           const removed = props.useSession(state => state.removed)
+          const pendingCount = props.useSession(state => (Array.isArray(state.pendingSubmissions) ? state.pendingSubmissions.length : 0))
           const prefsSnap = usePrefsSnapshot()
           const state = useSuggestionSnapshot(sessionId)
           const cardRef = React.useRef(null)
@@ -352,8 +391,44 @@ window.__ModuleLoader__.load({
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
           const enabled = prefsSnap.loaded && prefsSnap.error === null && prefsSnap.prefs.enabled === true
           const shortcut = prefsSnap.prefs.shortcut
+          const triggerMode = prefsSnap.prefs.triggerMode
           const canRequest = enabled && !running && !blank && isMainSession && emptyComposer
           const canAccept = emptyComposer && !running && isMainSession
+          const loading = state.phase === 'loading'
+          const manualLoading = loading && state.loadingTrigger === 'manual'
+
+          const latestRef = React.useRef(null)
+          latestRef.current = {
+            sessionId,
+            running,
+            enabled,
+            triggerMode,
+            isMainSession,
+            removed,
+            blank,
+            emptyComposer,
+            pendingCount,
+            statePhase: state.phase,
+            stateSuggestion: state.suggestion,
+            stateNotice: state.notice,
+          }
+          const prevRef = React.useRef({ sessionId, running })
+          React.useEffect(() => {
+            const prev = prevRef.current
+            prevRef.current = { sessionId, running }
+            if (prev.sessionId !== sessionId) return undefined
+            if (!(prev.running === true && running === false)) return undefined
+            const timer = setTimeout(() => {
+              const latest = latestRef.current
+              if (latest === null || latest.sessionId !== sessionId || latest.running !== false) return
+              if (!latest.enabled || latest.triggerMode !== 'auto' || !latest.isMainSession || latest.removed || latest.blank) return
+              if (!latest.emptyComposer || latest.pendingCount !== 0) return
+              if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+              if (latest.statePhase !== 'idle' || latest.stateSuggestion !== null || latest.stateNotice !== null) return
+              void stores.suggestionStore.request(sessionId, 'auto')
+            }, 300)
+            return () => clearTimeout(timer)
+          }, [sessionId, running])
 
           React.useEffect(() => {
             const active = state.phase !== 'idle' || state.suggestion !== null || state.notice !== null
@@ -371,13 +446,13 @@ window.__ModuleLoader__.load({
               const active = document.activeElement
               const editor = active instanceof Element ? active.closest('[data-composer-input]') : null
               if (card === null || editor === null || !card.contains(editor)) return
-              if (!canRequest || state.phase === 'loading') return
+              if (!canRequest || (state.phase === 'loading' && state.loadingTrigger === 'manual')) return
               event.preventDefault()
-              void stores.suggestionStore.request(sessionId)
+              void stores.suggestionStore.request(sessionId, 'manual')
             }
             document.addEventListener('keydown', onKeyDown)
             return () => document.removeEventListener('keydown', onKeyDown)
-          }, [enabled, shortcut, canRequest, state.phase, sessionId])
+          }, [enabled, shortcut, canRequest, state.phase, state.loadingTrigger, sessionId])
 
           React.useEffect(() => {
             if (state.suggestion === null) return undefined
@@ -405,20 +480,20 @@ window.__ModuleLoader__.load({
           }, [state.suggestion, canAccept, sessionId, props.inputActions])
 
           if (!enabled || !isMainSession || removed) return null
-          const loading = state.phase === 'loading'
           return h('button', {
             ref: cardRef,
             type: 'button',
             className: 'echo-jing-trigger',
             'data-echo-jing-trigger': '',
             'data-loading': loading ? '' : undefined,
+            'data-loading-trigger': loading ? state.loadingTrigger : undefined,
             'aria-label': tr(props, t, loading ? 'generating' : 'trigger'),
             title: tr(props, t, loading ? 'generating' : 'trigger'),
-            disabled: !canRequest || loading,
+            disabled: !canRequest || manualLoading,
             onClick: () => {
-              if (!canRequest || loading) return
+              if (!canRequest || manualLoading) return
               focusComposer(sessionId)
-              void stores.suggestionStore.request(sessionId)
+              void stores.suggestionStore.request(sessionId, 'manual')
             },
           }, loading
             ? h('span', { className: 'echo-jing-spinner', 'aria-hidden': 'true' })
@@ -515,12 +590,27 @@ window.__ModuleLoader__.load({
           }
           const value = form ?? toForm(prefsSnap.prefs)
           const setField = (key, next) => setForm({ ...value, [key]: next })
+          const parseNumber = (raw) => {
+            if (typeof raw !== 'string' || raw.trim() === '') return null
+            const number = Number(raw)
+            return Number.isFinite(number) ? number : null
+          }
           const save = async () => {
             if (busy) return
-            const patch = { enabled: value.enabled === true, stopOnNewline: value.stopOnNewline === true, shortcut: value.shortcut }
+            const patch = { enabled: value.enabled === true, stopOnNewline: value.stopOnNewline === true, shortcut: value.shortcut, triggerMode: value.triggerMode }
+            if (!TRIGGER_MODES.has(patch.triggerMode)) {
+              setStatus(tr(props, t, 'invalid'))
+              return
+            }
+            const rate = parseNumber(value.sampleRate)
+            if (rate === null || rate < 0 || rate > 1) {
+              setStatus(tr(props, t, 'invalid'))
+              return
+            }
+            patch.sampleRate = rate
             for (const [key, range] of Object.entries(INT_FIELDS)) {
-              const number = Number(value[key])
-              if (!Number.isInteger(number) || number < range[0] || number > range[1]) {
+              const number = parseNumber(value[key])
+              if (number === null || !Number.isInteger(number) || number < range[0] || number > range[1]) {
                 setStatus(tr(props, t, 'invalid'))
                 return
               }
@@ -566,6 +656,26 @@ window.__ModuleLoader__.load({
                 value: value.shortcut,
                 onChange: (event) => setField('shortcut', event.target.value),
               }, SHORTCUT_OPTIONS.map(([id, label]) => h('option', { key: id, value: id }, tr(props, t, label))))),
+            h('label', { className: 'echo-jing-field' },
+              h('span', null, tr(props, t, 'triggerMode')),
+              h('select', {
+                value: value.triggerMode,
+                onChange: (event) => setField('triggerMode', event.target.value),
+              }, TRIGGER_MODE_OPTIONS.map(([id, label]) => h('option', { key: id, value: id }, tr(props, t, label))))),
+            h('label', { className: 'echo-jing-field' },
+              h('span', null, tr(props, t, 'sampleRate')),
+              h('input', {
+                type: 'number', min: 0, max: 1, step: 0.05,
+                value: value.sampleRate,
+                onChange: (event) => setField('sampleRate', event.target.value),
+              })),
+            h('label', { className: 'echo-jing-field' },
+              h('span', null, tr(props, t, 'cooldownMs')),
+              h('input', {
+                type: 'number', min: 0, max: 3600000, step: 1,
+                value: value.cooldownMs,
+                onChange: (event) => setField('cooldownMs', event.target.value),
+              })),
             h('div', { className: 'echo-jing-settings-row' },
               h('div', { className: 'echo-jing-settings-row-title' },
                 h('div', null, tr(props, t, 'stopOnNewline')),
@@ -579,6 +689,7 @@ window.__ModuleLoader__.load({
                 onClick: () => setField('stopOnNewline', value.stopOnNewline !== true),
               }, h('span', null))),
             h('p', null, tr(props, t, 'costNote')),
+            h('p', null, tr(props, t, 'autoCostNote')),
             h('p', null, tr(props, t, 'modelNote')),
             h('div', { className: 'echo-jing-actions' },
               h('button', { type: 'button', className: 'echo-jing-save', disabled: busy, onClick: () => { void save() } },

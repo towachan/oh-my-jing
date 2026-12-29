@@ -4,15 +4,17 @@
  * Owner-only RPC channel `/echo-jing`:
  *   prefs.get / prefs.patch / suggest
  *
- * `suggest` is manual-trigger only in phase 1. It is gated by the latest
- * durable turn/end reason (completed), reads only direct user text plus the
- * final assistant text per recent round, calls the host LLM runtime on a
- * short-lived suggestion request (never a session turn), and returns one
+ * `suggest` accepts `manual` and (in `triggerMode: 'auto'`) `auto` triggers.
+ * It is gated by the latest durable turn/end reason (completed), applies the
+ * per-turn/cooldown/sample gate for auto requests, reads only direct user text
+ * plus the final assistant text per recent round, calls the host LLM runtime
+ * on a short-lived suggestion request (never a session turn), and returns one
  * single-line suggestion or none. It never writes session history.
  */
 import { buildSuggestionContext, buildSuggestionSystemPrompt, buildSuggestionUserPrompt, parseSuggestion } from './src/context.js'
 import { createPrefsStore, resolvePrefsDir, PrefsValidationError } from './src/prefs.js'
 import { applyTurnEvent, foldTurnEvents, initialTurnState, isCompletedTurn } from './src/session-state.js'
+import { createAutoGate } from './src/auto-gate.js'
 
 export const name = 'echo-jing'
 export const inject = ['llm', 'sessions']
@@ -41,6 +43,7 @@ export function apply(ctx) {
   const prefsStore = createPrefsStore({ dir: resolvePrefsDir(ctx), logger: { warn } })
   const states = new Map()
   const inflight = new Map()
+  const autoGate = createAutoGate()
 
   let auxSlot = null
   let auxReady = null
@@ -120,23 +123,39 @@ export function apply(ctx) {
     if (typeof sessionId !== 'string' || !SESSION_ID_RE.test(sessionId)) {
       return failure('echo-jing/bad-request', 'invalid sessionId')
     }
-    if (payload.trigger !== 'manual') return ok({ status: 'rejected' })
-    const prefs = prefsStore.get()
+    const trigger = payload.trigger
+    if (trigger !== 'manual' && trigger !== 'auto') return ok({ status: 'rejected' })
+    let prefs = prefsStore.get()
+    if (trigger === 'auto' && prefs.triggerMode !== 'auto') return ok({ status: 'rejected' })
     if (!prefs.enabled) return ok({ status: 'disabled' })
     const session = sessions()?.get?.(sessionId)
     if (session === undefined || session === null) return ok({ status: 'unavailable', reason: 'no-session' })
 
     const snapshot = await stateFor(session, sessionId)
+    prefs = prefsStore.get()
+    if (!prefs.enabled) return ok({ status: 'disabled' })
+    if (trigger === 'auto' && prefs.triggerMode !== 'auto') return ok({ status: 'rejected' })
     if (!isCompletedTurn(snapshot)) return ok({ status: 'unavailable', reason: 'not-ready' })
 
     const previous = inflight.get(sessionId)
-    if (previous !== undefined) previous.abort()
+    if (trigger === 'auto') {
+      if (previous !== undefined) return ok({ status: 'none', reason: 'busy' })
+      const decision = autoGate.check(sessionId, {
+        turn: snapshot.lastTurn,
+        sampleRate: prefs.sampleRate,
+        cooldownMs: prefs.cooldownMs,
+      })
+      if (!decision.allow) return ok({ status: 'none', reason: decision.reason })
+    } else if (previous !== undefined) {
+      try { previous.controller.abort() } catch {}
+    }
     const controller = new AbortController()
-    inflight.set(sessionId, controller)
+    const entry = { controller, trigger }
     const timeout = AbortSignal.timeout(prefs.timeoutMs)
     const signals = [controller.signal, timeout]
     if (requestSignal instanceof AbortSignal) signals.push(requestSignal)
     const combined = AbortSignal.any(signals)
+    inflight.set(sessionId, entry)
 
     try {
       let messages
@@ -211,15 +230,23 @@ export function apply(ctx) {
       const reason = timeout.aborted ? 'timeout' : combined.aborted ? 'aborted' : 'error'
       return ok({ status: 'none', reason })
     } finally {
-      if (inflight.get(sessionId) === controller) inflight.delete(sessionId)
+      if (inflight.get(sessionId) === entry) inflight.delete(sessionId)
     }
   }
 
   const abortAll = () => {
-    for (const controller of inflight.values()) {
-      try { controller.abort() } catch {}
+    for (const entry of inflight.values()) {
+      try { entry.controller.abort() } catch {}
     }
     inflight.clear()
+  }
+
+  const abortAuto = () => {
+    for (const [id, entry] of inflight) {
+      if (entry.trigger !== 'auto') continue
+      try { entry.controller.abort() } catch {}
+      inflight.delete(id)
+    }
   }
 
   const handleRpc = async (endpoint, payload, signal, peer) => {
@@ -229,7 +256,13 @@ export function apply(ctx) {
       if (endpoint === 'prefs.get') return ok({ prefs: prefsStore.get() })
       if (endpoint === 'prefs.patch') {
         const prefs = prefsStore.patch(payload.patch)
-        if (!prefs.enabled) abortAll()
+        if (!prefs.enabled) {
+          abortAll()
+          autoGate.clearAll()
+        } else if (prefs.triggerMode === 'manual') {
+          abortAuto()
+          autoGate.clearAll()
+        }
         return ok({ prefs })
       }
       if (endpoint === 'suggest') return await runSuggestion(payload, signal)
@@ -245,9 +278,10 @@ export function apply(ctx) {
     const id = sessionIdOf(session)
     if (id === null) return
     states.delete(id)
-    const controller = inflight.get(id)
-    if (controller !== undefined) {
-      try { controller.abort() } catch {}
+    autoGate.clear(id)
+    const entry = inflight.get(id)
+    if (entry !== undefined) {
+      try { entry.controller.abort() } catch {}
       inflight.delete(id)
     }
   }
@@ -277,5 +311,6 @@ export function apply(ctx) {
   ctx.effect(() => () => {
     abortAll()
     states.clear()
+    autoGate.clearAll()
   }, 'echo-jing: cleanup')
 }

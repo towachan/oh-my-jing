@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Echo Jing",
-    "description": "Optional input suggestions: predicts the user's next message in an empty composer. Manual trigger, off by default; uses the auxiliary-model task when available."
+    "description": "Optional input suggestions: predicts the user's next message in an empty composer. Off by default, manual by default, with optional auto trigger; uses the auxiliary-model task when available."
   }
 }

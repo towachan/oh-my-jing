@@ -213,3 +213,127 @@ test('disabling prefs aborts an in-flight request', async () => {
     assert.equal(llm.calls[0].signal.aborted, true)
   } finally { h.close() }
 })
+
+test('auto trigger requires auto mode, samples, and dedupes each turn', async () => {
+  const llm = createLlm({ pieces: ['自动建议。'] })
+  const session = makeSession({ events: completedEvents(1), messages: [user('问'), { role: 'assistant', content: [text('答')] }] })
+  const h = createHarness({ llm, sessions: new Map([['s1', session]]) })
+  try {
+    await h.rpc('prefs.patch', { patch: { enabled: true } }, undefined, owner)
+    let result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.equal(result.value.status, 'rejected')
+    assert.equal(llm.calls.length, 0)
+
+    await h.rpc('prefs.patch', { patch: { triggerMode: 'auto', sampleRate: 0, cooldownMs: 0 } }, undefined, owner)
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'not-sampled' })
+    assert.equal(llm.calls.length, 0)
+
+    await h.rpc('prefs.patch', { patch: { sampleRate: 1 } }, undefined, owner)
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'duplicate-turn' })
+    assert.equal(llm.calls.length, 0)
+
+    h.emit('session/event', session, { type: 'turn/start', data: { turn: 2 } })
+    h.emit('session/event', session, { type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.equal(result.value.status, 'suggestion')
+    assert.equal(llm.calls.length, 1)
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'duplicate-turn' })
+    assert.equal(llm.calls.length, 1)
+
+    h.emit('session/event', session, { type: 'turn/start', data: { turn: 3 } })
+    h.emit('session/event', session, { type: 'turn/end', data: { turn: 3, reason: { kind: 'completed' } } })
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.equal(result.value.status, 'suggestion')
+    assert.equal(llm.calls.length, 2)
+  } finally { h.close() }
+})
+
+test('auto cooldown rejects a new turn but manual triggers ignore it and do not advance it', async () => {
+  const llm = createLlm({ pieces: ['自动建议。'] })
+  const session = makeSession({ events: completedEvents(1), messages: [user('问'), { role: 'assistant', content: [text('答')] }] })
+  const h = createHarness({ llm, sessions: new Map([['s1', session]]) })
+  try {
+    await h.rpc('prefs.patch', { patch: { enabled: true, triggerMode: 'auto', sampleRate: 1, cooldownMs: 60000 } }, undefined, owner)
+    let result = await h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    assert.equal(result.value.status, 'suggestion')
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.equal(result.value.status, 'suggestion')
+    assert.equal(llm.calls.length, 2)
+
+    h.emit('session/event', session, { type: 'turn/start', data: { turn: 2 } })
+    h.emit('session/event', session, { type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'cooldown' })
+    assert.equal(llm.calls.length, 2)
+    result = await h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    assert.equal(result.value.status, 'suggestion')
+    assert.equal(llm.calls.length, 3)
+  } finally { h.close() }
+})
+
+test('manual request preempts an in-flight auto request', async () => {
+  const llm = createLlm({ hold: true })
+  const session = makeSession({ events: completedEvents(1), messages: [user('问'), { role: 'assistant', content: [text('答')] }] })
+  const h = createHarness({ llm, sessions: new Map([['s1', session]]) })
+  try {
+    await h.rpc('prefs.patch', { patch: { enabled: true, triggerMode: 'auto', sampleRate: 1, cooldownMs: 0 } }, undefined, owner)
+    const autoPending = h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    for (let i = 0; i < 50 && llm.calls.length < 1; i += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+    assert.equal(llm.calls.length, 1)
+    const manualPending = h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    for (let i = 0; i < 50 && llm.calls.length < 2; i += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+    assert.equal(llm.calls.length, 2)
+    assert.equal(llm.calls[0].signal.aborted, true)
+    assert.equal(llm.calls[1].signal.aborted, false)
+    await h.rpc('prefs.patch', { patch: { enabled: false } }, undefined, owner)
+    const autoResult = await autoPending
+    assert.deepEqual(autoResult.value, { status: 'none', reason: 'aborted' })
+    const manualResult = await manualPending
+    assert.deepEqual(manualResult.value, { status: 'none', reason: 'aborted' })
+  } finally { h.close() }
+})
+
+test('auto request does not abort an in-flight manual request', async () => {
+  const llm = createLlm({ hold: true })
+  const session = makeSession({ events: completedEvents(1), messages: [user('问'), { role: 'assistant', content: [text('答')] }] })
+  const h = createHarness({ llm, sessions: new Map([['s1', session]]) })
+  try {
+    await h.rpc('prefs.patch', { patch: { enabled: true, triggerMode: 'auto', sampleRate: 1, cooldownMs: 0 } }, undefined, owner)
+    const manualPending = h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    for (let i = 0; i < 50 && llm.calls.length < 1; i += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+    const autoResult = await h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    assert.deepEqual(autoResult.value, { status: 'none', reason: 'busy' })
+    assert.equal(llm.calls.length, 1)
+    assert.equal(llm.calls[0].signal.aborted, false)
+    await h.rpc('prefs.patch', { patch: { enabled: false } }, undefined, owner)
+    await manualPending
+  } finally { h.close() }
+})
+
+test('switching triggerMode back to manual aborts auto requests but keeps in-flight manual requests', async () => {
+  const llm = createLlm({ hold: true })
+  const messages = [user('问'), { role: 'assistant', content: [text('答')] }]
+  const sessionA = makeSession({ events: completedEvents(1), messages })
+  const sessionB = makeSession({ id: 's2', events: completedEvents(1), messages })
+  const h = createHarness({ llm, sessions: new Map([['s1', sessionA], ['s2', sessionB]]) })
+  try {
+    await h.rpc('prefs.patch', { patch: { enabled: true, triggerMode: 'auto', sampleRate: 1, cooldownMs: 0 } }, undefined, owner)
+    const autoPending = h.rpc('suggest', { sessionId: 's1', trigger: 'auto' }, undefined, owner)
+    for (let i = 0; i < 50 && llm.calls.length < 1; i += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+    const manualPending = h.rpc('suggest', { sessionId: 's2', trigger: 'manual' }, undefined, owner)
+    for (let i = 0; i < 50 && llm.calls.length < 2; i += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+    assert.equal(llm.calls.length, 2)
+    const patched = await h.rpc('prefs.patch', { patch: { triggerMode: 'manual' } }, undefined, owner)
+    assert.equal(patched.value.prefs.triggerMode, 'manual')
+    const result = await autoPending
+    assert.deepEqual(result.value, { status: 'none', reason: 'aborted' })
+    assert.equal(llm.calls[0].signal.aborted, true)
+    assert.equal(llm.calls[1].signal.aborted, false)
+    await h.rpc('prefs.patch', { patch: { enabled: false } }, undefined, owner)
+    const manualResult = await manualPending
+    assert.deepEqual(manualResult.value, { status: 'none', reason: 'aborted' })
+  } finally { h.close() }
+})

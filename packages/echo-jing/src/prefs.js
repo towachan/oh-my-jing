@@ -13,6 +13,9 @@ export const PREFS_DEFAULTS = Object.freeze({
   maxTokens: 256,
   stopOnNewline: false,
   shortcut: 'ctrl+c',
+  triggerMode: 'manual',
+  sampleRate: 0.25,
+  cooldownMs: 30000,
 })
 
 const INT_FIELDS = Object.freeze({
@@ -21,10 +24,13 @@ const INT_FIELDS = Object.freeze({
   maxInputChars: [200, 20000],
   timeoutMs: [1000, 120000],
   maxTokens: [16, 2048],
+  cooldownMs: [0, 3600000],
 })
 export const SHORTCUTS = Object.freeze(['ctrl+c', 'off'])
 const SHORTCUT_SET = new Set(SHORTCUTS)
-const KNOWN_KEYS = new Set(['enabled', ...Object.keys(INT_FIELDS), 'stopOnNewline', 'shortcut'])
+export const TRIGGER_MODES = Object.freeze(['manual', 'auto'])
+const TRIGGER_MODE_SET = new Set(TRIGGER_MODES)
+const KNOWN_KEYS = new Set(['enabled', ...Object.keys(INT_FIELDS), 'stopOnNewline', 'shortcut', 'triggerMode', 'sampleRate'])
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const MAX_PREFS_BYTES = 64 * 1024
 
@@ -61,6 +67,16 @@ function normalizeValue(key, value) {
   }
   if (key === 'shortcut') {
     if (typeof value !== 'string' || !SHORTCUT_SET.has(value)) throw new PrefsValidationError(`shortcut must be one of ${SHORTCUTS.join(', ')}`)
+    return value
+  }
+  if (key === 'triggerMode') {
+    if (typeof value !== 'string' || !TRIGGER_MODE_SET.has(value)) throw new PrefsValidationError(`triggerMode must be one of ${TRIGGER_MODES.join(', ')}`)
+    return value
+  }
+  if (key === 'sampleRate') {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) {
+      throw new PrefsValidationError('sampleRate must be a number in [0, 1]')
+    }
     return value
   }
   const range = INT_FIELDS[key]

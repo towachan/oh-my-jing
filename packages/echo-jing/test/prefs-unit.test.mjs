@@ -14,6 +14,7 @@ test('defaults are off and within documented values', () => {
   assert.deepEqual(PREFS_DEFAULTS, {
     enabled: false, maxChars: 120, maxTurns: 3, maxInputChars: 4000,
     timeoutMs: 15000, maxTokens: 256, stopOnNewline: false, shortcut: 'ctrl+c',
+    triggerMode: 'manual', sampleRate: 0.25, cooldownMs: 30000,
   })
   assert.deepEqual(normalizeStored(null), PREFS_DEFAULTS)
 })
@@ -21,6 +22,16 @@ test('defaults are off and within documented values', () => {
 test('normalizePatch validates known keys, ignores unknown keys', () => {
   assert.deepEqual(normalizePatch({ enabled: true, maxChars: 80, modelSource: 'primary' }), { enabled: true, maxChars: 80 })
   assert.deepEqual(normalizePatch({ shortcut: 'off' }), { shortcut: 'off' })
+  assert.deepEqual(normalizePatch({ triggerMode: 'auto', sampleRate: 0, cooldownMs: 0 }), { triggerMode: 'auto', sampleRate: 0, cooldownMs: 0 })
+  assert.deepEqual(normalizePatch({ triggerMode: 'manual', sampleRate: 1, cooldownMs: 3600000 }), { triggerMode: 'manual', sampleRate: 1, cooldownMs: 3600000 })
+  assert.throws(() => normalizePatch({ triggerMode: 'always' }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ sampleRate: -0.1 }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ sampleRate: 1.1 }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ sampleRate: '0.5' }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ sampleRate: Number.NaN }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ cooldownMs: -1 }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ cooldownMs: 1.5 }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ cooldownMs: 3600001 }), PrefsValidationError)
   assert.throws(() => normalizePatch({ enabled: 'yes' }), PrefsValidationError)
   assert.throws(() => normalizePatch({ maxChars: 0 }), PrefsValidationError)
   assert.throws(() => normalizePatch({ maxTokens: 1.5 }), PrefsValidationError)
@@ -30,6 +41,8 @@ test('normalizePatch validates known keys, ignores unknown keys', () => {
 
 test('normalizeStored drops invalid and unknown values', () => {
   assert.deepEqual(normalizeStored({ enabled: 'x', maxChars: 999, maxTurns: 5, unknown: true }), { ...PREFS_DEFAULTS, maxTurns: 5 })
+  assert.deepEqual(normalizeStored({ triggerMode: 'always', sampleRate: 2, cooldownMs: -5 }), PREFS_DEFAULTS)
+  assert.deepEqual(normalizeStored({ triggerMode: 'auto', sampleRate: 0.5, cooldownMs: 12000 }), { ...PREFS_DEFAULTS, triggerMode: 'auto', sampleRate: 0.5, cooldownMs: 12000 })
 })
 
 test('store persists a patch and reloads it', () => withDir((dir) => {
