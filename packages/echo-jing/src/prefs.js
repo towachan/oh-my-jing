@@ -12,7 +12,7 @@ export const PREFS_DEFAULTS = Object.freeze({
   timeoutMs: 15000,
   maxTokens: 256,
   stopOnNewline: false,
-  shortcut: 'ctrl+space',
+  shortcut: 'ctrl+c',
 })
 
 const INT_FIELDS = Object.freeze({
@@ -22,7 +22,7 @@ const INT_FIELDS = Object.freeze({
   timeoutMs: [1000, 120000],
   maxTokens: [16, 2048],
 })
-export const SHORTCUTS = Object.freeze(['ctrl+space', 'ctrl+shift+space', 'alt+space', 'off'])
+export const SHORTCUTS = Object.freeze(['ctrl+c', 'off'])
 const SHORTCUT_SET = new Set(SHORTCUTS)
 const KNOWN_KEYS = new Set(['enabled', ...Object.keys(INT_FIELDS), 'stopOnNewline', 'shortcut'])
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])

@@ -54,13 +54,22 @@ try {
 
   const trigger = page.locator('[data-echo-jing-trigger]')
   await trigger.click()
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(250)
+  check('loading marks the trigger and shows a spinner instead of the sparkle',
+    await trigger.getAttribute('data-loading') === ''
+    && await trigger.locator('.echo-jing-spinner').count() === 1
+    && await trigger.locator('svg').count() === 0)
+  await page.waitForTimeout(150)
   const sent = mock.requests.filter(r => r.isSuggestion).length
   check('suggestion request was sent', sent === 1, sent)
   await page.waitForTimeout(2400)
   check('late suggestion is not shown', await page.locator('[data-echo-jing-bar]').count() === 0)
   check('upstream request was aborted on timeout', mock.abortedCount >= 1, mock.abortedCount)
-  check('trigger is idle again', await trigger.getAttribute('data-loading') === null && await trigger.isEnabled())
+  check('trigger is idle again and the spinner is replaced by the sparkle',
+    await trigger.getAttribute('data-loading') === null
+    && await trigger.isEnabled()
+    && await trigger.locator('.echo-jing-spinner').count() === 0
+    && await trigger.locator('svg').count() === 1)
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   await page.screenshot({ path: path.join(SHOTS, 'timeout-probe.png') })
   const failed = checks.filter((c) => !c.ok)

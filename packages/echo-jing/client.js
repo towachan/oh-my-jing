@@ -13,9 +13,13 @@ window.__ModuleLoader__.load({
       timeoutMs: 15000,
       maxTokens: 256,
       stopOnNewline: false,
-      shortcut: 'ctrl+space',
+      shortcut: 'ctrl+c',
     })
-    const SHORTCUTS = new Set(['ctrl+space', 'ctrl+shift+space', 'alt+space', 'off'])
+    const SHORTCUTS = new Set(['ctrl+c', 'off'])
+    const SHORTCUT_OPTIONS = [
+      ['ctrl+c', 'shortcutCtrlC'],
+      ['off', 'shortcutOff'],
+    ]
     const INT_FIELDS = {
       maxChars: [1, 500],
       maxTurns: [1, 10],
@@ -38,9 +42,7 @@ window.__ModuleLoader__.load({
         maxTokens: '输出 token 上限',
         stopOnNewline: '请求换行停止（stop）',
         shortcut: '触发快捷键',
-        shortcutCtrlSpace: 'Ctrl+Space',
-        shortcutCtrlShiftSpace: 'Ctrl+Shift+Space',
-        shortcutAltSpace: 'Alt+Space',
+        shortcutCtrlC: 'Ctrl+C',
         shortcutOff: '关闭',
         save: '保存',
         saving: '保存中…',
@@ -69,9 +71,7 @@ window.__ModuleLoader__.load({
         maxTokens: 'Max output tokens',
         stopOnNewline: 'Stop on newline (stop)',
         shortcut: 'Trigger shortcut',
-        shortcutCtrlSpace: 'Ctrl+Space',
-        shortcutCtrlShiftSpace: 'Ctrl+Shift+Space',
-        shortcutAltSpace: 'Alt+Space',
+        shortcutCtrlC: 'Ctrl+C',
         shortcutOff: 'Off',
         save: 'Save',
         saving: 'Saving…',
@@ -91,8 +91,10 @@ window.__ModuleLoader__.load({
 .echo-jing-trigger{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,inherit);cursor:pointer}
 .echo-jing-trigger:hover:not(:disabled){background:var(--dsw-alias-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,inherit)}
 .echo-jing-trigger:disabled{opacity:.38;cursor:default}
-.echo-jing-trigger[data-loading]{opacity:.6;animation:echo-jing-pulse 1.1s ease-in-out infinite}
-@keyframes echo-jing-pulse{50%{opacity:.3}}
+.echo-jing-trigger[data-loading]{opacity:1;cursor:default}
+.echo-jing-spinner{display:inline-block;width:14px;height:14px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:echo-jing-spin .8s linear infinite}
+@keyframes echo-jing-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.echo-jing-spinner{animation:none;opacity:.75}}
 .echo-jing-bar{position:relative;z-index:30;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:5px 10px 5px 6px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:20px}
 .echo-jing-bar-accept{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .echo-jing-bar-accept:disabled{opacity:.55;cursor:default}
@@ -143,12 +145,10 @@ window.__ModuleLoader__.load({
     })
     const matchesShortcut = (event, shortcut) => {
       if (shortcut === 'off') return false
-      const isSpace = event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar'
-      if (!isSpace) return false
-      if (event.metaKey) return false
-      if (shortcut === 'ctrl+space') return event.ctrlKey && !event.shiftKey && !event.altKey
-      if (shortcut === 'ctrl+shift+space') return event.ctrlKey && event.shiftKey && !event.altKey
-      if (shortcut === 'alt+space') return event.altKey && !event.ctrlKey && !event.shiftKey
+      if (shortcut === 'ctrl+c') {
+        const isC = event.key === 'c' || event.key === 'C' || event.code === 'KeyC'
+        return isC && event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey
+      }
       return false
     }
     const focusComposer = (sessionId) => {
@@ -396,12 +396,14 @@ window.__ModuleLoader__.load({
               focusComposer(sessionId)
               void stores.suggestionStore.request(sessionId)
             },
-          }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
-            h('path', {
-              d: 'M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8L12 3.5Z',
-              stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round',
-            }),
-            h('path', { d: 'M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z', fill: 'currentColor', opacity: 0.7 })))
+          }, loading
+            ? h('span', { className: 'echo-jing-spinner', 'aria-hidden': 'true' })
+            : h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
+                h('path', {
+                  d: 'M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8L12 3.5Z',
+                  stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round',
+                }),
+                h('path', { d: 'M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z', fill: 'currentColor', opacity: 0.7 })))
         }
 
         const EchoBarSlot = (props) => {
@@ -527,11 +529,7 @@ window.__ModuleLoader__.load({
               h('select', {
                 value: value.shortcut,
                 onChange: (event) => setField('shortcut', event.target.value),
-              },
-                h('option', { value: 'ctrl+space' }, tr(props, t, 'shortcutCtrlSpace')),
-                h('option', { value: 'ctrl+shift+space' }, tr(props, t, 'shortcutCtrlShiftSpace')),
-                h('option', { value: 'alt+space' }, tr(props, t, 'shortcutAltSpace')),
-                h('option', { value: 'off' }, tr(props, t, 'shortcutOff')))),
+              }, SHORTCUT_OPTIONS.map(([id, label]) => h('option', { key: id, value: id }, tr(props, t, label))))),
             h('div', { className: 'echo-jing-settings-row' },
               h('div', { className: 'echo-jing-settings-row-title' },
                 h('div', null, tr(props, t, 'stopOnNewline')),

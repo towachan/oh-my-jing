@@ -13,18 +13,18 @@ const withDir = (fn) => {
 test('defaults are off and within documented values', () => {
   assert.deepEqual(PREFS_DEFAULTS, {
     enabled: false, maxChars: 120, maxTurns: 3, maxInputChars: 4000,
-    timeoutMs: 15000, maxTokens: 256, stopOnNewline: false, shortcut: 'ctrl+space',
+    timeoutMs: 15000, maxTokens: 256, stopOnNewline: false, shortcut: 'ctrl+c',
   })
   assert.deepEqual(normalizeStored(null), PREFS_DEFAULTS)
 })
 
 test('normalizePatch validates known keys, ignores unknown keys', () => {
   assert.deepEqual(normalizePatch({ enabled: true, maxChars: 80, modelSource: 'primary' }), { enabled: true, maxChars: 80 })
-  assert.deepEqual(normalizePatch({ shortcut: 'alt+space' }), { shortcut: 'alt+space' })
+  assert.deepEqual(normalizePatch({ shortcut: 'off' }), { shortcut: 'off' })
   assert.throws(() => normalizePatch({ enabled: 'yes' }), PrefsValidationError)
   assert.throws(() => normalizePatch({ maxChars: 0 }), PrefsValidationError)
   assert.throws(() => normalizePatch({ maxTokens: 1.5 }), PrefsValidationError)
-  assert.throws(() => normalizePatch({ shortcut: 'ctrl+x' }), PrefsValidationError)
+  assert.throws(() => normalizePatch({ shortcut: 'ctrl+space' }), PrefsValidationError)
   assert.throws(() => normalizePatch(JSON.parse('{"__proto__":{"x":1}}')), PrefsValidationError)
 })
 
