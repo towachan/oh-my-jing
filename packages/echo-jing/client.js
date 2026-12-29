@@ -13,7 +13,9 @@ window.__ModuleLoader__.load({
       timeoutMs: 15000,
       maxTokens: 256,
       stopOnNewline: false,
+      shortcut: 'ctrl+space',
     })
+    const SHORTCUTS = new Set(['ctrl+space', 'ctrl+shift+space', 'alt+space', 'off'])
     const INT_FIELDS = {
       maxChars: [1, 500],
       maxTurns: [1, 10],
@@ -35,6 +37,11 @@ window.__ModuleLoader__.load({
         timeoutMs: '超时（毫秒）',
         maxTokens: '输出 token 上限',
         stopOnNewline: '请求换行停止（stop）',
+        shortcut: '触发快捷键',
+        shortcutCtrlSpace: 'Ctrl+Space',
+        shortcutCtrlShiftSpace: 'Ctrl+Shift+Space',
+        shortcutAltSpace: 'Alt+Space',
+        shortcutOff: '关闭',
         save: '保存',
         saving: '保存中…',
         saved: '已保存',
@@ -61,6 +68,11 @@ window.__ModuleLoader__.load({
         timeoutMs: 'Timeout (ms)',
         maxTokens: 'Max output tokens',
         stopOnNewline: 'Stop on newline (stop)',
+        shortcut: 'Trigger shortcut',
+        shortcutCtrlSpace: 'Ctrl+Space',
+        shortcutCtrlShiftSpace: 'Ctrl+Shift+Space',
+        shortcutAltSpace: 'Alt+Space',
+        shortcutOff: 'Off',
         save: 'Save',
         saving: 'Saving…',
         saved: 'Saved',
@@ -100,7 +112,7 @@ window.__ModuleLoader__.load({
 .echo-jing-switch[aria-checked="true"]{background:var(--dsw-alias-state-business-primary,currentColor);border-color:transparent}
 .echo-jing-switch[aria-checked="true"]>span{transform:translateX(16px);background:var(--dsw-alias-label-primary-invert,#fff)}
 .echo-jing-field{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.echo-jing-field input{width:120px;padding:4px 8px;border:1px solid var(--dsw-alias-border-2,currentColor);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.echo-jing-field input,.echo-jing-field select{width:120px;padding:4px 8px;border:1px solid var(--dsw-alias-border-2,currentColor);border-radius:6px;background:transparent;color:inherit;font:inherit}
 .echo-jing-actions{display:flex;align-items:center;gap:10px}
 .echo-jing-save{padding:5px 12px;border:1px solid var(--dsw-alias-state-business-primary,currentColor);border-radius:8px;background:var(--dsw-alias-state-business-primary,transparent);color:var(--dsw-alias-label-primary-invert,#fff);font:inherit;cursor:pointer}
 .echo-jing-save:disabled{opacity:.5;cursor:default}
@@ -112,6 +124,7 @@ window.__ModuleLoader__.load({
       if (!isRecord(raw)) return out
       if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled
       if (typeof raw.stopOnNewline === 'boolean') out.stopOnNewline = raw.stopOnNewline
+      if (typeof raw.shortcut === 'string' && SHORTCUTS.has(raw.shortcut)) out.shortcut = raw.shortcut
       for (const [key, range] of Object.entries(INT_FIELDS)) {
         const value = raw[key]
         if (typeof value === 'number' && Number.isInteger(value) && value >= range[0] && value <= range[1]) out[key] = value
@@ -126,7 +139,18 @@ window.__ModuleLoader__.load({
       timeoutMs: String(prefs.timeoutMs),
       maxTokens: String(prefs.maxTokens),
       stopOnNewline: prefs.stopOnNewline === true,
+      shortcut: prefs.shortcut,
     })
+    const matchesShortcut = (event, shortcut) => {
+      if (shortcut === 'off') return false
+      const isSpace = event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar'
+      if (!isSpace) return false
+      if (event.metaKey) return false
+      if (shortcut === 'ctrl+space') return event.ctrlKey && !event.shiftKey && !event.altKey
+      if (shortcut === 'ctrl+shift+space') return event.ctrlKey && event.shiftKey && !event.altKey
+      if (shortcut === 'alt+space') return event.altKey && !event.ctrlKey && !event.shiftKey
+      return false
+    }
     const focusComposer = (sessionId) => {
       try {
         const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
@@ -303,6 +327,7 @@ window.__ModuleLoader__.load({
           const isMainSession = subagent === null || subagent === undefined
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
           const enabled = prefsSnap.loaded && prefsSnap.error === null && prefsSnap.prefs.enabled === true
+          const shortcut = prefsSnap.prefs.shortcut
           const canRequest = enabled && !running && !blank && isMainSession && emptyComposer
           const canAccept = emptyComposer && !running && isMainSession
 
@@ -312,6 +337,23 @@ window.__ModuleLoader__.load({
           }, [state.phase, state.suggestion, emptyComposer, running, isMainSession, sessionId])
 
           React.useEffect(() => () => stores.suggestionStore.clear(sessionId), [sessionId])
+
+          React.useEffect(() => {
+            if (!enabled || shortcut === 'off') return undefined
+            const onKeyDown = (event) => {
+              if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat) return
+              if (!matchesShortcut(event, shortcut)) return
+              const card = cardRef.current === null ? null : cardRef.current.closest('[data-composer-card]')
+              const active = document.activeElement
+              const editor = active instanceof Element ? active.closest('[data-composer-input]') : null
+              if (card === null || editor === null || !card.contains(editor)) return
+              if (!canRequest || state.phase === 'loading') return
+              event.preventDefault()
+              void stores.suggestionStore.request(sessionId)
+            }
+            document.addEventListener('keydown', onKeyDown)
+            return () => document.removeEventListener('keydown', onKeyDown)
+          }, [enabled, shortcut, canRequest, state.phase, sessionId])
 
           React.useEffect(() => {
             if (state.suggestion === null) return undefined
@@ -437,7 +479,7 @@ window.__ModuleLoader__.load({
           const setField = (key, next) => setForm({ ...value, [key]: next })
           const save = async () => {
             if (busy) return
-            const patch = { enabled: value.enabled === true, stopOnNewline: value.stopOnNewline === true }
+            const patch = { enabled: value.enabled === true, stopOnNewline: value.stopOnNewline === true, shortcut: value.shortcut }
             for (const [key, range] of Object.entries(INT_FIELDS)) {
               const number = Number(value[key])
               if (!Number.isInteger(number) || number < range[0] || number > range[1]) {
@@ -480,6 +522,16 @@ window.__ModuleLoader__.load({
                 value: value[key],
                 onChange: (event) => setField(key, event.target.value),
               }))),
+            h('label', { className: 'echo-jing-field' },
+              h('span', null, tr(props, t, 'shortcut')),
+              h('select', {
+                value: value.shortcut,
+                onChange: (event) => setField('shortcut', event.target.value),
+              },
+                h('option', { value: 'ctrl+space' }, tr(props, t, 'shortcutCtrlSpace')),
+                h('option', { value: 'ctrl+shift+space' }, tr(props, t, 'shortcutCtrlShiftSpace')),
+                h('option', { value: 'alt+space' }, tr(props, t, 'shortcutAltSpace')),
+                h('option', { value: 'off' }, tr(props, t, 'shortcutOff')))),
             h('div', { className: 'echo-jing-settings-row' },
               h('div', { className: 'echo-jing-settings-row-title' },
                 h('div', null, tr(props, t, 'stopOnNewline')),

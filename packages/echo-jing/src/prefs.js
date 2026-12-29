@@ -12,6 +12,7 @@ export const PREFS_DEFAULTS = Object.freeze({
   timeoutMs: 15000,
   maxTokens: 256,
   stopOnNewline: false,
+  shortcut: 'ctrl+space',
 })
 
 const INT_FIELDS = Object.freeze({
@@ -21,7 +22,9 @@ const INT_FIELDS = Object.freeze({
   timeoutMs: [1000, 120000],
   maxTokens: [16, 2048],
 })
-const KNOWN_KEYS = new Set(['enabled', ...Object.keys(INT_FIELDS), 'stopOnNewline'])
+export const SHORTCUTS = Object.freeze(['ctrl+space', 'ctrl+shift+space', 'alt+space', 'off'])
+const SHORTCUT_SET = new Set(SHORTCUTS)
+const KNOWN_KEYS = new Set(['enabled', ...Object.keys(INT_FIELDS), 'stopOnNewline', 'shortcut'])
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 const MAX_PREFS_BYTES = 64 * 1024
 
@@ -54,6 +57,10 @@ export class PrefsValidationError extends Error {
 function normalizeValue(key, value) {
   if (key === 'enabled' || key === 'stopOnNewline') {
     if (typeof value !== 'boolean') throw new PrefsValidationError(`${key} must be a boolean`)
+    return value
+  }
+  if (key === 'shortcut') {
+    if (typeof value !== 'string' || !SHORTCUT_SET.has(value)) throw new PrefsValidationError(`shortcut must be one of ${SHORTCUTS.join(', ')}`)
     return value
   }
   const range = INT_FIELDS[key]

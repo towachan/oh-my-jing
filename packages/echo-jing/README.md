@@ -9,7 +9,7 @@
 
 ## 行为与边界
 
-- 输入卡工具行右侧有一个小按钮；仅主会话（子 agent 会话不显示该按钮与建议条）且插件启用、输入框为空、未在运行、无附件/排队时可用。点击后调用宿主的 `ctx.llm` 生成建议。
+- 输入卡工具行右侧有一个小按钮；仅主会话（子 agent 会话不显示该按钮与建议条）且插件启用、输入框为空、未在运行、无附件/排队时可用。点击后调用宿主的 `ctx.llm` 生成建议。同一条件满足且焦点在输入框时，也可按配置的快捷键触发（默认 `Ctrl+Space`；系统/输入法可能占用该组合键，可在设置中改用 `Ctrl+Shift+Space`、`Alt+Space` 或关闭）。
 - 建议以输入卡上方的建议条显示：`Tab`（焦点在编辑器时）或点击接受，只把文本写入草稿；`×` / `Esc` 忽略。输入、切换会话、发送或关闭插件即清除并取消请求；过期或失败结果静默丢弃。
 - 只有最近一轮以 `completed` 结束且当前无进行中 turn 的会话才会生成；被中止、报错或 max-tokens 结束的轮次不生成。
 - 上下文只取最近几轮的**真人 `user/message` 文本**与每轮最后一条 assistant 可见文本（`maxTurns`、`maxInputChars` 限制）；系统提示、开发者消息、工具调用/结果、reasoning、合成注入上下文与附件不发送。
@@ -30,6 +30,7 @@
 | 超时 | `15000` ms | 超时中止并丢弃结果 |
 | 输出 token 上限 | `256` | 兼容最低推理档的 reasoning token |
 | 请求换行停止 | `false` | 可选传 `stop: ["\n"]` |
+| 触发快捷键 | `ctrl+space` | `ctrl+space` / `ctrl+shift+space` / `alt+space` / `off`；焦点在**主会话**空输入框时触发 |
 
 提示词、解析与预算逻辑见 `src/context.js`；prefs 校验与原子写入见 `src/prefs.js`；turn 状态折叠见 `src/session-state.js`。
 
@@ -48,6 +49,7 @@ node test/settings-probe.mjs              # 设置页默认关闭 → 启用保�
 node test/gate-probe.mjs                  # 被中止的轮次不触发、不调用模型
 node test/timeout-probe.mjs               # 超时取消（上游请求中止）且不显示迟到建议
 node test/interaction-probe.mjs           # Esc 忽略、输入清除并中止、点击接受、条上 Esc
+node test/shortcut-probe.mjs              # Ctrl+Space 触发手动建议、不插入空格
 ```
 
 e2e probe 需要先在 `test/` 安装开发依赖（`cd test && pnpm install`，Playwright `1.63.0`，仅开发/测试可选，不随插件运行）；隔离 DSH 与 mock 模型由 `test/dsh-host.mjs`、`test/mock-llm.mjs` 提供，临时产物写仓库根 `.dsh/tmp/echo-jing-e2e/`（本地忽略）。当前未做自动触发、手机端、自动 token 计量或更细的 UI 测试。
