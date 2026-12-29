@@ -1,0 +1,6 @@
+# echo-jing bundle patch: inserts the plugin row and its auxiliary-model task row.
+- insert:
+    - id: ui-input-suggestion-echo-jing
+      name: echo-jing
+    - id: auxiliary-model-input-suggestion
+      name: '@deepseek-ai/dsh-auxiliary-model/slot'

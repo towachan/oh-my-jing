@@ -4,7 +4,7 @@
 
 ## 仓库结构
 
-- 轻量 monorepo（无 workspace 工具）：每个公开 UI 插件是 `packages/<name>/` 下的独立包，自带 `package.json`、`README.md`、`docs/` 与测试；当前包含 `packages/oh-my-jing`。
+- 轻量 monorepo（无 workspace 工具）：每个公开 UI 插件是 `packages/<name>/` 下的独立包，自带 `package.json`、`README.md`、`docs/` 与测试；当前包含 `packages/oh-my-jing` 与 `packages/echo-jing`（可选输入建议，默认关闭）。
 - 各包宿主支持范围以该包 `package.json` 的 `engines.dsh` 为唯一来源；新增可选功能（尤其主动计费模型调用、外发数据）须默认关闭、配置化，并在设置与文档中说明数据范围与费用，经用户拍板后记录决策。
 - 不把新插件并入已有包；共享内容等出现第二个使用方后再评估抽取。
 

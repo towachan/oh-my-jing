@@ -7,6 +7,7 @@ DeepSeek Harness（dsh）Web GUI 的公开 UI 插件仓库（monorepo）：插�
 | 包 | 说明 |
 | --- | --- |
 | [oh-my-jing](packages/oh-my-jing/README.md) | 主题与界面增强插件：主题与配色、字体、聊天与输入增强，以及会话补充信息、系统监控、本地桌面角色包、手机端适配等可选模块。 |
+| [echo-jing](packages/echo-jing/README.md) | 可选输入建议插件（第一阶段：桌面手动触发）：在空输入框中预测下一条用户消息；默认关闭，不会自动发送。 |
 
 - 包文档索引：[packages/oh-my-jing/docs/README.md](packages/oh-my-jing/docs/README.md)
 - 包的开发与检查命令在包目录执行（见包 README）；e2e 的隔离 `$DSH_HOME` 与截图等产物固定在仓库根 `.dsh/tmp/e2e/`。

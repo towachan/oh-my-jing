@@ -1,0 +1,78 @@
+/** Settings probe: default off -> enable via the Echo Jing settings section -> trigger appears. */
+import fs from 'node:fs'
+import path from 'node:path'
+import { chromium } from 'playwright'
+import { startMockLlm } from './mock-llm.mjs'
+import { startHost } from './dsh-host.mjs'
+import { artifactDir } from './artifacts.mjs'
+
+const SHOTS = artifactDir
+const checks = []
+const consoleErrors = []
+const check = (name, ok, detail) => {
+  checks.push({ name, ok: Boolean(ok), ...(detail === undefined ? {} : { detail }) })
+  if (!ok) console.error(`FAIL ${name}: ${JSON.stringify(detail)}`)
+}
+let mock
+let host
+let browser
+const openSettings = async (page) => {
+  if (await page.locator('.echo-jing-settings').count() > 0) return
+  if (await page.locator('nav button', { hasText: 'Echo Jing' }).count() === 0) {
+    if (await page.locator('button[aria-label="设置"]').count() > 0) {
+      await page.locator('button[aria-label="设置"]').first().click()
+    } else {
+      await page.locator('button[aria-label="账号菜单"]').click()
+      await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    }
+  }
+  const nav = page.locator('nav button', { hasText: 'Echo Jing' }).first()
+  await nav.waitFor({ timeout: 10000 })
+  await nav.click()
+  await page.waitForSelector('.echo-jing-settings', { timeout: 10000 })
+  await page.waitForTimeout(200)
+}
+try {
+  fs.mkdirSync(SHOTS, { recursive: true })
+  mock = await startMockLlm()
+  host = await startHost({ mockUrl: mock.url })
+  browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'zh-CN', colorScheme: 'dark' })
+  const page = await context.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`))
+  await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(900)
+  check('default off hides the trigger', await page.locator('[data-echo-jing-trigger]').count() === 0)
+  check('default prefs file absent or disabled', !fs.existsSync(path.join(host.home, 'echo-jing', 'prefs.json')))
+
+  await openSettings(page)
+  check('settings section opens', await page.locator('.echo-jing-settings').count() === 1)
+  const switchButton = page.locator('.echo-jing-settings [role="switch"][aria-label="启用输入建议"]')
+  check('enable switch present', await switchButton.count() === 1)
+  check('enable switch starts off', await switchButton.getAttribute('aria-checked') === 'false')
+  await switchButton.click()
+  await page.locator('.echo-jing-save').click()
+  await page.waitForFunction(() => document.querySelector('.echo-jing-status')?.textContent === '已保存', undefined, { timeout: 5000 })
+  check('save reports success', true)
+  const saved = JSON.parse(fs.readFileSync(path.join(host.home, 'echo-jing', 'prefs.json'), 'utf8'))
+  check('prefs persisted enabled', saved.enabled === true, saved)
+  await page.screenshot({ path: path.join(SHOTS, 'settings-probe.png') })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  await page.waitForSelector('[data-echo-jing-trigger]', { timeout: 5000 })
+  check('trigger appears after enabling', await page.locator('[data-echo-jing-trigger]').count() === 1)
+  check('no console errors', consoleErrors.length === 0, consoleErrors)
+  const failed = checks.filter((c) => !c.ok)
+  console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
+  process.exitCode = failed.length === 0 ? 0 : 1
+} catch (error) {
+  console.error('ERROR', error)
+  console.error('host output tail:\n', typeof host?.output === 'function' ? host.output().split('\n').slice(-30).join('\n') : '')
+  process.exitCode = 1
+} finally {
+  if (browser) await browser.close()
+  if (host) await host.stop()
+  if (mock) await mock.stop()
+}
