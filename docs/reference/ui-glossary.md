@@ -4,7 +4,7 @@
 >
 > **本文件是 UI 术语的唯一来源**；具体 DOM 选择器契约仍以 [chat-dom-contract.md](chat-dom-contract.md) 为准，功能说明见 [docs/features/](../features/)。新增 UI 区域、新的自有 `data-*`/class 或用户常用别名时，同步更新本表。
 >
-> 核对基线：DSH 0.4.0-alpha.2 运行态（关键 DOM 锚点；0.3.0-rc.4 为历史基线）；当前安装 0.4.0-rc.1 的复核状态见 [chat-dom-contract.md](chat-dom-contract.md) 与 [测试指南](../guides/testing.md)。
+> 核对基线：DSH 0.4.0-alpha.2 运行态（关键 DOM 锚点；0.3.0-rc.4 仅历史对照、不在支持范围）；当前安装 0.4.0-rc.1 的复核状态见 [chat-dom-contract.md](chat-dom-contract.md) 与 [测试指南](../guides/testing.md)。
 
 ## 1. 运行状态相关
 
@@ -130,5 +130,5 @@
 
 1. 新增用户可见区域、自有 `data-dsh-jing-*` / `dsh-jing-*` 类名或新的常用口语别名时，在对应表格加一行（规范名 + 别名 + 锚点）。
 2. 规范名称一旦被 `AGENTS.md`/docs/测试引用，优先改说明而不是改名；确需改名则同步更新本文件、相关 docs 与测试选择器。
-3. 精确 DOM 契约（宿主选择器、0.3/0.4 核对状态）写在 [chat-dom-contract.md](chat-dom-contract.md)，本文件只做术语映射与快速定位，避免两处大段重复。
+3. 精确 DOM 契约（宿主选择器、各版本核对状态）写在 [chat-dom-contract.md](chat-dom-contract.md)，本文件只做术语映射与快速定位，避免两处大段重复。
 4. 用户使用新口头称呼时，先按本表映射；映射不到且意图不明时问一句确认，再把新称呼补进本表。

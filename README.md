@@ -1,15 +1,15 @@
 # oh-my-jing
 
-**Oh My Jing** — DeepSeek Harness（dsh）Web GUI 的鲸主题插件：主题与配色、聊天区滚动/折叠/动效、输入框重绘、会话补充信息、系统监控、本地桌面角色包与手机端适配。
+**Oh My Jing** — DeepSeek Harness（dsh）Web GUI 的主题与界面增强插件：以主题与配色、字体排版、聊天与输入增强为核心，另提供会话补充信息、系统监控、本地桌面角色包与手机端适配等可选能力。
 
 > 项目参考 [dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) 的架构与功能设计自建；聊天区动效与角色包模型均参考其 MIT 部分并重写/改写；未搬用其非 MIT 代码与素材。详见 [NOTICE.md](NOTICE.md)。
 
 ## 能力概览
 
-- **主题与视觉**：三套内置配色 + Host 外部主题（JSON 管理、`@scope` customCss、可视化编辑器/实时预览）、明暗主题、字体排版与运行行/底栏/气泡/代码块样式；内置三款 OFL 字体子集（默认正文 `Sarasa Mono SC`、界面 `Noto Sans SC`、代码 `Fira Code`，Host 同源路由 `/oh-my-jing/fonts/` 供手机使用）；见 [字体](docs/features/fonts.md)、[主题与视觉](docs/features/theme.md)、[配色/token](docs/reference/palettes.md)。
-- **聊天与输入**：滚动跟随、思考折叠/流式窗口、消息入场、回答首行定位、过程组/问题卡重绘、输入框胶囊与光标动画；见 [聊天区](docs/features/chat.md)、[输入框](docs/features/composer.md)、[DOM 契约](docs/reference/chat-dom-contract.md)。
-- **补充信息**：Host `sessionActivity` 服务与 owner RPC；主会话/embedded 子代理按 source 父分组、处理中展开滚底、回答行流式输出时折叠；见 [会话补充信息](docs/features/session-activity.md)。
-- **系统监控、桌面角色与手机端**：Node 采集与监控 tab；本地目录/ZIP 角色包；移动端适配；见 [系统监控](docs/features/system-monitor.md)、[角色包](docs/features/mascot-packs.md)、[手机端](docs/features/mobile.md)。
+- **主题与视觉（核心）**：三套内置配色 + Host 外部主题（JSON 管理、`@scope` customCss、可视化编辑器/实时预览）、明暗主题、字体排版与运行行/底栏/气泡/代码块样式；内置三款 OFL 字体子集（默认正文 `Sarasa Mono SC`、界面 `Noto Sans SC`、代码 `Fira Code`，Host 同源路由 `/oh-my-jing/fonts/` 供手机使用）；见 [字体](docs/features/fonts.md)、[主题与视觉](docs/features/theme.md)、[配色/token](docs/reference/palettes.md)。
+- **聊天与输入（核心）**：滚动跟随、思考折叠/流式窗口、消息入场、回答首行定位、过程组/问题卡重绘、输入框胶囊与光标动画；见 [聊天区](docs/features/chat.md)、[输入框](docs/features/composer.md)、[DOM 契约](docs/reference/chat-dom-contract.md)。
+- **可选扩展模块**：会话补充信息（Host `sessionActivity` 服务与 owner RPC；主会话/embedded 子代理按 source 父分组、处理中展开滚底、回答行流式输出时折叠，见 [会话补充信息](docs/features/session-activity.md)）、系统监控（Node 采集与监控 tab，见 [系统监控](docs/features/system-monitor.md)）、本地桌面角色包（本地目录/ZIP 导入，见 [角色包](docs/features/mascot-packs.md)）。
+- **手机端适配**：见 [手机端](docs/features/mobile.md)。
 - **设置**：10 组按「外观 / 聊天与输入 / 扩展」分类，prefs 由 Host 持久化 + 浏览器缓存/回退；见 [设置与偏好](docs/features/settings.md)。
 
 ## 快速开始 / 重载
@@ -22,7 +22,7 @@
 
 | 外部组件 | 用途 | 是否必需 | 官方链接 | 版本 / 约束 |
 | --- | --- | --- | --- | --- |
-| DeepSeek Harness（dsh） | 宿主 Web GUI 与插件运行环境 | 必需 | <https://github.com/deepseek-ai/deepseek-harness> | `engines.dsh`：`^0.3.0-rc.4` 或 `^0.4.0-alpha.1`（[package.json](package.json)）；运行态验证版本与守卫测试见 [测试指南](docs/guides/testing.md) 与 [chat-dom-contract.md](docs/reference/chat-dom-contract.md) |
+| DeepSeek Harness（dsh） | 宿主 Web GUI 与插件运行环境 | 必需 | <https://github.com/deepseek-ai/deepseek-harness> | DSH 0.4（精确 SemVer 范围以 [package.json](package.json) 的 `engines.dsh` 为准）；运行态验证版本与守卫测试见 [测试指南](docs/guides/testing.md) 与 [chat-dom-contract.md](docs/reference/chat-dom-contract.md) |
 | Node.js | 宿主与构建/测试脚本运行时（本项目需内置 `node:sqlite`） | 必需（随宿主 DSH 提供） | <https://nodejs.org/> | 约束随宿主 DSH 的 `engines.node`（当前 DSH 包为 `^24.22.3` 或 `>=26.13.1`）；核对环境 `v24.23.0` |
 | Playwright（Chromium/WebKit） | e2e 测试与录屏 | 可选（仅开发/测试） | <https://playwright.dev/> | `1.63.0`（[test/package.json](test/package.json)、[pnpm-lock.yaml](test/pnpm-lock.yaml)）；浏览器二进制/系统库由 Playwright 安装，版本未固定 |
 | pnpm / npm / npm registry | 安装测试依赖、执行脚本命令与获取参考插件 | 可选（仅开发/测试） | <https://pnpm.io/>、<https://docs.npmjs.com/> | 核对环境 pnpm `12.18.0`、npm `11.21.3` |

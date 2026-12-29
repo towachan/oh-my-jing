@@ -25,7 +25,7 @@
 
 ## 未验证与风险
 
-- DSH 版本：当前安装 `dsh --version` 为 `0.4.0-rc.1`；2026-12-28 全量 Chromium e2e 33 例：4 并发首轮 32/33（`running-align` 并发超时，单跑通过），WebKit 移动子集本轮未复跑（见 [测试指南](../guides/testing.md)）。边界审计整改后 DSH 0.3.0-rc.4 的 `__DSH_BOOT__.entries` 形态与 `dsh-chat-ux` 同场让位未运行态实测。
+- DSH 版本：当前安装 `dsh --version` 为 `0.4.0-rc.1`；2026-12-28 全量 Chromium e2e 33 例：4 并发首轮 32/33（`running-align` 并发超时，单跑通过），WebKit 移动子集本轮未复跑（见 [测试指南](../guides/testing.md)）。宿主支持基线为 DSH 0.4（`engines.dsh` 以 [package.json](../../package.json) 为准，0.3 兼容已撤）；边界审计整改后 `dsh-chat-ux` 同场让位未运行态实测。
 - Podman/nerdctl 真实 JSON 字段未验证；真实长 IME / Firefox / Safari（`@scope` 等）未实测。
 - 系统监控多个 embedded 子代理同时打开的资源占用未实机验证。
 - 文档检查脚本不校验标题锚点、外部链接、非 Markdown 引用；外链/真实页面观感仍需人工验收。

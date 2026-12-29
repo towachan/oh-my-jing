@@ -1,6 +1,6 @@
 # Third-party notices
 
-`oh-my-jing` is an independent, from-scratch DSH web-GUI skin. Its architecture,
+`oh-my-jing` is an independent, from-scratch theme and UI enhancement plugin for the DeepSeek Harness (dsh) web GUI. Its architecture,
 feature list and chat-area motion behaviour were built with the following
 projects as references; no non-MIT assets from them are bundled here.
 

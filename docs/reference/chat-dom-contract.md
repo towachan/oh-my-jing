@@ -1,6 +1,6 @@
 # 聊天区 DOM 契约表（层 2）
 
-> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。各项验证版本见节标题/备注（0.3.0-rc.4 与 0.4.0-alpha.1 源码对比；关键结构按 0.4.0-alpha.2 运行态复核；当前安装 0.4.0-rc.1 尚未复核的项不标为已验证）；升级 DSH 后按此表复核。
+> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。当前支持基线为 DSH 0.4（精确范围以 [package.json](../../package.json) 的 `engines.dsh` 为准；0.3 仅作历史对照、不在支持范围）；各项验证版本见节标题/备注（历史记录含 0.3.0-rc.4 与 0.4.0-alpha.1 源码对比、0.4.0-alpha.2 运行态；当前安装 0.4.0-rc.1 尚未复核的项不标为已验证）；升级 DSH 后按此表复核。
 > 来源：`dsh-client-ui-chat`、`dsh-client-ui-conversation`、`dsh-client-ui-primitives`、`dsh-client-ui-tool` 的源码。
 > 登记约定：新增/修改宿主依赖时在同次改动里补一行（用途 + 验证版本 + 守卫测试）；关键结构门断言做一次临时变异确认会红，再还原（记录在 [docs/guides/testing.md](../guides/testing.md)）。
 
