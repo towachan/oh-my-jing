@@ -124,10 +124,10 @@ export function apply(ctx) {
     const prefs = prefsStore.get()
     if (!prefs.enabled) return ok({ status: 'disabled' })
     const session = sessions()?.get?.(sessionId)
-    if (session === undefined || session === null) return ok({ status: 'unavailable' })
+    if (session === undefined || session === null) return ok({ status: 'unavailable', reason: 'no-session' })
 
     const snapshot = await stateFor(session, sessionId)
-    if (!isCompletedTurn(snapshot)) return ok({ status: 'unavailable' })
+    if (!isCompletedTurn(snapshot)) return ok({ status: 'unavailable', reason: 'not-ready' })
 
     const previous = inflight.get(sessionId)
     if (previous !== undefined) previous.abort()
@@ -145,10 +145,10 @@ export function apply(ctx) {
         maxTurns: prefs.maxTurns,
         maxInputChars: Math.min(prefs.maxInputChars, MAX_CONVERSATION_CHARS),
       })
-      if (context === null) return ok({ status: 'none' })
+      if (context === null) return ok({ status: 'none', reason: 'no-context' })
 
       const selection = await resolveRoute(session, combined)
-      if (selection === null) return ok({ status: 'unavailable' })
+      if (selection === null) return ok({ status: 'unavailable', reason: 'no-route' })
 
       const call = await ctx.llm.prepareCall(
         { ...selection.route, maxTokens: prefs.maxTokens },
@@ -186,15 +186,30 @@ export function apply(ctx) {
         }
       }
 
-      if (combined.aborted || overflow || finish !== 'stop') return ok({ status: 'none' })
+      if (overflow) {
+        warn('suggestion output exceeded the limit')
+        return ok({ status: 'none', reason: 'overflow' })
+      }
+      if (combined.aborted) {
+        if (timeout.aborted) warn(`suggestion timed out after ${prefs.timeoutMs}ms`)
+        return ok({ status: 'none', reason: timeout.aborted ? 'timeout' : 'aborted' })
+      }
+      if (finish !== 'stop') {
+        warn(`suggestion ended without stop (${String(finish ?? 'none')})`)
+        return ok({ status: 'none', reason: 'incomplete' })
+      }
       const now = await stateFor(session, sessionId)
-      if (!isCompletedTurn(now) || now.lastTurn !== snapshot.lastTurn) return ok({ status: 'none' })
+      if (!isCompletedTurn(now) || now.lastTurn !== snapshot.lastTurn) return ok({ status: 'none', reason: 'stale' })
       const suggestion = parseSuggestion(raw, prefs.maxChars)
-      if (suggestion === null) return ok({ status: 'none' })
+      if (suggestion === null) {
+        if (!/^(?:none|null|n\/a)[.!。]?$/i.test(raw.trim())) warn('suggestion output rejected by the parser')
+        return ok({ status: 'none', reason: raw.trim() === '' ? 'empty' : 'unparseable' })
+      }
       return ok({ status: 'suggestion', suggestion })
     } catch (error) {
       if (!combined.aborted) warn(`suggestion failed (${error instanceof Error ? error.message : 'error'})`)
-      return ok({ status: 'none' })
+      const reason = timeout.aborted ? 'timeout' : combined.aborted ? 'aborted' : 'error'
+      return ok({ status: 'none', reason })
     } finally {
       if (inflight.get(sessionId) === controller) inflight.delete(sessionId)
     }

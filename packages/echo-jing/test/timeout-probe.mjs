@@ -65,6 +65,7 @@ try {
   await page.waitForTimeout(2400)
   check('late suggestion is not shown', await page.locator('[data-echo-jing-bar]').count() === 0)
   check('upstream request was aborted on timeout', mock.abortedCount >= 1, mock.abortedCount)
+  check('timeout shows a timeout notice', await page.locator('.echo-jing-notice').textContent().catch(() => null) === '生成超时，请重试')
   check('trigger is idle again and the spinner is replaced by the sparkle',
     await trigger.getAttribute('data-loading') === null
     && await trigger.isEnabled()

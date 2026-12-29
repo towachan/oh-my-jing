@@ -50,6 +50,7 @@ export async function startMockLlm({ port = 0 } = {}) {
   let suggestion = '继续，并确认下一步。'
   let suggestionPieces = null
   let suggestionDelayMs = 0
+  let suggestionStopReason = 'end_turn'
   let normalText = 'Echo probe reply.'
   let normalDelayMs = 0
   let abortedCount = 0
@@ -73,7 +74,7 @@ export async function startMockLlm({ port = 0 } = {}) {
       requests.push({ at: Date.now(), isSuggestion, hasTools, request })
       if (isSuggestion) {
         const pieces = suggestionPieces !== null ? suggestionPieces : (suggestion === null ? [] : [suggestion])
-        streamText(res, pieces, suggestionDelayMs).catch((error) => res.destroy(error))
+        streamText(res, pieces, suggestionDelayMs, { stopReason: suggestionStopReason }).catch((error) => res.destroy(error))
       } else {
         streamText(res, normalText === null ? [] : [normalText], normalDelayMs).catch((error) => res.destroy(error))
       }
@@ -84,10 +85,11 @@ export async function startMockLlm({ port = 0 } = {}) {
     url: `http://127.0.0.1:${actualPort}`,
     requests,
     get abortedCount() { return abortedCount },
-    setSuggestion(next, { delayMs = 0, pieces = null } = {}) {
+    setSuggestion(next, { delayMs = 0, pieces = null, stopReason = 'end_turn' } = {}) {
       suggestion = next
       suggestionPieces = pieces
       suggestionDelayMs = delayMs
+      suggestionStopReason = stopReason
     },
     setNormalText(next) { normalText = next },
     setNormal(next, { delayMs = 0 } = {}) { normalText = next; normalDelayMs = delayMs },

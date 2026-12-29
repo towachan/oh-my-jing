@@ -161,9 +161,11 @@ test('turn gating: only a completed, no longer running turn may generate; live e
     h.emit('session/event', session, { type: 'turn/start', data: { turn: 1 } })
     let result = await h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
     assert.equal(result.value.status, 'unavailable')
+    assert.equal(result.value.reason, 'not-ready')
     h.emit('session/event', session, { type: 'turn/end', data: { turn: 1, reason: { kind: 'aborted' } } })
     result = await h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
     assert.equal(result.value.status, 'unavailable')
+    assert.equal(result.value.reason, 'not-ready')
     h.emit('session/event', session, { type: 'turn/start', data: { turn: 2 } })
     h.emit('session/event', session, { type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
     result = await h.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
@@ -174,6 +176,24 @@ test('turn gating: only a completed, no longer running turn may generate; live e
     assert.equal(result.value.status, 'unavailable')
     assert.equal(llm.calls.length, 1)
   } finally { h.close() }
+})
+
+test('unusable model output returns a reason code', async () => {
+  const sessionInfo = { events: completedEvents(1), messages: [user('问'), { role: 'assistant', content: [text('答')] }] }
+  const none = createLlm({ pieces: ['NONE'] })
+  const h1 = createHarness({ llm: none, sessions: new Map([['s1', makeSession(sessionInfo)]]) })
+  try {
+    await h1.rpc('prefs.patch', { patch: { enabled: true } }, undefined, owner)
+    const result = await h1.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'unparseable' })
+  } finally { h1.close() }
+  const cut = createLlm({ pieces: ['截断了'], finish: 'max-tokens' })
+  const h2 = createHarness({ llm: cut, sessions: new Map([['s1', makeSession(sessionInfo)]]) })
+  try {
+    await h2.rpc('prefs.patch', { patch: { enabled: true } }, undefined, owner)
+    const result = await h2.rpc('suggest', { sessionId: 's1', trigger: 'manual' }, undefined, owner)
+    assert.deepEqual(result.value, { status: 'none', reason: 'incomplete' })
+  } finally { h2.close() }
 })
 
 test('disabling prefs aborts an in-flight request', async () => {
@@ -189,6 +209,7 @@ test('disabling prefs aborts an in-flight request', async () => {
     const result = await pending
     assert.equal(result.ok, true)
     assert.equal(result.value.status, 'none')
+    assert.equal(result.value.reason, 'aborted')
     assert.equal(llm.calls[0].signal.aborted, true)
   } finally { h.close() }
 })

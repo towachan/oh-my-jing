@@ -56,6 +56,10 @@ window.__ModuleLoader__.load({
         generating: '正在生成建议…',
         suggestionTag: '建议',
         dismiss: '忽略建议',
+        noticeFailed: '未生成建议，请重试',
+        noticeTimeout: '生成超时，请重试',
+        noticeEmpty: '没有合适的建议',
+        noticeUnavailable: '当前无法生成建议',
       },
       en: {
         nav: 'Echo Jing',
@@ -85,6 +89,10 @@ window.__ModuleLoader__.load({
         generating: 'Generating suggestion…',
         suggestionTag: 'Suggestion',
         dismiss: 'Dismiss suggestion',
+        noticeFailed: 'No suggestion generated. Try again.',
+        noticeTimeout: 'Suggestion timed out. Try again.',
+        noticeEmpty: 'No suitable suggestion',
+        noticeUnavailable: 'Suggestion is unavailable right now',
       },
     }
     const STYLE = `
@@ -103,6 +111,7 @@ window.__ModuleLoader__.load({
 .echo-jing-kbd{flex:none;padding:0 5px;border:1px solid var(--dsw-alias-border-2,currentColor);border-radius:4px;color:var(--dsw-alias-label-secondary,inherit);font:inherit;font-size:11px;opacity:.8}
 .echo-jing-bar-close{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,inherit);font-size:16px;line-height:1;cursor:pointer}
 .echo-jing-bar-close:hover{background:var(--dsw-alias-bg-hover,rgba(127,127,127,.12))}
+.echo-jing-notice{position:relative;z-index:30;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:4px 10px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-secondary,inherit);font-size:12px;line-height:18px}
 .echo-jing-settings{display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-primary,inherit)}
 .echo-jing-settings h2{margin:0;font-size:16px;font-weight:600}
 .echo-jing-settings p{margin:0;color:var(--dsw-alias-label-secondary,inherit)}
@@ -205,7 +214,7 @@ window.__ModuleLoader__.load({
         let entry = entries.get(sessionId)
         if (entry === undefined) {
           entry = {
-            snapshot: { phase: 'idle', suggestion: null },
+            snapshot: { phase: 'idle', suggestion: null, notice: null },
             listeners: new Set(),
             seq: 0,
             controller: null,
@@ -228,8 +237,8 @@ window.__ModuleLoader__.load({
         if (entry === undefined) return
         entry.seq += 1
         abortEntry(entry)
-        if (entry.snapshot.phase !== 'idle' || entry.snapshot.suggestion !== null) {
-          emitEntry(entry, { phase: 'idle', suggestion: null })
+        if (entry.snapshot.phase !== 'idle' || entry.snapshot.suggestion !== null || entry.snapshot.notice !== null) {
+          emitEntry(entry, { phase: 'idle', suggestion: null, notice: null })
         }
       }
       const clearAll = () => { for (const sessionId of entries.keys()) clear(sessionId) }
@@ -249,21 +258,36 @@ window.__ModuleLoader__.load({
           const seq = entry.seq
           const controller = new AbortController()
           entry.controller = controller
-          emitEntry(entry, { phase: 'loading', suggestion: null })
+          emitEntry(entry, { phase: 'loading', suggestion: null, notice: null })
           try {
             const result = await connection.rpc.call(CHANNEL, 'suggest', { sessionId, trigger: 'manual' }, controller.signal)
             if (entry.seq !== seq || controller.signal.aborted) return
             entry.controller = null
             if (result?.ok === true && result.value?.status === 'suggestion' && typeof result.value.suggestion === 'string' && result.value.suggestion !== '') {
-              emitEntry(entry, { phase: 'ready', suggestion: result.value.suggestion })
+              emitEntry(entry, { phase: 'ready', suggestion: result.value.suggestion, notice: null })
             } else {
-              emitEntry(entry, { phase: 'idle', suggestion: null })
+              const value = result?.ok === true ? result.value : null
+              let notice = null
+              if (result?.ok !== true || value?.status === 'none') {
+                const reason = value?.reason
+                if (reason === 'timeout') notice = 'timeout'
+                else if (reason === 'no-context' || reason === 'unparseable' || reason === 'empty') notice = 'empty'
+                else notice = 'failed'
+              } else if (value?.status === 'unavailable') {
+                notice = 'unavailable'
+              }
+              emitEntry(entry, { phase: 'idle', suggestion: null, notice })
             }
           } catch {
-            if (entry.seq !== seq) return
+            if (entry.seq !== seq || controller.signal.aborted) return
             entry.controller = null
-            emitEntry(entry, { phase: 'idle', suggestion: null })
+            emitEntry(entry, { phase: 'idle', suggestion: null, notice: 'failed' })
           }
+        },
+        dismissNotice(sessionId) {
+          const entry = entries.get(sessionId)
+          if (entry === undefined || entry.snapshot.notice === null) return
+          emitEntry(entry, { ...entry.snapshot, notice: null })
         },
         clear,
         clearAll,
@@ -332,9 +356,9 @@ window.__ModuleLoader__.load({
           const canAccept = emptyComposer && !running && isMainSession
 
           React.useEffect(() => {
-            const active = state.phase !== 'idle' || state.suggestion !== null
+            const active = state.phase !== 'idle' || state.suggestion !== null || state.notice !== null
             if (active && (!emptyComposer || running || !isMainSession)) stores.suggestionStore.clear(sessionId)
-          }, [state.phase, state.suggestion, emptyComposer, running, isMainSession, sessionId])
+          }, [state.phase, state.suggestion, state.notice, emptyComposer, running, isMainSession, sessionId])
 
           React.useEffect(() => () => stores.suggestionStore.clear(sessionId), [sessionId])
 
@@ -419,9 +443,21 @@ window.__ModuleLoader__.load({
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
           const canAccept = emptyComposer && !running && isMainSession
           React.useEffect(() => {
-            const active = state.phase !== 'idle' || state.suggestion !== null
+            const active = state.phase !== 'idle' || state.suggestion !== null || state.notice !== null
             if (active && (!emptyComposer || running || !isMainSession)) stores.suggestionStore.clear(sessionId)
-          }, [state.phase, state.suggestion, emptyComposer, running, isMainSession, sessionId])
+          }, [state.phase, state.suggestion, state.notice, emptyComposer, running, isMainSession, sessionId])
+          React.useEffect(() => {
+            if (state.notice === null) return undefined
+            const timer = setTimeout(() => stores.suggestionStore.dismissNotice(sessionId), 4000)
+            return () => clearTimeout(timer)
+          }, [state.notice, sessionId])
+          if (state.notice !== null && isMainSession) {
+            const key = state.notice === 'timeout' ? 'noticeTimeout'
+              : state.notice === 'empty' ? 'noticeEmpty'
+                : state.notice === 'unavailable' ? 'noticeUnavailable'
+                  : 'noticeFailed'
+            return h('div', { className: 'echo-jing-notice', 'data-echo-jing-notice': '', role: 'status', 'aria-live': 'polite' }, tr(props, t, key))
+          }
           if (state.suggestion === null || !isMainSession) return null
           const accept = () => {
             if (!canAccept) return

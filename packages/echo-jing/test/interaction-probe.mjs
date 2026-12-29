@@ -103,6 +103,26 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => document.querySelector('[data-echo-jing-bar]') === null, undefined, { timeout: 5000 })
   check('Escape on the bar dismisses the suggestion', true)
+
+  // Failed generations surface a notice instead of failing silently.
+  mock.setSuggestion('NONE', { delayMs: 0 })
+  await trigger.click()
+  await page.waitForSelector('[data-echo-jing-notice]', { timeout: 15000 })
+  check('NONE answer shows an empty-suggestion notice', (await page.locator('.echo-jing-notice').textContent()) === '没有合适的建议')
+  check('NONE answer shows no suggestion bar', await page.locator('[data-echo-jing-bar]').count() === 0)
+
+  mock.setSuggestion('截断的建议', { delayMs: 0, stopReason: 'max_tokens' })
+  await trigger.click()
+  await page.waitForFunction(() => document.querySelector('.echo-jing-notice')?.textContent === '未生成建议，请重试', undefined, { timeout: 15000 })
+  check('incomplete model output shows a failure notice', true)
+  check('incomplete model output shows no suggestion bar', await page.locator('[data-echo-jing-bar]').count() === 0)
+
+  mock.setSuggestion('恢复后的建议', { delayMs: 0 })
+  await trigger.click()
+  await page.waitForSelector('[data-echo-jing-bar]', { timeout: 15000 })
+  check('a successful retry clears the failure notice',
+    await page.locator('[data-echo-jing-notice]').count() === 0
+    && await page.locator('.echo-jing-bar-text').textContent() === '恢复后的建议')
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   await page.screenshot({ path: path.join(SHOTS, 'interaction-probe.png') })
   const failed = checks.filter((c) => !c.ok)
