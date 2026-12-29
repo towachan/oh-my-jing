@@ -12,8 +12,6 @@ import { chromium } from 'playwright'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
 const SHOTS = artifactDir
 
 const checks = []

@@ -12,8 +12,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const HERE = path.dirname(fileURLToPath(import.meta.url))
-const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
 const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 

@@ -8,9 +8,10 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { E2E_ROOT } from './artifacts.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const BASE_E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const BASE_E2E = E2E_ROOT
 const LANE = process.env.E2E_LANE
 const E2E = LANE ? path.join(BASE_E2E, 'lanes', LANE) : BASE_E2E
 

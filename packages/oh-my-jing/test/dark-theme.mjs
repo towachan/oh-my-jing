@@ -13,8 +13,6 @@ import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
-const HERE = path.dirname(fileURLToPath(import.meta.url))
-const E2E = path.join(HERE, '..', '.dsh', 'tmp', 'e2e')
 const SHOTS = artifactDir
 fs.mkdirSync(SHOTS, { recursive: true })
 const checks = []

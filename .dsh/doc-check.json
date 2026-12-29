@@ -1,11 +1,18 @@
 {
+  "docsDir": "packages/oh-my-jing/docs",
+  "include": [
+    "README.md",
+    "AGENTS.md",
+    "packages/*/README.md",
+    "packages/oh-my-jing/docs/**/*.md"
+  ],
   "ignore": [
     "**/node_modules/**",
     "**/vendor/**",
     "**/.git/**",
     "**/archive/**",
     ".dsh/tmp/**",
-    "docs/sessions/**"
+    "**/docs/sessions/**"
   ],
   "indexCoverage": "all"
 }

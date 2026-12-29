@@ -13,8 +13,6 @@ import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
 const SHOTS = artifactDir
 const consoleErrors = []
 let lastStep = 'init'

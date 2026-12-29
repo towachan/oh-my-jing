@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { E2E_ROOT } from './artifacts.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TEST = path.join(ROOT, 'test')
@@ -21,7 +22,7 @@ const filter = option('--filter', '')
 const runId = option('--run-id', '')
 const browserLabel = (process.env.E2E_BROWSER || 'chromium').toLowerCase().replace(/[^a-z0-9_-]/g, '')
 const lanePrefix = `${browserLabel}-${runId || process.pid}`.replace(/[^a-z0-9_-]/g, '')
-for (const dir of ['.dsh/tmp/e2e/lanes']) fs.mkdirSync(path.join(ROOT, dir), { recursive: true })
+fs.mkdirSync(path.join(E2E_ROOT, 'lanes'), { recursive: true })
 const tests = fs.readdirSync(TEST)
   .filter((name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs') && !EXCLUDE.has(name))
   .filter((name) => filter === '' || name.includes(filter))

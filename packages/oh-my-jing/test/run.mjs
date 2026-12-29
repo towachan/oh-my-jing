@@ -5,16 +5,14 @@
  * <scenario>-samples.json (per-frame readings).
  */
 import fs from 'node:fs'
-import { artifactDir } from './artifacts.mjs'
+import { artifactDir, E2E_ROOT } from './artifacts.mjs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { startMockLlm, SCENARIOS } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 import { patchHostPrefs, replaceHostPrefs, seedHostPrefs } from './prefs-helper.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const E2E = path.join(ROOT, '.dsh', 'tmp', 'e2e')
+const E2E = E2E_ROOT
 const SHOTS = artifactDir
 
 const scenarioName = process.argv[2] ?? 'thinking-long'

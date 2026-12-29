@@ -1,4 +1,4 @@
 node_modules/
 .dsh/*
 !.dsh/doc-check.json
-docs/sessions/
+**/docs/sessions/
