@@ -81,7 +81,7 @@ window.__ModuleLoader__.load({
 .echo-jing-trigger:disabled{opacity:.38;cursor:default}
 .echo-jing-trigger[data-loading]{opacity:.6;animation:echo-jing-pulse 1.1s ease-in-out infinite}
 @keyframes echo-jing-pulse{50%{opacity:.3}}
-.echo-jing-bar{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;max-width:var(--dsh-composer-card-max-width,100%);margin:0 auto 6px;padding:5px 6px 5px 10px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:20px}
+.echo-jing-bar{position:relative;z-index:30;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:5px 10px 5px 6px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:20px}
 .echo-jing-bar-accept{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .echo-jing-bar-accept:disabled{opacity:.55;cursor:default}
 .echo-jing-bar-tag{flex:none;color:var(--dsw-alias-label-tertiary,inherit);font-size:12px}
@@ -391,6 +391,13 @@ window.__ModuleLoader__.load({
           return h('div', { className: 'echo-jing-bar', 'data-echo-jing-bar': '', role: 'group', 'aria-label': tr(props, t, 'suggestionTag'), onKeyDown: onBarKeyDown },
             h('button', {
               type: 'button',
+              className: 'echo-jing-bar-close',
+              'aria-label': tr(props, t, 'dismiss'),
+              title: tr(props, t, 'dismiss'),
+              onClick: () => stores.suggestionStore.clear(sessionId),
+            }, '×'),
+            h('button', {
+              type: 'button',
               className: 'echo-jing-bar-accept',
               title: state.suggestion,
               disabled: !canAccept,
@@ -398,14 +405,7 @@ window.__ModuleLoader__.load({
             },
               h('span', { className: 'echo-jing-bar-tag' }, tr(props, t, 'suggestionTag')),
               h('span', { className: 'echo-jing-bar-text' }, state.suggestion),
-              h('kbd', { className: 'echo-jing-kbd' }, 'Tab')),
-            h('button', {
-              type: 'button',
-              className: 'echo-jing-bar-close',
-              'aria-label': tr(props, t, 'dismiss'),
-              title: tr(props, t, 'dismiss'),
-              onClick: () => stores.suggestionStore.clear(sessionId),
-            }, '×'))
+              h('kbd', { className: 'echo-jing-kbd' }, 'Tab')))
         }
 
         const EchoSettingsSection = (props) => {
