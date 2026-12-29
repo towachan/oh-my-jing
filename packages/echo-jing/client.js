@@ -300,16 +300,16 @@ window.__ModuleLoader__.load({
           const prefsSnap = usePrefsSnapshot()
           const state = useSuggestionSnapshot(sessionId)
           const cardRef = React.useRef(null)
-          const continuable = subagent === null || subagent === undefined || subagent.address?.mode === 'continuable'
+          const isMainSession = subagent === null || subagent === undefined
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
           const enabled = prefsSnap.loaded && prefsSnap.error === null && prefsSnap.prefs.enabled === true
-          const canRequest = enabled && !running && !blank && continuable && emptyComposer
-          const canAccept = emptyComposer && !running
+          const canRequest = enabled && !running && !blank && isMainSession && emptyComposer
+          const canAccept = emptyComposer && !running && isMainSession
 
           React.useEffect(() => {
             const active = state.phase !== 'idle' || state.suggestion !== null
-            if (active && (!emptyComposer || running || !continuable)) stores.suggestionStore.clear(sessionId)
-          }, [state.phase, state.suggestion, emptyComposer, running, continuable, sessionId])
+            if (active && (!emptyComposer || running || !isMainSession)) stores.suggestionStore.clear(sessionId)
+          }, [state.phase, state.suggestion, emptyComposer, running, isMainSession, sessionId])
 
           React.useEffect(() => () => stores.suggestionStore.clear(sessionId), [sessionId])
 
@@ -338,7 +338,7 @@ window.__ModuleLoader__.load({
             return () => document.removeEventListener('keydown', onKeyDown)
           }, [state.suggestion, canAccept, sessionId, props.inputActions])
 
-          if (!enabled || !continuable || removed) return null
+          if (!enabled || !isMainSession || removed) return null
           const loading = state.phase === 'loading'
           return h('button', {
             ref: cardRef,
@@ -369,14 +369,16 @@ window.__ModuleLoader__.load({
           const attachmentCount = props.useInput(state => state.attachmentIds.length)
           const queueCount = props.useInput(state => (Array.isArray(state.queue) ? state.queue.length : 0))
           const running = props.useSession(state => state.running)
+          const subagent = props.useSession(state => state.subagent)
           const state = useSuggestionSnapshot(sessionId)
+          const isMainSession = subagent === null || subagent === undefined
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
-          const canAccept = emptyComposer && !running
+          const canAccept = emptyComposer && !running && isMainSession
           React.useEffect(() => {
             const active = state.phase !== 'idle' || state.suggestion !== null
-            if (active && (!emptyComposer || running)) stores.suggestionStore.clear(sessionId)
-          }, [state.phase, state.suggestion, emptyComposer, running, sessionId])
-          if (state.suggestion === null) return null
+            if (active && (!emptyComposer || running || !isMainSession)) stores.suggestionStore.clear(sessionId)
+          }, [state.phase, state.suggestion, emptyComposer, running, isMainSession, sessionId])
+          if (state.suggestion === null || !isMainSession) return null
           const accept = () => {
             if (!canAccept) return
             props.inputActions.setDraft(state.suggestion)
