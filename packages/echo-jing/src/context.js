@@ -54,7 +54,10 @@ export function buildSuggestionContext(messages, { maxTurns = 3, maxInputChars =
       kept.unshift(block)
       left -= block.length + separator
     } else if (kept.length === 0) {
-      kept.unshift(block.slice(-left))
+      let clipped = block.slice(-left)
+      const first = clipped.charCodeAt(0)
+      if (clipped.length > 1 && first >= 0xDC00 && first <= 0xDFFF) clipped = clipped.slice(1)
+      kept.unshift(clipped)
       truncated = true
       break
     } else {

@@ -1,5 +1,5 @@
 /** Host-side prefs for Echo Jing. */
-import { chmodSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -108,6 +108,11 @@ export function createPrefsStore({ dir, logger } = {}) {
 
   const load = () => {
     try {
+      const dirStat = lstatSync(dir)
+      if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) {
+        warn('invalid prefs directory; using defaults')
+        return { ...PREFS_DEFAULTS }
+      }
       const stat = lstatSync(file)
       if (!stat.isFile() || stat.isSymbolicLink() || stat.size <= 0 || stat.size > MAX_PREFS_BYTES) {
         warn('invalid prefs file; using defaults')
@@ -122,13 +127,20 @@ export function createPrefsStore({ dir, logger } = {}) {
 
   let prefs = load()
 
-  const save = () => {
+  const save = (next) => {
     mkdirSync(dir, { recursive: true, mode: 0o700 })
+    const dirStat = lstatSync(dir)
+    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) throw new Error('echo-jing prefs directory must be a regular directory')
     try { chmodSync(dir, 0o700) } catch {}
     const temp = join(dir, `.prefs-${randomUUID()}.tmp`)
-    writeFileSync(temp, `${JSON.stringify(prefs, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
-    try { chmodSync(temp, 0o600) } catch {}
-    renameSync(temp, file)
+    try {
+      writeFileSync(temp, `${JSON.stringify(next, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+      try { chmodSync(temp, 0o600) } catch {}
+      renameSync(temp, file)
+    } catch (error) {
+      try { rmSync(temp, { force: true }) } catch {}
+      throw error
+    }
   }
 
   return {
@@ -136,8 +148,9 @@ export function createPrefsStore({ dir, logger } = {}) {
     get() { return { ...prefs } },
     patch(input) {
       const normalized = normalizePatch(input)
-      prefs = { ...prefs, ...normalized }
-      save()
+      const next = { ...prefs, ...normalized }
+      save(next)
+      prefs = next
       return { ...prefs }
     },
     reload() {

@@ -10,7 +10,7 @@ DeepSeek Harness（dsh）Web GUI 的公开 UI 插件仓库（monorepo）：插�
 | [echo-jing](packages/echo-jing/README.md) | 可选输入建议插件（第一阶段：桌面手动触发）：在空输入框中预测下一条用户消息；默认关闭，不会自动发送。 |
 
 - 包文档索引：[packages/oh-my-jing/docs/README.md](packages/oh-my-jing/docs/README.md)
-- 包的开发与检查命令在包目录执行（见包 README）；e2e 的隔离 `$DSH_HOME` 与截图等产物固定在仓库根 `.dsh/tmp/e2e/`。
+- 包的开发与检查命令在包目录执行（见包 README）；e2e 的隔离 `$DSH_HOME` 与截图等产物固定在仓库根 `.dsh/tmp/` 下各包自己的目录（oh-my-jing 为 `.dsh/tmp/e2e/`，echo-jing 为 `.dsh/tmp/echo-jing-e2e/`）。
 
 ## 许可
 

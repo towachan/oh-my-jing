@@ -59,6 +59,7 @@ try {
   check('suggestion request was sent', sent === 1, sent)
   await page.waitForTimeout(2400)
   check('late suggestion is not shown', await page.locator('[data-echo-jing-bar]').count() === 0)
+  check('upstream request was aborted on timeout', mock.abortedCount >= 1, mock.abortedCount)
   check('trigger is idle again', await trigger.getAttribute('data-loading') === null && await trigger.isEnabled())
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   await page.screenshot({ path: path.join(SHOTS, 'timeout-probe.png') })

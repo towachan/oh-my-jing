@@ -40,6 +40,7 @@ window.__ModuleLoader__.load({
         saved: '已保存',
         saveFailed: '保存失败',
         loading: '加载中…',
+        loadFailed: '加载设置失败',
         retry: '重试',
         invalid: '数值不合法，请检查范围',
         trigger: '生成输入建议',
@@ -65,6 +66,7 @@ window.__ModuleLoader__.load({
         saved: 'Saved',
         saveFailed: 'Save failed',
         loading: 'Loading…',
+        loadFailed: 'Failed to load settings',
         retry: 'Retry',
         invalid: 'Invalid value; check the range',
         trigger: 'Generate input suggestion',
@@ -293,18 +295,21 @@ window.__ModuleLoader__.load({
           const queueCount = props.useInput(state => (Array.isArray(state.queue) ? state.queue.length : 0))
           const running = props.useSession(state => state.running)
           const subagent = props.useSession(state => state.subagent)
+          const blank = props.useSession(state => state.blank)
+          const removed = props.useSession(state => state.removed)
           const prefsSnap = usePrefsSnapshot()
           const state = useSuggestionSnapshot(sessionId)
           const cardRef = React.useRef(null)
           const continuable = subagent === null || subagent === undefined || subagent.address?.mode === 'continuable'
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
-          const enabled = prefsSnap.loaded && prefsSnap.prefs.enabled === true
-          const canRequest = enabled && !running && continuable && emptyComposer
+          const enabled = prefsSnap.loaded && prefsSnap.error === null && prefsSnap.prefs.enabled === true
+          const canRequest = enabled && !running && !blank && continuable && emptyComposer
           const canAccept = emptyComposer && !running
 
           React.useEffect(() => {
-            if (state.suggestion !== null && !emptyComposer) stores.suggestionStore.clear(sessionId)
-          }, [state.suggestion, emptyComposer, sessionId])
+            const active = state.phase !== 'idle' || state.suggestion !== null
+            if (active && (!emptyComposer || running || !continuable)) stores.suggestionStore.clear(sessionId)
+          }, [state.phase, state.suggestion, emptyComposer, running, continuable, sessionId])
 
           React.useEffect(() => () => stores.suggestionStore.clear(sessionId), [sessionId])
 
@@ -333,7 +338,7 @@ window.__ModuleLoader__.load({
             return () => document.removeEventListener('keydown', onKeyDown)
           }, [state.suggestion, canAccept, sessionId, props.inputActions])
 
-          if (!enabled) return null
+          if (!enabled || !continuable || removed) return null
           const loading = state.phase === 'loading'
           return h('button', {
             ref: cardRef,
@@ -368,8 +373,9 @@ window.__ModuleLoader__.load({
           const emptyComposer = draft === '' && phase === 'plain' && attachmentCount === 0 && queueCount === 0
           const canAccept = emptyComposer && !running
           React.useEffect(() => {
-            if (state.suggestion !== null && !emptyComposer) stores.suggestionStore.clear(sessionId)
-          }, [state.suggestion, emptyComposer, sessionId])
+            const active = state.phase !== 'idle' || state.suggestion !== null
+            if (active && (!emptyComposer || running)) stores.suggestionStore.clear(sessionId)
+          }, [state.phase, state.suggestion, emptyComposer, running, sessionId])
           if (state.suggestion === null) return null
           const accept = () => {
             if (!canAccept) return
@@ -377,7 +383,12 @@ window.__ModuleLoader__.load({
             stores.suggestionStore.clear(sessionId)
             focusComposer(sessionId)
           }
-          return h('div', { className: 'echo-jing-bar', 'data-echo-jing-bar': '', role: 'group', 'aria-label': tr(props, t, 'suggestionTag') },
+          const onBarKeyDown = (event) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+            event.preventDefault()
+            stores.suggestionStore.clear(sessionId)
+          }
+          return h('div', { className: 'echo-jing-bar', 'data-echo-jing-bar': '', role: 'group', 'aria-label': tr(props, t, 'suggestionTag'), onKeyDown: onBarKeyDown },
             h('button', {
               type: 'button',
               className: 'echo-jing-bar-accept',
@@ -403,12 +414,22 @@ window.__ModuleLoader__.load({
           const [busy, setBusy] = React.useState(false)
           const [status, setStatus] = React.useState('')
           React.useEffect(() => {
-            if (prefsSnap.loaded) setForm((previous) => previous ?? toForm(prefsSnap.prefs))
-          }, [prefsSnap.loaded])
+            if (prefsSnap.loaded && prefsSnap.error === null) setForm(toForm(prefsSnap.prefs))
+          }, [prefsSnap])
           if (!prefsSnap.loaded) {
             return h('div', { className: 'echo-jing-settings', 'data-echo-jing-settings': '' },
               h('h2', null, tr(props, t, 'title')),
               h('p', null, tr(props, t, 'loading')))
+          }
+          if (prefsSnap.error !== null) {
+            return h('div', { className: 'echo-jing-settings', 'data-echo-jing-settings': '' },
+              h('h2', null, tr(props, t, 'title')),
+              h('p', { className: 'echo-jing-status', role: 'status' }, tr(props, t, 'loadFailed')),
+              h('button', {
+                type: 'button',
+                className: 'echo-jing-save',
+                onClick: () => { void stores.prefsStore.load() },
+              }, tr(props, t, 'retry')))
           }
           const value = form ?? toForm(prefsSnap.prefs)
           const setField = (key, next) => setForm({ ...value, [key]: next })

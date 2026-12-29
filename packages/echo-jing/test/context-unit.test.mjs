@@ -13,7 +13,7 @@ test('buildRounds keeps only direct user messages and last visible assistant tex
     user('injected', 'agent.inject'),
     user('first question'),
     assistant('first answer part'),
-    { role: 'assistant', content: [{ type: 'reasoning', text: 'reasoning sentinel' }, text('first answer final')] },
+    { role: 'assistant', content: [{ type: 'reasoning', text: 'reasoning sentinel' }, text('first answer final'), { type: 'image', source: 'image sentinel' }, { type: 'file', name: 'file sentinel' }] },
     { role: 'tool', content: [text('tool sentinel')] },
     user('second question'),
     assistant('second answer'),
@@ -39,6 +39,15 @@ test('buildSuggestionContext takes newest rounds within maxTurns and maxInputCha
   const tight = buildSuggestionContext(messages, { maxTurns: 3, maxInputChars: 22 })
   assert.equal(tight.transcript.endsWith('Assistant: a3'), true)
   assert.equal(tight.truncated, true)
+})
+
+test('buildSuggestionContext clips a single oversized round without splitting a surrogate pair', () => {
+  const messages = [user('😀'.repeat(5))]
+  // "User: " + 5 emoji; budget 5 cuts inside an emoji pair.
+  const context = buildSuggestionContext(messages, { maxTurns: 1, maxInputChars: 5 })
+  assert.equal(context.truncated, true)
+  assert.equal(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(context.transcript), false)
+  assert.equal(context.transcript, '😀😀')
 })
 
 test('buildSuggestionContext returns null without direct user text', () => {

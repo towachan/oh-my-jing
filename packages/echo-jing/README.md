@@ -46,7 +46,8 @@ node --test test/*unit*.test.mjs          # 单测（纯逻辑）
 node test/probe.mjs                       # 隔离 DSH + mock 模型：手动触发 → 建议条 → Tab 只填不发
 node test/settings-probe.mjs              # 设置页默认关闭 → 启用保存 → 出现触发按钮
 node test/gate-probe.mjs                  # 被中止的轮次不触发、不调用模型
-node test/timeout-probe.mjs               # 超时取消且不显示迟到建议
+node test/timeout-probe.mjs               # 超时取消（上游请求中止）且不显示迟到建议
+node test/interaction-probe.mjs           # Esc 忽略、输入清除并中止、点击接受、条上 Esc
 ```
 
 e2e probe 需要先在 `test/` 安装开发依赖（`cd test && pnpm install`，Playwright `1.63.0`，仅开发/测试可选，不随插件运行）；隔离 DSH 与 mock 模型由 `test/dsh-host.mjs`、`test/mock-llm.mjs` 提供，临时产物写仓库根 `.dsh/tmp/echo-jing-e2e/`（本地忽略）。当前未做自动触发、手机端、自动 token 计量或更细的 UI 测试。

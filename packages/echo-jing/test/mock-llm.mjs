@@ -52,8 +52,10 @@ export async function startMockLlm({ port = 0 } = {}) {
   let suggestionDelayMs = 0
   let normalText = 'Echo probe reply.'
   let normalDelayMs = 0
+  let abortedCount = 0
 
   const server = http.createServer((req, res) => {
+    res.on('close', () => { if (!res.writableEnded) abortedCount += 1 })
     const chunks = []
     req.on('data', (chunk) => chunks.push(chunk))
     req.on('end', () => {
@@ -81,6 +83,7 @@ export async function startMockLlm({ port = 0 } = {}) {
   return {
     url: `http://127.0.0.1:${actualPort}`,
     requests,
+    get abortedCount() { return abortedCount },
     setSuggestion(next, { delayMs = 0, pieces = null } = {}) {
       suggestion = next
       suggestionPieces = pieces
