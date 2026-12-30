@@ -118,12 +118,36 @@ try {
       }
     })
     check('390: phone marker and token skeleton are present', tokens.marked && tokens.spaceLg === '16px' && tokens.spaceXl === '24px'
-      && tokens.radiusLg === '16px' && tokens.contentBlur === '0px' && tokens.durationBase === '220ms'
+      && tokens.radiusLg === '16px' && tokens.contentBlur === 'none' && tokens.durationBase === '220ms'
       && tokens.ease !== '' && tokens.sheetMax === 'min(55dvh, 440px)', tokens)
 
     await send(page, '手机端更多信息', 'text-overflow')
     await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(500)
+    const glass = await page.evaluate(() => {
+      const panel = document.querySelector('.dsh-jing-flow-panel')
+      const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+      return panel && header ? { panel: getComputedStyle(panel).backdropFilter, header: getComputedStyle(header).backdropFilter } : null
+    })
+    check('390: phone content panel drops backdrop blur while header keeps material',
+      glass !== null && glass.panel === 'none' && glass.header !== 'none', glass)
+
+    const pwa = await page.evaluate(async () => {
+      const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
+      const manifest = await res.json()
+      const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? null
+      return {
+        status: res.status, ct: res.headers.get('content-type'), cache: res.headers.get('cache-control'),
+        manifest,
+        bar: meta('apple-mobile-web-app-status-bar-style'), capable: meta('apple-mobile-web-app-capable'),
+        themeColors: document.querySelectorAll('meta[name="theme-color"]').length,
+      }
+    })
+    check('390: PWA manifest route serves theme colours anonymously and head meta is injected once',
+      pwa.status === 200 && (pwa.ct ?? '').includes('application/manifest+json') && pwa.cache === 'no-cache'
+      && pwa.manifest.name === 'DeepSeek Harness' && pwa.manifest.display === 'standalone'
+      && pwa.manifest.icons?.length === 3 && pwa.manifest.background_color === '#DDE3EE' && pwa.manifest.theme_color === '#DDE3EE'
+      && pwa.bar === 'default' && pwa.capable === 'yes' && pwa.themeColors === 1, pwa)
 
     const before = await moreInfo(page)
     check('390: more button renders in the composer tool row on phones', before !== null && before.visible && before.inComposer
@@ -141,6 +165,17 @@ try {
       sheet !== null && sheet.rect.w <= sheet.vw && sheet.rect.x >= 0 && sheet.rect.right <= sheet.vw + 1
       && Math.abs(sheet.rect.bottom - sheet.vh) <= 1 && sheet.rect.h <= 440 + 1 && sheet.rect.h <= Math.round(sheet.vh * 0.55) + 1
       && sheet.docW <= sheet.vw && sheet.radiusTop === 16 && sheet.closeSize.w >= 44 && sheet.closeSize.h >= 44, sheet)
+    const origin = await page.evaluate(() => {
+      const sheetEl = document.querySelector('[data-dsh-jing-sheet]')
+      const trigger = document.querySelector('[data-dsh-jing-mobile-more]')
+      if (!sheetEl || !trigger) return null
+      const sr = sheetEl.getBoundingClientRect()
+      const tr = trigger.getBoundingClientRect()
+      const style = getComputedStyle(sheetEl)
+      return { originX: parseFloat(style.transformOrigin.split(' ')[0]), expected: tr.left + tr.width / 2 - sr.left, animation: style.animationName }
+    })
+    check('390: sheet expands from its trigger corner with the sheet-in animation',
+      origin !== null && Math.abs(origin.originX - origin.expected) <= 2 && origin.animation === 'dsh-jing-sheet-in', origin)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-dedesk-sheet.png') })
 
     await page.locator('[data-dsh-jing-sheet-close]').click()
@@ -305,6 +340,89 @@ try {
       await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
       check('390: tapping a sheet action closes the action sheet', true)
     }
+
+    // S3b: host menu (model selector) becomes a bottom sheet with close button
+    const modelTrigger = page.locator('[data-slot="conversation.input.model"] button').first()
+    await modelTrigger.click()
+    await page.waitForSelector('[data-model-menu]', { timeout: 5000 })
+    await page.waitForTimeout(300)
+    const hostSheet = await page.evaluate(() => {
+      const menu = document.querySelector('[data-model-menu]')
+      if (!menu) return null
+      const r = menu.getBoundingClientRect()
+      const style = getComputedStyle(menu)
+      return {
+        attr: menu.hasAttribute('data-dsh-jing-host-sheet'),
+        pos: style.position,
+        left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height),
+        radius: parseFloat(style.borderTopLeftRadius), transform: style.transform,
+        maxHeight: style.maxHeight, vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth,
+        close: menu.querySelector(':scope > [data-dsh-jing-host-sheet-close]')?.getAttribute('aria-label') ?? null,
+        closeRect: (() => { const b = menu.querySelector(':scope > [data-dsh-jing-host-sheet-close]')?.getBoundingClientRect(); return b ? { w: Math.round(b.width), h: Math.round(b.height) } : null })(),
+      }
+    })
+    check('390: host model menu is restyled as a bottom sheet with grabber space and close button',
+      hostSheet !== null && hostSheet.attr && hostSheet.pos === 'fixed' && hostSheet.left >= 0 && hostSheet.right <= hostSheet.vw + 1
+      && Math.abs(hostSheet.bottom - hostSheet.vh) <= 1 && hostSheet.h <= 440 && hostSheet.radius === 16
+      && hostSheet.close === '关闭' && hostSheet.closeRect !== null && hostSheet.closeRect.w >= 44 && hostSheet.closeRect.h >= 44, hostSheet)
+    await page.locator('[data-dsh-jing-host-sheet-close]').first().click()
+    await page.waitForSelector('[data-model-menu]', { state: 'detached', timeout: 5000 })
+    check('390: host sheet close button dismisses the host menu', true)
+
+    // Shared Menu portal (views "more" menu) also lands as a bottom sheet
+    await page.evaluate(async () => { const el = document.querySelector('[data-conversation-scroll]'); if (el) el.scrollTop = 0; await new Promise((resolve) => setTimeout(resolve, 260)) })
+    const viewsMore = page.locator('button[aria-label="更多会话视图"]').first()
+    if (await viewsMore.count() > 0) {
+      await viewsMore.click()
+      await page.waitForSelector('[role="menu"][data-dsh-jing-host-sheet]', { timeout: 5000 })
+      await page.waitForTimeout(260)
+      const shared = await page.evaluate(() => {
+        const menu = document.querySelector('[role="menu"][data-dsh-jing-host-sheet]')
+        if (!menu) return null
+        const r = menu.getBoundingClientRect()
+        const style = getComputedStyle(menu)
+        return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), pos: style.position, vw: innerWidth, vh: innerHeight, radius: parseFloat(style.borderTopLeftRadius), hasClose: menu.querySelector(':scope > [data-dsh-jing-host-sheet-close]') !== null }
+      })
+      check('390: shared host menu becomes a bottom sheet with close button',
+        shared !== null && shared.pos === 'fixed' && shared.left >= 0 && shared.right <= shared.vw + 1
+        && Math.abs(shared.bottom - shared.vh) <= 1 && shared.h <= 440 && shared.radius === 16 && shared.hasClose, shared)
+      await page.locator('[data-dsh-jing-host-sheet-close]').last().click()
+      await page.waitForSelector('[role="menu"][data-dsh-jing-host-sheet]', { state: 'detached', timeout: 5000 })
+      check('390: shared host sheet closes via its close button', true)
+    }
+
+    // S5: swipe down on the sheet header follows the finger and closes; reduced motion disables sheet animation
+    await page.locator('[data-dsh-jing-mobile-more]').click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(300)
+    const headBox = await page.locator('.dsh-jing-sheet-head').boundingBox()
+    const sheetH = await page.evaluate(() => Math.round(document.querySelector('[data-dsh-jing-sheet]').getBoundingClientRect().height))
+    if (headBox !== null) {
+      await page.mouse.move(headBox.x + headBox.width / 2, headBox.y + headBox.height / 2)
+      await page.mouse.down()
+      const midY = headBox.y + headBox.height / 2 + 40
+      await page.mouse.move(headBox.x + headBox.width / 2, midY, { steps: 4 })
+      const dragState = await page.evaluate(() => {
+        const el = document.querySelector('[data-dsh-jing-sheet]')
+        return el ? { transform: getComputedStyle(el).transform, transition: getComputedStyle(el).transition } : null
+      })
+      await page.mouse.move(headBox.x + headBox.width / 2, headBox.y + headBox.height / 2 + sheetH * 0.6, { steps: 6 })
+      await page.mouse.up()
+      await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+      const dragTransition = dragState?.transform?.match(/matrix\(1, 0, 0, 1, 0, ([0-9.]+)\)/)
+      check('390: dragging the sheet header down follows the finger and closes the sheet',
+        dragState !== null && (dragState.transition === 'none' || dragState.transition.includes('0s'))
+        && dragTransition !== null && Number(dragTransition[1]) >= 24, dragState)
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('[data-dsh-jing-mobile-more]').click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(120)
+    const reduced = await page.evaluate(() => ({ sheet: getComputedStyle(document.querySelector('[data-dsh-jing-sheet]')).animationName, backdrop: getComputedStyle(document.querySelector('[data-dsh-jing-sheet-backdrop]')).animationName }))
+    check('390: prefers-reduced-motion disables sheet and backdrop animation', reduced.sheet === 'none' && reduced.backdrop === 'none', reduced)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await context.close()
   }
 
@@ -380,10 +498,47 @@ try {
     check('390 settings: choosing an option writes it and closes the sheet',
       chosenLabel !== '' && afterValue === chosenLabel && afterValue !== beforeValue.trim(), { beforeValue, afterValue, chosenLabel })
 
+    await picker.click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(200)
+    const systemOption = page.locator('[data-dsh-jing-sheet-option="system"]')
+    const hasSystemOption = await systemOption.count() > 0
+    if (hasSystemOption) {
+      await systemOption.click()
+      await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+      await page.waitForTimeout(150)
+      const sysFont = await page.evaluate(() => ({
+        value: document.querySelector('.dsh-jing-settings-group:not([hidden]) [data-dsh-jing-mobile-select] .dsh-jing-mobile-select-value')?.textContent ?? null,
+        prose: getComputedStyle(document.body).getPropertyValue('--dsh-jing-font-prose'),
+        proseAttr: document.body.hasAttribute('data-dsh-jing-font-prose'),
+      }))
+      check('390 settings: follow-system font scheme exists and applies the system font stack',
+        sysFont.value === '跟随系统' && sysFont.proseAttr && sysFont.prose.includes('system-ui'), sysFont)
+    } else {
+      check('390 settings: follow-system font scheme exists and applies the system font stack', false, { hasSystemOption })
+    }
+
+    await picker.click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.evaluate(() => window.history.back())
+    await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+    const afterPopSheet = await page.evaluate(() => ({
+      page: document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page'),
+      sheet: document.querySelectorAll('[data-dsh-jing-sheet]').length,
+    }))
+    check('390 settings: browser back closes the option sheet and keeps the subpage',
+      afterPopSheet.sheet === 0 && afterPopSheet.page === 'fonts', afterPopSheet)
+
     await page.locator('[data-dsh-jing-settings-back]').click()
-    await page.waitForTimeout(150)
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'home', null, { timeout: 5000 })
     const backHome = await page.evaluate(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page'))
     check('390 settings: back returns to the grouped list', backHome === 'home', backHome)
+
+    await page.locator('[data-dsh-jing-settings-entry="fonts"]').click()
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'fonts', null, { timeout: 5000 })
+    await page.evaluate(() => window.history.back())
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'home', null, { timeout: 5000 })
+    check('390 settings: browser back leaves a subpage for the grouped list', true)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-dedesk-settings.png') })
     await context.close()
   }
@@ -426,6 +581,12 @@ try {
       skin: document.body.hasAttribute('data-oh-my-jing'),
     }))
     check('themeEnabled=false: phone marker and more entry are removed', off.marked === false && off.more === 0 && off.skin === false, off)
+    const pwaOff = await page.evaluate(async () => {
+      const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
+      const manifest = await res.json()
+      return { status: res.status, background: manifest.background_color, theme: manifest.theme_color }
+    })
+    check('themeEnabled=false: PWA manifest colours fall back to white', pwaOff.status === 200 && pwaOff.background === '#ffffff' && pwaOff.theme === '#ffffff', pwaOff)
     await context.close()
   }
 

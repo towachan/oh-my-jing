@@ -8,7 +8,7 @@
 
 1. 主题外观：应用主题（总开关）
 2. 配色方案：内置深海蓝（默认）/星界紫/夜曲蓝 + Host 外部自定义主题（B1 JSON 导入/粘贴/导出/复制为自定义/编辑/删除；B2 编辑器支持「表单/JSON」双视图：颜色 seed/明暗基础色/swatch、全部 10 组 design 局部覆盖、`customCss`；`styles.*` 仍 JSON；字体不进入主题编辑。外部卡片带「自定义」徽章；错误按当前语言提示；草稿实时预览不写 Host）
-3. 字体：字体风格（默认「内置默认」= 内置 Sarasa Mono SC 子集，另有跟随 DSH/衬线正文/楷体正文）与正文/界面/代码自定义字体栈（界面/代码清空恢复内置 Noto Sans SC / Fira Code，正文清空跟随字体风格；见 [fonts.md](fonts.md)）
+3. 字体：字体风格（默认「内置默认」= 内置 Sarasa Mono SC 子集，另有跟随 DSH/衬线正文/楷体正文/跟随系统（`system`，系统字体栈））与正文/界面/代码自定义字体栈（界面/代码清空恢复内置 Noto Sans SC / Fira Code，正文清空跟随字体风格；见 [fonts.md](fonts.md)）
 4. 输入框：重绘范围、底部间距、手机回车换行（`mobileEnterNewline`，默认开；触屏软键盘回车插入换行、发送走发送按钮；桌面键盘不受影响）、运行状态颜色（发送按钮色/链接色/暖金色/次文字）、光标动画（跟随滑动/直接跳到）、光标形状（竖线/方块）、光标颜色（跟随原生/发送按钮色/暖金色/次文字）；外部插件 `dsh-chat-ux`（非本项目提供、非依赖）同场或主题关闭时禁用
 5. 聊天区动效：总开关、思考内容显示、新文字淡入、消息气泡动画、入场方式
 6. 阅读与滚动：过程行布局、重绘提问卡片、回答首行定位
@@ -26,6 +26,12 @@
 - **扩展**：桌面角色、系统监控、补充信息、调试
 
 切换 tab 只改变可见分组；未激活分组保留在 DOM（`hidden`），输入状态不丢。
+
+## 手机端设置导航
+
+- ≤560px（手机档）隐藏 3 tab 行，首页按外观 / 聊天与输入 / 扩展三节列出 10 组入口行（标题、可用说明、当前值摘要、chevron，`[data-dsh-jing-settings-entry]`）；点击进入该组子页，顶部有返回按钮（`[data-dsh-jing-settings-back]`）与组名；根节点 `data-dsh-jing-mobile-page` 记录 `home` 或组 id；桌面保持 3 tab 布局；插件详情内联设置页同样使用手机导航。
+- 手机档且主题启用时，枚举 `Segment` 隐藏分段按钮，改为行内当前值按钮 `[data-dsh-jing-mobile-select]`（≥40px），点击打开底部单选 sheet（id `oh-my-jing-option`，选项 `data-dsh-jing-sheet-option` 当前项带 ✓，选中写 prefs 并关闭）；主题关闭时保留原分段控件；字体/主题编辑器等文本或完整子页控件保持原样。
+- 自建设置子页与选项 sheet 接入同 URL 历史栈（`dshJingSettingsPage` / `dshJingMobileSheet` state，`popstate` 逐层返回/关闭）；显式返回按钮/关闭按钮仍可用。
 
 ## 偏好键（Host 主存 + localStorage 缓存）
 

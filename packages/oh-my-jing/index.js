@@ -29,6 +29,7 @@ import { createPrefsHandler, PREFS_ROUTE } from './src/prefs/route.js'
 import { createThemesStore, resolveThemesDir, THEMES_ROUTE } from './src/themes/store.js'
 import { createThemesHandler } from './src/themes/route.js'
 import { createFontsHandler, FONTS_ROUTE } from './src/fonts/route.js'
+import { PWA_MANIFEST_ROUTE, buildPwaHeadMeta, buildPwaManifest, resolvePwaColors } from './src/pwa/manifest.js'
 import themeConfig from './theme.config.js'
 
 const ROUTE_PATH = '/oh-my-jing/mascots'
@@ -56,6 +57,29 @@ function pluginPath(ctx, ...segments) {
   const resolve = typeof ctx?.get === 'function' ? ctx.get('dshHomePath') : undefined
   if (typeof resolve === 'function') return resolve('oh-my-jing', ...segments)
   return join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'oh-my-jing', ...segments)
+}
+
+function readPwaPrefs(ctx) {
+  try {
+    const raw = readFileSync(join(resolvePrefsDir(ctx), 'prefs.json'), 'utf8')
+    const parsed = JSON.parse(raw)
+    return isPlainObject(parsed?.prefs) ? parsed.prefs : {}
+  } catch {
+    return {}
+  }
+}
+
+function readHostThemePreference(ctx) {
+  try {
+    const settings = typeof ctx?.get === 'function' ? ctx.get('settings') : undefined
+    if (settings !== undefined && settings !== null && typeof settings.describe === 'function') {
+      const list = settings.describe()
+      const entry = Array.isArray(list) ? list.find((item) => item?.ns === 'ui-theme' || item?.id === 'ui-theme') : undefined
+      const preference = entry?.value?.preference
+      if (preference === 'light' || preference === 'dark' || preference === 'system') return preference
+    }
+  } catch {}
+  return 'system'
 }
 
 function insideRoot(target, root) {
@@ -554,6 +578,12 @@ function mascotRoutes(ctx) {
 
 export function apply(ctx, pluginConfig) {
   const configRoot = pluginConfig !== null && typeof pluginConfig === 'object' && !Array.isArray(pluginConfig) ? pluginConfig : {}
+  if (typeof ctx?.on === 'function' && typeof ctx?.effect === 'function') {
+    ctx.effect(() => ctx.on('webserver/index-inject', (table) => {
+      if (!Array.isArray(table)) return
+      try { table.push({ kind: 'html', placement: 'head', html: buildPwaHeadMeta(readHostThemePreference(ctx)) }) } catch {}
+    }), 'oh-my-jing: pwa head meta')
+  }
   // Session supplemental activity (integrated plugin service):
   // Host service + owner-only RPC + plugin-owned JSON store. If another plugin
   // (e.g. a standalone legacy provider) already provides the service, stand
@@ -783,5 +813,77 @@ export function apply(ctx, pluginConfig) {
     }
   } else {
     mountThemes(ctx)
+  }
+
+  // PWA shell: static anonymous manifest route overriding the host fallback
+  // with the active theme's background colour; no prefs beyond the colour pair
+  // are exposed. The host keeps owning theme-color and the page shell.
+  const mountPwa = (scope) => {
+    const server = scope?.webServer ?? (typeof ctx?.get === 'function' ? ctx.get('webServer') : undefined)
+    if (!server || typeof server.register !== 'function') {
+      ctx?.logger?.warn?.('oh-my-jing: web server unavailable; PWA manifest route not registered')
+      return
+    }
+    let themesStore = null
+    try {
+      themesStore = createThemesStore({
+        dir: resolveThemesDir(ctx),
+        builtInIds: [
+          ...(Array.isArray(themeConfig.themes) ? themeConfig.themes.map((theme) => theme.id) : []),
+          ...(themeConfig.legacyThemeIds !== null && typeof themeConfig.legacyThemeIds === 'object' ? Object.keys(themeConfig.legacyThemeIds) : []),
+        ],
+        designDefaults: themeConfig.design?.defaults ?? null,
+        logger: ctx?.logger,
+      })
+    } catch {}
+    const resource = async () => {
+      const prefs = readPwaPrefs(ctx)
+      const preference = readHostThemePreference(ctx)
+      let externalThemes = []
+      if (themesStore !== null) {
+        try { externalThemes = (await themesStore.list())?.themes ?? [] } catch {}
+      }
+      const colors = resolvePwaColors({
+        prefs,
+        preference,
+        builtinThemes: Array.isArray(themeConfig.themes) ? themeConfig.themes : [],
+        externalThemes,
+        defaultThemeId: themeConfig.defaultTheme,
+      })
+      return new Response(JSON.stringify(buildPwaManifest(colors), null, 2), {
+        headers: {
+          'content-type': 'application/manifest+json',
+          'cache-control': 'no-cache',
+          'x-content-type-options': 'nosniff',
+        },
+      })
+    }
+    let disposeRoute = null
+    try {
+      disposeRoute = server.register({
+        path: PWA_MANIFEST_ROUTE,
+        kind: 'exact',
+        auth: 'anonymous',
+        resource,
+      })
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: PWA manifest route unavailable: ${error instanceof Error ? error.message : String(error)}`)
+      try { themesStore?.close?.() } catch {}
+      return
+    }
+    const dispose = () => {
+      try { if (typeof disposeRoute === 'function') disposeRoute() } catch {}
+      try { themesStore?.close?.() } catch {}
+    }
+    if (typeof scope?.effect === 'function') scope.effect(() => dispose, 'oh-my-jing: pwa manifest')
+  }
+  if (typeof ctx?.inject === 'function') {
+    try {
+      ctx.inject(['webServer'], mountPwa)
+    } catch (error) {
+      ctx?.logger?.warn?.(`oh-my-jing: PWA manifest webServer inject failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  } else {
+    mountPwa(ctx)
   }
 }

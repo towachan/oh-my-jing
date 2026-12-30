@@ -54,6 +54,14 @@ export default {
           "en": "Kaiti prose"
         },
         "prose": "'LXGW WenKai', 'LXGW WenKai Screen', 'Kaiti SC', KaiTi, STKaiti, 'AR PL UKai CN', 'Noto Serif SC', 'Songti SC', 'PingFang SC', 'Microsoft YaHei', serif"
+      },
+      {
+        "id": "system",
+        "name": {
+          "zh": "跟随系统",
+          "en": "Follow system"
+        },
+        "prose": "system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', 'Noto Sans CJK SC', Roboto, 'Microsoft YaHei', sans-serif"
       }
     ],
     "fallbacks": {
