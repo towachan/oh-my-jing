@@ -12,6 +12,7 @@
 | [reference/palettes.md](reference/palettes.md) | 维护者：主题配色、token 与对比度约束 | 当前 |
 | [reference/dsh-claude-style-reference.md](reference/dsh-claude-style-reference.md) | 维护者：外部参考与许可边界 | 参考 |
 | [plans/plan.md](plans/plan.md) | 维护者：当前计划、未验证项与可选后续 | 活跃 |
+| [plans/mobile-dedesk.md](plans/mobile-dedesk.md) | 维护者：手机端视觉去桌面化第一批实施方案（切片、验收、边界） | 方案定稿，未开工 |
 | [archive/](archive/) | 维护者：冻结的设计与计划归档 | 归档 |
 
 ## 功能文档（features/）

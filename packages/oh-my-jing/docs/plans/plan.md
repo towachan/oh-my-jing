@@ -20,6 +20,7 @@
 
 ## 手机端排期（2026-12-30，待做，未开工）
 
+> 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。
 > 参考：Apple HIG（Designing for iOS / Materials / Color / Typography / Motion / Sheets / Settings）、[Material Design 3](https://m3.material.io/)、[Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides)（Maximize content and reduce noise / Implement natural interactions / Adapt to the form factor / Stack Drill Down）、[MDN PWA 最佳实践](https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Best_practices)、[WebKit: Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。Accessibility 相关项不在本轮范围（2026-12-30 决定）。
 > 第一批（1–6）为手机端视觉「去桌面化」，优先于第二批；第二批保留原 HIG 对照小项。序号为建议顺序。
 
@@ -28,9 +29,9 @@
 1. **精简常驻栏（收益最大）**：顶栏单行化并在向下滚动时收起、向上滚动回来（Chrome：固定/粘性栏保持单行、<12% 视口高度、不要叠多条）；底部只留主输入栏，把模型选择、工具行、`1.2K tok · 缓存命中 0%` 统计收进「更多」/底部 sheet 或折叠；保留镜像运行行但压缩。
 2. **消息与过程区降密度**：回答底部常驻操作行（复制/赞踩/分享/数据库/时间）默认隐藏，长按或选中后以 context menu/底部 sheet 出现；上下文注入、思考、运行命令默认折叠为「处理过程 · N 步」摘要行，点开再展开。
 3. **设置与弹层改原生范式**：手机端设置改 grouped list + 子页钻取（Stack Drill Down：推入视图、滑动返回、history 同步）；选项选择用底部 sheet；合并暂缓 15（底部弹层化：grabber、中/大 detent、下滑关闭 + 显式关闭按钮、单弹层、未保存确认）、17（返回键历史栈）、原排期 9（设置入口与上下文选项）。
-4. **视觉 token 收敛**：8pt 间距节奏、统一圆角层级；内容层减少/去掉毛玻璃与重阴影，材质只用于导航和控制层（HIG Materials）；字体提供「跟随系统」选项（保留主题字体作为可选项）；顶栏/大标题考虑滚动缩小。
-5. **动效与手感**：弹层从触发点展开（transform-origin 对齐触发角）、sheet/滑动返回跟手（scroll-snap + scroll-driven）、press 反馈与 hover/focus 区分、物理 easing；尊重 `prefers-reduced-motion`。
-6. **PWA 壳层（需宿主配合）**：manifest/standalone、`theme-color`/`background_color`、`apple-mobile-web-app-status-bar-style`、`prefers-color-scheme`；插件侧负责 color-scheme/safe-area/页面内视觉，不直接改 dsh 宿主。
+4. **视觉 token 收敛**：8pt 间距节奏、统一圆角层级；内容层减少/去掉毛玻璃与重阴影，材质只用于导航和控制层（HIG Materials）；字体提供「跟随系统」选项（默认仍内置主题字体，可选切换）；顶栏/大标题考虑滚动缩小。
+5. **动效与手感**：弹层从触发点展开（transform-origin 对齐触发角）、sheet/滑动返回跟手（Pointer Events + rAF）、press 反馈与 hover/focus 区分、物理 easing；尊重 `prefers-reduced-motion`。
+6. **PWA 壳层（需宿主配合）**：manifest/standalone、`theme-color`/`background_color`、`apple-mobile-web-app-status-bar-style`、`prefers-color-scheme`；插件侧负责 color-scheme/safe-area/页面内视觉，不直接改 dsh 宿主。按 2026-12-30 拍板，动态 manifest 与状态栏样式也列为本期必须完成项，受阻按 blocked 报告。
 
 ### 第二批：HIG 对照小项（原排期，待做）
 
