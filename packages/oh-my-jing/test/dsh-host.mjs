@@ -89,6 +89,10 @@ export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plu
     '- id: ui-settings-models',
     '  config:',
     '    credentialOnboarding: false',
+    '- id: agent-preset-registry',
+    '  config:',
+    '    default: standard',
+    '    legacyEnabled: true',
     ...extraPatch,
     '',
   ].join('\n'))

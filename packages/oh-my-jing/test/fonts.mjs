@@ -64,11 +64,26 @@ try {
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
   await page.waitForTimeout(700)
-  await setPrefs(page, { fontScheme: 'serif', fontProse: 'LXGW WenKai', fontUi: 'Inter', fontCode: 'JetBrains Mono' })
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('字体渲染测试')
   await page.keyboard.press('Enter')
   await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 30000 })
+  await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
+  await page.waitForTimeout(600)
+  await setPrefs(page, { themeEnabled: false })
+  await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
+  await page.waitForTimeout(300)
+  const hostHeading = await page.evaluate(() => {
+    const h1 = document.querySelector('[data-conversation-scroll] h1')
+    const strong = document.querySelector('[data-conversation-scroll] strong')
+    const cs = h1 ? getComputedStyle(h1) : null
+    return cs === null ? null : {
+      size: cs.fontSize,
+      weight: cs.fontWeight,
+      strongWeight: strong ? getComputedStyle(strong).fontWeight : null,
+    }
+  })
+  await setPrefs(page, { themeEnabled: true, fontScheme: 'serif', fontProse: 'LXGW WenKai', fontUi: 'Inter', fontCode: 'JetBrains Mono' })
   await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
   await page.waitForTimeout(600)
   const on = await readFonts(page)
@@ -77,7 +92,7 @@ try {
   check('code stack custom + host fallback', on.codeVar.startsWith("'JetBrains Mono', ") && on.codeVar.includes('SF Mono') === true, on.codeVar)
   check('paragraph uses prose stack', on.p !== null && on.p.font.startsWith('"LXGW WenKai", Georgia'), on.p)
   check('heading uses prose stack', on.h1 !== null && on.h1.font.startsWith('"LXGW WenKai", Georgia'), on.h1)
-  check('heading keeps host size/weight', on.h1 !== null && on.h1.size === '21px' && on.h1.weight === '700', on.h1)
+  check('heading keeps host size/weight', on.h1 !== null && hostHeading !== null && on.h1.size === hostHeading.size && on.h1.weight === hostHeading.weight, { on: on.h1, host: hostHeading })
   check('strong uses prose stack', on.strong !== null && on.strong.font.startsWith('"LXGW WenKai", Georgia'), on.strong)
   check('table cells use prose stack', on.th !== null && on.td !== null && on.th.font.startsWith('"LXGW WenKai", Georgia') && on.td.font.startsWith('"LXGW WenKai", Georgia'), { th: on.th, td: on.td })
   check('inline code uses code stack', on.inlineCode !== null && on.inlineCode.font.startsWith('"JetBrains Mono", '), on.inlineCode)
@@ -141,7 +156,8 @@ try {
     && bundled.route.status === 200 && bundled.route.type === 'font/woff2' && bundled.route.size > 1500000, bundled)
   check('bundled prose stack drives paragraph and bold text', bundled.pFont !== null
     && bundled.pFont.startsWith('"OhMyJing Sarasa Mono SC", "Sarasa Mono SC", Georgia')
-    && Number(bundled.strongWeight) >= 600 && bundled.strongFont !== null
+    && hostHeading !== null && hostHeading.strongWeight !== null
+    && Number(bundled.strongWeight) === Number(hostHeading.strongWeight) && bundled.strongFont !== null
     && bundled.strongFont.startsWith('"OhMyJing Sarasa Mono SC"'), bundled)
   await page.screenshot({ path: path.join(SHOTS, 'fonts-bundled.png') })
 

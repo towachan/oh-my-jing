@@ -39,6 +39,7 @@ try {
   page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()) })
   await page.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
   await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForTimeout(900)
   await page.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
   await page.keyboard.type('任务对齐')
   await page.keyboard.press('Enter')

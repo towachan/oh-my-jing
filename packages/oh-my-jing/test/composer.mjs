@@ -45,11 +45,19 @@ const readComposer = (page) => page.evaluate(() => {
   const controls = card.querySelector('[class*="_standardControls"]')
   const cs = getComputedStyle(card)
   const scs = scroll ? getComputedStyle(scroll) : null
+  const probe = document.createElement('div')
+  probe.style.position = 'absolute'
+  probe.style.visibility = 'hidden'
+  probe.style.borderTopLeftRadius = 'var(--dsw-radius-panel)'
+  document.documentElement.appendChild(probe)
+  const hostRadius = getComputedStyle(probe).borderTopLeftRadius
+  probe.remove()
   const rectOf = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) } }
   return {
     phase: container?.getAttribute('data-content-phase') ?? null,
     marker: card.getAttribute('data-dsh-jing-composer'),
     radius: cs.borderTopLeftRadius,
+    hostRadius,
     border: cs.borderTopWidth,
     font: cs.fontSize,
     inputMinHeight: input ? getComputedStyle(input).minHeight : null,
@@ -83,7 +91,7 @@ try {
   await page.waitForTimeout(900)
   lastStep = 'heroBase'
   const heroBase = await readComposer(page)
-  check('hero baseline off', heroBase?.phase === 'hero' && heroBase.marker === null && heroBase.radius === '28px' && heroBase.border === '0px' && heroBase.bodyScope === null, heroBase)
+  check('hero baseline off', heroBase?.phase === 'hero' && heroBase.marker === null && heroBase.radius === heroBase.hostRadius && heroBase.border === '0px' && heroBase.bodyScope === null, heroBase)
   check('baseline placeholder present', typeof heroBase?.placeholder === 'string' && heroBase.placeholder.length > 0, heroBase?.placeholder)
 
   lastStep = 'heroAll setPrefs'
@@ -427,7 +435,7 @@ try {
   lastStep = 'heroScope setPrefs'
   await setPrefs(page, { composerScope: 'hero' })
   const chatHeroScope = await readComposer(page)
-  check('hero scope leaves conversation unstyled', chatHeroScope?.phase === 'active' && chatHeroScope.marker === null && chatHeroScope.radius === '28px' && chatHeroScope.rootPadBottom === '4px', chatHeroScope)
+  check('hero scope leaves conversation unstyled', chatHeroScope?.phase === 'active' && chatHeroScope.marker === null && chatHeroScope.radius === chatHeroScope.hostRadius && chatHeroScope.rootPadBottom === '4px', chatHeroScope)
 
   // Start a new session to land on the hero page; conversation scope skips it.
   lastStep = 'new chat'
@@ -442,7 +450,7 @@ try {
   lastStep = 'hot conv scope'
   await storePrefs(page, { composerScope: 'conversation' })
   const heroConvScope = await readComposer(page)
-  check('conversation scope clears hero mark live', heroConvScope?.phase === 'hero' && heroConvScope.marker === null && heroConvScope.radius === '28px', heroConvScope)
+  check('conversation scope clears hero mark live', heroConvScope?.phase === 'hero' && heroConvScope.marker === null && heroConvScope.radius === heroConvScope.hostRadius, heroConvScope)
   lastStep = 'hot hero scope'
   await storePrefs(page, { composerScope: 'hero' })
   const heroOnly = await readComposer(page)
@@ -508,7 +516,7 @@ try {
     rowVar: document.querySelector('[data-composer-card]')?.style.getPropertyValue('--dsh-jing-composer-row-h') ?? '',
     keycaps: document.querySelectorAll('[data-dsh-jing-keycap-dedup], [data-dsh-jing-keycap-repeat]').length,
   }))
-  check('theme off clears composer restyle', themeOff?.marker === null && themeOff.bodyScope === null && themeOff.bodyGap === null && themeOff.radius === '28px' && themeOff.border === '0px', themeOff)
+  check('theme off clears composer restyle', themeOff?.marker === null && themeOff.bodyScope === null && themeOff.bodyGap === null && themeOff.radius === themeOff.hostRadius && themeOff.border === '0px', themeOff)
   check('theme off clears composer markers, row var and keycap marks', themeOffCleanup.roots === 0 && themeOffCleanup.rowVar === '' && themeOffCleanup.keycaps === 0, themeOffCleanup)
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   fs.writeFileSync(path.join(SHOTS, 'composer-summary.json'), JSON.stringify({ checks, heroBase, heroAll, chatAll, chatCompact, chatTheme, chatHeroScope, heroOnly, themeOff, consoleErrors }, null, 2))
