@@ -1,6 +1,17 @@
 # 手机端视觉去桌面化实施方案
 
-> 状态：方案定稿（2026-12-30），未开工。排期摘要在 [plan.md](plan.md)「手机端排期」第一批 1–6；本文是其实施方案（切片、顺序、验收、边界与拍板记录）。核对基线：DSH `0.4.1-alpha.1`，仓库 `c095351`。
+> 状态：方案定稿（2026-12-30）；实施中——S4a/S0/S1 已落地（2026-12-31），其余切片待做。排期摘要在 [plan.md](plan.md)「手机端排期」第一批 1–6；本文是其实施方案（切片、顺序、验收、边界与拍板记录）。核对基线：DSH `0.4.1-alpha.1`，仓库 `c095351`。
+
+## 实施进度
+
+- [x] **S4a 手机 token 骨架**：`MOBILE_TOKENS` + `--dsh-jing-m-*` 变量、`body[data-dsh-jing-mobile]` 标记（`client.js` 顶部 mobile 常量区；不碰 theme schema）。
+- [x] **S0 底部 sheet 基座**：`createMobileSheetStore()` + `shell.overlay` 全局宿主（document portal）、单层互斥、焦点管理、Escape/遮罩/关闭按钮、safe-area/可见带、reduced-motion；`test/mobile-dedesk.mjs` 覆盖。
+- [x] **S1 精简常驻栏**：≤560 顶栏单行 48px + 滚动收起/恢复（滞回/冷却/门控）、隐藏 `[data-composer-dock]`、`conversation.input.left`「更多」入口打开只读统计 sheet、镜像运行行 24px 单行；`test/mobile.mjs` dock 断言已同步，`test/mobile-dedesk.mjs` 新增 15 项检查。
+- [ ] S2 消息与过程区降密度（待做）
+- [ ] S3a / S3a-2 / S3b / S3c 设置与弹层原生范式（待做）
+- [ ] S4b / S4c 视觉收口与字体「跟随系统」选项（待做）
+- [ ] S5 动效与手感（待做）
+- [ ] S6 PWA 壳层（待做）
 
 ## 目标与非目标
 

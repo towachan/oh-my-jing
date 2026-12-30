@@ -56,6 +56,7 @@ const readLayout = (page) => page.evaluate(() => {
   const activity = cs('[data-composer-dock] [data-composer-stat="activity"]')
   const usage = cs('[data-composer-dock] [data-composer-stat="usage"]')
   const dockEl = document.querySelector('[data-composer-dock]')
+  const dockDisplay = dockEl ? getComputedStyle(dockEl).display : null
   const contentEl = document.querySelector('[data-conversation-content][data-conversation-variant="main"]')
   const contentAfter = contentEl ? getComputedStyle(contentEl, '::after') : null
   const addBtn = document.querySelector('[data-composer-card] [class*="_add"]')
@@ -91,6 +92,7 @@ const readLayout = (page) => page.evaluate(() => {
     pill: norm(pill), sendBtn: norm(primaryRect),
     colWidth: colEl ? Math.round(colEl.getBoundingClientRect().width) : null, colPadL: col?.paddingLeft ?? null, colPadR: col?.paddingRight ?? null,
     activityDisplay: activity?.display ?? null, usageDisplay: usage?.display ?? null,
+    dockDisplay,
     dockScrollW: dockEl?.scrollWidth ?? null, dockClientW: dockEl?.clientWidth ?? null,
     actionOverlap, actionOverflow,
     lineOpacity: contentAfter?.opacity ?? null,
@@ -125,10 +127,8 @@ try {
     check('390: panel aligns with input card', m.panel !== null && m.card !== null
       && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
       && m.colPadL === '14px' && m.colPadR === '14px', m)
-    check('390: composer footer has gap, bottom room and condensed dock', m.card !== null && m.dock !== null
-      && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6 && m.vh - m.dock.bottom >= 12
-      && m.activityDisplay === 'none' && m.usageDisplay !== 'none'
-      && m.dockScrollW <= m.dockClientW + 1, m)
+    check('390: composer keeps bottom room with dock hidden on phones', m.card !== null && m.dockDisplay === 'none'
+      && m.vh - m.card.bottom >= 12 && m.card.bottom <= m.vh, m)
     check('390: send button is centred in the input pill', m.pill !== null && m.sendBtn !== null
       && m.sendBtn.y >= m.pill.y && m.sendBtn.bottom <= m.pill.bottom
       && m.sendBtn.x >= m.pill.x && m.sendBtn.right <= m.pill.right
@@ -255,9 +255,8 @@ try {
     check('320: panel aligns with card and content keeps usable width', m.panel !== null && m.card !== null
       && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
       && m.colWidth !== null && m.colWidth - 28 >= 240, m)
-    check('320: composer footer has gap/bottom room and only usage+context remain', m.card !== null && m.dock !== null
-      && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6 && m.vh - m.dock.bottom >= 10
-      && m.activityDisplay === 'none' && m.dockScrollW <= m.dockClientW + 1, m)
+    check('320: composer keeps bottom room with dock hidden on phones', m.card !== null && m.dockDisplay === 'none'
+      && m.vh - m.card.bottom >= 10 && m.card.bottom <= m.vh, m)
     check('320: message actions do not overlap timestamp or overflow row', m.actionOverlap === false && m.actionOverflow === false, m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-320-chat.png') })
     await context.close()
@@ -271,9 +270,8 @@ try {
     await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
     await page.waitForTimeout(600)
     const m = await readLayout(page)
-    check('390 dark: panel/footer basics hold in dark theme', m.panel !== null && m.card !== null && m.dock !== null
-      && Math.abs(m.panel.x - m.card.x) <= 1 && m.dock.y - m.card.bottom >= 4 && m.dock.y - m.card.bottom <= 6
-      && m.vh - m.dock.bottom >= 12 && m.activityDisplay === 'none', m)
+    check('390 dark: panel/footer basics hold in dark theme', m.panel !== null && m.card !== null && m.dockDisplay === 'none'
+      && Math.abs(m.panel.x - m.card.x) <= 1 && m.vh - m.card.bottom >= 12 && m.card.bottom <= m.vh, m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-dark-chat.png') })
     await context.close()
   }

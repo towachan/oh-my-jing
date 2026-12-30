@@ -2502,6 +2502,464 @@ window.__ModuleLoader__.load({
      * newest lines stepping up every HOLD_MS. Adapted from the behaviour of
      * an external MIT-licensed theme plugin chat-fold (see NOTICE.md).
      */
+    // Mobile de-desktopification: shared phone breakpoint, token defaults and
+    // the base bottom-sheet store/host (S0). Tokens live here (not in
+    // theme.config.js design) so external theme schemas stay unchanged; the
+    // desktop defaults never consume them until a mobile rule opts in.
+    const MOBILE_PHONE_QUERY = '(max-width: 560px), (orientation: landscape) and (max-height: 480px)'
+    const MOBILE_TOKENS = {
+      spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
+      radius: { sm: 8, md: 12, lg: 16, xl: 20 },
+      contentBlur: '0px',
+      contentShadow: 'none',
+      controlBlur: 'var(--dsh-design-seat-blur, 20px)',
+      motion: {
+        fast: 140,
+        base: 220,
+        slow: 300,
+        easeStandard: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        easeExit: 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+      sheet: { maxHeight: 'min(55dvh, 440px)', layer: 1050 },
+    }
+    const mobileTokensCss = () => `body[data-oh-my-jing] {
+  --dsh-jing-m-space-xs: ${MOBILE_TOKENS.spacing.xs}px;
+  --dsh-jing-m-space-sm: ${MOBILE_TOKENS.spacing.sm}px;
+  --dsh-jing-m-space-md: ${MOBILE_TOKENS.spacing.md}px;
+  --dsh-jing-m-space-lg: ${MOBILE_TOKENS.spacing.lg}px;
+  --dsh-jing-m-space-xl: ${MOBILE_TOKENS.spacing.xl}px;
+  --dsh-jing-m-space-xxl: ${MOBILE_TOKENS.spacing.xxl}px;
+  --dsh-jing-m-radius-sm: ${MOBILE_TOKENS.radius.sm}px;
+  --dsh-jing-m-radius-md: ${MOBILE_TOKENS.radius.md}px;
+  --dsh-jing-m-radius-lg: ${MOBILE_TOKENS.radius.lg}px;
+  --dsh-jing-m-radius-xl: ${MOBILE_TOKENS.radius.xl}px;
+  --dsh-jing-m-content-blur: ${MOBILE_TOKENS.contentBlur};
+  --dsh-jing-m-content-shadow: ${MOBILE_TOKENS.contentShadow};
+  --dsh-jing-m-control-blur: ${MOBILE_TOKENS.controlBlur};
+  --dsh-jing-m-duration-fast: ${MOBILE_TOKENS.motion.fast}ms;
+  --dsh-jing-m-duration-base: ${MOBILE_TOKENS.motion.base}ms;
+  --dsh-jing-m-duration-slow: ${MOBILE_TOKENS.motion.slow}ms;
+  --dsh-jing-m-ease-standard: ${MOBILE_TOKENS.motion.easeStandard};
+  --dsh-jing-m-ease-exit: ${MOBILE_TOKENS.motion.easeExit};
+  --dsh-jing-m-sheet-max-height: ${MOBILE_TOKENS.sheet.maxHeight};
+  --dsh-jing-m-sheet-layer: ${MOBILE_TOKENS.sheet.layer};
+}`
+    const isPhoneViewport = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia(MOBILE_PHONE_QUERY).matches
+    const formatCompactTokenCount = (value) => {
+      if (!Number.isFinite(value) || value <= 0) return '0'
+      if (value >= 1_000_000) return `${Math.round(value / 100_000) / 10}M`
+      if (value >= 1_000) return `${Math.round(value / 100) / 10}K`
+      return String(Math.round(value))
+    }
+    const createMobileSheetStore = () => {
+      let state = { sheet: null }
+      const listeners = new Set()
+      const emit = () => { for (const listener of listeners) { try { listener() } catch {} } }
+      const canOpen = () => typeof document !== 'undefined' && document.body !== null
+        && document.body.hasAttribute('data-oh-my-jing') && isPhoneViewport()
+      return {
+        getSnapshot: () => state,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        open: (options) => {
+          if (!canOpen() || options === null || typeof options !== 'object') return false
+          const previous = state.sheet
+          const provided = options.trigger instanceof Element ? options.trigger : null
+          const trigger = provided ?? previous?.trigger ?? (typeof document !== 'undefined' && document.activeElement instanceof Element ? document.activeElement : null)
+          state = {
+            sheet: {
+              id: typeof options.id === 'string' && options.id !== '' ? options.id : 'sheet',
+              owner: typeof options.owner === 'string' ? options.owner : '',
+              title: String(options.title ?? ''),
+              content: options.content ?? null,
+              trigger,
+              className: typeof options.className === 'string' ? options.className : '',
+              onClose: typeof options.onClose === 'function' ? options.onClose : null,
+            },
+          }
+          emit()
+          return true
+        },
+        update: (patch) => {
+          if (state.sheet === null || patch === null || typeof patch !== 'object') return false
+          state = { sheet: { ...state.sheet, ...patch } }
+          emit()
+          return true
+        },
+        close: (reason = 'api') => {
+          const sheet = state.sheet
+          if (sheet === null) return false
+          state = { sheet: null }
+          emit()
+          try { sheet.onClose?.(reason) } catch {}
+          const trigger = sheet.trigger
+          if (trigger !== null && trigger.isConnected && typeof trigger.focus === 'function') {
+            window.setTimeout(() => { if (trigger.isConnected) trigger.focus({ preventScroll: true }) }, 0)
+          }
+          return true
+        },
+        dispose: () => {
+          state = { sheet: null }
+          listeners.clear()
+        },
+      }
+    }
+    const installMobileHeaderCollapse = () => {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
+      const media = typeof window.matchMedia === 'function' ? window.matchMedia(MOBILE_PHONE_QUERY) : null
+      let frame = 0
+      let pendingTarget = null
+      let lastTarget = null
+      let lastTop = 0
+      let anchorTop = 0
+      let direction = 0
+      let collapsed = false
+      let cooldownUntil = 0
+      let lastUserScrollAt = 0
+      const markUserScroll = () => { lastUserScrollAt = performance.now() }
+      const onScrollKey = (event) => {
+        const target = event.target
+        if (target instanceof Element && target.closest('textarea, input, select, [contenteditable=""], [contenteditable="true"]') !== null) return
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'PageDown' || event.key === 'PageUp'
+          || event.key === 'Home' || event.key === 'End' || event.key === ' ') markUserScroll()
+      }
+      const apply = (next) => {
+        if (next === collapsed) return
+        collapsed = next
+        if (collapsed) document.body.setAttribute('data-dsh-jing-mobile-header', 'collapsed')
+        else document.body.removeAttribute('data-dsh-jing-mobile-header')
+      }
+      const reset = (target) => {
+        lastTarget = target
+        lastTop = target !== null ? target.scrollTop : 0
+        anchorTop = lastTop
+        direction = 0
+      }
+      const process = () => {
+        frame = 0
+        const target = pendingTarget
+        if (target === null) return
+        if (media !== null && !media.matches) { apply(false); reset(null); return }
+        if (target !== lastTarget) { reset(target); apply(false); return }
+        const top = target.scrollTop
+        const now = performance.now()
+        const maxScroll = target.scrollHeight - target.clientHeight
+        if (top <= 8 || maxScroll < 140 || document.documentElement.hasAttribute('data-dsh-jing-selecting')) {
+          apply(false)
+          reset(target)
+          return
+        }
+        if (now < cooldownUntil) { reset(target); return }
+        if (now - lastUserScrollAt > 900) {
+          // Follow/auto-scroll while streaming is not a reading gesture: keep the header stable.
+          lastTop = top
+          anchorTop = top
+          direction = 0
+          return
+        }
+        const nextDirection = top > lastTop ? 1 : top < lastTop ? -1 : 0
+        if (nextDirection === 0) return
+        if (nextDirection !== direction) {
+          direction = nextDirection
+          anchorTop = lastTop
+        }
+        const delta = top - anchorTop
+        if (collapsed) {
+          if (direction < 0 && delta <= -16) {
+            apply(false)
+            reset(target)
+            cooldownUntil = now + 200
+          }
+        } else if (direction > 0 && delta >= 32) {
+          apply(true)
+          reset(target)
+          cooldownUntil = now + 200
+        }
+        lastTop = top
+      }
+      const onScroll = (event) => {
+        const target = event.target
+        if (!(target instanceof Element) || !target.matches('[data-conversation-scroll]')) return
+        if (target.closest('[data-conversation-variant="embedded"]') !== null) return
+        pendingTarget = target
+        if (frame === 0) frame = window.requestAnimationFrame(process)
+      }
+      document.addEventListener('scroll', onScroll, true)
+      const gestureOptions = { capture: true, passive: true }
+      document.addEventListener('touchmove', markUserScroll, gestureOptions)
+      document.addEventListener('wheel', markUserScroll, gestureOptions)
+      document.addEventListener('keydown', onScrollKey, true)
+      const onMediaChange = () => { if (media !== null && !media.matches) { apply(false); reset(null) } }
+      if (media !== null && typeof media.addEventListener === 'function') media.addEventListener('change', onMediaChange)
+      return () => {
+        document.removeEventListener('scroll', onScroll, true)
+        document.removeEventListener('touchmove', markUserScroll, gestureOptions)
+        document.removeEventListener('wheel', markUserScroll, gestureOptions)
+        document.removeEventListener('keydown', onScrollKey, true)
+        if (media !== null && typeof media.removeEventListener === 'function') media.removeEventListener('change', onMediaChange)
+        if (frame !== 0) window.cancelAnimationFrame(frame)
+        document.body.removeAttribute('data-dsh-jing-mobile-header')
+      }
+    }
+    const MOBILE_SHEET_STYLE = `
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-mobile-more] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-mobile-more]::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-mobile-more]:hover {
+    color: var(--dsw-alias-label-primary);
+    background: var(--dsw-alias-bg-layer-2);
+  }
+}
+body[data-oh-my-jing] .dsh-jing-sheet-layer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--dsh-jing-vv-top, 0px);
+  height: var(--dsh-jing-vv-height, 100dvh);
+  z-index: var(--dsh-jing-m-sheet-layer);
+  pointer-events: none;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .42);
+  pointer-events: auto;
+  animation: dsh-jing-sheet-fade var(--dsh-jing-m-duration-fast) var(--dsh-jing-m-ease-standard) both;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+body[data-oh-my-jing] .dsh-jing-sheet {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  max-height: var(--dsh-jing-m-sheet-max-height);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--dsh-jing-m-radius-lg) var(--dsh-jing-m-radius-lg) 0 0;
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, #fff));
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, .18);
+  outline: none;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--dsh-jing-m-space-sm));
+  animation: dsh-jing-sheet-in var(--dsh-jing-m-duration-base) var(--dsh-jing-m-ease-standard) both;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-grabber {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: var(--dsh-jing-m-space-sm) auto var(--dsh-jing-m-space-xs);
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l2, rgba(128, 128, 128, .5));
+}
+body[data-oh-my-jing] .dsh-jing-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsh-jing-m-space-sm);
+  padding: 0 var(--dsh-jing-m-space-md) 0 var(--dsh-jing-m-space-xl);
+}
+body[data-oh-my-jing] .dsh-jing-sheet-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+body[data-oh-my-jing] .dsh-jing-sheet-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  body[data-oh-my-jing] .dsh-jing-sheet-close:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+}
+body[data-oh-my-jing] .dsh-jing-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--dsh-jing-m-space-xl) var(--dsh-jing-m-space-lg);
+  font-size: 14px;
+  line-height: 20px;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-stats { margin: 0; }
+body[data-oh-my-jing] .dsh-jing-sheet-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dsh-jing-m-space-md);
+  padding: var(--dsh-jing-m-space-md) 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+body[data-oh-my-jing] .dsh-jing-sheet-stat:first-child { border-top: 0; }
+body[data-oh-my-jing] .dsh-jing-sheet-stat dt { color: var(--dsw-alias-label-secondary); flex: none; }
+body[data-oh-my-jing] .dsh-jing-sheet-stat dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-empty {
+  margin: 0;
+  padding: var(--dsh-jing-m-space-lg) 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+@keyframes dsh-jing-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes dsh-jing-sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing] .dsh-jing-sheet,
+  body[data-oh-my-jing] .dsh-jing-sheet-backdrop { animation: none; }
+}
+/* S1: compact mobile header single row, scroll collapse and the composer-only bottom area. */
+@media (max-width: 560px) {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) {
+    display: flex;
+    align-items: center;
+    gap: var(--dsh-jing-m-space-sm);
+    box-sizing: border-box;
+    min-height: 0;
+    height: 48px;
+    padding: 0 var(--dsh-jing-m-space-sm) 0 var(--dsh-jing-m-space-md);
+    overflow: hidden;
+    transition: height var(--dsh-jing-m-duration-base) var(--dsh-jing-m-ease-standard), opacity var(--dsh-jing-m-duration-fast) linear;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_titleRow"] { display: contents; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerLeading"] { order: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_titleCluster"] {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_crumbs"] { min-width: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_crumb"] { max-width: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] {
+    order: 2;
+    flex: 0 1 auto;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--dsh-jing-m-space-md);
+    width: auto;
+    min-width: 0;
+    max-width: 45%;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"]::-webkit-scrollbar { display: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_viewTabs"] {
+    flex-wrap: nowrap;
+    gap: var(--dsh-jing-m-space-md);
+    min-height: 0;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [data-conversation-tabs] > [role="tab"] {
+    min-height: 32px;
+    margin: 0;
+    padding: 6px 0;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerActions"] { order: 3; flex: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerUtilities"] { order: 4; flex: none; margin-left: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerCorner"] { order: 5; flex: none; margin-left: 0; margin-right: 0; }
+  html:not([data-dsh-jing-selecting]) body[data-oh-my-jing][data-dsh-jing-mobile][data-dsh-jing-mobile-header="collapsed"]:not(:has([data-shortcut-modal="settings"])):not(:has([data-dsh-jing-question-full])) [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) {
+    height: 0;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-dock] { display: none !important; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-composer-status] {
+    height: 24px;
+    min-height: 0;
+    margin-bottom: 4px;
+    padding: 0 2px 0 10px;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) { transition: none; }
+}
+`
     const CHAT_STYLE = `
 body[data-oh-my-jing] [data-dsh-jing-reason-window] {
   --dsh-jing-reason-fade: 28px;
@@ -5177,6 +5635,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapRoomy: '宽松',
         mobileEnterTitle: '手机回车换行',
         mobileEnterDesc: '触屏设备的软键盘上按回车改为插入换行而不是发送；发送请点发送按钮（Ctrl/Cmd+Enter 仍可发送）。',
+        mobileMoreAria: '更多会话信息',
+        mobileSheetClose: '关闭',
+        mobileStatsTitle: '会话信息',
+        mobileStatsEmpty: '暂无统计数据',
+        mobileStatTurns: '轮次',
+        mobileStatSteps: '步骤',
+        mobileStatSpeed: '生成速度',
+        mobileStatTokens: 'Token 总计',
+        mobileStatCacheHit: '缓存命中',
+        mobileStatContext: '上下文占用',
+        mobileStatBreakdown: '上下文组成',
+        mobileStatsSystem: '系统',
+        mobileStatsTools: '工具',
+        mobileStatsMessages: '对话',
       },
       en: {
         nav: 'Oh My Jing',
@@ -5412,6 +5884,20 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         composerGapRoomy: 'Roomy',
         mobileEnterTitle: 'Enter inserts newline on phones',
         mobileEnterDesc: 'On touch devices, Enter in the soft keyboard inserts a line break instead of sending; use the send button (Ctrl/Cmd+Enter still sends).',
+        mobileMoreAria: 'More conversation info',
+        mobileSheetClose: 'Close',
+        mobileStatsTitle: 'Session info',
+        mobileStatsEmpty: 'No statistics yet',
+        mobileStatTurns: 'Turns',
+        mobileStatSteps: 'Steps',
+        mobileStatSpeed: 'Speed',
+        mobileStatTokens: 'Token total',
+        mobileStatCacheHit: 'Cache hit',
+        mobileStatContext: 'Context use',
+        mobileStatBreakdown: 'Context breakdown',
+        mobileStatsSystem: 'System',
+        mobileStatsTools: 'Tools',
+        mobileStatsMessages: 'Messages',
       },
     }
 
@@ -14276,6 +14762,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // Generic System Monitor: shared poll store for the conversation-view
         // tab and the non-clickable sidebar footer mini status.
         const monitorStore = createMonitorStore()
+        const mobileSheet = createMobileSheetStore()
         const monitorT = ctx.locale.bind(MONITOR_NS)
         ctx.effect(() => ctx.locale.register(MONITOR_NS, { zh: MONITOR_ZH, en: MONITOR_EN }), 'oh-my-jing: system monitor dictionaries')
         ctx.effect(() => {
@@ -14287,6 +14774,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           return () => style.remove()
         }, 'oh-my-jing: system monitor styles')
         ctx.effect(() => () => monitorStore.dispose(), 'oh-my-jing: system monitor store')
+        ctx.effect(() => () => mobileSheet.dispose(), 'oh-my-jing: mobile sheet store')
         ctx.effect(() => installStyles(), 'oh-my-jing: session-activity styles')
         ctx.effect(() => {
           activityFlow.start()
@@ -14351,7 +14839,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           const style = document.createElement('style')
           style.id = 'oh-my-jing-style'
           style.setAttribute('data-plugin', 'oh-my-jing')
-          style.textContent = CHAT_STYLE + MASCOT_STYLE + CARET_STYLE
+          style.textContent = CHAT_STYLE + mobileTokensCss() + MOBILE_SHEET_STYLE + MASCOT_STYLE + CARET_STYLE
           document.head.appendChild(style)
           const settingsStyle = document.createElement('style')
           settingsStyle.id = 'oh-my-jing-settings-style'
@@ -14390,6 +14878,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
             document.body.removeAttribute('data-dsh-jing-caret-tone')
+            document.body.removeAttribute('data-dsh-jing-mobile')
             document.body.removeAttribute('data-dsh-jing-safe-area')
             document.body.removeAttribute('data-dsh-jing-vv')
             document.documentElement.removeAttribute('data-dsh-jing-selecting')
@@ -14417,6 +14906,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             document.body.removeAttribute('data-dsh-jing-running-color')
             document.body.removeAttribute('data-dsh-jing-mascot')
             document.body.removeAttribute('data-dsh-jing-caret-tone')
+            document.body.removeAttribute('data-dsh-jing-mobile')
             document.body.removeAttribute('data-dsh-jing-safe-area')
             document.body.removeAttribute('data-dsh-jing-vv')
             document.documentElement.removeAttribute('data-dsh-jing-selecting')
@@ -14917,6 +15407,25 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               installMobileViewport,
               installSelectionChrome,
             ]],
+            ['mobileHeaderCollapse', 'on', () => [
+              installMobileHeaderCollapse,
+            ]],
+            ['mobileShell', 'on', () => [
+              () => {
+                if (typeof window.matchMedia !== 'function') return () => {}
+                const media = window.matchMedia(MOBILE_PHONE_QUERY)
+                const sync = () => {
+                  if (media.matches) document.body.setAttribute('data-dsh-jing-mobile', '')
+                  else document.body.removeAttribute('data-dsh-jing-mobile')
+                }
+                sync()
+                if (typeof media.addEventListener === 'function') media.addEventListener('change', sync)
+                return () => {
+                  if (typeof media.removeEventListener === 'function') media.removeEventListener('change', sync)
+                  document.body.removeAttribute('data-dsh-jing-mobile')
+                }
+              },
+            ]],
             ['debugHud', prefs.debugHud === true ? 'on' : 'hash', () => [
               () => installDebugHud(prefs.debugHud === true),
             ]],
@@ -15057,6 +15566,159 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }, 'oh-my-jing: system monitor slots')
 
           const t = ctx.locale.bind(SETTINGS_NS)
+          const MobileStatsSheet = ({ stats, usage, pressure, breakdown, translate }) => {
+            const rows = []
+            if (stats !== undefined && stats.steps > 0) {
+              rows.push(['mobileStatTurns', String(stats.turns)], ['mobileStatSteps', String(stats.steps)])
+              if (stats.decodeMs > 0) {
+                const speed = stats.decodeTokens / (stats.decodeMs / 1000)
+                rows.push(['mobileStatSpeed', `${Number.isFinite(speed) ? (speed >= 10 ? Math.round(speed) : Math.round(speed * 10) / 10) : 0} tok/s`])
+              }
+            }
+            if (usage !== undefined) {
+              const billed = (usage.uncachedInputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+              const output = usage.outputTokens ?? 0
+              const total = billed + output
+              if (total > 0) {
+                rows.push(['mobileStatTokens', formatCompactTokenCount(total)])
+                if (billed > 0) rows.push(['mobileStatCacheHit', `${Math.round((usage.cacheReadTokens ?? 0) / billed * 100)}%`])
+              }
+            }
+            if (pressure !== undefined) {
+              const used = pressure.projectedTokens ?? pressure.pressureTokens
+              if (used !== undefined && pressure.contextWindow !== undefined && pressure.contextWindow > 0) {
+                const percent = Math.min(100, Math.round(used / pressure.contextWindow * 100))
+                rows.push(['mobileStatContext', `${percent}% (${formatCompactTokenCount(used)} / ${formatCompactTokenCount(pressure.contextWindow)})`])
+              }
+            }
+            if (breakdown !== undefined) {
+              const total = (breakdown.systemTokens ?? 0) + (breakdown.toolsTokens ?? 0) + (breakdown.messageTokens ?? 0)
+              if (total > 0) {
+                const system = `${translate('mobileStatsSystem')} ${formatCompactTokenCount(breakdown.systemTokens ?? 0)}`
+                const tools = `${translate('mobileStatsTools')} ${formatCompactTokenCount(breakdown.toolsTokens ?? 0)}`
+                const messages = `${translate('mobileStatsMessages')} ${formatCompactTokenCount(breakdown.messageTokens ?? 0)}`
+                rows.push(['mobileStatBreakdown', `${system} · ${tools} · ${messages}`])
+              }
+            }
+            if (rows.length === 0) return h('p', { className: 'dsh-jing-sheet-empty' }, translate('mobileStatsEmpty'))
+            return h('dl', { className: 'dsh-jing-sheet-stats', 'data-dsh-jing-sheet-stats': '' },
+              rows.map(([key, value]) => h('div', { key, className: 'dsh-jing-sheet-stat', 'data-dsh-jing-stat': key },
+                h('dt', null, translate(key)), h('dd', null, value))))
+          }
+          const MobileSheetHostSlot = (props) => {
+            const [state, setState] = React.useState(() => mobileSheet.getSnapshot())
+            React.useEffect(() => mobileSheet.subscribe(() => setState(mobileSheet.getSnapshot())), [])
+            const sheet = state.sheet
+            const sheetRef = React.useRef(null)
+            const translate = typeof props.t === 'function' ? props.t : t
+            const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
+            React.useEffect(() => {
+              if (sheet === null) return
+              const node = sheetRef.current
+              const frame = window.requestAnimationFrame(() => { if (node !== null) node.focus({ preventScroll: true }) })
+              const onKeyDown = (event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  mobileSheet.close('escape')
+                  return
+                }
+                if (event.key !== 'Tab' || node === null) return
+                const focusable = [...node.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+                  .filter((el) => !el.disabled && el.getAttribute('aria-hidden') !== 'true')
+                if (focusable.length === 0) { event.preventDefault(); node.focus({ preventScroll: true }); return }
+                const first = focusable[0]
+                const last = focusable[focusable.length - 1]
+                const active = document.activeElement
+                if (event.shiftKey && (active === first || active === node)) { event.preventDefault(); last.focus() }
+                else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus() }
+              }
+              document.addEventListener('keydown', onKeyDown, true)
+              return () => {
+                window.cancelAnimationFrame(frame)
+                document.removeEventListener('keydown', onKeyDown, true)
+              }
+            }, [sheet?.id])
+            if (sheet === null) return null
+            const content = typeof sheet.content === 'function'
+              ? sheet.content({ close: (reason) => mobileSheet.close(reason ?? 'content') })
+              : sheet.content
+            const layer = h('div', { className: 'dsh-jing-sheet-layer', 'data-dsh-jing-sheet-layer': '' },
+              h('div', {
+                className: 'dsh-jing-sheet-backdrop',
+                'data-dsh-jing-sheet-backdrop': '',
+                onClick: (event) => { if (event.target === event.currentTarget) mobileSheet.close('backdrop') },
+              }),
+              h('div', { className: 'dsh-jing-sheet-wrap' },
+                h('section', {
+                  ref: sheetRef,
+                  className: `dsh-jing-sheet${sheet.className !== '' ? ` ${sheet.className}` : ''}`,
+                  'data-dsh-jing-sheet': '',
+                  'data-dsh-jing-sheet-id': sheet.id,
+                  role: 'dialog',
+                  'aria-modal': 'true',
+                  'aria-labelledby': 'dsh-jing-mobile-sheet-title',
+                  tabIndex: -1,
+                },
+                h('div', { className: 'dsh-jing-sheet-grabber', 'aria-hidden': 'true' }),
+                h('header', { className: 'dsh-jing-sheet-head' },
+                  h('h2', { id: 'dsh-jing-mobile-sheet-title', className: 'dsh-jing-sheet-title' }, sheet.title),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-jing-sheet-close',
+                    'data-dsh-jing-sheet-close': '',
+                    'aria-label': translate('mobileSheetClose'),
+                    onClick: () => mobileSheet.close('close-button'),
+                  }, h('span', { 'aria-hidden': 'true' }, '×'))),
+                h('div', { className: 'dsh-jing-sheet-body', 'data-dsh-jing-sheet-body': '' }, content))))
+            return Portal !== null ? h(Portal, null, layer) : layer
+          }
+          const MobileMoreButtonSlot = (props) => {
+            const translate = typeof props.t === 'function' ? props.t : t
+            const prefs = useMonitorPrefs()
+            const enabled = prefs.themeEnabled !== false
+            const phone = typeof props.useMediaQuery === 'function' ? props.useMediaQuery(MOBILE_PHONE_QUERY) : isPhoneViewport()
+            const stats = props.useProjection('sessionStats')
+            const usage = props.useProjection('tokenUsage')
+            const pressure = props.useProjection('contextPressure')
+            const breakdown = props.useProjection('contextBreakdown')
+            const content = h(MobileStatsSheet, { stats, usage, pressure, breakdown, translate })
+            React.useEffect(() => {
+              const snapshot = mobileSheet.getSnapshot()
+              if (snapshot.sheet?.id === 'oh-my-jing-more' && snapshot.sheet.owner === 'oh-my-jing-more') {
+                mobileSheet.update({ content })
+              }
+            })
+            if (!enabled || !phone) return null
+            return h('button', {
+              type: 'button',
+              className: 'dsh-jing-mobile-more',
+              'data-dsh-jing-mobile-more': '',
+              'aria-label': translate('mobileMoreAria'),
+              'aria-haspopup': 'dialog',
+              onClick: (event) => {
+                mobileSheet.open({
+                  id: 'oh-my-jing-more',
+                  owner: 'oh-my-jing-more',
+                  title: translate('mobileStatsTitle'),
+                  trigger: event.currentTarget,
+                  content,
+                })
+              },
+            }, h('span', { 'aria-hidden': 'true' }, '⋯'))
+          }
+          ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+            name: 'shell.overlay',
+            id: 'oh-my-jing-mobile-sheet',
+            order: 90,
+            locale: SETTINGS_NS,
+          }, MobileSheetHostSlot))
+          ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+            name: 'conversation.input.left',
+            id: 'oh-my-jing-mobile-more',
+            order: 10,
+            locale: SETTINGS_NS,
+          }, MobileMoreButtonSlot))
           const SettingsNavIcon = ({ size = 16 }) => h('svg', {
             className: 'dsh-jing-settings-nav-icon',
             width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true',

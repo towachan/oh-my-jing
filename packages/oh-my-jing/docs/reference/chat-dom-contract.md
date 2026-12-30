@@ -188,3 +188,16 @@
 | 依赖点 | 用途 | 备注 |
 | --- | --- | --- |
 | `window.__DSH_BOOT__.entries[].id`（包名） | 检测外部插件 `dsh-chat-ux` 是否在本页启动图：按 `dsh-chat-ux` / `@scope/dsh-chat-ux` 等包名形态匹配 | 宿主启动时组合的客户端入口图（`dsh-client-modules` 线缆协议，页面加载期快照；非公开稳定承诺，核对版本 DSH 0.4.0-rc.1）。运行期 HMR 启停不更新该全局，刷新页面后生效；检测失败只影响让位/设置提示，不影响其它功能。不读取上游内部样式 id `#dsh-chat-ux-style`（第三方内部实现，上游无公开检测接口；DSH 文档不建议读取其它插件 DOM/样式）。 |
+
+## 手机端去桌面化（S4a/S0/S1，验证：DSH 0.4.1-alpha.1 源码 + 运行态 e2e）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `shell.overlay` slot（root list）+ `useDocumentPortal` | 手机底部 sheet 全局宿主 | 注册 id `oh-my-jing-mobile-sheet`（order 90，locale `oh-my-jing`）；宿主槽入口在 AppFrame `shell.overlay`（z-index 20），sheet 经 document portal 投到 `[data-document-portal]`（body 直属）；单例 store `createMobileSheetStore()`，手机档 + 主题启用才可开；结构锚点见 [ui-glossary.md](ui-glossary.md) |
+| `conversation.input.left` slot（session scope，标准 props 含 `useProjection`、`useMediaQuery`） | 手机端「更多」入口 | 注册 id `oh-my-jing-mobile-more`（order 10，已有 occupant `agent-preset` order 0）；宿主 `InputBar.tsx` 中该槽位于 `.tools` 行内，`activity` 展开时 `.tools` 整行 `hidden={activity}`（不强行覆盖） |
+| 投影键 `sessionStats` / `tokenUsage` / `contextPressure` / `contextBreakdown` | 会话信息 sheet 只读统计 | 经 `useProjection` 读取（与宿主 `StatsPills`/`ContextMeter` 同源）；字段：`turns/steps/decodeMs/decodeTokens`、`uncachedInputTokens/cacheReadTokens/cacheWriteTokens/outputTokens`、`projectedTokens/pressureTokens/contextWindow`、`systemTokens/toolsTokens/messageTokens`；实现见 `dsh-token-meter`、`dsh-session-stats` 投影类型 |
+| `[data-slot="conversation.header"] header[data-window-drag]` 内 `[class*="_titleRow"]` / `[class*="_titleCluster"]` / `[class*="_headerActions"]` / `[class*="_headerUtilities"]` / `[class*="_headerCorner"]` / `[class*="_tabs"]` / `[class*="_viewTabs"]` | 手机顶栏单行化 | 类名是 CSS Modules 片段（`ConversationRoot.module.css`：`.header` grid、`.titleRow` 容器、`.tabs` 第二行）；≤560 用 `display:contents` 把 `titleRow` 子项与 `tabs` 排进同一 flex 行，tabs 超宽由宿主 `ViewsMoreMenu` 自动收纳；`header:has([data-conversation-tabs])` 仅作用于带视图 tabs 的活跃会话，hero/blank 不套单行规则 |
+| `[data-conversation-scroll]`（排除 `[data-conversation-variant="embedded"]`） | 顶栏滚动收起触发源 | 文档捕获 scroll 事件 + rAF；向下累计 >32px 置 `body[data-dsh-jing-mobile-header="collapsed"]`，向上累计 >16px 恢复；回顶、可滚高度 <140px、选区（`html[data-dsh-jing-selecting]`）、设置弹窗（`[data-shortcut-modal="settings"]`）或提问卡全屏（`[data-dsh-jing-question-full]`）时 CSS 保持展开；200ms 冷却防振荡 |
+| `[data-composer-dock]` | 手机端隐藏统计栏 | ≤560 `display:none !important`（并发会话统计改由「更多」sheet 展示）；横屏短屏原有隐藏规则保留 |
+| `[data-dsh-jing-composer-status]` | 手机端运行行压缩 | ≤560 高度 24px、行高 20px、`overflow:hidden`、margin-bottom 4px（文本省略沿用既有规则） |
+| 自有标记：`body[data-dsh-jing-mobile]`、`body[data-dsh-jing-mobile-header]`、`[data-dsh-jing-mobile-more]`、`[data-dsh-jing-sheet*]`、`--dsh-jing-m-*` | 手机档门控/token/sheet 锚点 | `data-dsh-jing-mobile` 由 `MOBILE_PHONE_QUERY` matchMedia 监听维护，主题关闭/卸载移除；sheet 结构锚点见 [ui-glossary.md](ui-glossary.md)；守卫测试 [test/mobile-dedesk.mjs](../../test/mobile-dedesk.mjs) 与 [test/mobile.mjs](../../test/mobile.mjs) |
