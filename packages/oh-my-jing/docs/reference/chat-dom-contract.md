@@ -201,3 +201,16 @@
 | `[data-composer-dock]` | 手机端隐藏统计栏 | ≤560 `display:none !important`（并发会话统计改由「更多」sheet 展示）；横屏短屏原有隐藏规则保留 |
 | `[data-dsh-jing-composer-status]` | 手机端运行行压缩 | ≤560 高度 24px、行高 20px、`overflow:hidden`、margin-bottom 4px（文本省略沿用既有规则） |
 | 自有标记：`body[data-dsh-jing-mobile]`、`body[data-dsh-jing-mobile-header]`、`[data-dsh-jing-mobile-more]`、`[data-dsh-jing-sheet*]`、`--dsh-jing-m-*` | 手机档门控/token/sheet 锚点 | `data-dsh-jing-mobile` 由 `MOBILE_PHONE_QUERY` matchMedia 监听维护，主题关闭/卸载移除；sheet 结构锚点见 [ui-glossary.md](ui-glossary.md)；守卫测试 [test/mobile-dedesk.mjs](../../test/mobile-dedesk.mjs) 与 [test/mobile.mjs](../../test/mobile.mjs) |
+
+## 手机端去桌面化 S2（验证：DSH 0.4.1-alpha.1 源码 + 运行态 e2e）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock]` | 手机档隐藏回答操作行 | 宿主 `TurnTailNodeView` 的 `.actions` 行同时挂 `data-clock="end"`（含复制/分支/插件 actions/用量/时间）；≤560 且 `data-dsh-jing-mobile` 时 `display:none !important`，其他 turnTail 卡槽（计划/交付物等）保留 |
+| `[data-chat-turn]`、`[data-conversation-content]` | 长按定位所属轮次的 turn-tail | 长按目标向上找 `closest('[data-chat-turn]')` 取 turn，再在同 `[data-conversation-content]` 内找同 turn 的 `[data-chat-flow-kind="turn-tail"]` 的 `[data-turn-tail] > [data-clock]`；该行按钮按 `aria-label` 生成 sheet 按钮，点击调用原按钮 `.click()`；时间取 `[class*="_timeStart"], [class*="_timeEnd"]` |
+| `button[data-turn-process]`、`aria-expanded`、`data-turn-process-messages/-tool-calls/-subagents` | 手机档过程折叠与摘要计数 | 宿主 `TurnProcessNodeView`，仅 Turn 关闭时渲染；手机档隐藏子级 `[class*="_label"]`、注入 `[data-dsh-jing-turn-summary]`「处理过程 · N 步」；`aria-expanded="true"` 且非用户手动展开时点击按钮折叠（保持滚动位置）；`Trusted click` 采集用户手动展开/收起（`WeakSet`）；清理时移除摘要节点 |
+| `[data-dsh-jing-sheet-actions]`、`[data-dsh-jing-sheet-action]`、`[data-dsh-jing-sheet-action-info]` | 「回答操作」sheet 内容 | 自有锚点；按钮 48px 高；点击动作按钮后关闭 sheet 再触发原按钮（`mobileSheet.close('action')`） |
+
+## 待办：手机端去桌面化 S3 宿主菜单依赖（开工前补读登记）
+
+`S3b` 宿主全屏菜单底部弹层化涉及的 `+` 命令菜单、`ContextMeter` dialog、`StatsPills` dialog 等锚点尚未登记，实施 S3b 前先补读 `InputBar`/`control-row-layout` 与各弹层源码并补本节。

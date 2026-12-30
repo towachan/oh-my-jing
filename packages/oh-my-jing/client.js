@@ -2704,6 +2704,208 @@ window.__ModuleLoader__.load({
         document.body.removeAttribute('data-dsh-jing-mobile-header')
       }
     }
+    const localizedSettingsText = (key) => {
+      const lang = (document.documentElement.lang || (typeof navigator !== 'undefined' ? navigator.language : '') || 'zh')
+        .toLowerCase().startsWith('en') ? 'en' : 'zh'
+      return SETTINGS_TEXT[lang]?.[key] ?? SETTINGS_TEXT.zh[key] ?? key
+    }
+    const installMobileMessageActions = (sheetStore) => {
+      if (typeof document === 'undefined') return () => {}
+      let timer = 0
+      let start = null
+      const clearPress = () => {
+        if (timer !== 0) { window.clearTimeout(timer); timer = 0 }
+        start = null
+      }
+      const findActions = (target) => {
+        const turnHost = target.closest('[data-chat-turn]')
+        const turn = turnHost?.getAttribute('data-chat-turn')
+        if (turn === undefined || turn === null) return null
+        const scope = target.closest('[data-conversation-content]') ?? document
+        const tails = [...scope.querySelectorAll('[data-chat-flow-kind="turn-tail"]')]
+        const tail = tails.find((el) => el.getAttribute('data-chat-turn') === turn)
+        return tail?.querySelector('[data-turn-tail] > [data-clock]') ?? null
+      }
+      const openActions = (actionsEl, trigger) => {
+        const items = []
+        for (const button of actionsEl.querySelectorAll('button')) {
+          const label = button.getAttribute('aria-label') || (button.textContent ?? '').trim()
+          if (label === '') continue
+          items.push({ kind: 'button', label, pressed: button.getAttribute('aria-pressed'), click: () => { try { button.click() } catch {} } })
+        }
+        const timeText = [...actionsEl.querySelectorAll('[class*="_timeStart"], [class*="_timeEnd"]')]
+          .map((el) => (el.textContent ?? '').trim()).filter(Boolean).join(' ')
+        if (timeText !== '') items.push({ kind: 'info', label: timeText })
+        if (items.length === 0) return false
+        return sheetStore.open({
+          id: 'oh-my-jing-message-actions',
+          owner: 'oh-my-jing-message-actions',
+          title: localizedSettingsText('mobileMessageActionsTitle'),
+          trigger,
+          className: 'dsh-jing-sheet-message-actions',
+          content: ({ close }) => h('div', { className: 'dsh-jing-sheet-actions', 'data-dsh-jing-sheet-actions': '' },
+            items.map((item, index) => item.kind === 'info'
+              ? h('div', { key: index, className: 'dsh-jing-sheet-action-info', 'data-dsh-jing-sheet-action-info': '' }, item.label)
+              : h('button', {
+                key: index,
+                type: 'button',
+                className: 'dsh-jing-sheet-action',
+                'data-dsh-jing-sheet-action': item.label,
+                'aria-pressed': item.pressed === null ? undefined : item.pressed,
+                onClick: () => { item.click(); close('action') },
+              }, item.label))),
+        })
+      }
+      const onPointerDown = (event) => {
+        if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile') || !document.body.hasAttribute('data-oh-my-jing')) return
+        if (event.pointerType === 'mouse' && event.button !== 0) return
+        const target = event.target
+        if (!(target instanceof Element)) return
+        if (target.closest('button, a, input, textarea, select, [contenteditable], [role="button"], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
+        const actionsEl = findActions(target)
+        if (actionsEl === null) return
+        clearPress()
+        start = { x: event.clientX, y: event.clientY, actionsEl, target }
+        timer = window.setTimeout(() => {
+          const current = start
+          clearPress()
+          if (current !== null && isPhoneViewport() && document.body.hasAttribute('data-dsh-jing-mobile')) {
+            openActions(current.actionsEl, current.target)
+          }
+        }, 450)
+      }
+      const onPointerMove = (event) => {
+        if (start === null) return
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) clearPress()
+      }
+      const onContextMenu = (event) => {
+        if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile') || !document.body.hasAttribute('data-oh-my-jing')) return
+        const target = event.target
+        if (!(target instanceof Element)) return
+        if (target.closest('button, a, input, textarea, select, [contenteditable], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
+        const actionsEl = findActions(target)
+        if (actionsEl === null) return
+        const selection = typeof window.getSelection === 'function' ? window.getSelection() : null
+        if (selection !== null && String(selection).trim() !== '') return
+        event.preventDefault()
+        openActions(actionsEl, target)
+      }
+      document.addEventListener('pointerdown', onPointerDown, true)
+      document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true })
+      document.addEventListener('pointerup', clearPress, true)
+      document.addEventListener('pointercancel', clearPress, true)
+      document.addEventListener('contextmenu', onContextMenu, true)
+      return () => {
+        clearPress()
+        document.removeEventListener('pointerdown', onPointerDown, true)
+        document.removeEventListener('pointermove', onPointerMove, true)
+        document.removeEventListener('pointerup', clearPress, true)
+        document.removeEventListener('pointercancel', clearPress, true)
+        document.removeEventListener('contextmenu', onContextMenu, true)
+      }
+    }
+    const installMobileProcessFold = () => {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const userOpened = new WeakSet()
+      const autoAttemptAt = new WeakMap()
+      let frame = 0
+      let disposed = false
+      const summaryText = (steps) => {
+        const prefix = localizedSettingsText('mobileProcessSummaryPrefix')
+        const suffix = localizedSettingsText('mobileProcessSummarySuffix')
+        return `${prefix}${steps}${suffix}`
+      }
+      const countSteps = (button) => {
+        const messages = Number(button.getAttribute('data-turn-process-messages') || 0)
+        const toolCalls = Number(button.getAttribute('data-turn-process-tool-calls') || 0)
+        const subagents = Number(button.getAttribute('data-turn-process-subagents') || 0)
+        const total = messages + toolCalls + subagents
+        if (total > 0) return total
+        const turn = button.getAttribute('data-turn-process')
+        if (turn === null) return 1
+        const scope = button.closest('[data-conversation-content]') ?? document
+        const members = [...scope.querySelectorAll('[data-turn-process-member="true"]')].filter((row) => row.getAttribute('data-chat-turn') === turn).length
+        return Math.max(1, members)
+      }
+      const preservePosition = (button, collapse) => {
+        const scroller = button.closest('[data-conversation-scroll]')
+        if (scroller === null) return
+        const previousTop = scroller.scrollTop
+        const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+        const restore = () => {
+          if (!scroller.isConnected) return
+          const max = scroller.scrollHeight - scroller.clientHeight
+          const target = atBottom ? max : previousTop
+          if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
+        }
+        if (collapse) {
+          restore()
+          window.requestAnimationFrame(() => {
+            restore()
+            if (document.activeElement === button) button.blur()
+          })
+        }
+      }
+      const reconcile = () => {
+        frame = 0
+        if (disposed) return
+        const phone = isPhoneViewport() && document.body.hasAttribute('data-dsh-jing-mobile')
+        const buttons = document.querySelectorAll('button[data-turn-process]')
+        for (const button of buttons) {
+          let summary = button.querySelector('[data-dsh-jing-turn-summary]')
+          if (!phone) {
+            if (summary !== null) summary.remove()
+            continue
+          }
+          const text = summaryText(countSteps(button))
+          if (summary === null) {
+            summary = document.createElement('span')
+            summary.className = 'dsh-jing-mobile-turn-summary'
+            summary.setAttribute('data-dsh-jing-turn-summary', '')
+            summary.setAttribute('aria-hidden', 'false')
+            button.insertBefore(summary, button.firstChild)
+          }
+          if (summary.textContent !== text) summary.textContent = text
+          if (button.disabled || userOpened.has(button)) continue
+          if (button.getAttribute('aria-expanded') !== 'true') continue
+          const now = performance.now()
+          if (now - (autoAttemptAt.get(button) ?? 0) < 600) continue
+          autoAttemptAt.set(button, now)
+          preservePosition(button, true)
+          button.click()
+        }
+      }
+      const queue = () => {
+        if (!disposed && frame === 0) frame = window.requestAnimationFrame(reconcile)
+      }
+      const onClickCapture = (event) => {
+        if (!event.isTrusted || !(event.target instanceof Element)) return
+        const button = event.target.closest('button[data-turn-process]')
+        if (button === null) return
+        if (button.getAttribute('aria-expanded') === 'true') userOpened.delete(button)
+        else userOpened.add(button)
+      }
+      document.addEventListener('click', onClickCapture, true)
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['aria-expanded', 'data-turn-process', 'data-turn-process-messages', 'data-turn-process-tool-calls', 'data-turn-process-subagents'],
+      })
+      const media = typeof window.matchMedia === 'function' ? window.matchMedia(MOBILE_PHONE_QUERY) : null
+      const onMedia = () => queue()
+      if (media !== null && typeof media.addEventListener === 'function') media.addEventListener('change', onMedia)
+      reconcile()
+      return () => {
+        disposed = true
+        observer.disconnect()
+        document.removeEventListener('click', onClickCapture, true)
+        if (media !== null && typeof media.removeEventListener === 'function') media.removeEventListener('change', onMedia)
+        if (frame !== 0) window.cancelAnimationFrame(frame)
+        for (const summary of document.querySelectorAll('[data-dsh-jing-turn-summary]')) summary.remove()
+      }
+    }
     const MOBILE_SHEET_STYLE = `
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-mobile-more] {
   position: relative;
@@ -2874,6 +3076,57 @@ body[data-oh-my-jing] .dsh-jing-sheet-empty {
 @media (prefers-reduced-motion: reduce) {
   body[data-oh-my-jing] .dsh-jing-sheet,
   body[data-oh-my-jing] .dsh-jing-sheet-backdrop { animation: none; }
+}
+body[data-oh-my-jing] .dsh-jing-sheet-actions { display: flex; flex-direction: column; }
+body[data-oh-my-jing] .dsh-jing-sheet-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsh-jing-m-space-md);
+  min-height: 48px;
+  padding: var(--dsh-jing-m-space-md) 0;
+  border: 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-action:first-child { border-top: 0; }
+body[data-oh-my-jing] .dsh-jing-sheet-action[aria-pressed="true"] {
+  color: var(--dsw-alias-link, var(--dsw-alias-label-primary));
+}
+@media (hover: hover) {
+  body[data-oh-my-jing] .dsh-jing-sheet-action:hover { background: var(--dsw-alias-bg-layer-2); }
+}
+body[data-oh-my-jing] .dsh-jing-sheet-action-info {
+  padding: var(--dsh-jing-m-space-md) 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* S2: phone density — hide turn-tail actions until long-press, fold completed
+   turns into a "处理过程 · N 步" summary row. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock] {
+  display: none !important;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] button[data-turn-process] > [class*="_label"] {
+  display: none;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-turn-summary] {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
 }
 /* S1: compact mobile header single row, scroll collapse and the composer-only bottom area. */
 @media (max-width: 560px) {
@@ -5649,6 +5902,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileStatsSystem: '系统',
         mobileStatsTools: '工具',
         mobileStatsMessages: '对话',
+        mobileMessageActionsTitle: '回答操作',
+        mobileProcessSummaryPrefix: '处理过程 · ',
+        mobileProcessSummarySuffix: ' 步',
       },
       en: {
         nav: 'Oh My Jing',
@@ -5898,6 +6154,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileStatsSystem: 'System',
         mobileStatsTools: 'Tools',
         mobileStatsMessages: 'Messages',
+        mobileMessageActionsTitle: 'Answer actions',
+        mobileProcessSummaryPrefix: 'Process · ',
+        mobileProcessSummarySuffix: ' steps',
       },
     }
 
@@ -15409,6 +15668,12 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['mobileHeaderCollapse', 'on', () => [
               installMobileHeaderCollapse,
+            ]],
+            ['mobileMessageActions', 'on', () => [
+              () => installMobileMessageActions(mobileSheet),
+            ]],
+            ['mobileProcessFold', 'on', () => [
+              installMobileProcessFold,
             ]],
             ['mobileShell', 'on', () => [
               () => {

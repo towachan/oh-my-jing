@@ -122,7 +122,7 @@ try {
       && tokens.ease !== '' && tokens.sheetMax === 'min(55dvh, 440px)', tokens)
 
     await send(page, '手机端更多信息', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(500)
 
     const before = await moreInfo(page)
@@ -239,6 +239,72 @@ try {
     check('390: mirrored running row stays a compact single line (≤24px)',
       running !== null && running.h <= 24 && running.lineHeight === '20px' && running.overflow === 'hidden', running)
     await page.waitForTimeout(4300)
+
+    // S2: turn-tail actions hidden, process summary fold and long-press action sheet
+    await send(page, '过程区降密度测试', 'multi-tool')
+    await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length >= 4, null, { timeout: 30000 })
+    await page.waitForTimeout(900)
+    const density = await page.evaluate(() => {
+      const tails = [...document.querySelectorAll('[data-chat-flow-kind="turn-tail"]')]
+      const actions = tails.at(-1)?.querySelector('[data-turn-tail] > [data-clock]')
+      const buttons = [...document.querySelectorAll('button[data-turn-process]')]
+      const button = buttons.at(-1)
+      const summary = button?.querySelector('[data-dsh-jing-turn-summary]')
+      const r = button?.getBoundingClientRect()
+      const hostLabel = button?.querySelector('[class*="_label"]')
+      return {
+        actionsDisplay: actions ? getComputedStyle(actions).display : null,
+        buttons: buttons.length,
+        expanded: button?.getAttribute('aria-expanded') ?? null,
+        summaryText: summary?.textContent ?? null,
+        summaryVisible: summary !== null && summary.getBoundingClientRect().height > 0,
+        hostLabelDisplay: hostLabel ? getComputedStyle(hostLabel).display : null,
+        buttonH: r ? Math.round(r.height) : null,
+      }
+    })
+    check('390: turn-tail actions are hidden by default on phones',
+      density.actionsDisplay === 'none', density)
+    check('390: completed process folds to a compact "处理过程 · N 步" summary row',
+      density.buttons >= 1 && density.expanded === 'false' && /^处理过程 · \d+ 步$/.test(density.summaryText ?? '')
+      && density.summaryVisible && density.hostLabelDisplay === 'none' && density.buttonH !== null && density.buttonH <= 36, density)
+
+    await page.locator('button[data-turn-process]').last().click()
+    await page.waitForTimeout(500)
+    const expanded = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button[data-turn-process]')].at(-1)
+      const members = [...document.querySelectorAll('[data-turn-process-member="true"]')].filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.height > 0 && r.width > 0 && getComputedStyle(el).visibility !== 'hidden'
+      })
+      return { expanded: button?.getAttribute('aria-expanded') ?? null, visibleMembers: members.length, summary: button?.querySelector('[data-dsh-jing-turn-summary]')?.textContent ?? null }
+    })
+    check('390: tapping the summary expands the turn process and stays expanded', expanded.expanded === 'true'
+      && expanded.visibleMembers > 0 && /^处理过程 · \d+ 步$/.test(expanded.summary ?? ''), expanded)
+    await page.locator('button[data-turn-process]').last().click()
+    await page.waitForTimeout(300)
+
+    const answer = page.locator('[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member]):not([hidden])').last()
+    const box = await answer.boundingBox()
+    check('390: last answer row is visible before long-press', box !== null && box.width > 0 && box.height > 0, box)
+    if (box !== null) {
+      await page.mouse.move(box.x + Math.min(box.width - 12, 60), box.y + Math.min(box.height - 8, 16))
+      await page.mouse.down()
+      await page.waitForTimeout(650)
+      await page.mouse.up()
+      await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+      await page.waitForTimeout(300)
+      const actionSheet = await page.evaluate(() => {
+        const sheet = document.querySelector('[data-dsh-jing-sheet]')
+        const actions = [...(sheet?.querySelectorAll('[data-dsh-jing-sheet-action]') ?? [])].map((el) => el.getAttribute('data-dsh-jing-sheet-action'))
+        return { id: sheet?.getAttribute('data-dsh-jing-sheet-id'), title: sheet?.querySelector('.dsh-jing-sheet-title')?.textContent ?? null, actions }
+      })
+      check('390: long-press on an answer opens the action sheet with proxy buttons',
+        actionSheet.id === 'oh-my-jing-message-actions' && actionSheet.title === '回答操作'
+        && actionSheet.actions.length >= 2 && actionSheet.actions.includes('复制'), actionSheet)
+      await page.locator('[data-dsh-jing-sheet-action]').first().click()
+      await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+      check('390: tapping a sheet action closes the action sheet', true)
+    }
     await context.close()
   }
 
@@ -255,13 +321,16 @@ try {
     await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
     await page.waitForTimeout(400)
     await send(page, '桌面无手机入口', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     const desk = await page.evaluate(() => ({
       marked: document.body.hasAttribute('data-dsh-jing-mobile'),
       more: document.querySelectorAll('[data-dsh-jing-mobile-more]').length,
       sheet: document.querySelectorAll('[data-dsh-jing-sheet]').length,
+      summary: document.querySelectorAll('[data-dsh-jing-turn-summary]').length,
+      tailActions: (() => { const el = document.querySelector('[data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock]'); return el ? getComputedStyle(el).display : null })(),
     }))
-    check('900x700: phone marker, more entry and sheet stay absent', desk.marked === false && desk.more === 0 && desk.sheet === 0, desk)
+    check('900x700: phone marker, more entry, sheet, summary fold and hidden actions stay off', desk.marked === false && desk.more === 0
+      && desk.sheet === 0 && desk.summary === 0 && desk.tailActions !== 'none', desk)
     await context.close()
   }
 
@@ -269,7 +338,7 @@ try {
   {
     const { context, page } = await openMobile(browser, host, { prefs: { themeEnabled: false } })
     await send(page, '关闭主题后无更多入口', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(400)
     const off = await page.evaluate(() => ({
       marked: document.body.hasAttribute('data-dsh-jing-mobile'),

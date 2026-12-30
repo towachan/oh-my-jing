@@ -116,7 +116,7 @@ try {
       return el ? getComputedStyle(el, '::after').opacity : null
     })
     await send(page, '手机端基础测试', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('390: hero line art kept, active chat line art hidden on phone', heroLine === '0.24' && m.lineOpacity === '0', { heroLine, active: m.lineOpacity })
@@ -248,7 +248,7 @@ try {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 320, height: 568, scheme: 'light' })
     await send(page, '窄屏基础测试', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('320: no horizontal page overflow', m.docW <= m.vw, m)
@@ -267,7 +267,7 @@ try {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'dark' })
     await send(page, '暗色手机端基础测试', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('390 dark: panel/footer basics hold in dark theme', m.panel !== null && m.card !== null && m.dockDisplay === 'none'
@@ -281,7 +281,7 @@ try {
     mock.setScenario('multi-tool')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
     await send(page, '手机过程条目紧凑测试', 'multi-tool')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 30000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 30000 })
     await page.waitForTimeout(500)
     await page.locator('button[data-turn-process]').first().click({ force: true })
     await page.waitForTimeout(350)
@@ -320,7 +320,7 @@ try {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 844, height: 390, scheme: 'light' })
     await send(page, '横屏紧凑测试', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(600)
     const l = await page.evaluate(() => {
       const R = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) } }
@@ -389,7 +389,7 @@ try {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
     await send(page, '手机端样式第一批', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(500)
     const chat = await page.evaluate(async () => {
       const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
@@ -873,7 +873,7 @@ try {
     mock.setScenario('text-overflow')
     const { context, page } = await openMobile(browser, host, { width: 390, height: 844, scheme: 'light' })
     await send(page, '手机端视口与选区', 'text-overflow')
-    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { timeout: 25000 })
+    await page.waitForSelector('[data-chat-flow-kind="turn-tail"]', { state: 'attached', timeout: 25000 })
     await page.waitForTimeout(500)
     const base = await page.evaluate(() => {
       const meta = document.querySelector('meta[name="viewport"]')?.content ?? ''
