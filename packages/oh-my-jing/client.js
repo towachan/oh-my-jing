@@ -2977,6 +2977,8 @@ window.__ModuleLoader__.load({
       const cleanup = () => {
         for (const el of document.querySelectorAll('[data-dsh-jing-host-sheet]')) {
           el.removeAttribute('data-dsh-jing-host-sheet')
+          el.style.removeProperty('--dsh-jing-host-sheet-dy')
+          el.style.transition = ''
           for (const child of el.querySelectorAll(':scope > [data-dsh-jing-host-sheet-close]')) child.remove()
         }
       }
