@@ -1,3 +1,12 @@
+/**
+ * Whether a session snapshot reports unsettled input: older hosts expose
+ * `pendingSubmissions`, newer hosts expose the reconciled `inbox` display.
+ */
+const hasPendingInput = (state) => {
+  if (state?.inbox !== undefined) return state.inbox?.hasUnsettled === true
+  return Array.isArray(state?.pendingSubmissions) && state.pendingSubmissions.length > 0
+}
+
 window.__ModuleLoader__.load({
   id: 'echo-jing',
   factory(require) {
@@ -383,7 +392,7 @@ window.__ModuleLoader__.load({
           const subagent = props.useSession(state => state.subagent)
           const blank = props.useSession(state => state.blank)
           const removed = props.useSession(state => state.removed)
-          const pendingCount = props.useSession(state => (Array.isArray(state.pendingSubmissions) ? state.pendingSubmissions.length : 0))
+          const pendingInput = props.useSession(hasPendingInput)
           const prefsSnap = usePrefsSnapshot()
           const state = useSuggestionSnapshot(sessionId)
           const cardRef = React.useRef(null)
@@ -407,7 +416,7 @@ window.__ModuleLoader__.load({
             removed,
             blank,
             emptyComposer,
-            pendingCount,
+            pendingInput,
             statePhase: state.phase,
             stateSuggestion: state.suggestion,
             stateNotice: state.notice,
@@ -422,7 +431,7 @@ window.__ModuleLoader__.load({
               const latest = latestRef.current
               if (latest === null || latest.sessionId !== sessionId || latest.running !== false) return
               if (!latest.enabled || latest.triggerMode !== 'auto' || !latest.isMainSession || latest.removed || latest.blank) return
-              if (!latest.emptyComposer || latest.pendingCount !== 0) return
+              if (!latest.emptyComposer || latest.pendingInput) return
               if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
               if (latest.statePhase !== 'idle' || latest.stateSuggestion !== null || latest.stateNotice !== null) return
               void stores.suggestionStore.request(sessionId, 'auto')
