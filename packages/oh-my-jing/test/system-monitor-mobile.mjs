@@ -151,7 +151,7 @@ try {
     await page.waitForTimeout(350)
     await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
     await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
-    await page.locator('.dsh-jing-settings-tab[data-settings-tab="extras"]').click()
+    await page.locator('[data-dsh-jing-settings-entry="monitor"]').click()
     await page.waitForTimeout(300)
     const st = await page.evaluate(() => {
       const root = document.querySelector('.dsh-jing-settings')
@@ -170,7 +170,7 @@ try {
         over,
       }
     })
-    check('390 monitor settings (Extensions tab) fit the phone viewport', st !== null
+    check('390 monitor settings (Monitor group) fit the phone viewport', st !== null
       && st.docW <= st.vw && st.settingsScrollW <= st.clientW + 1 && st.over.length === 0
       && st.extraTitles.includes('系统监控') && st.focus !== null && st.focus.left >= 0 && st.focus.right <= st.vw + 1, st)
     await page.screenshot({ path: path.join(SHOTS, 'monitor-mobile-settings-extras.png') })

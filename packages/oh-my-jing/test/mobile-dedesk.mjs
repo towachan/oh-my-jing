@@ -308,6 +308,86 @@ try {
     await context.close()
   }
 
+  // S3a: phone settings grouped list, drill-down and option bottom sheet
+  {
+    const { context, page } = await openMobile(browser, host)
+    await page.locator('[data-sidebar-opener]').first().click()
+    await page.waitForTimeout(350)
+    await page.locator('button[aria-label="账号菜单"]').first().click({ force: true })
+    await page.waitForTimeout(300)
+    await page.locator('[role="menuitem"]', { hasText: '设置' }).first().click()
+    await page.waitForTimeout(350)
+    await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
+    await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
+    await page.waitForTimeout(350)
+    const home = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      const entries = [...root.querySelectorAll('[data-dsh-jing-settings-entry]')].map((el) => el.getAttribute('data-dsh-jing-settings-entry'))
+      const categories = [...root.querySelectorAll('.dsh-jing-mobile-settings-category-title')].map((el) => el.textContent)
+      const tabs = root.querySelector('.dsh-jing-settings-tabs')
+      return {
+        page: root.getAttribute('data-dsh-jing-mobile-page'), entries, categories,
+        tabsDisplay: tabs ? getComputedStyle(tabs).display : null,
+        docW: document.documentElement.scrollWidth, vw: innerWidth,
+        rootSw: root.scrollWidth, rootCw: root.clientWidth,
+      }
+    })
+    check('390 settings: home is a grouped list of ten entries with hidden tabs and no overflow',
+      home.page === 'home' && home.entries.length === 10 && home.entries.includes('fonts') && home.entries.includes('monitor')
+      && home.categories.length === 3 && home.tabsDisplay === 'none' && home.docW <= home.vw && home.rootSw <= home.rootCw + 1, home)
+
+    await page.locator('[data-dsh-jing-settings-entry="fonts"]').click()
+    await page.waitForTimeout(200)
+    const sub = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      const visibleGroups = [...root.querySelectorAll('.dsh-jing-settings-group')].filter((el) => !el.hidden)
+      const visibleSegments = [...root.querySelectorAll('.dsh-jing-segment')].filter((el) => el.getBoundingClientRect().width > 0)
+      const pickers = [...root.querySelectorAll('[data-dsh-jing-mobile-select]')].filter((el) => el.getBoundingClientRect().width > 0)
+      return {
+        page: root.getAttribute('data-dsh-jing-mobile-page'),
+        group: visibleGroups[0]?.querySelector('.dsh-jing-settings-group-title')?.textContent ?? null,
+        back: root.querySelector('[data-dsh-jing-settings-back]')?.textContent ?? null,
+        visibleSegments: visibleSegments.length,
+        pickers: pickers.map((el) => ({ label: el.getAttribute('aria-label'), value: el.textContent, h: Math.round(el.getBoundingClientRect().height) })),
+      }
+    })
+    check('390 settings: group opens as a subpage with back button and row pickers instead of segments',
+      sub.page === 'fonts' && sub.group === '字体' && sub.back !== null && sub.visibleSegments === 0
+      && sub.pickers.length >= 1 && sub.pickers.every((picker) => picker.h >= 40), sub)
+
+    const picker = page.locator('.dsh-jing-settings-group:not([hidden]) [data-dsh-jing-mobile-select]').first()
+    const beforeValue = (await picker.locator('.dsh-jing-mobile-select-value').textContent()) ?? ''
+    await picker.click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(260)
+    const optionSheet = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-dsh-jing-sheet]')
+      return {
+        id: sheet?.getAttribute('data-dsh-jing-sheet-id'),
+        title: sheet?.querySelector('.dsh-jing-sheet-title')?.textContent ?? null,
+        options: [...(sheet?.querySelectorAll('[data-dsh-jing-sheet-option]') ?? [])].map((el) => ({ value: el.getAttribute('data-dsh-jing-sheet-option'), text: el.textContent, active: el.hasAttribute('data-active'), h: Math.round(el.getBoundingClientRect().height) })),
+      }
+    })
+    check('390 settings: option picker opens a single-select bottom sheet',
+      optionSheet.id === 'oh-my-jing-option' && optionSheet.title !== null && optionSheet.options.length >= 2
+      && optionSheet.options.some((option) => option.active) && optionSheet.options.every((option) => option.h >= 48), optionSheet)
+    const chosen = page.locator('[data-dsh-jing-sheet-option]:not([data-active])').first()
+    const chosenLabel = ((await chosen.locator('.dsh-jing-sheet-option-label').textContent()) ?? '').trim()
+    await chosen.click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+    await page.waitForTimeout(150)
+    const afterValue = ((await picker.locator('.dsh-jing-mobile-select-value').textContent()) ?? '').trim()
+    check('390 settings: choosing an option writes it and closes the sheet',
+      chosenLabel !== '' && afterValue === chosenLabel && afterValue !== beforeValue.trim(), { beforeValue, afterValue, chosenLabel })
+
+    await page.locator('[data-dsh-jing-settings-back]').click()
+    await page.waitForTimeout(150)
+    const backHome = await page.evaluate(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page'))
+    check('390 settings: back returns to the grouped list', backHome === 'home', backHome)
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-dedesk-settings.png') })
+    await context.close()
+  }
+
   // Desktop 900x700: phone-only entry and marker stay off
   {
     const context = await browser.newContext({ viewport: { width: 900, height: 700 }, locale: 'zh-CN' })

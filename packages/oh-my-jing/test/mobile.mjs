@@ -570,6 +570,8 @@ try {
     check('390 settings: hover paint is gated off on touch while press feedback stays', probes !== null
       && hover.hoverNone === true && hover.bg === 'rgba(0, 0, 0, 0)'
       && active.active === true && active.filter.includes('brightness'), { probes, hover, active })
+    await page.locator('[data-dsh-jing-settings-entry="theme"]').first().click()
+    await page.waitForTimeout(160)
     const realRows = await page.evaluate(() => {
       const root = document.querySelector('.dsh-jing-settings')
       const rr = root.getBoundingClientRect()
@@ -603,29 +605,34 @@ try {
     await page.locator('nav button', { hasText: 'Oh My Jing' }).first().click({ force: true })
     await page.waitForSelector('.dsh-jing-settings', { timeout: 8000 })
     await page.waitForTimeout(300)
-    const modalTabs = []
-    for (let i = 0; i < 3; i += 1) {
-      await page.locator('.dsh-jing-settings-tab').nth(i).click()
-      await page.waitForTimeout(180)
-      modalTabs.push(await page.evaluate(() => {
+    const entryIds = await page.evaluate(() => [...document.querySelectorAll('[data-dsh-jing-settings-entry]')].map((el) => el.getAttribute('data-dsh-jing-settings-entry')))
+    check('320 settings: home lists all ten groups grouped by category', entryIds.length === 10, entryIds)
+    const modalGroups = []
+    for (const id of entryIds) {
+      await page.locator(`[data-dsh-jing-settings-entry="${id}"]`).click()
+      await page.waitForTimeout(160)
+      modalGroups.push(await page.evaluate(() => {
         const root = document.querySelector('.dsh-jing-settings')
         const rr = root.getBoundingClientRect()
         const rows = [...root.querySelectorAll('.dsh-jing-settings-row')].filter((row) => row.getBoundingClientRect().width > 0)
         return {
           group: root.querySelector('.dsh-jing-settings-group:not([hidden]) .dsh-jing-settings-group-title')?.textContent ?? null,
+          back: root.querySelector('[data-dsh-jing-settings-back]')?.textContent ?? null,
           docSw: document.documentElement.scrollWidth, vw: innerWidth,
           rootSw: root.scrollWidth, rootCw: root.clientWidth,
-          minText: Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
+          minText: rows.length === 0 ? 100 : Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
           overflow: rows.filter((row) => {
             const control = row.querySelector('.dsh-jing-settings-row-control').getBoundingClientRect()
             return control.right > rr.right + 1 || control.left < rr.left - 1
           }).length,
         }
       }))
+      await page.locator('[data-dsh-jing-settings-back]').click()
+      await page.waitForTimeout(90)
     }
-    check('320 settings: all tabs keep copy readable, controls inside the card and no page overflow', modalTabs.length === 3
-      && modalTabs.every((tab) => tab.group !== null && tab.docSw <= tab.vw && tab.rootSw <= tab.rootCw + 1
-        && tab.minText >= 80 && tab.overflow === 0), modalTabs)
+    check('320 settings: all groups drill down with readable copy, visible back and no page overflow', modalGroups.length === 10
+      && modalGroups.every((group) => group.group !== null && group.back !== null && group.docSw <= group.vw && group.rootSw <= group.rootCw + 1
+        && group.minText >= 80 && group.overflow === 0), modalGroups)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-settings-320.png') })
     await context.close()
   }
@@ -651,19 +658,24 @@ try {
         rootSw: root.scrollWidth, rootCw: root.clientWidth,
         group: root.querySelector('.dsh-jing-settings-group:not([hidden]) .dsh-jing-settings-group-title')?.textContent ?? null,
         tab: root.querySelector('.dsh-jing-settings-tab[aria-selected="true"]')?.textContent ?? null,
-        minText: Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
+        tabsDisplay: root.querySelector('.dsh-jing-settings-tabs') ? getComputedStyle(root.querySelector('.dsh-jing-settings-tabs')).display : null,
+        minText: rows.length === 0 ? 100 : Math.min(...rows.map((row) => Math.round(row.querySelector('.dsh-jing-settings-row-text').getBoundingClientRect().width))),
         overflow: rows.filter((row) => {
           const control = row.querySelector('.dsh-jing-settings-row-control').getBoundingClientRect()
           return control.right > rr.right + 1 || control.left < rr.left - 1
         }).length,
       }
     })
+    await page.locator('[data-plugin-config] [data-dsh-jing-settings-entry="theme"]').click()
+    await page.waitForTimeout(160)
     const inlineAppearance = await scanInline()
-    await page.locator('[data-plugin-config] .dsh-jing-settings-tab').nth(1).click({ force: true })
+    await page.locator('[data-plugin-config] [data-dsh-jing-settings-back]').click()
+    await page.waitForTimeout(100)
+    await page.locator('[data-plugin-config] [data-dsh-jing-settings-entry="composer"]').click()
     await page.waitForTimeout(250)
     const inlineChat = await scanInline()
-    check('390 plugin detail: inline settings tabs switch and stay free of overflow or squeezed rows', inlineAppearance !== null && inlineChat !== null
-      && inlineAppearance.tab === '外观' && inlineChat.tab === '聊天与输入'
+    check('390 plugin detail: inline settings drill down and stay free of overflow or squeezed rows', inlineAppearance !== null && inlineChat !== null
+      && inlineAppearance.tabsDisplay === 'none' && inlineChat.tabsDisplay === 'none'
       && inlineAppearance.group === '主题外观' && inlineChat.group === '输入框'
       && [inlineAppearance, inlineChat].every((scan) => scan.docSw <= scan.vw && scan.rootSw <= scan.rootCw + 1
         && scan.minText >= 80 && scan.overflow === 0), { inlineAppearance, inlineChat })

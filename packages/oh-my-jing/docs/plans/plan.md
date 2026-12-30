@@ -20,7 +20,7 @@
 
 ## 手机端排期（2026-12-30，待做，未开工）
 
-> 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。进展（2026-12-31）：S4a/S0/S1/S2 已落地，其余切片待做。
+> 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。进展（2026-12-31）：S4a/S0/S1/S2/S3a+S3a-2 已落地，其余切片待做。
 > 参考：Apple HIG（Designing for iOS / Materials / Color / Typography / Motion / Sheets / Settings）、[Material Design 3](https://m3.material.io/)、[Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides)（Maximize content and reduce noise / Implement natural interactions / Adapt to the form factor / Stack Drill Down）、[MDN PWA 最佳实践](https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Best_practices)、[WebKit: Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。Accessibility 相关项不在本轮范围（2026-12-30 决定）。
 > 第一批（1–6）为手机端视觉「去桌面化」，优先于第二批；第二批保留原 HIG 对照小项。序号为建议顺序。
 

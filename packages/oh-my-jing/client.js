@@ -2552,6 +2552,7 @@ window.__ModuleLoader__.load({
       if (value >= 1_000) return `${Math.round(value / 100) / 10}K`
       return String(Math.round(value))
     }
+    let activeMobileSheetStore = null
     const createMobileSheetStore = () => {
       let state = { sheet: null }
       const listeners = new Set()
@@ -3110,6 +3111,34 @@ body[data-oh-my-jing] .dsh-jing-sheet-action-info {
   font-size: 13px;
   line-height: 18px;
 }
+body[data-oh-my-jing] .dsh-jing-sheet-options { display: flex; flex-direction: column; }
+body[data-oh-my-jing] .dsh-jing-sheet-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsh-jing-m-space-md);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: var(--dsh-jing-m-space-md) 0;
+  border: 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-oh-my-jing] .dsh-jing-sheet-option:first-child { border-top: 0; }
+body[data-oh-my-jing] .dsh-jing-sheet-option[data-active] { color: var(--dsw-alias-link, var(--dsw-alias-label-primary)); }
+body[data-oh-my-jing] .dsh-jing-sheet-option-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+body[data-oh-my-jing] .dsh-jing-sheet-option-check { flex: none; font-weight: 600; color: var(--dsw-alias-link, var(--dsw-alias-label-primary)); }
+@media (hover: hover) {
+  body[data-oh-my-jing] .dsh-jing-sheet-option:hover { background: var(--dsw-alias-bg-layer-2); }
+}
 /* S2: phone density — hide turn-tail actions until long-press, fold completed
    turns into a "处理过程 · N 步" summary row. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock] {
@@ -3211,6 +3240,112 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-turn-summary] {
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) { transition: none; }
+}
+/* S3a: phone settings grouped list and stack drill-down (works with theme off too). */
+.dsh-jing-mobile-select { display: none; }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing] .dsh-jing-settings .dsh-jing-segment { display: none; }
+  body[data-oh-my-jing] .dsh-jing-mobile-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: var(--dsh-jing-m-radius-sm, 8px);
+    background: var(--dsw-alias-bg-base);
+    color: var(--dsw-alias-label-primary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body[data-oh-my-jing] .dsh-jing-mobile-select:disabled { opacity: 0.45; cursor: default; }
+  body[data-oh-my-jing] .dsh-jing-mobile-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body[data-oh-my-jing] .dsh-jing-mobile-select-chevron { flex: none; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); font-size: 16px; line-height: 1; }
+}
+@media (max-width: 560px) {
+  .dsh-jing-settings[data-dsh-jing-mobile-page] .dsh-jing-settings-tabs { display: none; }
+  .dsh-jing-mobile-settings-home { display: flex; flex-direction: column; gap: var(--dsh-jing-m-space-xl, 24px); }
+  .dsh-jing-mobile-settings-category { display: flex; flex-direction: column; gap: var(--dsh-jing-m-space-sm, 8px); min-width: 0; }
+  .dsh-jing-mobile-settings-category-title {
+    margin: 0;
+    padding: 0 var(--dsh-jing-m-space-xs, 4px);
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .dsh-jing-mobile-settings-list { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .dsh-jing-mobile-settings-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--dsh-jing-m-space-md, 12px);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    border: 0;
+    border-top: 0.5px solid var(--dsw-alias-border-l2);
+    background: transparent;
+    color: var(--dsw-alias-label-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dsh-jing-mobile-settings-entry:first-child { border-top: 0; }
+  .dsh-jing-mobile-settings-entry-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .dsh-jing-mobile-settings-entry-title { font-size: 15px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+  .dsh-jing-mobile-settings-entry-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+  .dsh-jing-mobile-settings-entry-meta { flex: none; display: flex; align-items: center; gap: 6px; max-width: 45%; min-width: 0; }
+  .dsh-jing-mobile-settings-entry-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .dsh-jing-mobile-settings-chevron { flex: none; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); font-size: 20px; line-height: 1; }
+  .dsh-jing-mobile-settings-subhead { display: flex; align-items: center; gap: var(--dsh-jing-m-space-sm, 8px); min-width: 0; }
+  .dsh-jing-mobile-settings-back {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--dsw-alias-link, var(--dsw-alias-label-primary));
+    font: inherit;
+    font-size: 15px;
+    line-height: 20px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dsh-jing-mobile-settings-subtitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--dsw-alias-label-secondary);
+  }
+}
+@media (hover: hover) {
+  .dsh-jing-mobile-settings-entry:hover { background: var(--dsw-alias-bg-layer-2); }
+  .dsh-jing-mobile-settings-back:hover { color: var(--dsw-alias-label-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-jing-mobile-settings-entry,
+  .dsh-jing-mobile-settings-back { transition: none; }
 }
 `
     const CHAT_STYLE = `
@@ -5905,6 +6040,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileMessageActionsTitle: '回答操作',
         mobileProcessSummaryPrefix: '处理过程 · ',
         mobileProcessSummarySuffix: ' 步',
+        mobileSettingsBack: '返回设置',
+        mobileGroupOn: '已开启',
+        mobileGroupOff: '已关闭',
       },
       en: {
         nav: 'Oh My Jing',
@@ -6157,6 +6295,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileMessageActionsTitle: 'Answer actions',
         mobileProcessSummaryPrefix: 'Process · ',
         mobileProcessSummarySuffix: ' steps',
+        mobileSettingsBack: 'Back to settings',
+        mobileGroupOn: 'On',
+        mobileGroupOff: 'Off',
       },
     }
 
@@ -6843,19 +6984,70 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         onClick: () => onChange(checked !== true),
       }, h('span', { className: 'dsh-jing-switch-thumb', 'aria-hidden': 'true' }))
 
-      const Segment = ({ value, options, onChange, label, disabled }) => h('div', {
-        className: 'dsh-jing-segment',
-        role: 'group',
-        'aria-label': label,
-      }, options.map((option) => h('button', {
-        key: option.value,
-        type: 'button',
-        className: 'dsh-jing-segment-option',
-        'data-active': option.value === value ? '' : undefined,
-        'aria-pressed': option.value === value,
-        disabled: disabled === true,
-        onClick: () => onChange(option.value),
-      }, option.label)))
+      const Segment = ({ value, options, onChange, label, disabled }) => {
+        const [phone, setPhone] = React.useState(() => isPhoneViewport())
+        React.useEffect(() => {
+          if (typeof window.matchMedia !== 'function') return undefined
+          const media = window.matchMedia(MOBILE_PHONE_QUERY)
+          const sync = () => setPhone(media.matches)
+          sync()
+          if (typeof media.addEventListener === 'function') media.addEventListener('change', sync)
+          return () => { if (typeof media.removeEventListener === 'function') media.removeEventListener('change', sync) }
+        }, [])
+        const current = options.find((option) => option.value === value)
+        const openOptionSheet = (event) => {
+          const store = activeMobileSheetStore
+          if (store === null) return
+          store.open({
+            id: 'oh-my-jing-option',
+            owner: 'oh-my-jing-option',
+            title: label,
+            trigger: event.currentTarget,
+            className: 'dsh-jing-sheet-option-sheet',
+            content: ({ close }) => h('div', {
+              className: 'dsh-jing-sheet-options',
+              'data-dsh-jing-sheet-options': '',
+              role: 'group',
+              'aria-label': label,
+            }, options.map((option) => h('button', {
+              key: option.value,
+              type: 'button',
+              className: 'dsh-jing-sheet-option',
+              'data-dsh-jing-sheet-option': String(option.value),
+              'data-active': option.value === value ? '' : undefined,
+              'aria-pressed': option.value === value,
+              onClick: () => { onChange(option.value); close('choose') },
+            },
+            h('span', { className: 'dsh-jing-sheet-option-label' }, option.label),
+            option.value === value ? h('span', { className: 'dsh-jing-sheet-option-check', 'aria-hidden': 'true' }, '✓') : null))),
+          })
+        }
+        return h(React.Fragment, null,
+          h('div', {
+            className: 'dsh-jing-segment',
+            role: 'group',
+            'aria-label': label,
+          }, options.map((option) => h('button', {
+            key: option.value,
+            type: 'button',
+            className: 'dsh-jing-segment-option',
+            'data-active': option.value === value ? '' : undefined,
+            'aria-pressed': option.value === value,
+            disabled: disabled === true,
+            onClick: () => onChange(option.value),
+          }, option.label))),
+          phone ? h('button', {
+            type: 'button',
+            className: 'dsh-jing-mobile-select',
+            'data-dsh-jing-mobile-select': '',
+            'aria-haspopup': 'dialog',
+            'aria-label': `${label}: ${current !== undefined ? current.label : ''}`,
+            disabled: disabled === true,
+            onClick: openOptionSheet,
+          },
+          h('span', { className: 'dsh-jing-mobile-select-value' }, current !== undefined ? current.label : ''),
+          h('span', { className: 'dsh-jing-mobile-select-chevron', 'aria-hidden': 'true' }, '›')) : null)
+      }
 
       const MascotPanel = ({ prefs, t, themeOff }) => {
         const [packs, setPacks] = React.useState([])
@@ -7295,8 +7487,22 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [prefs, setPrefs] = React.useState(() => getPrefs())
         const [peer] = React.useState(() => hasChatUxPeer())
         const [tab, setTab] = React.useState('appearance')
+        const [phoneSettings, setPhoneSettings] = React.useState(() => isPhoneViewport())
+        const [mobilePage, setMobilePage] = React.useState('home')
+        React.useEffect(() => {
+          if (typeof window.matchMedia !== 'function') return undefined
+          const media = window.matchMedia(MOBILE_PHONE_QUERY)
+          const sync = () => setPhoneSettings(media.matches)
+          sync()
+          if (typeof media.addEventListener === 'function') media.addEventListener('change', sync)
+          return () => { if (typeof media.removeEventListener === 'function') media.removeEventListener('change', sync) }
+        }, [])
+        React.useEffect(() => { if (!phoneSettings) setMobilePage('home') }, [phoneSettings])
         const [, setThemeRevision] = React.useState(0)
         const [themeEditor, setThemeEditor] = React.useState(null)
+        React.useEffect(() => {
+          if (phoneSettings && themeEditor !== null && mobilePage !== 'palette') setMobilePage('palette')
+        }, [phoneSettings, themeEditor])
         const [themeBusy, setThemeBusy] = React.useState(false)
         const [themeError, setThemeError] = React.useState('')
         const [themeNotice, setThemeNotice] = React.useState('')
@@ -7605,7 +7811,51 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           { id: 'chat', label: 'settingsTabChat' },
           { id: 'extras', label: 'settingsTabExtras' },
         ]
-        return h('div', { className: 'dsh-jing-settings', 'data-settings-tab': tab },
+        const hiddenFor = (tabId, groupId) => phoneSettings ? mobilePage !== groupId : tab !== tabId
+        const composerScopeKey = { off: 'composerScopeOff', hero: 'composerScopeHero', conversation: 'composerScopeConversation', all: 'composerScopeAll' }[prefs.composerScope] ?? 'composerScopeAll'
+        const mobileGroups = [
+          { id: 'theme', category: 'appearance', titleKey: 'themeGroup', descKey: null, summary: themeOff ? t('mobileGroupOff') : t('mobileGroupOn') },
+          { id: 'palette', category: 'appearance', titleKey: 'paletteGroup', descKey: 'paletteGroupDesc', summary: currentTheme !== null && currentTheme !== undefined ? getThemeDisplayName(currentTheme) : String(prefs.palette) },
+          { id: 'fonts', category: 'appearance', titleKey: 'fontGroup', descKey: 'fontGroupDesc', summary: t(`fontScheme.${prefs.fontScheme}`) },
+          { id: 'composer', category: 'chat', titleKey: 'composerGroup', descKey: 'composerGroupDesc', summary: t(composerScopeKey) },
+          { id: 'motion', category: 'chat', titleKey: 'motionGroup', descKey: 'motionGroupDesc', summary: prefs.chatAnimations ? t('mobileGroupOn') : t('mobileGroupOff') },
+          { id: 'reading', category: 'chat', titleKey: 'readingGroup', descKey: null, summary: prefs.processRows === 'column' ? t('processRowsColumn') : t('processRowsFlat') },
+          { id: 'mascot', category: 'extras', titleKey: 'mascotGroup', descKey: null, summary: prefs.mascotEnabled ? t('mobileGroupOn') : t('mobileGroupOff') },
+          { id: 'monitor', category: 'extras', titleKey: 'monitorGroup', descKey: null, summary: prefs.monitorEnabled === true ? t('mobileGroupOn') : t('mobileGroupOff') },
+          { id: 'activity', category: 'extras', titleKey: 'activityGroup', descKey: null, summary: '' },
+          { id: 'debug', category: 'extras', titleKey: 'debugGroup', descKey: null, summary: prefs.debugHud === true ? t('mobileGroupOn') : t('mobileGroupOff') },
+        ]
+        const mobileHome = phoneSettings && mobilePage === 'home'
+          ? h('div', { className: 'dsh-jing-mobile-settings-home', 'data-dsh-jing-settings-home': '' },
+              tabs.map((tabEntry) => h('section', { key: tabEntry.id, className: 'dsh-jing-mobile-settings-category' },
+                h('h3', { className: 'dsh-jing-mobile-settings-category-title' }, t(tabEntry.label)),
+                h('div', { className: 'dsh-jing-mobile-settings-list' },
+                  mobileGroups.filter((group) => group.category === tabEntry.id).map((group) => h('button', {
+                    key: group.id,
+                    type: 'button',
+                    className: 'dsh-jing-mobile-settings-entry',
+                    'data-dsh-jing-settings-entry': group.id,
+                    onClick: () => setMobilePage(group.id),
+                  },
+                  h('span', { className: 'dsh-jing-mobile-settings-entry-text' },
+                    h('span', { className: 'dsh-jing-mobile-settings-entry-title' }, t(group.titleKey)),
+                    group.descKey ? h('span', { className: 'dsh-jing-mobile-settings-entry-desc' }, t(group.descKey)) : null),
+                  h('span', { className: 'dsh-jing-mobile-settings-entry-meta' },
+                    group.summary !== undefined && group.summary !== '' ? h('span', { className: 'dsh-jing-mobile-settings-entry-value' }, group.summary) : null,
+                    h('span', { className: 'dsh-jing-mobile-settings-chevron', 'aria-hidden': 'true' }, '›'))))))))
+          : null
+        const activeMobileGroup = phoneSettings && mobilePage !== 'home' ? mobileGroups.find((group) => group.id === mobilePage) : null
+        const mobileBack = activeMobileGroup !== undefined && activeMobileGroup !== null
+          ? h('div', { className: 'dsh-jing-mobile-settings-subhead', 'data-dsh-jing-settings-subhead': activeMobileGroup.id },
+              h('button', {
+                type: 'button',
+                className: 'dsh-jing-mobile-settings-back',
+                'data-dsh-jing-settings-back': '',
+                onClick: () => setMobilePage('home'),
+              }, `‹ ${t('mobileSettingsBack')}`),
+              h('span', { className: 'dsh-jing-mobile-settings-subtitle' }, t(activeMobileGroup.titleKey)))
+          : null
+        return h('div', { className: 'dsh-jing-settings', 'data-settings-tab': tab, 'data-dsh-jing-mobile-page': phoneSettings ? mobilePage : undefined },
           h('div', { className: 'dsh-jing-settings-head' },
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
             h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
@@ -7616,7 +7866,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               'data-settings-tab': entry.id, 'aria-selected': tab === entry.id ? 'true' : 'false',
               onClick: () => setTab(entry.id),
             }, t(entry.label)))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
+          mobileHome,
+          mobileBack,
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'theme', 'data-settings-group': 'appearance', hidden: hiddenFor('appearance', 'theme') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('themeGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -7628,7 +7880,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (on) => writePrefs({ themeEnabled: on }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'palette', 'data-settings-group': 'appearance', hidden: hiddenFor('appearance', 'palette') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('paletteGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-settings-palettes' },
               h('p', { className: 'dsh-jing-settings-palette-desc' }, t('paletteGroupDesc')),
@@ -7689,7 +7941,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                       h('button', { type: 'button', className: 'dsh-jing-theme-button', disabled: themeBusy, onClick: closeThemeEditor }, t('themeJsonCancel'))))
                 : null,
               themeError ? h('div', { className: 'dsh-jing-theme-error', role: 'alert' }, themeError) : null)),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'appearance', hidden: tab !== 'appearance' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'fonts', 'data-settings-group': 'appearance', hidden: hiddenFor('appearance', 'fonts') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('fontGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -7746,7 +7998,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               h('div', { className: 'dsh-jing-font-preview', 'aria-hidden': 'true' },
                 h('div', { className: 'dsh-jing-font-preview-prose', style: { fontFamily: 'var(--dsh-jing-font-prose, var(--dsw-font-family))' } }, t('fontPreviewProse')),
                 h('div', { className: 'dsh-jing-font-preview-code', style: { fontFamily: 'var(--ds-font-family-code)' } }, t('fontPreviewCode'))))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'composer', 'data-settings-group': 'chat', hidden: hiddenFor('chat', 'composer') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('composerGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -7857,7 +8109,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (value) => writePrefs({ caretColor: value }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'motion', 'data-settings-group': 'chat', hidden: hiddenFor('chat', 'motion') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('motionGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h('div', { className: 'dsh-jing-settings-card-top', 'data-disabled': peer || themeOff ? '' : undefined },
@@ -7925,7 +8177,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }),
               })),
           ),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'chat', hidden: tab !== 'chat' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'reading', 'data-settings-group': 'chat', hidden: hiddenFor('chat', 'reading') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('readingGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -7965,7 +8217,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   onChange: (on) => writePrefs({ answerAnchor: on }),
                 }),
               }))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'mascot', 'data-settings-group': 'extras', hidden: hiddenFor('extras', 'mascot') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('mascotGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -8007,7 +8259,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 }),
               }),
               h(MascotPanel, { prefs, t, themeOff }))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'monitor', 'data-settings-group': 'extras', hidden: hiddenFor('extras', 'monitor') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('monitorGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -8059,7 +8311,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   }, t('activitySourceAdd'))),
                 focusError !== '' ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, focusError) : null)),
           ),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'activity', 'data-settings-group': 'extras', hidden: hiddenFor('extras', 'activity') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('activityGroup')),
             h('div', { className: 'dsh-jing-settings-card dsh-jing-activity-config' },
               h('div', { className: 'dsh-jing-activity-legend' },
@@ -8137,7 +8389,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 activityRuleError !== ''
                   ? h('p', { className: 'dsh-jing-activity-error', role: 'alert' }, activityRuleError)
                   : null))),
-          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group': 'extras', hidden: tab !== 'extras' },
+          h('section', { className: 'dsh-jing-settings-group', 'data-settings-group-id': 'debug', 'data-settings-group': 'extras', hidden: hiddenFor('extras', 'debug') },
             h('h3', { className: 'dsh-jing-settings-group-title' }, t('debugGroup')),
             h('div', { className: 'dsh-jing-settings-card' },
               h(Row, {
@@ -15022,6 +15274,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // tab and the non-clickable sidebar footer mini status.
         const monitorStore = createMonitorStore()
         const mobileSheet = createMobileSheetStore()
+        activeMobileSheetStore = mobileSheet
         const monitorT = ctx.locale.bind(MONITOR_NS)
         ctx.effect(() => ctx.locale.register(MONITOR_NS, { zh: MONITOR_ZH, en: MONITOR_EN }), 'oh-my-jing: system monitor dictionaries')
         ctx.effect(() => {
@@ -15033,7 +15286,10 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           return () => style.remove()
         }, 'oh-my-jing: system monitor styles')
         ctx.effect(() => () => monitorStore.dispose(), 'oh-my-jing: system monitor store')
-        ctx.effect(() => () => mobileSheet.dispose(), 'oh-my-jing: mobile sheet store')
+        ctx.effect(() => () => {
+          if (activeMobileSheetStore === mobileSheet) activeMobileSheetStore = null
+          mobileSheet.dispose()
+        }, 'oh-my-jing: mobile sheet store')
         ctx.effect(() => installStyles(), 'oh-my-jing: session-activity styles')
         ctx.effect(() => {
           activityFlow.start()

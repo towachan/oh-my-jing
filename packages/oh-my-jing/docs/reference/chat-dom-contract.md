@@ -214,3 +214,13 @@
 ## 待办：手机端去桌面化 S3 宿主菜单依赖（开工前补读登记）
 
 `S3b` 宿主全屏菜单底部弹层化涉及的 `+` 命令菜单、`ContextMeter` dialog、`StatsPills` dialog 等锚点尚未登记，实施 S3b 前先补读 `InputBar`/`control-row-layout` 与各弹层源码并补本节。
+
+## 手机端去桌面化 S3a（验证：DSH 0.4.1-alpha.1 源码 + 运行态 e2e）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| 宿主 `SettingsRoot`：`div.overlay > div.mask[aria-hidden] + div.panel[role="dialog"][aria-modal="true"][data-shortcut-modal="settings"]`，panel 子级 `navTitle/nav/header(含 close)/options` | 设置弹窗容器（≤767px 全屏） | `SettingsRoot.module.css:267-340`；插件 section 由 `.options` 内的 `settings.section.view` 渲染；插件内部手机导航用自己的 `data-dsh-jing-mobile-page` 与 `hidden` 切换，不依赖宿主 `.options` 类名 |
+| 插件详情内联页：`[data-plugin-config]` 包裹的 `.dsh-jing-settings` | 内联设置页 | 无宿主设置弹窗 wrapper；S3a 手机导航在此同样生效（`test/mobile.mjs` 覆盖） |
+| 自有：`.dsh-jing-settings[data-dsh-jing-mobile-page]`、`[data-dsh-jing-settings-home]`、`[data-dsh-jing-settings-entry]`、`[data-dsh-jing-settings-subhead]`、`[data-dsh-jing-settings-back]`、`.dsh-jing-mobile-settings-*` | 手机档 grouped list + 子页钻取 | 10 组入口按 appearance/chat/extras 分节；子页只显示对应 `section[data-settings-group-id]`（`hiddenFor` 控制 `hidden`）；桌面保持原 3 tab；事件仅前端状态，S3c 再挂历史栈 |
+| 自有：`[data-dsh-jing-mobile-select]`、`.dsh-jing-mobile-select-value/-chevron` | 手机档枚举控件当前值按钮 | `Segment` 组件在手机档渲染；主题启用时通过媒体查询 `(max-width:560px), (orientation:landscape) and (max-height:480px)` 隐藏 `.dsh-jing-segment` 并显示该按钮（≥40px）；`aria-label` 为「标签: 当前值」，点击调用 `activeMobileSheetStore.open` 打开 `oh-my-jing-option` sheet |
+| 自有：`[data-dsh-jing-sheet-options]`、`[data-dsh-jing-sheet-option]`、`.dsh-jing-sheet-option-label/-check` | 选项单选底部 sheet | 选项 `aria-pressed`/`data-active` 标记当前值，≥48px；点击调用 `onChange` 写 prefs 后 `close('choose')`；sheet 标题为控件标签 |
