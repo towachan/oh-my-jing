@@ -58,6 +58,7 @@ node test/shortcut-probe.mjs              # Ctrl+C 在空输入框触发、有�
 node test/auto-probe.mjs                  # 自动触发出现且不自动消失、手动保留/抢占、失败静默
 node test/auto-coordination-probe.mjs     # 切会话不误触发、双标签页同轮只调用一次
 node test/mobile-probe.mjs                # 移动视口：隐藏 Tab 提示、触控热区、点按接受
+node test/pending-input-probe.mjs         # 停止后保留的待定输入（steering）不触发自动建议（0.4.1 的 inbox 与旧字段）
 ```
 
 e2e probe 需要先在 `test/` 安装开发依赖（`cd test && pnpm install`，Playwright `1.63.0`，仅开发/测试可选，不随插件运行）；隔离 DSH 与 mock 模型由 `test/dsh-host.mjs`、`test/mock-llm.mjs` 提供，临时产物写仓库根 `.dsh/tmp/echo-jing-e2e/`（本地忽略）。自动冷却/同轮状态仅宿主内存保存，不跨重启；自动触发只覆盖当前打开且页面可见的主会话；未做自动 token 计量或更细的真机测试。
