@@ -13,24 +13,33 @@
 
 ## 未完成 / 进行中
 
-- 手机端暂缓项 13/15/16/17/18 并入下方「HIG 对照排期」按序推进（后续再做）。
+- 手机端暂缓项 13/15/16/17/18 并入下方「手机端排期」：15/17 并入第一批第 3 项，16/13/18 在第二批按序推进（后续再做）。
 - 手机端 19 剩余项（全量历史依赖补登、全量变异自检）按需。
 - 真机验收仍待人工：真实 iOS/Android 键盘与安全区（清单见 [测试指南](../guides/testing.md#手机真机验收)）。
 - 无强制待办。
 
-## HIG 对照排期（2026-12-30，待做，未开工）
+## 手机端排期（2026-12-30，待做，未开工）
 
-> 对照 Apple Human Interface Guidelines（Designing for iOS / Layout / Buttons / Sheets / Settings / Virtual keyboards / Feedback）整理；Accessibility 相关项不在本轮范围（2026-12-30 决定）。序号为建议顺序：1–3 低风险小改，4–8 原手机端暂缓项补 HIG 验收约束，9 为可选项。
+> 参考：Apple HIG（Designing for iOS / Materials / Color / Typography / Motion / Sheets / Settings）、[Material Design 3](https://m3.material.io/)、[Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides)（Maximize content and reduce noise / Implement natural interactions / Adapt to the form factor / Stack Drill Down）、[MDN PWA 最佳实践](https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Best_practices)、[WebKit: Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。Accessibility 相关项不在本轮范围（2026-12-30 决定）。
+> 第一批（1–6）为手机端视觉「去桌面化」，优先于第二批；第二批保留原 HIG 对照小项。序号为建议顺序。
+
+### 第一批：手机端视觉去桌面化（优先）
+
+1. **精简常驻栏（收益最大）**：顶栏单行化并在向下滚动时收起、向上滚动回来（Chrome：固定/粘性栏保持单行、<12% 视口高度、不要叠多条）；底部只留主输入栏，把模型选择、工具行、`1.2K tok · 缓存命中 0%` 统计收进「更多」/底部 sheet 或折叠；保留镜像运行行但压缩。
+2. **消息与过程区降密度**：回答底部常驻操作行（复制/赞踩/分享/数据库/时间）默认隐藏，长按或选中后以 context menu/底部 sheet 出现；上下文注入、思考、运行命令默认折叠为「处理过程 · N 步」摘要行，点开再展开。
+3. **设置与弹层改原生范式**：手机端设置改 grouped list + 子页钻取（Stack Drill Down：推入视图、滑动返回、history 同步）；选项选择用底部 sheet；合并暂缓 15（底部弹层化：grabber、中/大 detent、下滑关闭 + 显式关闭按钮、单弹层、未保存确认）、17（返回键历史栈）、原排期 9（设置入口与上下文选项）。
+4. **视觉 token 收敛**：8pt 间距节奏、统一圆角层级；内容层减少/去掉毛玻璃与重阴影，材质只用于导航和控制层（HIG Materials）；字体提供「跟随系统」选项（保留主题字体作为可选项）；顶栏/大标题考虑滚动缩小。
+5. **动效与手感**：弹层从触发点展开（transform-origin 对齐触发角）、sheet/滑动返回跟手（scroll-snap + scroll-driven）、press 反馈与 hover/focus 区分、物理 easing；尊重 `prefers-reduced-motion`。
+6. **PWA 壳层（需宿主配合）**：manifest/standalone、`theme-color`/`background_color`、`apple-mobile-web-app-status-bar-style`、`prefers-color-scheme`；插件侧负责 color-scheme/safe-area/页面内视觉，不直接改 dsh 宿主。
+
+### 第二批：HIG 对照小项（原排期，待做）
 
 1. **触控热区 ≥44×44px**（Buttons / Gestures）：不改视觉尺寸，用伪元素把 oh-my-jing 手机端添加/发送/停止（32px）、提问卡展开/收起（24×24）、设置/监控控件（约 40px）与 echo-jing 触发/关闭/接受条（34/40px）的命中区扩到 44px，相邻控件留约 12px 间隔。验收：手机 e2e 补边界命中断言，不改现有布局与截图预期。
 2. **反馈提示保留到用户操作**（Feedback）：echo-jing 手动失败/超时提示现 4 秒自动消失（`packages/echo-jing/client.js:535`），改为保留到用户忽略/下次触发或提供显式关闭；自动消失只留给低重要度信息。验收：`timeout-probe` / `interaction-probe`。
 3. **键盘类型提示**（Virtual keyboards / Text fields）：设置页数字/步进输入补 `inputmode="numeric"`、`enterkeyhint` 等。
-4. **底部弹层化（暂缓 15）**（Sheets）：全屏下拉菜单改底部卡片，补 grabber、中/大 detent（上限约 55dvh）、下滑关闭 + 显式关闭按钮、一次只显示一个弹层、未保存输入关闭前确认。
-5. **图片灯箱缩放（暂缓 16）**：全屏媒体查看——1–4x 缩放、双击 2.5x、平移边界夹取、单击/显式关闭、不越安全区。
-6. **四键会话跳转（暂缓 13）**（Layout）：上一条/下一条/回顶/回底，落点按可见带顶对齐、先 `loadOlder`，控件放拇指可达区。
-7. **返回键历史栈（暂缓 17）**（Gestures / Modality）：抽屉/弹层/菜单/面板逐层关闭，显式按钮与返回手势双路径并存，不拦截系统边缘手势；WebView `pushState` 限制按归档说明处理。
-8. **长会话性能（暂缓 18）**（Loading）：先量滚动/打开面板的 longtask 与帧耗时，再评估子块 `content-visibility: auto` 与手机档降低/关闭毛玻璃（当前 38 处），回归滚动跟随、面板延伸与高度估算。
-9. **设置入口与上下文选项**（Settings）：手机端设置现为 侧栏抽屉→账号菜单→设置 三步，评估入口前置；「手机回车换行」「运行行显示」等高频项评估就近放置；不重复宿主系统设置。
+4. **图片灯箱缩放（暂缓 16）**：全屏媒体查看——1–4x 缩放、双击 2.5x、平移边界夹取、单击/显式关闭、不越安全区。
+5. **四键会话跳转（暂缓 13）**（Layout）：上一条/下一条/回顶/回底，落点按可见带顶对齐、先 `loadOlder`，控件放拇指可达区。
+6. **长会话性能（暂缓 18）**（Loading）：先量滚动/打开面板的 longtask 与帧耗时，再评估子块 `content-visibility: auto` 与手机档降低/关闭毛玻璃（当前 38 处），回归滚动跟随、面板延伸与高度估算。
 
 ## 非目标
 
