@@ -2578,6 +2578,12 @@ window.__ModuleLoader__.load({
         },
         open: (options) => {
           if (!canOpen() || options === null || typeof options !== 'object') return false
+          if (typeof document !== 'undefined') {
+            for (const hostSheet of document.querySelectorAll('[data-dsh-jing-host-sheet]')) {
+              const target = document.activeElement instanceof Element && hostSheet.contains(document.activeElement) ? document.activeElement : hostSheet
+              target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }))
+            }
+          }
           const previous = state.sheet
           const provided = options.trigger instanceof Element ? options.trigger : null
           const trigger = provided ?? previous?.trigger ?? (typeof document !== 'undefined' && document.activeElement instanceof Element ? document.activeElement : null)
@@ -2625,6 +2631,16 @@ window.__ModuleLoader__.load({
             window.setTimeout(() => { if (trigger.isConnected) trigger.focus({ preventScroll: true }) }, 0)
           }
           return true
+        },
+        closeSilently: (reason = 'cleanup') => {
+          const sheet = state.sheet
+          if (sheet === null) return false
+          state = { sheet: null }
+          emit()
+          try { sheet.onClose?.(reason) } catch {}
+          return sheet.historyToken !== null && sheet.historyToken !== undefined
+            && typeof window !== 'undefined' && window.history !== undefined
+            && window.history.state?.dshJingMobileSheet === sheet.historyToken
         },
         handlePopstate: () => {
           if (ignoreHistoryPops > 0) { ignoreHistoryPops -= 1; return false }
@@ -2805,7 +2821,8 @@ window.__ModuleLoader__.load({
         if (event.pointerType === 'mouse' && event.button !== 0) return
         const target = event.target
         if (!(target instanceof Element)) return
-        if (target.closest('button, a, input, textarea, select, [contenteditable], [role="button"], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
+        if (target.closest('button, a, img, picture, svg, video, canvas, input, textarea, select, [contenteditable], [role="button"], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
+        if (event.clientX < 20 || event.clientX > window.innerWidth - 20) return
         const actionsEl = findActions(target)
         if (actionsEl === null) return
         clearPress()
@@ -2813,9 +2830,10 @@ window.__ModuleLoader__.load({
         timer = window.setTimeout(() => {
           const current = start
           clearPress()
-          if (current !== null && isPhoneViewport() && document.body.hasAttribute('data-dsh-jing-mobile')) {
-            openActions(current.actionsEl, current.target)
-          }
+          if (current === null || !isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile')) return
+          const selection = typeof window.getSelection === 'function' ? window.getSelection() : null
+          if (selection !== null && String(selection).trim() !== '') return
+          openActions(current.actionsEl, current.target)
         }, 450)
       }
       const onPointerMove = (event) => {
@@ -2826,7 +2844,7 @@ window.__ModuleLoader__.load({
         if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile') || !document.body.hasAttribute('data-oh-my-jing')) return
         const target = event.target
         if (!(target instanceof Element)) return
-        if (target.closest('button, a, input, textarea, select, [contenteditable], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
+        if (target.closest('button, a, img, picture, svg, video, canvas, input, textarea, select, [contenteditable], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
         const actionsEl = findActions(target)
         if (actionsEl === null) return
         const selection = typeof window.getSelection === 'function' ? window.getSelection() : null
@@ -2955,6 +2973,7 @@ window.__ModuleLoader__.load({
       const CANDIDATE = '[data-model-menu], [role="menu"][data-menu-material="translucent"], [data-trigger-menu], [role="dialog"]:not([aria-modal="true"]):not([data-shortcut-modal="settings"]):not([data-dsh-jing-sheet])'
       let frame = 0
       let disposed = false
+      let drag = null
       const cleanup = () => {
         for (const el of document.querySelectorAll('[data-dsh-jing-host-sheet]')) {
           el.removeAttribute('data-dsh-jing-host-sheet')
@@ -2982,6 +3001,9 @@ window.__ModuleLoader__.load({
           if (el.closest('[data-dsh-jing-sheet]') !== null) continue
           if (!isVisible(el)) continue
           keep.add(el)
+          if (activeMobileSheetStore !== null && activeMobileSheetStore.getSnapshot().sheet !== null) {
+            activeMobileSheetStore.close('host-sheet')
+          }
           el.setAttribute('data-dsh-jing-host-sheet', '')
           if (el.querySelector(':scope > [data-dsh-jing-host-sheet-close]') !== null) continue
           const close = document.createElement('button')
@@ -3008,11 +3030,62 @@ window.__ModuleLoader__.load({
         if (!disposed && frame === 0) frame = window.requestAnimationFrame(reconcile)
       }
       const observer = new MutationObserver(queue)
+      const dispatchEscape = (el) => {
+        const target = document.activeElement instanceof Element && el.contains(document.activeElement) ? document.activeElement : el
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }))
+      }
+      const onPointerDown = (event) => {
+        if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile')) return
+        if (event.pointerType === 'mouse' && event.button !== 0) return
+        const target = event.target
+        if (!(target instanceof Element)) return
+        const host = target.closest('[data-dsh-jing-host-sheet]')
+        if (host === null) return
+        if (target.closest('button, a, input, textarea, select, [role="button"], [data-dsh-jing-host-sheet-close]') !== null) return
+        const rect = host.getBoundingClientRect()
+        if (event.clientY - rect.top > 56) return
+        drag = { el: host, pointerId: event.pointerId, startY: event.clientY, startTime: performance.now(), dy: 0 }
+      }
+      const onPointerMove = (event) => {
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        const dy = Math.max(0, event.clientY - drag.startY)
+        drag.dy = dy
+        drag.el.style.transition = 'none'
+        drag.el.style.setProperty('--dsh-jing-host-sheet-dy', `${Math.round(dy)}px`)
+      }
+      const onPointerEnd = (event) => {
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        const current = drag
+        drag = null
+        const node = current.el
+        const height = node.getBoundingClientRect().height || 1
+        const elapsed = Math.max(1, performance.now() - current.startTime)
+        const velocity = current.dy / elapsed
+        if (current.dy > 24 && (current.dy > height / 3 || velocity > 0.6)) {
+          node.style.transition = ''
+          node.style.removeProperty('--dsh-jing-host-sheet-dy')
+          dispatchEscape(node)
+          return
+        }
+        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (reduced) {
+          node.style.transition = ''
+          node.style.removeProperty('--dsh-jing-host-sheet-dy')
+          return
+        }
+        node.style.transition = 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1)'
+        node.style.removeProperty('--dsh-jing-host-sheet-dy')
+        window.setTimeout(() => { if (node.isConnected) node.style.transition = '' }, 180)
+      }
+      document.addEventListener('pointerdown', onPointerDown, true)
+      document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true })
+      document.addEventListener('pointerup', onPointerEnd, true)
+      document.addEventListener('pointercancel', onPointerEnd, true)
       observer.observe(document.body, {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['role', 'data-model-menu', 'data-menu-material', 'aria-modal', 'data-shortcut-modal'],
+        attributeFilter: ['role', 'data-model-menu', 'data-menu-material', 'aria-modal', 'data-shortcut-modal', 'hidden', 'class', 'style', 'data-open', 'data-state', 'inert', 'aria-hidden'],
       })
       const media = typeof window.matchMedia === 'function' ? window.matchMedia(MOBILE_PHONE_QUERY) : null
       if (media !== null && typeof media.addEventListener === 'function') media.addEventListener('change', queue)
@@ -3020,8 +3093,13 @@ window.__ModuleLoader__.load({
       return () => {
         disposed = true
         observer.disconnect()
+        document.removeEventListener('pointerdown', onPointerDown, true)
+        document.removeEventListener('pointermove', onPointerMove, true)
+        document.removeEventListener('pointerup', onPointerEnd, true)
+        document.removeEventListener('pointercancel', onPointerEnd, true)
         if (media !== null && typeof media.removeEventListener === 'function') media.removeEventListener('change', queue)
         if (frame !== 0) window.cancelAnimationFrame(frame)
+        drag = null
         cleanup()
       }
     }
@@ -3322,9 +3400,9 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
   place-self: auto !important;
   justify-self: auto !important;
   align-self: auto !important;
-  transform: translateY(-100%) !important;
+  transform: translateY(calc(-100% + var(--dsh-jing-host-sheet-dy, 0px))) !important;
   z-index: 1100 !important;
-  padding-top: 18px !important;
+  padding-top: 46px !important;
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
 }
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet]::before {
@@ -3342,7 +3420,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet]::before {
 }
 body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
   position: absolute;
-  top: 4px;
+  top: 2px;
   right: 6px;
   z-index: 4;
   display: inline-flex;
@@ -3375,7 +3453,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
   body[data-oh-my-jing][data-dsh-jing-mobile][data-ds-dark-theme] .dsh-jing-flow-panel {
     background-color: var(--dsh-jing-panel-surface, var(--dsw-alias-bg-layer-1));
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-question-surface] {
+  body[data-oh-my-jing][data-dsh-jing-mobile][data-dsh-jing-question-card] [data-dsh-jing-question-surface] {
     -webkit-backdrop-filter: var(--dsh-jing-m-content-blur, none);
     backdrop-filter: var(--dsh-jing-m-content-blur, none);
     box-shadow: var(--dsh-jing-m-content-shadow, none);
@@ -3383,7 +3461,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
   }
 }
 /* S1: compact mobile header single row, scroll collapse and the composer-only bottom area. */
-@media (max-width: 560px) {
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) {
     display: flex;
     align-items: center;
@@ -3492,7 +3570,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
   body[data-oh-my-jing] .dsh-jing-mobile-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body[data-oh-my-jing] .dsh-jing-mobile-select-chevron { flex: none; color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); font-size: 16px; line-height: 1; }
 }
-@media (max-width: 560px) {
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
   .dsh-jing-settings[data-dsh-jing-mobile-page] .dsh-jing-settings-tabs { display: none; }
   .dsh-jing-mobile-settings-home { display: flex; flex-direction: column; gap: var(--dsh-jing-m-space-xl, 24px); }
   .dsh-jing-mobile-settings-category { display: flex; flex-direction: column; gap: var(--dsh-jing-m-space-sm, 8px); min-width: 0; }
@@ -6268,6 +6346,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileSettingsBack: '返回设置',
         mobileGroupOn: '已开启',
         mobileGroupOff: '已关闭',
+        mobileUnsavedCloseConfirm: '有未保存的主题修改，确定关闭设置？',
       },
       en: {
         nav: 'Oh My Jing',
@@ -6523,6 +6602,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileSettingsBack: 'Back to settings',
         mobileGroupOn: 'On',
         mobileGroupOff: 'Off',
+        mobileUnsavedCloseConfirm: 'Unsaved theme changes will be lost. Close settings?',
       },
     }
 
@@ -7734,6 +7814,21 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           mobileSettingsTokenRef.current = null
           setMobilePage('home')
         }
+        const cleanupMobileHistory = () => {
+          if (typeof window === 'undefined' || window.history === undefined) { mobileSettingsTokenRef.current = null; return }
+          const token = mobileSettingsTokenRef.current
+          const state = window.history.state
+          let steps = 0
+          const store = activeMobileSheetStore
+          if (store !== null && store.getSnapshot().sheet !== null) {
+            if (store.closeSilently('settings-cleanup')) steps += 1
+          }
+          if (token !== null && state !== null && typeof state === 'object' && state.dshJingSettingsPage === token) steps += 1
+          mobileSettingsTokenRef.current = null
+          if (steps > 0) {
+            try { window.history.go(-steps) } catch {}
+          }
+        }
         React.useEffect(() => {
           if (typeof window === 'undefined') return undefined
           const onPopState = (event) => {
@@ -7746,13 +7841,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           window.addEventListener('popstate', onPopState)
           return () => window.removeEventListener('popstate', onPopState)
         }, [])
-        React.useEffect(() => () => {
-          const token = mobileSettingsTokenRef.current
-          if (token !== null && typeof window !== 'undefined' && window.history !== undefined && window.history.state?.dshJingSettingsPage === token) {
-            mobileSettingsTokenRef.current = null
-            try { window.history.back() } catch {}
-          }
-        }, [])
+        React.useEffect(() => () => { cleanupMobileHistory() }, [])
         React.useEffect(() => {
           if (typeof window.matchMedia !== 'function') return undefined
           const media = window.matchMedia(MOBILE_PHONE_QUERY)
@@ -7761,12 +7850,51 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           if (typeof media.addEventListener === 'function') media.addEventListener('change', sync)
           return () => { if (typeof media.removeEventListener === 'function') media.removeEventListener('change', sync) }
         }, [])
-        React.useEffect(() => { if (!phoneSettings) setMobilePage('home') }, [phoneSettings])
+        React.useEffect(() => {
+          if (phoneSettings) return undefined
+          setMobilePage('home')
+          const timer = window.setTimeout(() => { cleanupMobileHistory() }, 150)
+          return () => window.clearTimeout(timer)
+        }, [phoneSettings])
         const [, setThemeRevision] = React.useState(0)
         const [themeEditor, setThemeEditor] = React.useState(null)
         React.useEffect(() => {
           if (phoneSettings && themeEditor !== null && mobilePage !== 'palette') setMobilePage('palette')
         }, [phoneSettings, themeEditor])
+        const editorDirty = (() => {
+          if (themeEditor === null) return false
+          const current = themeEditor.view === 'form'
+            ? JSON.stringify(themeEditor.draft)
+            : (() => {
+              try { return JSON.stringify(JSON.parse(themeEditor.text)) } catch { return themeEditor.text }
+            })()
+          return current !== themeEditor.baseline
+        })()
+        React.useEffect(() => {
+          if (!editorDirty || typeof document === 'undefined') return undefined
+          const confirmClose = () => (typeof window.confirm === 'function' ? window.confirm(t('mobileUnsavedCloseConfirm')) : true)
+          const onClick = (event) => {
+            const target = event.target instanceof Element ? event.target : null
+            if (target === null) return
+            const closeButton = target.closest('button[class*="_close"]')
+            const inSettingsPanel = target.closest('[data-shortcut-modal="settings"]') !== null
+            const isMask = target.parentElement?.getAttribute('role') === 'presentation' && target.getAttribute('aria-hidden') === 'true'
+            if (!((closeButton !== null && inSettingsPanel) || isMask)) return
+            if (!confirmClose()) { event.preventDefault(); event.stopImmediatePropagation() }
+          }
+          const onKeyDown = (event) => {
+            if (event.key !== 'Escape') return
+            if (document.querySelector('[data-shortcut-modal="settings"]') === null) return
+            if (document.querySelector('[data-dsh-jing-sheet], [data-dsh-jing-host-sheet]') !== null) return
+            if (!confirmClose()) { event.preventDefault(); event.stopImmediatePropagation() }
+          }
+          document.addEventListener('click', onClick, true)
+          document.addEventListener('keydown', onKeyDown, true)
+          return () => {
+            document.removeEventListener('click', onClick, true)
+            document.removeEventListener('keydown', onKeyDown, true)
+          }
+        }, [editorDirty])
         const [themeBusy, setThemeBusy] = React.useState(false)
         const [themeError, setThemeError] = React.useState('')
         const [themeNotice, setThemeNotice] = React.useState('')
@@ -7915,7 +8043,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           setThemeNotice('')
           if (mode === 'import') {
             setThemePreview(null)
-            setThemeEditor({ mode: 'import', id: null, view: 'json', draft: null, text: '', jsonError: '' })
+            setThemeEditor({ mode: 'import', id: null, view: 'json', draft: null, text: '', jsonError: '', baseline: '' })
             return
           }
           const draft = cloneJsonValue(template)
@@ -7924,7 +8052,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             const nameText = typeof draft.name === 'string' ? draft.name : (draft.id ?? '')
             draft.name = { zh: nameText, en: nameText }
           }
-          setThemeEditor({ mode, id: mode === 'edit' ? template.id : null, view: 'form', draft, text: JSON.stringify(draft, null, 2), jsonError: '' })
+          setThemeEditor({ mode, id: mode === 'edit' ? template.id : null, view: 'form', draft, text: JSON.stringify(draft, null, 2), jsonError: '', baseline: JSON.stringify(draft) })
           schedulePreview(draft)
         }
         const importThemeFile = async (event) => {
@@ -7936,7 +8064,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               setThemeError('')
               setThemeNotice('')
               const draft = parseDraftText(text)
-              setThemeEditor({ mode: 'import', id: null, view: 'json', draft, text, jsonError: draft === null ? t('themeErr.invalid-json') : '' })
+              setThemeEditor({ mode: 'import', id: null, view: 'json', draft, text, jsonError: draft === null ? t('themeErr.invalid-json') : '', baseline: draft === null ? text : JSON.stringify(draft) })
               if (draft !== null) schedulePreview(draft)
               else setThemePreview(null)
             }
@@ -16206,14 +16334,19 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                 if (typeof window.matchMedia !== 'function') return () => {}
                 const media = window.matchMedia(MOBILE_PHONE_QUERY)
                 const sync = () => {
-                  if (media.matches) document.body.setAttribute('data-dsh-jing-mobile', '')
-                  else document.body.removeAttribute('data-dsh-jing-mobile')
+                  if (media.matches) {
+                    document.body.setAttribute('data-dsh-jing-mobile', '')
+                  } else {
+                    document.body.removeAttribute('data-dsh-jing-mobile')
+                    mobileSheet.close('disabled')
+                  }
                 }
                 sync()
                 if (typeof media.addEventListener === 'function') media.addEventListener('change', sync)
                 return () => {
                   if (typeof media.removeEventListener === 'function') media.removeEventListener('change', sync)
                   document.body.removeAttribute('data-dsh-jing-mobile')
+                  mobileSheet.close('disabled')
                 }
               },
             ]],
@@ -16540,7 +16673,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               if (snapshot.sheet?.id === 'oh-my-jing-more' && snapshot.sheet.owner === 'oh-my-jing-more') {
                 mobileSheet.update({ content })
               }
-            })
+            }, [stats, usage, pressure, breakdown, translate])
             if (!enabled || !phone) return null
             return h('button', {
               type: 'button',

@@ -131,6 +131,15 @@ try {
     })
     check('390: phone content panel drops backdrop blur while header keeps material',
       glass !== null && glass.panel === 'none' && glass.header !== 'none', glass)
+    const surfaceGlass = await page.evaluate(() => {
+      const el = document.createElement('div')
+      el.setAttribute('data-dsh-jing-question-surface', '')
+      document.body.appendChild(el)
+      const value = getComputedStyle(el).backdropFilter
+      el.remove()
+      return { value, cardAttr: document.body.hasAttribute('data-dsh-jing-question-card') }
+    })
+    check('390: light question surface drops backdrop blur on phones', surfaceGlass.cardAttr && surfaceGlass.value === 'none', surfaceGlass)
 
     const pwa = await page.evaluate(async () => {
       const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
@@ -369,6 +378,21 @@ try {
     await page.waitForSelector('[data-model-menu]', { state: 'detached', timeout: 5000 })
     check('390: host sheet close button dismisses the host menu', true)
 
+    await modelTrigger.click()
+    await page.waitForSelector('[data-model-menu]', { timeout: 5000 })
+    await page.waitForTimeout(260)
+    const hostBox = await page.locator('[data-model-menu]').boundingBox()
+    if (hostBox !== null) {
+      await page.mouse.move(hostBox.x + hostBox.width / 2, hostBox.y + 12)
+      await page.mouse.down()
+      await page.mouse.move(hostBox.x + hostBox.width / 2, hostBox.y + 12 + 36, { steps: 3 })
+      const hostDrag = await page.evaluate(() => document.querySelector('[data-model-menu]')?.style.getPropertyValue('--dsh-jing-host-sheet-dy') ?? '')
+      await page.mouse.move(hostBox.x + hostBox.width / 2, hostBox.y + 12 + hostBox.height * 0.6, { steps: 5 })
+      await page.mouse.up()
+      await page.waitForSelector('[data-model-menu]', { state: 'detached', timeout: 5000 })
+      check('390: dragging a host sheet top area down follows and dismisses it', hostDrag !== '' && hostDrag !== '0px', hostDrag)
+    }
+
     // Shared Menu portal (views "more" menu) also lands as a bottom sheet
     await page.evaluate(async () => { const el = document.querySelector('[data-conversation-scroll]'); if (el) el.scrollTop = 0; await new Promise((resolve) => setTimeout(resolve, 260)) })
     const viewsMore = page.locator('button[aria-label="更多会话视图"]').first()
@@ -423,6 +447,20 @@ try {
     await page.keyboard.press('Escape')
     await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+    // M1: leaving the phone breakpoint closes an open sheet and clears the marker
+    await page.locator('[data-dsh-jing-mobile-more]').click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.setViewportSize({ width: 900, height: 700 })
+    await page.waitForFunction(() => window.history.state?.dshJingMobileSheet === undefined || window.history.state?.dshJingMobileSheet === null, null, { timeout: 2500 }).catch(() => {})
+    await page.waitForTimeout(100)
+    const afterResize = await page.evaluate(() => ({
+      sheet: document.querySelectorAll('[data-dsh-jing-sheet]').length,
+      mobile: document.body.hasAttribute('data-dsh-jing-mobile'),
+      histSheet: window.history.state?.dshJingMobileSheet ?? null,
+    }))
+    check('390: resizing to desktop closes the open sheet and clears mobile history state',
+      afterResize.sheet === 0 && afterResize.mobile === false && afterResize.histSheet === null, afterResize)
     await context.close()
   }
 
@@ -539,7 +577,51 @@ try {
     await page.evaluate(() => window.history.back())
     await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'home', null, { timeout: 5000 })
     check('390 settings: browser back leaves a subpage for the grouped list', true)
-    await page.screenshot({ path: path.join(SHOTS, 'mobile-dedesk-settings.png') })
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.waitForTimeout(350)
+    const landscape = await page.evaluate(() => {
+      const root = document.querySelector('.dsh-jing-settings')
+      const entry = root?.querySelector('[data-dsh-jing-settings-entry]')
+      const tabs = root?.querySelector('.dsh-jing-settings-tabs')
+      const er = entry?.getBoundingClientRect()
+      const style = entry ? getComputedStyle(entry) : null
+      return {
+        mobile: document.body.hasAttribute('data-dsh-jing-mobile'),
+        entries: root?.querySelectorAll('[data-dsh-jing-settings-entry]').length ?? 0,
+        tabsDisplay: tabs ? getComputedStyle(tabs).display : null,
+        entryDisplay: style?.display ?? null,
+        entryH: er ? Math.round(er.height) : null,
+        entryBorder: style?.borderTopStyle ?? null,
+        bg: style?.backgroundColor ?? null,
+        rootSw: root?.scrollWidth ?? null, rootCw: root?.clientWidth ?? null, docW: document.documentElement.scrollWidth, vw: innerWidth,
+      }
+    })
+    check('844x390 landscape: phone settings keep grouped-list styling and hide tabs',
+      landscape.mobile && landscape.entries === 10 && landscape.tabsDisplay === 'none'
+      && landscape.entryDisplay === 'flex' && landscape.entryH >= 48 && landscape.bg === 'rgba(0, 0, 0, 0)'
+      && landscape.rootSw <= landscape.rootCw + 1 && landscape.docW <= landscape.vw, landscape)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(300)
+
+    await page.locator('[data-dsh-jing-settings-entry="fonts"]').click()
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'fonts', null, { timeout: 5000 })
+    await page.locator('.dsh-jing-settings-group:not([hidden]) [data-dsh-jing-mobile-select]').first().click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    const switched = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('[data-shortcut-modal="settings"] nav button')].filter((button) => !button.textContent.includes('Oh My Jing'))
+      if (buttons.length === 0) return false
+      buttons[0].click()
+      return true
+    })
+    await page.waitForTimeout(500)
+    const cleanup = await page.evaluate(() => ({
+      settings: document.querySelectorAll('.dsh-jing-settings').length,
+      sheet: document.querySelectorAll('[data-dsh-jing-sheet]').length,
+      histPage: window.history.state?.dshJingSettingsPage ?? null,
+      histSheet: window.history.state?.dshJingMobileSheet ?? null,
+    }))
+    check('390 settings: unmounting with nested sheet clears both history entries',
+      switched && cleanup.settings === 0 && cleanup.sheet === 0 && cleanup.histPage === null && cleanup.histSheet === null, cleanup)
     await context.close()
   }
 
@@ -587,6 +669,11 @@ try {
       return { status: res.status, background: manifest.background_color, theme: manifest.theme_color }
     })
     check('themeEnabled=false: PWA manifest colours fall back to white', pwaOff.status === 200 && pwaOff.background === '#ffffff' && pwaOff.theme === '#ffffff', pwaOff)
+    const metaOff = await page.evaluate(() => ({
+      capable: document.querySelectorAll('meta[name="apple-mobile-web-app-capable"]').length,
+      bar: document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').length,
+    }))
+    check('themeEnabled=false: PWA head meta injection is omitted', metaOff.capable === 0 && metaOff.bar === 0, metaOff)
     await context.close()
   }
 

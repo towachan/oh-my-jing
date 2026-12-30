@@ -211,9 +211,6 @@
 | `button[data-turn-process]`、`aria-expanded`、`data-turn-process-messages/-tool-calls/-subagents` | 手机档过程折叠与摘要计数 | 宿主 `TurnProcessNodeView`，仅 Turn 关闭时渲染；手机档隐藏子级 `[class*="_label"]`、注入 `[data-dsh-jing-turn-summary]`「处理过程 · N 步」；`aria-expanded="true"` 且非用户手动展开时点击按钮折叠（保持滚动位置）；`Trusted click` 采集用户手动展开/收起（`WeakSet`）；清理时移除摘要节点 |
 | `[data-dsh-jing-sheet-actions]`、`[data-dsh-jing-sheet-action]`、`[data-dsh-jing-sheet-action-info]` | 「回答操作」sheet 内容 | 自有锚点；按钮 48px 高；点击动作按钮后关闭 sheet 再触发原按钮（`mobileSheet.close('action')`） |
 
-## 待办：手机端去桌面化 S3 宿主菜单依赖（开工前补读登记）
-
-`S3b` 宿主全屏菜单底部弹层化涉及的 `+` 命令菜单、`ContextMeter` dialog、`StatsPills` dialog 等锚点尚未登记，实施 S3b 前先补读 `InputBar`/`control-row-layout` 与各弹层源码并补本节。
 
 ## 手机端去桌面化 S3a（验证：DSH 0.4.1-alpha.1 源码 + 运行态 e2e）
 

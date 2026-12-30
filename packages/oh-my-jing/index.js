@@ -581,7 +581,11 @@ export function apply(ctx, pluginConfig) {
   if (typeof ctx?.on === 'function' && typeof ctx?.effect === 'function') {
     ctx.effect(() => ctx.on('webserver/index-inject', (table) => {
       if (!Array.isArray(table)) return
-      try { table.push({ kind: 'html', placement: 'head', html: buildPwaHeadMeta(readHostThemePreference(ctx)) }) } catch {}
+      try {
+        const prefs = readPwaPrefs(ctx)
+        if (prefs.themeEnabled === false) return
+        table.push({ kind: 'html', placement: 'head', html: buildPwaHeadMeta(readHostThemePreference(ctx)) })
+      } catch {}
     }), 'oh-my-jing: pwa head meta')
   }
   // Session supplemental activity (integrated plugin service):
