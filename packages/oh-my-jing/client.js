@@ -14739,6 +14739,178 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       }
     }
 
+    /**
+     * Session switches remount the conversation body and the host restores its
+     * saved semantic scroll position in a layout effect before the width
+     * control publishes --dsh-conversation-column-width. The transient column
+     * width can wrap paragraphs differently, so the host lands at a shifted
+     * position and then saves that shifted anchor. Remember each Session's
+     * visible anchor row while the reader scrolls and re-align once the column
+     * width has settled after a switch.
+     */
+    function installSessionScrollAnchor() {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const MAIN = '[data-conversation-content][data-conversation-variant="main"]'
+      const SCROLLER = '[data-conversation-scroll]'
+      const records = new Map()
+      let session = null
+      let switching = false
+      let token = 0
+      let rememberFrame = 0
+      let rememberTimer = 0
+      let correctionFrame = 0
+      let correctionTries = 0
+      let disposed = false
+      const contentOf = () => document.querySelector(MAIN)
+      const scrollerOf = () => contentOf()?.querySelector(SCROLLER) ?? null
+      const flowOf = (scroller) => scroller?.querySelector('[data-chat-flow]:not([data-step-process-content])') ?? null
+      const visibleAnchor = (scroller, key) => {
+        const sr = scroller.getBoundingClientRect()
+        const flow = flowOf(scroller)
+        if (flow === null) return null
+        if (key !== undefined) {
+          for (const row of flow.querySelectorAll('[data-chat-anchor-key]')) {
+            if (row.getAttribute('data-chat-anchor-key') !== key || row.hidden) continue
+            const rect = row.getBoundingClientRect()
+            if (rect.height > 0) return { row, rect }
+          }
+          return null
+        }
+        let first = null
+        for (const row of flow.querySelectorAll('[data-chat-anchor-key]')) {
+          if (row.hidden || row.getAttribute('data-chat-flow-kind') === 'turn-process') continue
+          const rect = row.getBoundingClientRect()
+          if (rect.height <= 0 || rect.bottom <= sr.top || rect.top >= sr.bottom) continue
+          if (first === null || rect.top < first.rect.top) first = { row, rect }
+        }
+        return first
+      }
+      const remember = () => {
+        rememberFrame = 0
+        const content = contentOf()
+        const scroller = content?.querySelector(SCROLLER) ?? null
+        if (content === null || scroller === null) return
+        const sid = content.getAttribute('data-conversation-session')
+        if (sid === null || sid === '') return
+        const following = scroller.querySelector('[data-chat-following-tail]') !== null
+          || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+        if (following) { records.set(sid, null); return }
+        const sr = scroller.getBoundingClientRect()
+        const found = visibleAnchor(scroller)
+        if (found === null) return
+        records.set(sid, {
+          key: found.row.getAttribute('data-chat-anchor-key'),
+          top: found.rect.top - sr.top,
+          scrollTop: scroller.scrollTop,
+        })
+      }
+      const queueRemember = () => {
+        if (disposed || switching) return
+        // The host's own follow sample settles a few frames after the scroll;
+        // re-read once it has cleared a stale data-chat-following-tail mark.
+        if (rememberTimer !== 0) clearTimeout(rememberTimer)
+        rememberTimer = setTimeout(() => { rememberTimer = 0; remember() }, 240)
+        if (rememberFrame !== 0) return
+        rememberFrame = requestAnimationFrame(remember)
+      }
+      const applyCorrection = (expected) => {
+        correctionFrame = 0
+        if (disposed || expected !== token) return
+        const content = contentOf()
+        const scroller = content?.querySelector(SCROLLER) ?? null
+        if (content === null || scroller === null || content.getAttribute('data-conversation-session') !== session) {
+          switching = false
+          return
+        }
+        const width = Number.parseFloat(content.style.getPropertyValue('--dsh-conversation-column-width'))
+        if (!(width > 0) && correctionTries < 12) {
+          correctionTries += 1
+          correctionFrame = requestAnimationFrame(() => applyCorrection(expected))
+          return
+        }
+        const record = records.get(session)
+        if (record !== undefined && record !== null) {
+          const found = visibleAnchor(scroller, record.key)
+          if (found !== null) {
+            const sr = scroller.getBoundingClientRect()
+            const delta = (found.rect.top - sr.top) - record.top
+            if (Math.abs(delta) > 1) {
+              const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+              scroller.scrollTop = Math.max(0, Math.min(max, scroller.scrollTop + delta))
+            }
+          } else if (typeof record.scrollTop === 'number') {
+            const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+            const target = Math.max(0, Math.min(max, record.scrollTop))
+            if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
+          }
+        }
+        switching = false
+        queueRemember()
+      }
+      const scheduleCorrection = () => {
+        token += 1
+        const expected = token
+        correctionTries = 0
+        if (correctionFrame !== 0) cancelAnimationFrame(correctionFrame)
+        correctionFrame = requestAnimationFrame(() => applyCorrection(expected))
+      }
+      const sync = () => {
+        if (disposed) return
+        const content = contentOf()
+        const sid = content?.getAttribute('data-conversation-session') ?? null
+        if (sid === session) return
+        session = sid
+        switching = true
+        if (sid !== null && sid !== '') scheduleCorrection()
+        else switching = false
+      }
+      const onScroll = (event) => {
+        const target = event.target
+        if (!(target instanceof Element) || !target.matches(SCROLLER)) return
+        if (switching) return
+        queueRemember()
+      }
+      const onUserInput = (event) => {
+        if (switching && event.target instanceof Element && event.target.closest(SCROLLER) !== null) {
+          switching = false
+          token += 1
+          return
+        }
+        // Capture the leaving Session's position synchronously before the
+        // click switches the conversation and unmounts its scroller.
+        if (event.type === 'pointerdown' && event.target instanceof Element
+          && event.target.closest('[data-slot="sidebar"] [data-row-key^="session:"], [data-slot="sidebar"] button') !== null) {
+          remember()
+        }
+      }
+      const observer = new MutationObserver(() => { sync() })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-conversation-session', 'data-conversation-variant'],
+      })
+      document.addEventListener('scroll', onScroll, true)
+      document.addEventListener('wheel', onUserInput, true)
+      document.addEventListener('touchmove', onUserInput, true)
+      document.addEventListener('keydown', onUserInput, true)
+      document.addEventListener('pointerdown', onUserInput, true)
+      sync()
+      if (session !== null) queueRemember()
+      return () => {
+        disposed = true
+        observer.disconnect()
+        document.removeEventListener('scroll', onScroll, true)
+        document.removeEventListener('wheel', onUserInput, true)
+        document.removeEventListener('touchmove', onUserInput, true)
+        document.removeEventListener('keydown', onUserInput, true)
+        document.removeEventListener('pointerdown', onUserInput, true)
+        if (rememberFrame !== 0) cancelAnimationFrame(rememberFrame)
+        if (rememberTimer !== 0) clearTimeout(rememberTimer)
+        if (correctionFrame !== 0) cancelAnimationFrame(correctionFrame)
+      }
+    }
+
     function installFollowTail() {
       if (typeof document === 'undefined' || document.body === null) return () => {}
       const ATTR = 'data-dsh-jing-follow-tail'
@@ -17309,6 +17481,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
               installProcessFollow,
+              installSessionScrollAnchor,
               installFollowTail,
               installRunningPin,
               installFoldGlide,
