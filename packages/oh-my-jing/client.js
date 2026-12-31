@@ -3649,6 +3649,10 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     opacity: 0;
     pointer-events: none;
   }
+  html:not([data-dsh-jing-selecting]) body[data-oh-my-jing][data-dsh-jing-mobile][data-dsh-jing-mobile-header="collapsed"]:not(:has([data-shortcut-modal="settings"])):not(:has([data-dsh-jing-question-full])) [data-shell-leading] {
+    opacity: 0;
+    pointer-events: none;
+  }
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-dock] { display: none !important; }
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-composer-status] {
     height: 24px;

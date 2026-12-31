@@ -272,6 +272,8 @@ try {
       const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
       const collapsedH = header ? Math.round(header.getBoundingClientRect().height) : null
       const collapseOpacity = header ? getComputedStyle(header).opacity : null
+      const leading = document.querySelector('[data-shell-leading]')
+      const leadingCollapsed = leading ? { opacity: getComputedStyle(leading).opacity, pointer: getComputedStyle(leading).pointerEvents } : null
       await new Promise((resolve) => setTimeout(resolve, 260))
       for (let i = 0; i < 5; i += 1) {
         document.dispatchEvent(new Event('touchmove', { bubbles: true }))
@@ -281,12 +283,15 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 360))
       const expandedAttr = document.body.getAttribute('data-dsh-jing-mobile-header')
       const expandedH = header ? Math.round(header.getBoundingClientRect().height) : null
-      return { max: Math.round(max), collapsedAttr, collapsedH, collapseOpacity, expandedAttr, expandedH }
+      const leadingExpanded = leading ? { opacity: getComputedStyle(leading).opacity, pointer: getComputedStyle(leading).pointerEvents } : null
+      return { max: Math.round(max), collapsedAttr, collapsedH, collapseOpacity, leadingCollapsed, expandedAttr, expandedH, leadingExpanded }
     })
-    check('390: scrolling down collapses the header and scrolling up restores it',
+    check('390: scrolling down collapses the header and sidebar opener together, scrolling up restores both',
       scrollInfo !== null && scrollInfo.max >= 140 && scrollInfo.collapsedAttr === 'collapsed'
       && scrollInfo.collapsedH === 0 && scrollInfo.collapseOpacity === '0'
-      && scrollInfo.expandedAttr === null && scrollInfo.expandedH === 48, scrollInfo)
+      && (scrollInfo.leadingCollapsed === null || (scrollInfo.leadingCollapsed.opacity === '0' && scrollInfo.leadingCollapsed.pointer === 'none'))
+      && scrollInfo.expandedAttr === null && scrollInfo.expandedH === 48
+      && (scrollInfo.leadingExpanded === null || (scrollInfo.leadingExpanded.opacity === '1' && scrollInfo.leadingExpanded.pointer !== 'none')), scrollInfo)
 
     await send(page, '运行行压缩测试', 'running-hold')
     await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
