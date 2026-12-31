@@ -152,6 +152,15 @@
 
 宿主 `ImageLightbox` 是 `createPortal(..., document.body)` 的 `div[role="dialog"][aria-modal="true"]`（`.backdrop` > `.stage` > `.mask[aria-hidden="true"]` + `img.image` + `button.close`），无 data 属性和缩放 API。主题用 `body > div[role="dialog"][aria-modal="true"]:not([data-dsh-jing-sheet]):not([data-shortcut-modal])` 结构探测并加 `data-dsh-jing-lightbox`，在该 dialog 上 capture 监听 pointer/wheel/mousedown（拦截 mask 的 mousedown 关闭与自定义单击/拖拽冲突），对 `img[class*="_image"]` 写 `transform: translate3d(...) scale(...)`（`transform-origin:center center`），放大态标 `data-dsh-jing-lightbox-zoomed`。`window` capture 的 Esc 在 `scale>1` 时 `preventDefault` 并复位（宿主检查 defaultPrevented），菜单弹层 `[data-menu-popup], [role="menu"]` 打开时不抢 Esc；关闭只点击宿主 `.close` 按钮，不直接删节点。手机档 stage/close 叠 `env(safe-area-inset-*)`，`body[data-dsh-jing-vv]` 下约束到 `--dsh-jing-vv-top/height`；宿主结构变化找不到 `stage > img` 时不启用。
 
+## 手机端四键会话跳转（验证：DSH 0.4.1-alpha.1 运行态 e2e）
+
+| 宿主标记 / 自有标记 | 用途 | 备注 |
+| --- | --- | --- |
+| `[data-conversation-scroll]`、`[data-chat-flow]`、`[data-chat-flow-kind]`（`user`/`steering`/`assistant-step`/`question-reply`）、`[data-chat-anchor-key]` | 会话滚动容器、流节点与消息行锚点；跳转目标与当前可见消息口径 | 排除 `[data-turn-process-member]`、`data-chat-group-part="reasoning"`、`[data-step-process-content]`、`[hidden]`、`[data-turn-process-hidden]` 与零尺寸节点；可见带顶取 `max(scrollerRect.top, headerRect.bottom, --dsh-jing-vv-top)` 实测 |
+| `[data-chat-history]`（`idle`/`loading`/`pendingConsumption`/`error`）> `button` | 历史更早页加载状态与按钮（`loadEarlier` 入口）；上一条在首行时点击它加载更早页，回顶循环点击直到 `button.disabled`（无更早历史） | 加载随后由宿主按 `preserve`/`prepend` 消费并保持锚点；主题写滚动前在 scroller 上派发 `beforematch` 触发 `onIntent → stopPreserving()`；等待窗口用行数增长与状态回落，不只看 `disabled` |
+| `[data-chat-following-tail]`（根节点 `data-chat-following-tail=""` 表示跟随尾部）；flow 祖辈下一兄弟 `slot > button`（`aria-label` 回到底部） | 跟随尾部标记与宿主回底按钮（仅在 `!followingTail` 时渲染）；回底键点击它恢复跟随，bar 隐藏时该按钮保持宿主原样 | 主题不直接改宿主回底按钮样式，仅在四键条显示时用 `[data-dsh-jing-session-jump-native]` + `body[data-dsh-jing-session-jump-visible]` 隐藏；按钮缺失时回底退回写 `scrollTop` 到 floor |
+| 自有标记：`[data-dsh-jing-session-jump]`、`[data-dsh-jing-jump-action]`、`data-dsh-jing-session-jump-native`、`body[data-dsh-jing-session-jump-visible]` | 手机档四键条（`role=toolbar`，4 个 44px 按钮，`--dsh-jing-jump-left/bottom` 定位输入卡上方）；仅 `body[data-dsh-jing-mobile]` 下创建，离开手机断点即移除；空白/会话切换/选区/弹层/提问卡全屏隐藏 | 程序跳转在 scroller 派发 `beforematch`、写入 `mobileHeaderSuppressUntil = now + 900` 抑制顶栏收起；守卫：`test/mobile-session-jump.mjs`（390：显隐、44px、落点 12px、快速连点、回顶跨页、选区、回底）与 `test/mobile.mjs`/`test/mobile-dedesk.mjs` 回归 |
+
 ## 流程内补充信息（session-activity，验证：0.3.0-rc.4 核对）
 
 | 宿主标记 / 自有标记 | 用途 | 备注 |

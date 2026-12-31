@@ -2600,6 +2600,7 @@ window.__ModuleLoader__.load({
       return `99.${'9'.repeat(distinguishingPlaces - 1)}${10 - roundedLoss}`
     }
     let activeMobileSheetStore = null
+    let mobileHeaderSuppressUntil = 0
     let mobileHistorySeq = 0
     const nextMobileHistoryToken = (prefix) => `${prefix}:${Date.now().toString(36)}:${++mobileHistorySeq}`
     const createMobileSheetStore = () => {
@@ -2752,6 +2753,7 @@ window.__ModuleLoader__.load({
         if (target !== lastTarget) { reset(target); apply(false); return }
         const top = target.scrollTop
         const now = performance.now()
+        if (now < mobileHeaderSuppressUntil) { reset(target); return }
         const maxScroll = target.scrollHeight - target.clientHeight
         if (top <= 8 || maxScroll < 140 || document.documentElement.hasAttribute('data-dsh-jing-selecting')) {
           apply(false)
@@ -3042,6 +3044,419 @@ window.__ModuleLoader__.load({
         vv?.removeEventListener('resize', onResize)
         if (scanFrame !== 0) cancelAnimationFrame(scanFrame)
         if (current !== null) { detach(current); current = null }
+      }
+    }
+    /**
+     * Phone message jump bar: four thumb-reachable buttons (prev/next message,
+     * top, bottom). Host paginates via [data-chat-history] and keeps its own
+     * bottom button; on phones this bar replaces that button and drives loadOlder
+     * by clicking the host button, then aligns the target to the visible band.
+     */
+    const installMobileSessionJump = () => {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const BAR_ATTR = 'data-dsh-jing-session-jump'
+      const NATIVE_ATTR = 'data-dsh-jing-session-jump-native'
+      const MESSAGE_KINDS = new Set(['user', 'steering', 'assistant-step', 'question-reply'])
+      const ICONS = {
+        prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+        next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+        top: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14M12 19V9M8 13l4-4 4 4"/></svg>',
+        bottom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19h14M12 5v10M8 11l4 4 4-4"/></svg>',
+      }
+      let bar = null
+      let buttons = null
+      let observer = null
+      let rootObserver = null
+      let frame = 0
+      let gestureAt = 0
+      let pressed = false
+      let shown = false
+      let busy = false
+      let lastFlow = null
+      let nativeBottom = null
+      let pinnedKey = null
+      let sizeObserver = null
+      let watchedScroller = null
+      let watchedCard = null
+      let watchedSeat = null
+      const schedule = () => { if (frame === 0) frame = requestAnimationFrame(update) }
+      const isMobile = () => document.body.hasAttribute('data-dsh-jing-mobile')
+      const scrollerOf = () => document.querySelector('[data-conversation-scroll]')
+      const flowOf = () => document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const rowsOf = (flow) => flow === null ? [] : [...flow.querySelectorAll('[data-chat-anchor-key]')].filter((el) => {
+        if (!MESSAGE_KINDS.has(el.getAttribute('data-chat-flow-kind'))) return false
+        if (el.hasAttribute('data-turn-process-member') || el.getAttribute('data-chat-group-part') === 'reasoning') return false
+        if (el.closest('[data-step-process-content], [hidden], [data-turn-process-hidden]') !== null) return false
+        const rect = el.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0
+      })
+      const bandTopOf = (scroller) => {
+        const sr = scroller.getBoundingClientRect()
+        let top = sr.top
+        const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+        if (header !== null) {
+          const hr = header.getBoundingClientRect()
+          if (hr.height > 0) top = Math.max(top, hr.bottom)
+        }
+        const vv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dsh-jing-vv-top'))
+        if (Number.isFinite(vv)) top = Math.max(top, vv)
+        return top
+      }
+      const currentIndexOf = (rows, scroller) => {
+        if (rows.length === 0) return -1
+        if (pinnedKey !== null) {
+          const pinnedIndex = rows.findIndex((row) => row.getAttribute('data-chat-anchor-key') === pinnedKey)
+          if (pinnedIndex >= 0) return pinnedIndex
+          pinnedKey = null
+        }
+        const top = bandTopOf(scroller) + 4
+        const index = rows.findIndex((row) => row.getBoundingClientRect().bottom > top)
+        return index < 0 ? rows.length - 1 : index
+      }
+      const reduceMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
+      const waitFor = async (predicate, timeout) => {
+        const start = performance.now()
+        while (performance.now() - start < timeout) {
+          if (predicate()) return true
+          await wait(50)
+        }
+        return predicate()
+      }
+      const historyButton = (scroller) => {
+        const history = scroller.querySelector('[data-chat-history]') ?? document.querySelector('[data-chat-history]')
+        return { history, button: history === null ? null : history.querySelector('button'), status: history === null ? '' : (history.getAttribute('data-chat-history') ?? '') }
+      }
+      const canLoadOlder = (scroller) => {
+        const { button, status } = historyButton(scroller)
+        return button !== null && !button.disabled && (status === '' || status === 'idle' || status === 'error')
+      }
+      const markGesture = (event) => {
+        gestureAt = performance.now()
+        // A manual scroll gesture releases the last jump target; clicks on the
+        // jump bar itself keep it so rapid prev/next presses stay anchored.
+        if (event === undefined || !(event.target instanceof Element)
+          || event.target.closest('[data-dsh-jing-session-jump]') === null) pinnedKey = null
+        schedule()
+      }
+      const alignRow = (row, smooth) => {
+        const scroller = scrollerOf()
+        if (scroller === null || row === null || !row.isConnected) return
+        scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
+        const sr = scroller.getBoundingClientRect()
+        const top = bandTopOf(scroller)
+        const rowOffset = scroller.scrollTop + row.getBoundingClientRect().top - sr.top
+        const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+        const target = Math.max(0, Math.min(rowOffset - (top - sr.top) - 12, max))
+        pinnedKey = row.getAttribute('data-chat-anchor-key')
+        mobileHeaderSuppressUntil = performance.now() + 900
+        if (smooth && !reduceMotion()) scroller.scrollTo({ top: target, behavior: 'smooth' })
+        else scroller.scrollTop = target
+        schedule()
+      }
+      const loadOlderPage = async () => {
+        const scroller = scrollerOf()
+        if (scroller === null) return false
+        let { history, button, status } = historyButton(scroller)
+        if (button === null) return false
+        if (status === 'loading' || status === 'pendingConsumption') {
+          await waitFor(() => {
+            const current = historyButton(scroller)
+            return current.button === null || current.status === '' || current.status === 'idle' || current.status === 'error'
+          }, 4000)
+        }
+        ;({ history, button } = historyButton(scroller))
+        if (button === null || button.disabled) return false
+        const before = scroller.querySelectorAll('[data-chat-anchor-key]').length
+        scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
+        button.click()
+        const grew = await waitFor(() => scroller.querySelectorAll('[data-chat-anchor-key]').length > before, 6000)
+        if (!grew) return false
+        await waitFor(() => {
+          const current = historyButton(scroller)
+          return current.button === null || current.button.disabled || current.status === '' || current.status === 'idle' || current.status === 'error'
+        }, 3000)
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        return true
+      }
+      const goPrev = async () => {
+        if (busy) return
+        const scroller = scrollerOf()
+        const flow = flowOf()
+        if (scroller === null || flow === null) return
+        const rows = rowsOf(flow)
+        if (rows.length === 0) return
+        const index = currentIndexOf(rows, scroller)
+        busy = true; schedule()
+        try {
+          if (index > 0) { alignRow(rows[index - 1], true); return }
+          const oldFirstKey = rows[0].getAttribute('data-chat-anchor-key')
+          let loaded = false
+          for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) loaded = await loadOlderPage()
+          if (!loaded) return
+          const nextRows = rowsOf(flow)
+          if (nextRows.length === 0) return
+          const oldFirst = nextRows.findIndex((row) => row.getAttribute('data-chat-anchor-key') === oldFirstKey)
+          const target = oldFirst > 0 ? oldFirst - 1 : 0
+          scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
+          alignRow(nextRows[target], true)
+        } finally {
+          busy = false; schedule()
+        }
+      }
+      const goNext = () => {
+        if (busy) return
+        const scroller = scrollerOf()
+        const flow = flowOf()
+        if (scroller === null || flow === null) return
+        const rows = rowsOf(flow)
+        const index = currentIndexOf(rows, scroller)
+        if (index >= 0 && index < rows.length - 1) alignRow(rows[index + 1], true)
+      }
+      const goTop = async () => {
+        if (busy) return
+        const scroller = scrollerOf()
+        if (scroller === null) return
+        busy = true; pinnedKey = null; schedule()
+        try {
+          // Reaching scrollTop 0 makes the Host auto-load older pages and keep
+          // the previous reading anchor (scrollTop jumps back down). Loop the
+          // Host's own history button until the loaded window truly starts at
+          // the first message, then stay at 0.
+          const jumpTop = () => {
+            // History consumption leaves the Host retaining its paging anchor;
+            // release it before writing scrollTop or the next scroll event
+            // pulls the view back to the old row.
+            scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
+            mobileHeaderSuppressUntil = performance.now() + 900
+            scroller.scrollTop = 0
+          }
+          jumpTop()
+          for (let attempt = 0; attempt < 100; attempt += 1) {
+            await waitFor(() => {
+              const { status } = historyButton(scroller)
+              return status === '' || status === 'idle' || status === 'error'
+            }, 4000)
+            if (scroller.scrollTop !== 0) jumpTop()
+            if (!canLoadOlder(scroller)) break
+            const loaded = await loadOlderPage()
+            if (!loaded) break
+            jumpTop()
+          }
+          jumpTop()
+          schedule()
+        } finally {
+          busy = false; schedule()
+        }
+      }
+      const goBottom = () => {
+        if (busy) return
+        pinnedKey = null
+        const native = nativeBottomOf(flowOf())
+        if (native !== null) {
+          native.click()
+          schedule()
+          return
+        }
+        const scroller = scrollerOf()
+        if (scroller === null) return
+        scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
+        mobileHeaderSuppressUntil = performance.now() + 900
+        const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+        if (reduceMotion()) scroller.scrollTop = max
+        else scroller.scrollTo({ top: max, behavior: 'smooth' })
+        schedule()
+      }
+      const makeBar = () => {
+        bar = document.createElement('div')
+        bar.setAttribute(BAR_ATTR, '')
+        bar.setAttribute('role', 'toolbar')
+        bar.setAttribute('aria-label', localizedSettingsText('sessionJumpLabel'))
+        bar.hidden = true
+        buttons = {}
+        const actions = [
+          ['prev', 'sessionJumpPrev'],
+          ['next', 'sessionJumpNext'],
+          ['top', 'sessionJumpTop'],
+          ['bottom', 'sessionJumpBottom'],
+        ]
+        for (const [action, key] of actions) {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.setAttribute('data-dsh-jing-jump-action', action)
+          button.setAttribute('aria-label', localizedSettingsText(key))
+          button.title = localizedSettingsText(key)
+          button.innerHTML = ICONS[action]
+          button.addEventListener('click', (event) => {
+            event.preventDefault(); event.stopPropagation()
+            markGesture(event)
+            if (action === 'prev') void goPrev()
+            else if (action === 'next') goNext()
+            else if (action === 'top') goTop()
+            else goBottom()
+          })
+          buttons[action] = button
+          bar.appendChild(button)
+        }
+        document.body.appendChild(bar)
+      }
+      const nativeBottomOf = (flow) => {
+        if (flow === null || flow.parentElement === null) return null
+        const root = flow.parentElement.parentElement
+        const slot = root === null ? null : root.nextElementSibling
+        return slot === null ? null : slot.querySelector('button')
+      }
+      const syncNativeBottom = (flow) => {
+        const button = nativeBottomOf(flow)
+        if (nativeBottom !== button) {
+          if (nativeBottom !== null) nativeBottom.removeAttribute(NATIVE_ATTR)
+          nativeBottom = button
+        }
+        if (nativeBottom !== null) {
+          if (isMobile()) nativeBottom.setAttribute(NATIVE_ATTR, '')
+          else nativeBottom.removeAttribute(NATIVE_ATTR)
+        }
+      }
+      const update = () => {
+        frame = 0
+        const mobile = isMobile()
+        const scroller = scrollerOf()
+        const flow = flowOf()
+        syncNativeBottom(flow)
+        if (!mobile) {
+          if (bar !== null) { bar.remove(); bar = null; buttons = null }
+          document.body.removeAttribute('data-dsh-jing-session-jump-visible')
+          return
+        }
+        if (scroller === null || flow === null || !flow.isConnected) {
+          if (bar !== null) bar.hidden = true
+          document.body.removeAttribute('data-dsh-jing-session-jump-visible')
+          return
+        }
+        if (bar === null) makeBar()
+        if (flow !== lastFlow) { lastFlow = flow; shown = false; busy = false; pinnedKey = null }
+        const rows = rowsOf(flow)
+        const near = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 24
+        const gestureActive = pressed || performance.now() - gestureAt <= 900
+        if (near) { shown = false; pinnedKey = null }
+        else if (gestureActive) shown = true
+        const selecting = document.documentElement.hasAttribute('data-dsh-jing-selecting')
+        const blocked = selecting
+          || document.body.hasAttribute('data-dsh-jing-sheet-open')
+          || document.body.hasAttribute('data-dsh-jing-host-sheet-open')
+          || document.querySelector('[data-shortcut-modal="settings"], [data-dsh-jing-question-full]') !== null
+        const visible = shown && !blocked && rows.length > 0
+        bar.hidden = !visible
+        if (visible) document.body.setAttribute('data-dsh-jing-session-jump-visible', '')
+        else document.body.removeAttribute('data-dsh-jing-session-jump-visible')
+        if (!visible) return
+        const index = currentIndexOf(rows, scroller)
+        buttons.top.disabled = busy || scroller.scrollTop <= 1
+        buttons.bottom.disabled = busy || near
+        buttons.prev.disabled = busy || (index <= 0 && !canLoadOlder(scroller))
+        buttons.next.disabled = busy || index < 0 || index >= rows.length - 1
+        const card = [...document.querySelectorAll('[data-composer-card]')].filter((item) => {
+          const rect = item.getBoundingClientRect()
+          return rect.width > 0 && rect.height > 0
+        }).reduce((lowest, item) => lowest === null || item.getBoundingClientRect().top > lowest.getBoundingClientRect().top ? item : lowest, null)
+        const targetCard = card ?? scroller.querySelector('[data-composer-seat]')
+        if (targetCard === null) return
+        const scRect = scroller.getBoundingClientRect()
+        const cardRect = targetCard.getBoundingClientRect()
+        const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
+        const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
+        const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
+        const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
+        const layoutHeight = document.documentElement.clientHeight || window.innerHeight
+        const bottom = statusRect !== null && statusRect.height > 0
+          ? Math.round(Math.max(0, layoutHeight - statusRect.top + 8))
+          : Math.round(Math.max(0, layoutHeight - cardRect.top) + 12 + (pinnedHeight === 0 ? 0 : pinnedHeight + 13))
+        bar.style.setProperty('--dsh-jing-jump-left', `${Math.round(scRect.left + scRect.width / 2)}px`)
+        bar.style.setProperty('--dsh-jing-jump-bottom', `${bottom}px`)
+        if (sizeObserver !== null) {
+          if (watchedScroller !== scroller) {
+            if (watchedScroller !== null) sizeObserver.unobserve(watchedScroller)
+            watchedScroller = scroller
+            sizeObserver.observe(scroller)
+          }
+          if (watchedCard !== targetCard) {
+            if (watchedCard !== null) sizeObserver.unobserve(watchedCard)
+            watchedCard = targetCard
+            sizeObserver.observe(targetCard)
+          }
+          const seat = targetCard.matches('[data-composer-seat]') ? targetCard : targetCard.closest('[data-composer-seat]')
+          if (watchedSeat !== seat) {
+            if (watchedSeat !== null) sizeObserver.unobserve(watchedSeat)
+            watchedSeat = seat
+            if (seat !== null) sizeObserver.observe(seat)
+          }
+        }
+      }
+      const onScroll = (event) => {
+        const target = event.target
+        if (target instanceof Element && target.matches('[data-conversation-scroll]')) schedule()
+      }
+      const onKey = (event) => {
+        const target = event.target
+        if (target instanceof Element && target.closest('textarea, input, select, [contenteditable=""], [contenteditable="true"]') !== null) return
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'PageUp' || event.key === 'PageDown' || event.key === 'Home' || event.key === 'End' || event.key === ' ') markGesture(event)
+      }
+      const onPressStart = (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-dsh-jing-session-jump]') !== null) return
+        pressed = true
+        markGesture(event)
+      }
+      const onPressEnd = () => {
+        if (!pressed) return
+        pressed = false
+        gestureAt = performance.now()
+        schedule()
+      }
+      const bind = () => {
+        sizeObserver = new ResizeObserver(schedule)
+        document.addEventListener('scroll', onScroll, true)
+        document.addEventListener('pointerdown', onPressStart, true)
+        document.addEventListener('pointermove', markGesture, { capture: true, passive: true })
+        document.addEventListener('pointerup', onPressEnd, true)
+        document.addEventListener('pointercancel', onPressEnd, true)
+        document.addEventListener('touchstart', onPressStart, { capture: true, passive: true })
+        document.addEventListener('touchend', onPressEnd, true)
+        document.addEventListener('touchcancel', onPressEnd, true)
+        document.addEventListener('touchmove', markGesture, { capture: true, passive: true })
+        document.addEventListener('wheel', markGesture, { capture: true, passive: true })
+        document.addEventListener('keydown', onKey, true)
+        observer = new MutationObserver(schedule)
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dsh-jing-mobile', 'data-dsh-jing-sheet-open', 'data-dsh-jing-host-sheet-open', 'data-chat-history', 'hidden', 'data-chat-streaming'] })
+        rootObserver = new MutationObserver(schedule)
+        rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-dsh-jing-selecting'] })
+        window.addEventListener('resize', schedule)
+        window.visualViewport?.addEventListener('resize', schedule)
+        schedule()
+      }
+      bind()
+      return () => {
+        if (observer !== null) observer.disconnect()
+        if (rootObserver !== null) rootObserver.disconnect()
+        document.removeEventListener('scroll', onScroll, true)
+        document.removeEventListener('pointerdown', onPressStart, true)
+        document.removeEventListener('pointermove', markGesture, true)
+        document.removeEventListener('pointerup', onPressEnd, true)
+        document.removeEventListener('pointercancel', onPressEnd, true)
+        document.removeEventListener('touchstart', onPressStart, true)
+        document.removeEventListener('touchend', onPressEnd, true)
+        document.removeEventListener('touchcancel', onPressEnd, true)
+        document.removeEventListener('touchmove', markGesture, true)
+        document.removeEventListener('wheel', markGesture, true)
+        document.removeEventListener('keydown', onKey, true)
+        window.removeEventListener('resize', schedule)
+        window.visualViewport?.removeEventListener('resize', schedule)
+        if (sizeObserver !== null) sizeObserver.disconnect()
+        if (frame !== 0) cancelAnimationFrame(frame)
+        if (nativeBottom !== null) nativeBottom.removeAttribute(NATIVE_ATTR)
+        nativeBottom = null
+        document.body.removeAttribute('data-dsh-jing-session-jump-visible')
+        if (bar !== null) bar.remove()
+        bar = null; buttons = null
       }
     }
     const localizedSettingsText = (key) => {
@@ -4167,6 +4582,13 @@ body[data-oh-my-jing] .dsh-jing-process-summary-digit[data-dsh-jing-roll="enter"
 }
 body[data-oh-my-jing] .dsh-jing-wait-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 5px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 35%, transparent); border-radius: 4px; font-size: 11px; line-height: 14px; white-space: nowrap; color: var(--dsw-alias-state-warn-label, #b26a00); background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #b26a00) 16%, transparent); }
 body[data-oh-my-jing] [data-dsh-jing-follow-tail] { position: fixed !important; left: var(--dsh-jing-follow-tail-left, 50vw) !important; bottom: var(--dsh-jing-follow-tail-bottom, 80px) !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; z-index: 2 !important; }
+body[data-oh-my-jing][data-dsh-jing-mobile][data-dsh-jing-session-jump-visible] [data-dsh-jing-session-jump-native] { display: none !important; }
+body[data-oh-my-jing] [data-dsh-jing-session-jump] { position: fixed; left: var(--dsh-jing-jump-left, 50vw); bottom: var(--dsh-jing-jump-bottom, 80px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--dsw-alias-border-l2, transparent); border-radius: 16px; background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-layer-1, #1e2028)); box-shadow: var(--dsw-shadow-lv2, none); }
+body[data-oh-my-jing] [data-dsh-jing-session-jump][hidden] { display: none; }
+body[data-oh-my-jing] [data-dsh-jing-session-jump] button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--dsw-alias-label-secondary, currentColor); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+body[data-oh-my-jing] [data-dsh-jing-session-jump] button:disabled { opacity: .35; cursor: default; }
+body[data-oh-my-jing] [data-dsh-jing-session-jump] button svg { display: block; width: 18px; height: 18px; }
+@media (hover: hover) { body[data-oh-my-jing] [data-dsh-jing-session-jump] button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, transparent); color: var(--dsw-alias-label-primary, currentColor); } }
 body[data-oh-my-jing] [data-dsh-jing-message-fold="collapsed"] { box-sizing: border-box; max-height: 320px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%); }
 body[data-oh-my-jing] .dsh-jing-message-fold-toggle { margin-top: 2px; padding: 2px 8px; border: none; border-radius: 7px; background: transparent; color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
 @media (hover: hover) {
@@ -6843,6 +7265,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileEnterDesc: '触屏设备的软键盘上按回车改为插入换行而不是发送；发送请点发送按钮（Ctrl/Cmd+Enter 仍可发送）。',
         mobileMoreAria: '更多会话信息',
         mobileSheetClose: '关闭',
+        sessionJumpLabel: '消息跳转',
+        sessionJumpPrev: '上一条消息',
+        sessionJumpNext: '下一条消息',
+        sessionJumpTop: '回到顶部',
+        sessionJumpBottom: '回到底部',
         mobileStatsTitle: '会话信息',
         mobileStatsEmpty: '暂无统计数据',
         mobileStatTurns: '轮次',
@@ -7099,6 +7526,11 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         mobileEnterDesc: 'On touch devices, Enter in the soft keyboard inserts a line break instead of sending; use the send button (Ctrl/Cmd+Enter still sends).',
         mobileMoreAria: 'More conversation info',
         mobileSheetClose: 'Close',
+        sessionJumpLabel: 'Jump between messages',
+        sessionJumpPrev: 'Previous message',
+        sessionJumpNext: 'Next message',
+        sessionJumpTop: 'Back to top',
+        sessionJumpBottom: 'Back to bottom',
         mobileStatsTitle: 'Session info',
         mobileStatsEmpty: 'No statistics yet',
         mobileStatTurns: 'Turns',
@@ -16881,6 +17313,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['lightboxZoom', 'on', () => [
               installLightboxZoom,
+            ]],
+            ['mobileSessionJump', 'on', () => [
+              installMobileSessionJump,
             ]],
             ['mobileMessageActions', 'on', () => [
               () => installMobileMessageActions(mobileSheet),
