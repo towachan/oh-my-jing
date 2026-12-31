@@ -25,7 +25,7 @@
 | `[data-disclosure-header]` 的 `nextElementSibling` | 思考展开后的正文容器（高度动画的对象） | 展开时 `DisclosureRow` 直接渲染 ReasoningRow 的 `thinkBody` 子树 |
 | `[data-markdown-variant]` | 思考正文的文本元素（流窗口测量与平移的对象） | 参考 `REASONING_TEXT_SELECTOR`；DSH 中展开体为 `MarkdownText variant="compact"` |
 | `[data-disclosure-header]`、`[data-disclosure-row]` | 吸顶思考标题 | 0.3/0.4 一致 |
-| 回到底部按钮 | 重新定位到输入框上方 | **宿主无 data 属性与稳定类名**（插件定位成功后自写 `data-dsh-jing-follow-tail`）；`installFollowTail` 用结构路径定位 `flow.parentElement.parentElement.nextElementSibling.querySelector('button')`，并负责状态行上方避让；宿主结构变化需复核；守卫测试见 `test/composer.mjs` 的 `follow-tail button tracks composer seat gap` |
+| 回到底部按钮 | 重新定位到输入框上方 | **宿主无 data 属性与稳定类名**（插件定位成功后自写 `data-dsh-jing-follow-tail`）；`installFollowTail` 用结构路径定位 `flow.parentElement.parentElement.nextElementSibling.querySelector('button')`，水平按 `[data-chat-flow]` 会话列中心（与输入卡中心一致）居中，不取跨右栏的 `[data-conversation-scroll]` 外框中心，并负责状态行上方避让；宿主结构变化需复核；守卫测试见 `test/composer.mjs` 的 `follow-tail button tracks composer seat gap` |
 
 ## 注意（宿主行为与选择器边界）
 
@@ -159,7 +159,7 @@
 | `[data-conversation-scroll]`、`[data-chat-flow]`、`[data-chat-flow-kind]`（`user`/`steering`/`assistant-step`/`question-reply`）、`[data-chat-anchor-key]` | 会话滚动容器、流节点与消息行锚点；跳转目标与当前可见消息口径 | 排除 `[data-turn-process-member]`、`data-chat-group-part="reasoning"`、`[data-step-process-content]`、`[hidden]`、`[data-turn-process-hidden]` 与零尺寸节点；可见带顶取 `max(scrollerRect.top, headerRect.bottom, --dsh-jing-vv-top)` 实测 |
 | `[data-chat-history]`（`idle`/`loading`/`pendingConsumption`/`error`）> `button` | 历史更早页加载状态与按钮（`loadEarlier` 入口）；上一条在首行时点击它加载更早页，回顶循环点击直到 `button.disabled`（无更早历史） | 加载随后由宿主按 `preserve`/`prepend` 消费并保持锚点；主题写滚动前在 scroller 上派发 `beforematch` 触发 `onIntent → stopPreserving()`；等待窗口用行数增长与状态回落，不只看 `disabled` |
 | `[data-chat-following-tail]`（根节点 `data-chat-following-tail=""` 表示跟随尾部）；flow 祖辈下一兄弟 `slot > button`（`aria-label` 回到底部） | 跟随尾部标记与宿主回底按钮（仅在 `!followingTail` 时渲染）；回底键点击它恢复跟随，bar 隐藏时该按钮保持宿主原样 | 主题不直接改宿主回底按钮样式，仅在四键条显示时用 `[data-dsh-jing-session-jump-native]` + `body[data-dsh-jing-session-jump-visible]` 隐藏；按钮缺失时回底退回写 `scrollTop` 到 floor |
-| 自有标记：`[data-dsh-jing-session-jump]`、`[data-dsh-jing-jump-action]`、`data-dsh-jing-session-jump-native`、`body[data-dsh-jing-session-jump-visible]` | 手机档四键条（`role=toolbar`，4 个 44px 按钮，`--dsh-jing-jump-left/bottom` 定位输入卡上方）；仅 `body[data-dsh-jing-mobile]` 下创建，离开手机断点即移除；空白/会话切换/选区/弹层/提问卡全屏/左侧抽屉/右侧全屏面板隐藏 | 程序跳转在 scroller 派发 `beforematch`、写入 `mobileHeaderSuppressUntil = now + 900` 抑制顶栏收起；守卫：`test/mobile-session-jump.mjs`（390：显隐、44px、落点 12px、快速连点、回顶跨页、侧边栏与会话信息 sheet 隐藏、选区、回底、离开断点清理）与 `test/mobile.mjs`/`test/mobile-dedesk.mjs` 回归 |
+| 自有标记：`[data-dsh-jing-session-jump]`、`[data-dsh-jing-jump-action]`、`data-dsh-jing-session-jump-native`、`body[data-dsh-jing-session-jump-visible]` | 手机档四键条（`role=toolbar`，4 个 44px 按钮，`--dsh-jing-jump-left/bottom` 按输入卡中心定位到输入卡上方）；仅 `body[data-dsh-jing-mobile]` 下创建，离开手机断点即移除；空白/会话切换/选区/弹层/提问卡全屏/左侧抽屉/右侧全屏面板隐藏 | 程序跳转在 scroller 派发 `beforematch`、写入 `mobileHeaderSuppressUntil = now + 900` 抑制顶栏收起；守卫：`test/mobile-session-jump.mjs`（390：显隐、44px、落点 12px、快速连点、回顶跨页、侧边栏与会话信息 sheet 隐藏、选区、回底、离开断点清理）与 `test/mobile.mjs`/`test/mobile-dedesk.mjs` 回归 |
 
 ## 流程内补充信息（session-activity，验证：0.3.0-rc.4 核对）
 
