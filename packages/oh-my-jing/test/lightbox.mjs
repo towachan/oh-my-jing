@@ -144,6 +144,25 @@ try {
     await page.waitForTimeout(450)
     const closed = await readLightbox(page)
     check('phone: single tap closes the lightbox', closed === null, closed)
+    // Reopen and simulate a 5px finger jitter: below the 8px drag threshold it
+    // must still count as a tap and close.
+    await page.locator('button[class*="_imageButton"]').first().click()
+    await page.waitForSelector('body > div[role="dialog"][aria-modal="true"]', { timeout: 10000 })
+    await page.waitForTimeout(250)
+    await page.evaluate(() => {
+      const dialog = document.querySelector('body > div[role="dialog"][aria-modal="true"]')
+      const img = dialog.querySelector('img')
+      const r = img.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const y = r.top + r.height / 2
+      const fire = (type, px, py) => img.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 11, pointerType: 'touch', clientX: px, clientY: py }))
+      fire('pointerdown', x, y)
+      fire('pointermove', x + 4, y + 3)
+      fire('pointerup', x + 4, y + 3)
+    })
+    await page.waitForTimeout(450)
+    const jitterClosed = await readLightbox(page)
+    check('phone: a 5px finger jitter still counts as a tap and closes', jitterClosed === null, jitterClosed)
     await page.screenshot({ path: path.join(SHOTS, 'lightbox-phone.png') })
     await context.close()
   }

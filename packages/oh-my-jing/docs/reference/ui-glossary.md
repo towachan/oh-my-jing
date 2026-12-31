@@ -4,7 +4,7 @@
 >
 > **本文件是 UI 术语的唯一来源**；具体 DOM 选择器契约仍以 [chat-dom-contract.md](chat-dom-contract.md) 为准，功能说明见 [docs/features/](../features/)。新增 UI 区域、新的自有 `data-*`/class 或用户常用别名时，同步更新本表。
 >
-> 核对基线：DSH 0.4.0-alpha.2 运行态（关键 DOM 锚点；0.3.0-rc.4 仅历史对照、不在支持范围）；当前安装 0.4.0-rc.1 的复核状态见 [chat-dom-contract.md](chat-dom-contract.md) 与 [测试指南](../guides/testing.md)。
+> 核对基线：DSH 0.4.0-alpha.2 运行态（关键 DOM 锚点；0.3.0-rc.4 仅历史对照、不在支持范围）；当前安装 0.4.1-alpha.1 的复核状态见 [chat-dom-contract.md](chat-dom-contract.md) 与 [测试指南](../guides/testing.md)。
 
 ## 1. 运行状态相关
 

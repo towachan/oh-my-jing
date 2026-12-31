@@ -1,6 +1,6 @@
 # 聊天区 DOM 契约表（层 2）
 
-> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。当前支持基线为 DSH 0.4（精确范围以 [package.json](../../package.json) 的 `engines.dsh` 为准；0.3 仅作历史对照、不在支持范围）；各项验证版本见节标题/备注（历史记录含 0.3.0-rc.4 与 0.4.0-alpha.1 源码对比、0.4.0-alpha.2 运行态；当前安装 0.4.0-rc.1 尚未复核的项不标为已验证）；升级 DSH 后按此表复核。
+> 用途：层 2 的 CSS/DOM 功能所依赖的宿主标记。当前支持基线为 DSH 0.4（精确范围以 [package.json](../../package.json) 的 `engines.dsh` 为准；0.3 仅作历史对照、不在支持范围）；各项验证版本见节标题/备注（历史记录含 0.3.0-rc.4 与 0.4.0-alpha.1 源码对比、0.4.0-alpha.2 运行态；当前安装 0.4.1-alpha.1 尚未复核的项不标为已验证）；升级 DSH 后按此表复核。
 > 来源：`dsh-client-ui-chat`、`dsh-client-ui-conversation`、`dsh-client-ui-primitives`、`dsh-client-ui-tool` 的源码。
 > 登记约定：新增/修改宿主依赖时在同次改动里补一行（用途 + 验证版本 + 守卫测试）；关键结构门断言做一次临时变异确认会红，再还原（记录在 [docs/guides/testing.md](../guides/testing.md)）。
 
@@ -150,7 +150,7 @@
 
 ## 图片灯箱增强（宿主 ImageLightbox，0.4.1-alpha.1 核对）
 
-宿主 `ImageLightbox` 是 `createPortal(..., document.body)` 的 `div[role="dialog"][aria-modal="true"]`（`.backdrop` > `.stage` > `.mask[aria-hidden="true"]` + `img.image` + `button.close`），无 data 属性和缩放 API。主题用 `body > div[role="dialog"][aria-modal="true"]:not([data-dsh-jing-sheet]):not([data-shortcut-modal])` 结构探测并加 `data-dsh-jing-lightbox`，在该 dialog 上 capture 监听 pointer/wheel/mousedown（拦截 mask 的 mousedown 关闭与自定义单击/拖拽冲突），对 `img[class*="_image"]` 写 `transform: translate3d(...) scale(...)`（`transform-origin:center center`），放大态标 `data-dsh-jing-lightbox-zoomed`。`window` capture 的 Esc 在 `scale>1` 时 `preventDefault` 并复位（宿主检查 defaultPrevented），菜单弹层 `[data-menu-popup], [role="menu"]` 打开时不抢 Esc；关闭只点击宿主 `.close` 按钮，不直接删节点。手机档 stage/close 叠 `env(safe-area-inset-*)`，`body[data-dsh-jing-vv]` 下约束到 `--dsh-jing-vv-top/height`；宿主结构变化找不到 `stage > img` 时不启用。
+宿主 `ImageLightbox` 是 `createPortal(..., document.body)` 的 `div[role="dialog"][aria-modal="true"]`（`.backdrop` > `.stage` > `.mask[aria-hidden="true"]` + `img.image` + `button.close`），无 data 属性和缩放 API。主题用 `body > div[role="dialog"][aria-modal="true"]:not([data-dsh-jing-sheet]):not([data-shortcut-modal])` 结构探测并加 `data-dsh-jing-lightbox`，在该 dialog 上 capture 监听 pointer/wheel，在 `window` capture 拦截 mask 的 mousedown 关闭（避免与自定义单击/拖拽冲突），对 `img[class*="_image"]` 写 `transform: translate3d(...) scale(...)`（`transform-origin:center center`），放大态标 `data-dsh-jing-lightbox-zoomed`。`window` capture 的 Esc 在 `scale>1` 时 `preventDefault` 并复位（宿主检查 defaultPrevented），菜单弹层 `[data-menu-popup], [role="menu"]` 打开时不抢 Esc；关闭只点击宿主 `.close` 按钮，不直接删节点。手机档 stage/close 叠 `env(safe-area-inset-*)`，`body[data-dsh-jing-vv]` 下约束到 `--dsh-jing-vv-top/height`；宿主结构变化找不到 `stage > img` 时不启用。
 
 ## 手机端四键会话跳转（验证：DSH 0.4.1-alpha.1 运行态 e2e）
 

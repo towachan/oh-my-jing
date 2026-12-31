@@ -2753,13 +2753,13 @@ window.__ModuleLoader__.load({
         if (target !== lastTarget) { reset(target); apply(false); return }
         const top = target.scrollTop
         const now = performance.now()
-        if (now < mobileHeaderSuppressUntil) { reset(target); return }
         const maxScroll = target.scrollHeight - target.clientHeight
         if (top <= 8 || maxScroll < 140 || document.documentElement.hasAttribute('data-dsh-jing-selecting')) {
           apply(false)
           reset(target)
           return
         }
+        if (now < mobileHeaderSuppressUntil) { reset(target); return }
         if (now < cooldownUntil) { reset(target); return }
         if (now - lastUserScrollAt > 900) {
           // Follow/auto-scroll while streaming is not a reading gesture: keep the header stable.
@@ -2921,7 +2921,7 @@ window.__ModuleLoader__.load({
         }
         const dx = event.clientX - g.startX
         const dy = event.clientY - g.startY
-        if (Math.hypot(dx, dy) > 3) g.moved = true
+        if (Math.hypot(dx, dy) > MOVE_PX) g.moved = true
         if (st.scale > 1.001 && !g.multi) { st.x = g.tx + dx; st.y = g.ty + dy; apply(st) }
       }
       const onPointerUp = (event) => {
@@ -3081,8 +3081,16 @@ window.__ModuleLoader__.load({
       let watchedSeat = null
       const schedule = () => { if (frame === 0) frame = requestAnimationFrame(update) }
       const isMobile = () => document.body.hasAttribute('data-dsh-jing-mobile')
-      const scrollerOf = () => document.querySelector('[data-conversation-scroll]')
-      const flowOf = () => document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const scrollerOf = () => {
+        for (const el of document.querySelectorAll('[data-conversation-scroll]')) {
+          if (el.closest('[data-conversation-variant="embedded"]') === null) return el
+        }
+        return null
+      }
+      const flowOf = () => {
+        const scroller = scrollerOf()
+        return scroller === null ? null : scroller.querySelector('[data-chat-flow]')
+      }
       const rowsOf = (flow) => flow === null ? [] : [...flow.querySelectorAll('[data-chat-anchor-key]')].filter((el) => {
         if (!MESSAGE_KINDS.has(el.getAttribute('data-chat-flow-kind'))) return false
         if (el.hasAttribute('data-turn-process-member') || el.getAttribute('data-chat-group-part') === 'reasoning') return false
@@ -3191,15 +3199,19 @@ window.__ModuleLoader__.load({
         try {
           if (index > 0) { alignRow(rows[index - 1], true); return }
           const oldFirstKey = rows[0].getAttribute('data-chat-anchor-key')
-          let loaded = false
-          for (let attempt = 0; attempt < 3 && !loaded; attempt += 1) loaded = await loadOlderPage()
-          if (!loaded) return
-          const nextRows = rowsOf(flow)
-          if (nextRows.length === 0) return
-          const oldFirst = nextRows.findIndex((row) => row.getAttribute('data-chat-anchor-key') === oldFirstKey)
-          const target = oldFirst > 0 ? oldFirst - 1 : 0
-          scroller.dispatchEvent(new Event('beforematch', { bubbles: true }))
-          alignRow(nextRows[target], true)
+          const targetBefore = () => {
+            const currentRows = rowsOf(flow)
+            const oldFirst = currentRows.findIndex((row) => row.getAttribute('data-chat-anchor-key') === oldFirstKey)
+            return oldFirst > 0 ? currentRows[oldFirst - 1] : null
+          }
+          let targetRow = targetBefore()
+          for (let attempt = 0; attempt < 6 && targetRow === null; attempt += 1) {
+            if (!canLoadOlder(scroller)) break
+            const loaded = await loadOlderPage()
+            if (!loaded) break
+            targetRow = targetBefore()
+          }
+          if (targetRow !== null) alignRow(targetRow, true)
         } finally {
           busy = false; schedule()
         }
@@ -3412,11 +3424,15 @@ window.__ModuleLoader__.load({
         gestureAt = performance.now()
         schedule()
       }
+      const onPointerMove = (event) => {
+        if (event.pointerType === 'mouse' && !pressed && event.buttons === 0) return
+        markGesture(event)
+      }
       const bind = () => {
         sizeObserver = new ResizeObserver(schedule)
         document.addEventListener('scroll', onScroll, true)
         document.addEventListener('pointerdown', onPressStart, true)
-        document.addEventListener('pointermove', markGesture, { capture: true, passive: true })
+        document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true })
         document.addEventListener('pointerup', onPressEnd, true)
         document.addEventListener('pointercancel', onPressEnd, true)
         document.addEventListener('touchstart', onPressStart, { capture: true, passive: true })
@@ -3439,7 +3455,7 @@ window.__ModuleLoader__.load({
         if (rootObserver !== null) rootObserver.disconnect()
         document.removeEventListener('scroll', onScroll, true)
         document.removeEventListener('pointerdown', onPressStart, true)
-        document.removeEventListener('pointermove', markGesture, true)
+        document.removeEventListener('pointermove', onPointerMove, true)
         document.removeEventListener('pointerup', onPressEnd, true)
         document.removeEventListener('pointercancel', onPressEnd, true)
         document.removeEventListener('touchstart', onPressStart, true)

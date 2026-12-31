@@ -164,6 +164,43 @@ try {
   check('long session opens with a paged window and an older-history button', start.rows === 50 && start.hist?.status === 'idle' && start.hist?.disabled === false, start)
   check('jump bar starts hidden while following the tail', start.barHidden === true && start.following === true && start.native === null && start.bodyVisibleAttr === false, start)
 
+  // Cross-page prev: jump to the first loaded row and press prev immediately so
+  // the Host history button must load the older page; the bar must align to the
+  // previous page's last visible message without bouncing back to the old anchor.
+  const crossStart = await page.evaluate(() => {
+    const scroller = document.querySelector('[data-conversation-scroll]')
+    const flow = scroller.querySelector('[data-chat-flow]')
+    const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+    const bandTop = Math.max(scroller.getBoundingClientRect().top, header ? header.getBoundingClientRect().bottom : 0)
+    const rows = [...flow.querySelectorAll('[data-chat-anchor-key]')].filter((el) => {
+      if (!['user', 'steering', 'assistant-step', 'question-reply'].includes(el.getAttribute('data-chat-flow-kind'))) return false
+      if (el.hasAttribute('data-turn-process-member') || el.getAttribute('data-chat-group-part') === 'reasoning') return false
+      if (el.closest('[data-step-process-content], [hidden], [data-turn-process-hidden]') !== null) return false
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0
+    })
+    const first = rows[0]
+    scroller.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 200, clientY: 400 }))
+    scroller.scrollTop += first.getBoundingClientRect().top - bandTop - 12
+    scroller.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch' }))
+    document.querySelector('[data-dsh-jing-session-jump] button[data-dsh-jing-jump-action="prev"]').click()
+    return { oldFirst: first.getAttribute('data-chat-anchor-key'), rows: rows.length }
+  })
+  const crossLoaded = await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length === 28, undefined, { timeout: 15000 }).then(() => true).catch(() => false)
+  const crossAligned = await waitAligned(page, 5, 6000)
+  await page.waitForTimeout(500)
+  const cross = await readState(page)
+  check('prev at the first loaded message loads the older page and aligns the previous visible row without bouncing',
+    crossStart.rows === 50 && crossLoaded && crossAligned && cross.rows === 56 && cross.rowIndex === 5
+    && Math.abs(cross.rowTop - 12) <= 2 && cross.hist?.disabled === true && cross.scrollTop > 0, { crossStart, cross })
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('[data-composer-input]', { timeout: 60000 })
+  await page.waitForSelector('[data-chat-history]', { timeout: 15000 })
+  await page.waitForTimeout(1500)
+  const afterReload = await readState(page)
+  check('reloading returns to the tail window with an older-history button', afterReload.rows === 50 && afterReload.hist?.status === 'idle' && afterReload.barHidden === true, afterReload)
+
   await gestureScroll(page, -700)
   const shown = await readState(page)
   const labels = Object.fromEntries(shown.buttons.map((button) => [button.action, button.label]))
@@ -209,14 +246,28 @@ try {
   check('rapid prev presses step through consecutive messages from the pinned anchor',
     rapidAligned && afterRapid.rowIndex === afterNext.rowIndex - 2 && Math.abs(afterRapid.rowTop - 12) <= 2, { afterNext, afterRapid })
 
+  // Collapse the header with a user downward swipe, then press top: the top
+  // jump must expand the header even inside the programmatic suppress window.
+  await page.waitForTimeout(1000)
+  await page.evaluate(() => {
+    const scroller = document.querySelector('[data-conversation-scroll]')
+    document.dispatchEvent(new Event('touchmove', { bubbles: true }))
+    scroller.scrollTop += 160
+    scroller.dispatchEvent(new Event('scroll'))
+  })
+  await page.waitForTimeout(350)
+  const collapsed = await readState(page)
+  check('downward swipe collapses the phone header before top is pressed', collapsed.headerCollapsed === true, collapsed)
+
   // Top scrolls to the very start; the Host then auto-loads the older page.
   await clickJump(page, 'top')
   await page.waitForFunction(() => document.querySelector('[data-conversation-scroll]')?.scrollTop === 0, undefined, { timeout: 5000 }).catch(() => {})
   await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length === 28, undefined, { timeout: 15000 }).catch(() => {})
   await page.waitForTimeout(600)
   const top = await readState(page)
-  check('top returns to scrollTop 0, loads the older page and disables top/prev at the start',
+  check('top returns to scrollTop 0, loads the older page, expands the header and disables top/prev at the start',
     top.scrollTop === 0 && top.rows === 56 && top.rowIndex === 0 && top.hist?.disabled === true
+    && top.headerCollapsed === false
     && top.buttons.find((b) => b.action === 'top')?.disabled === true
     && top.buttons.find((b) => b.action === 'prev')?.disabled === true, top)
 
@@ -242,6 +293,17 @@ try {
     && bottom.native === null && bottom.scrollTop >= bottom.maxScroll - 2, bottom)
   await page.screenshot({ path: path.join(SHOTS, 'mobile-session-jump-bottom.png') })
 
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForTimeout(500)
+  const desktop = await page.evaluate(() => ({
+    mobile: document.body.hasAttribute('data-dsh-jing-mobile'),
+    bar: document.querySelector('[data-dsh-jing-session-jump]') !== null,
+    nativeMarked: document.querySelector('[data-dsh-jing-session-jump-native]') !== null,
+    visibleAttr: document.body.hasAttribute('data-dsh-jing-session-jump-visible'),
+  }))
+  check('leaving the phone breakpoint removes the jump bar and its markers',
+    desktop.mobile === false && desktop.bar === false && desktop.nativeMarked === false && desktop.visibleAttr === false, desktop)
+
   check('no console errors', consoleErrors.length === 0, consoleErrors)
   await context.close()
 } catch (error) {
@@ -254,5 +316,6 @@ try {
   await mock.stop?.()
 }
 const failed = checks.filter((c) => !c.ok)
-console.log(JSON.stringify({ ok: failed.length === 0, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
-if (failed.length > 0) process.exitCode = 1
+const passed = failed.length === 0 && checks.length > 0 && consoleErrors.length === 0
+console.log(JSON.stringify({ ok: passed, total: checks.length, failed: failed.map((c) => c.name), consoleErrors }, null, 1))
+if (!passed) process.exitCode = 1
