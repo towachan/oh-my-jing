@@ -12936,8 +12936,17 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     // Parent groups stay expanded while the turn is processing (even after their
     // own items finish); they collapse while the assistant answer row is streaming.
     // Active items still force-open a group when the turn signal is unavailable.
-    const autoOpen = context.turnActive === true || groupIsActive
+    let autoOpen = context.turnActive === true || groupIsActive
     const previousAuto = groupAuto.get(groupKey)
+    // A running item that finishes while the answer is already streaming used to
+    // collapse the group and shrink content above the followed tail, which made
+    // the whole conversation scroll up by the collapsed height. Keep that group
+    // open while the reader is following the tail; it collapses after the reader
+    // scrolls away, the next turn starts, or the reader folds it manually.
+    if (!autoOpen && previousAuto === true && (context.followTail === true || context.answerStreaming === true)
+      && context.isLatestTurn === true && context.turnWasActive !== true) {
+      autoOpen = true
+    }
     if (previousAuto !== undefined && previousAuto !== autoOpen) {
       // Keep a manual collapse for the whole group lifetime; clear a manual
       // expand whenever the automatic state switches.
@@ -13020,7 +13029,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
     return groupEl
   }
 
-  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = [], activityIconRules = [], turnActive = false) {
+  function renderFlowBlock(block, items, sessionId, turnKey, expanded, translate, scrollMemory = new Map(), groupOverrides = new Map(), groupActive = new Map(), activitySources = [], activityIconRules = [], turnActive = false, followTail = false, turnWasActive = false, isLatestTurn = false, answerStreaming = false) {
     const fragment = document.createDocumentFragment()
     const sourceLabel = translate('content.source')
     const grouped = new Map()
@@ -13030,9 +13039,22 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       else list.push(item)
     }
     const mountAnims = []
-    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources, activityIconRules, turnActive }
+    const context = { sessionId, turnKey, expanded, translate, scrollMemory, sourceLabel, groupOverrides, groupActive, mountAnims, activitySources, activityIconRules, turnActive, followTail, turnWasActive, isLatestTurn, answerStreaming }
     for (const [source, list] of grouped) fragment.appendChild(renderSourceGroup(source, list, context))
+    // WebKit clamps the outer scroller to the shorter content while
+    // replaceChildren has temporarily removed the old block children; restore
+    // the reader position (or the followed floor) after the new children land.
+    const scroller = block.closest('[data-conversation-scroll]')
+    const previousTop = scroller instanceof HTMLElement ? scroller.scrollTop : null
+    const wasAtBottom = scroller instanceof HTMLElement
+      && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+    const wasFollowing = block.closest('[data-chat-following-tail]') !== null || wasAtBottom === true
     block.replaceChildren(fragment)
+    if (scroller instanceof HTMLElement && previousTop !== null) {
+      const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+      const target = wasFollowing ? max : Math.min(previousTop, max)
+      if (Math.abs(scroller.scrollTop - target) > 0.5) scroller.scrollTop = target
+    }
     for (const animate of mountAnims) animate()
     restoreDetailScrolls(block, scrollMemory)
   }
@@ -13062,6 +13084,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       root.scrollMemory.clear()
       root.groupOverrides.clear()
       root.groupActive.clear()
+      root.turnActivePrev.clear()
       if (root.sessionId !== null && typeof store.setSessionRunning === 'function') store.setSessionRunning(root.sessionId, false)
       root.sessionId = null
     }
@@ -13088,7 +13111,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
       schedule()
     }
 
-    const FLOW_RELEVANT_ATTRS = ['data-conversation-session', 'data-chat-running', 'data-streaming', 'data-shimmer', 'data-holding', 'data-chat-flow-kind', 'data-chat-turn', 'data-chat-group-part', 'data-state']
+    const FLOW_RELEVANT_ATTRS = ['data-conversation-session', 'data-chat-running', 'data-streaming', 'data-shimmer', 'data-holding', 'data-chat-flow-kind', 'data-chat-turn', 'data-chat-group-part', 'data-state', 'data-chat-following-tail']
     const onMutations = (records) => {
       let relevant = false
       for (const record of records) {
@@ -13235,13 +13258,22 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }
         }
         const activeTurn = turnIsActive(turnKey)
-        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.generic')}|${activeTurn ? '1' : '0'}`
+        const previousTurnActive = root.turnActivePrev.get(turnKey) === true
+        const scroller = flow.closest('[data-conversation-scroll]')
+        const followTail = flow.closest('[data-chat-following-tail]') !== null
+          || (scroller !== null && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25)
+        const isLatestTurn = turnKey === latestTurnKey
+        const answerStreaming = structural.some((el) => el.getAttribute('data-chat-turn') === turnKey
+          && isAnswerRow(el)
+          && el.querySelector('[data-streaming]') !== null)
+        const renderKey = `${aggregateVersion}|${renderEpoch}|${turnKey}|${t('group.generic')}|${activeTurn ? '1' : '0'}|${followTail ? '1' : '0'}|${isLatestTurn ? '1' : '0'}|${answerStreaming ? '1' : '0'}`
         if (state.key !== renderKey) {
           state.key = renderKey
           state.turnKey = turnKey
           const activityConfig = typeof getActivityConfig === 'function' ? getActivityConfig() : {}
-          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, activityConfig.activitySources ?? [], activityConfig.activityIconRules ?? [], activeTurn)
+          renderFlowBlock(state.block, want.items, root.sessionId, turnKey, root.expanded, t, root.scrollMemory, root.groupOverrides, root.groupActive, activityConfig.activitySources ?? [], activityConfig.activityIconRules ?? [], activeTurn, followTail, previousTurnActive, isLatestTurn, answerStreaming)
         }
+        root.turnActivePrev.set(turnKey, activeTurn)
       }
     }
 
@@ -13264,7 +13296,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           root = {
             content, sessionId: null, offSource: null, offAggregate: null,
             blocks: new Map(), expanded: new Set(), scrollMemory: new Map(),
-            groupOverrides: new Map(), groupActive: new Map(),
+            groupOverrides: new Map(), groupActive: new Map(), turnActivePrev: new Map(),
           }
           roots.set(content, root)
         }
