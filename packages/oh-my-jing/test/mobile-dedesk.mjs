@@ -448,6 +448,51 @@ try {
     await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
 
+    // S3b + keyboard: the + command menu is a bottom sheet inside the visible band,
+    // scrollable above the header/sidebar opener instead of clipping off-screen.
+    await page.evaluate(async () => {
+      const vv = window.visualViewport
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => 500 })
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 10 })
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 220))
+    })
+    await page.locator('[data-composer-card] [class*="_add"]').first().click()
+    await page.waitForSelector('[data-trigger-menu][data-dsh-jing-host-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(300)
+    const plusMenu = await page.evaluate(() => {
+      const menu = document.querySelector('[data-trigger-menu]')
+      const frame = document.querySelector('#root > [data-slot="root"] > div')
+      const lead = document.querySelector('[data-shell-leading]')
+      if (!menu || !frame) return null
+      const mr = menu.getBoundingClientRect()
+      const fr = frame.getBoundingClientRect()
+      const lr = lead?.getBoundingClientRect() ?? null
+      const close = menu.querySelector(':scope > [data-dsh-jing-host-sheet-close]')?.getBoundingClientRect() ?? null
+      return {
+        top: Math.round(mr.top), bottom: Math.round(mr.bottom), h: Math.round(mr.height),
+        frameTop: Math.round(fr.top), frameBottom: Math.round(fr.bottom),
+        leadingBottom: lr ? Math.round(lr.bottom) : null,
+        overlapsLeading: lr ? !(mr.bottom <= lr.top || mr.top >= lr.bottom || mr.right <= lr.left || mr.left >= lr.right) : false,
+        closeInView: close ? close.top >= fr.top && close.bottom <= fr.bottom : false,
+        overflowY: getComputedStyle(menu).overflowY,
+        pos: getComputedStyle(menu).position,
+      }
+    })
+    check('390: keyboard-open + menu stays inside the visible band, scrolls and clears the sidebar button',
+      plusMenu !== null && plusMenu.pos === 'fixed' && plusMenu.top >= plusMenu.frameTop + 56
+      && plusMenu.bottom <= plusMenu.frameBottom + 1 && plusMenu.bottom <= 510 + 1 && plusMenu.overlapsLeading === false
+      && plusMenu.closeInView && plusMenu.overflowY === 'auto', plusMenu)
+    await page.locator('[data-trigger-menu] [data-dsh-jing-host-sheet-close]').click()
+    await page.waitForSelector('[data-trigger-menu]', { state: 'detached', timeout: 5000 }).catch(() => {})
+    await page.evaluate(async () => {
+      const vv = window.visualViewport
+      delete vv.height
+      delete vv.offsetTop
+      vv.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 180))
+    })
+
     // M1: leaving the phone breakpoint closes an open sheet and clears the marker
     await page.locator('[data-dsh-jing-mobile-more]').click()
     await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })

@@ -3017,10 +3017,7 @@ window.__ModuleLoader__.load({
           close.addEventListener('click', (event) => {
             event.preventDefault()
             event.stopPropagation()
-            const target = document.activeElement instanceof Element && el.contains(document.activeElement) ? document.activeElement : el
-            target.dispatchEvent(new KeyboardEvent('keydown', {
-              key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true,
-            }))
+            closeHostSheet(el)
           })
           el.appendChild(close)
         }
@@ -3035,6 +3032,15 @@ window.__ModuleLoader__.load({
       const dispatchEscape = (el) => {
         const target = document.activeElement instanceof Element && el.contains(document.activeElement) ? document.activeElement : el
         target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }))
+      }
+      const closeHostSheet = (el) => {
+        if (el.hasAttribute('data-trigger-menu')) {
+          const trigger = document.querySelector('[data-composer-card] button[aria-haspopup="listbox"][aria-expanded="true"]')
+          if (trigger !== null) { trigger.click(); return }
+          document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+          return
+        }
+        dispatchEscape(el)
       }
       const onPointerDown = (event) => {
         if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile')) return
@@ -3066,7 +3072,7 @@ window.__ModuleLoader__.load({
         if (current.dy > 24 && (current.dy > height / 3 || velocity > 0.6)) {
           node.style.transition = ''
           node.style.removeProperty('--dsh-jing-host-sheet-dy')
-          dispatchEscape(node)
+          closeHostSheet(node)
           return
         }
         const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -3172,7 +3178,7 @@ body[data-oh-my-jing] .dsh-jing-sheet {
   box-sizing: border-box;
   width: 100%;
   max-width: 560px;
-  max-height: var(--dsh-jing-m-sheet-max-height);
+  max-height: min(var(--dsh-jing-m-sheet-max-height, min(55dvh, 440px)), calc(var(--dsh-jing-vv-height, 100dvh) - 64px));
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -3376,6 +3382,15 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-turn-summary] {
   font: inherit;
   color: inherit;
 }
+/* The composer seat's will-change:transform makes it the containing block for
+   fixed descendants; when the inline + menu (which cannot leave its React
+   parent) is open on phones, drop the hint so its fixed bottom-sheet geometry
+   is viewport-relative. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-seat]:has([data-trigger-menu]) {
+  will-change: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 /* S3b: host menus and non-modal popovers become bottom sheets on phones. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
   position: fixed !important;
@@ -3386,7 +3401,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
   margin: 0 auto !important;
   width: min(100vw, 560px) !important;
   max-width: 100vw !important;
-  max-height: min(55dvh, 440px) !important;
+  max-height: min(55dvh, 440px, calc(var(--dsh-jing-vv-height, 100dvh) - 64px)) !important;
   min-height: 0 !important;
   box-sizing: border-box !important;
   border-radius: var(--dsh-jing-m-radius-lg) var(--dsh-jing-m-radius-lg) 0 0 !important;
@@ -3395,7 +3410,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
   -webkit-overflow-scrolling: touch;
   position-anchor: none !important;
   position-area: none !important;
-  inset-block-start: auto !important;
+  inset-block-start: calc(var(--dsh-jing-vv-top, 0px) + var(--dsh-jing-vv-height, 100dvh)) !important;
   inset-block-end: auto !important;
   inset-inline-start: 0 !important;
   inset-inline-end: 0 !important;
