@@ -90,11 +90,27 @@ try {
     const md = document.querySelector('[data-conversation-scroll] [class*="_markdown"]')
     const q = (sel) => md?.querySelector(sel) ?? null
     const cs = (el) => el ? getComputedStyle(el) : null
-    const p = q('p'); const h1 = q('h1'); const h4 = q('h4'); const pre = q('pre')
+    const p = q('p'); const h1 = q('h1'); const h4 = q('h4'); const pre = q('pre'); const link = q('a')
     const clock = document.querySelector('[data-chat-flow] [data-clock]')
     const cell = q('td')
     const rect = (el) => el ? el.getBoundingClientRect() : null
     const pRect = rect(p); const mdRect = rect(md); const preRect = rect(pre)
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--dsw-alias-link)'
+    document.body.appendChild(probe)
+    const linkExpected = getComputedStyle(probe).color
+    probe.remove()
+    let wide = null
+    if (md !== null) {
+      const holder = document.createElement('div')
+      holder.style.cssText = 'position:absolute;visibility:hidden;width:1000px;left:-9999px;top:0'
+      const clone = md.cloneNode(true)
+      holder.appendChild(clone)
+      document.body.appendChild(holder)
+      const wp = clone.querySelector('p'); const wpre = clone.querySelector('pre')
+      wide = { pW: wp ? wp.getBoundingClientRect().width : null, preW: wpre ? wpre.getBoundingClientRect().width : null }
+      holder.remove()
+    }
     return {
       h1Wrap: cs(h1)?.textWrap ?? null,
       pWrap: cs(p)?.textWrap ?? null,
@@ -102,6 +118,10 @@ try {
       h4Margin: h4 ? { top: cs(h4).marginTop, bottom: cs(h4).marginBottom } : null,
       pMaxWidth: cs(p)?.maxWidth ?? null,
       pW: pRect?.width ?? null, mdW: mdRect?.width ?? null, preW: preRect?.width ?? null,
+      wide,
+      pColor: cs(p)?.color ?? null,
+      linkColor: cs(link)?.color ?? null, linkExpected,
+      linkDeco: cs(link)?.textDecorationColor ?? null,
       clockNumeric: clock ? cs(clock).fontVariantNumeric : null,
       cellNumeric: cell ? cs(cell).fontVariantNumeric : null,
     }
@@ -110,10 +130,17 @@ try {
     typography.h1Wrap === 'balance' && typography.pWrap === 'pretty'
     && typography.h1Tracking === '-0.2px'
     && typography.h4Margin !== null && typography.h4Margin.top === '20px' && typography.h4Margin.bottom === '8px', typography)
-  check('typography: desktop prose is capped near 40em while code keeps the full column',
+  check('typography: prose fills the normal column and caps only wide columns near 60em while code stays full width',
     typography.pW !== null && typography.mdW !== null && typography.preW !== null
-    && typography.pW <= 561.5 && typography.pW < typography.mdW - 20
-    && typography.preW >= typography.mdW - 6, typography)
+    && typography.pMaxWidth === 'min(100%, 840px)'
+    && Math.abs(typography.pW - typography.mdW) <= 1
+    && typography.preW >= typography.mdW - 6
+    && typography.wide !== null && typography.wide.pW !== null && typography.wide.preW !== null
+    && Math.abs(typography.wide.pW - 840) <= 1 && typography.wide.preW >= 990, typography)
+  check('typography: markdown links use the theme link colour while body text stays ink',
+    typography.linkColor !== null && typography.linkColor === typography.linkExpected
+    && typography.pColor !== null && typography.linkColor !== typography.pColor
+    && typography.linkDeco !== null && typography.linkDeco.includes('0.55'), typography)
   check('typography: clocks and table cells use tabular numerals',
     typography.clockNumeric === 'tabular-nums' && typography.cellNumeric === 'tabular-nums', typography)
   const on = await readFonts(page)

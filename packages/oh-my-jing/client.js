@@ -4428,7 +4428,7 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
 }
 
 /* Typography pass: balanced short headings, prettier paragraph rag, tighter
-   heading hierarchy, a readable prose measure (40em ≈ 40 Chinese characters)
+   heading hierarchy, a readable prose measure (60em; applies only to very wide columns)
    while code/tables/images keep the full column, and tabular numerals for
    time/stat readouts. All are progressive CSS refinements; older browsers and
    compact thinking markdown keep their previous behaviour. */
@@ -4446,7 +4446,14 @@ body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]):not([da
   margin-bottom: 8px;
 }
 body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol):not(:has(img, table, pre)) {
-  max-width: min(100%, 40em);
+  max-width: min(100%, 60em);
+}
+/* Markdown links keep the palette link colour instead of inheriting body ink;
+   the host deliberately paints them inherit, so the theme restores a visible
+   link affordance in both light and dark palettes. */
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(a:any-link, [class*="_fileLink"]) {
+  color: var(--dsw-alias-link, currentColor);
+  text-decoration-color: color-mix(in srgb, var(--dsw-alias-link, currentColor) 55%, transparent);
 }
 body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(td, th),
 body[data-oh-my-jing] [data-chat-flow] [data-clock],

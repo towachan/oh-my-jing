@@ -192,7 +192,7 @@ export const SCENARIOS = {
   },
   'fonts-markdown': {
     thinking: ['先想一下。'],
-    text: ['# 字体标题\n\n', '这是**加粗**正文，包含 `inlineCode()` 片段。\n\n', '#### 小标题\n\n', '| 列A | 列B |\n| --- | --- |\n| 甲 | 乙 |\n\n', '```js\nconst whale = "jing"\n```\n'],
+    text: ['# 字体标题\n\n', '这是**加粗**正文，包含 `inlineCode()` 片段与 [排版参考](https://example.com/typography)。\n\n', '#### 小标题\n\n', '| 列A | 列B |\n| --- | --- |\n| 甲 | 乙 |\n\n', '```js\nconst whale = "jing"\n```\n'],
     pieceDelayMs: 20,
   },
   'thinking-code': {
