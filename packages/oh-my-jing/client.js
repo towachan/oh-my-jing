@@ -3480,6 +3480,19 @@ body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data
   overflow: hidden !important;
   overscroll-behavior: contain !important;
 }
+/* Keep the session-panel ("environment") header toggle icon-sized on phones:
+   hide the running-work island text/count and keep the panel glyph visible. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_part"] {
+  display: none !important;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_glyph"] {
+  grid-template-columns: 1fr !important;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_glyph"] > * {
+  padding-inline: 6px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
 /* S3b: host menus and non-modal popovers become bottom sheets on phones. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
   position: fixed !important;
@@ -3575,7 +3588,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     box-sizing: border-box;
     min-height: 0;
     height: 48px;
-    padding: 0 var(--dsh-jing-m-space-sm) 0 var(--dsh-jing-m-space-md);
+    padding: 0 var(--dsh-jing-m-space-sm) 0 max(var(--dsh-jing-m-space-md, 12px), var(--dsh-frame-leading-clearance, 0px));
     overflow: hidden;
     transition: height var(--dsh-jing-m-duration-base) var(--dsh-jing-m-ease-standard), opacity var(--dsh-jing-m-duration-fast) linear;
   }

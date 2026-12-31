@@ -141,6 +141,21 @@ try {
     })
     check('390: light question surface drops backdrop blur on phones', surfaceGlass.cardAttr && surfaceGlass.value === 'none', surfaceGlass)
 
+    const headerLayout = await page.evaluate(() => {
+      const R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) } }
+      const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+      const leading = document.querySelector('[data-shell-leading]')
+      const title = header?.querySelector('[class*="_titleCluster"]')
+      const toggle = document.querySelector('[data-session-panel-toggle]')
+      const parts = toggle ? [...toggle.children].filter((el) => String(el.className).includes('_part')).map((el) => getComputedStyle(el).display) : []
+      const glyph = toggle ? toggle.querySelector(':scope > [class*="_glyph"]') : null
+      return { leading: R(leading), title: R(title), toggle: R(toggle), parts, glyphColumns: glyph ? getComputedStyle(glyph).gridTemplateColumns : null }
+    })
+    check('390: header title clears the sidebar opener and the panel toggle stays icon-sized',
+      headerLayout.leading !== null && headerLayout.title !== null && headerLayout.leading.right <= headerLayout.title.x
+      && headerLayout.toggle !== null && headerLayout.toggle.w <= 32
+      && headerLayout.parts.every((display) => display === 'none')
+      && headerLayout.glyphColumns !== null && headerLayout.glyphColumns !== '0fr', headerLayout)
     const pwa = await page.evaluate(async () => {
       const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
       const manifest = await res.json()
