@@ -92,6 +92,8 @@ const readLayout = (page) => page.evaluate(() => {
     panel: norm(panel), card: norm(card), dock: norm(dock), status: norm(status), seat: norm(seat),
     panelBorder: panelCs?.borderTopWidth ?? null, panelRadius: panelCs?.borderTopLeftRadius ?? null,
     pill: norm(pill), sendBtn: norm(primaryRect),
+    inputFs: document.querySelector('[data-composer-input]') ? getComputedStyle(document.querySelector('[data-composer-input]')).fontSize : null,
+    placeholderFs: document.querySelector('[data-composer-placeholder]') ? getComputedStyle(document.querySelector('[data-composer-placeholder]')).fontSize : null,
     colWidth: colEl ? Math.round(colEl.getBoundingClientRect().width) : null, colPadL: col?.paddingLeft ?? null, colPadR: col?.paddingRight ?? null,
     activityDisplay: activity?.display ?? null, usageDisplay: usage?.display ?? null,
     dockDisplay,
@@ -126,6 +128,8 @@ try {
       && m.addSize.w >= 32 && m.addSize.h >= 32 && m.primarySize.w >= 32 && m.primarySize.h >= 32
       && m.triggerSize.h >= 32, { add: m.addSize, primary: m.primarySize, trigger: m.triggerSize })
     check('390: no horizontal page overflow', m.docW <= m.vw, m)
+    check('390: composer placeholder is content-sized while the editable stays 16px', m.inputFs === '16px' && m.placeholderFs === '14px',
+      { inputFs: m.inputFs, placeholderFs: m.placeholderFs })
     check('390: conversation panel is full-bleed without a frame', m.panel !== null && m.card !== null
       && m.panel.x === 0 && m.colWidth !== null && Math.abs(m.panel.w - m.colWidth) <= 1
       && m.panelBorder === '0px' && m.panelRadius === '0px'

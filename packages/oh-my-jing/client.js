@@ -4406,6 +4406,11 @@ body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-ds
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] {
     font-size: max(16px, calc(var(--dsh-content-font-size, 14px) + 1px));
   }
+  /* The placeholder is a non-editable overlay, so it can stay at content size
+     while the editable keeps 16px to prevent iOS focus zoom. */
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [data-composer-placeholder] {
+    font-size: var(--dsh-content-font-size, 14px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] { transition: none; }
