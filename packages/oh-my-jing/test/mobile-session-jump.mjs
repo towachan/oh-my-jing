@@ -215,6 +215,16 @@ try {
     && Math.abs((shown.bar.x + shown.bar.w / 2) - shown.scrollerCenter) <= 1, shown)
   await page.screenshot({ path: path.join(SHOTS, 'mobile-session-jump-visible.png') })
 
+  // Opening the phone sidebar drawer hides the bar; closing it restores it.
+  await page.locator('[data-sidebar-opener]').first().click()
+  await page.waitForTimeout(400)
+  const sidebarOpen = await readState(page)
+  check('opening the phone sidebar drawer hides the jump bar', sidebarOpen.barHidden === true && sidebarOpen.bodyVisibleAttr === false, sidebarOpen)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  const sidebarClosed = await readState(page)
+  check('closing the phone sidebar drawer restores the jump bar', sidebarClosed.barHidden === false && sidebarClosed.bodyVisibleAttr === true, sidebarClosed)
+
   // prev/next align the adjacent message to the visible band top + 12px.
   const beforePrev = await readState(page)
   await clickJump(page, 'prev')

@@ -3356,7 +3356,7 @@ window.__ModuleLoader__.load({
         const blocked = selecting
           || document.body.hasAttribute('data-dsh-jing-sheet-open')
           || document.body.hasAttribute('data-dsh-jing-host-sheet-open')
-          || document.querySelector('[data-shortcut-modal="settings"], [data-dsh-jing-question-full]') !== null
+          || document.querySelector('[data-shortcut-modal="sidebar"][aria-modal="true"], [data-shortcut-modal="settings"], [data-sidebar-right-panel="fullscreen"][data-sidebar-right-open], [data-dsh-jing-question-full]') !== null
         const visible = shown && !blocked && rows.length > 0
         bar.hidden = !visible
         if (visible) document.body.setAttribute('data-dsh-jing-session-jump-visible', '')
@@ -3442,7 +3442,7 @@ window.__ModuleLoader__.load({
         document.addEventListener('wheel', markGesture, { capture: true, passive: true })
         document.addEventListener('keydown', onKey, true)
         observer = new MutationObserver(schedule)
-        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dsh-jing-mobile', 'data-dsh-jing-sheet-open', 'data-dsh-jing-host-sheet-open', 'data-chat-history', 'hidden', 'data-chat-streaming'] })
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dsh-jing-mobile', 'data-dsh-jing-sheet-open', 'data-dsh-jing-host-sheet-open', 'data-chat-history', 'hidden', 'data-chat-streaming', 'aria-modal', 'data-sidebar-right-open', 'data-sidebar-right-panel'] })
         rootObserver = new MutationObserver(schedule)
         rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-dsh-jing-selecting'] })
         window.addEventListener('resize', schedule)
