@@ -271,6 +271,42 @@ try {
     check('390: mobile header is a single ≤48px row with view tabs folded into the row/host more menu',
       headerCompact !== null && headerCompact.h > 0 && headerCompact.h <= 48 && headerCompact.tabsIn, headerCompact)
 
+    const headerAnim = await page.evaluate(async () => {
+      const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
+      const leading = document.querySelector('[data-shell-leading]')
+      if (!header) return null
+      const read = () => {
+        const hcs = getComputedStyle(header)
+        const lcs = leading ? getComputedStyle(leading) : null
+        return {
+          h: +header.getBoundingClientRect().height.toFixed(1), opacity: +Number(hcs.opacity).toFixed(2), transform: hcs.transform,
+          leadingOpacity: leading ? +Number(lcs.opacity).toFixed(2) : null, leadingTransform: leading ? lcs.transform : null,
+        }
+      }
+      const before = read()
+      document.body.setAttribute('data-dsh-jing-mobile-header', 'collapsed')
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      const mid = read()
+      const collapsed = read()
+      document.body.removeAttribute('data-dsh-jing-mobile-header')
+      await new Promise((resolve) => setTimeout(resolve, 360))
+      const after = read()
+      return {
+        before, mid, after,
+        headerTransition: getComputedStyle(header).transitionProperty,
+        leadingTransition: leading ? getComputedStyle(leading).transitionProperty : null,
+      }
+    })
+    check('390: header and sidebar opener animate between shown and collapsed states',
+      headerAnim !== null
+      && /height/.test(headerAnim.headerTransition) && /transform/.test(headerAnim.headerTransition)
+      && headerAnim.leadingTransition !== null && /opacity/.test(headerAnim.leadingTransition) && /transform/.test(headerAnim.leadingTransition)
+      && headerAnim.mid.h > 1 && headerAnim.mid.h < headerAnim.before.h - 1
+      && headerAnim.mid.opacity > 0.01 && headerAnim.mid.opacity < 0.99
+      && (headerAnim.mid.leadingOpacity === null || (headerAnim.mid.leadingOpacity > 0.01 && headerAnim.mid.leadingOpacity < 0.99))
+      && headerAnim.after.h >= headerAnim.before.h - 1 && headerAnim.after.opacity === 1
+      && (headerAnim.after.leadingOpacity === null || headerAnim.after.leadingOpacity === 1), headerAnim)
+
     await send(page, '长回答用于滚动测试', 'reply-longer')
     await page.waitForFunction(() => document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length >= 2, null, { timeout: 30000 })
     await page.waitForTimeout(600)
