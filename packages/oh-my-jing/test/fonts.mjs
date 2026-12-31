@@ -126,8 +126,8 @@ try {
       cellNumeric: cell ? cs(cell).fontVariantNumeric : null,
     }
   })
-  check('typography: balanced headings, pretty paragraphs and tighter h4 rhythm',
-    typography.h1Wrap === 'balance' && typography.pWrap === 'pretty'
+  check('typography: balanced headings, normal paragraph wrapping and tighter h4 rhythm',
+    typography.h1Wrap === 'balance' && typography.pWrap === 'wrap'
     && typography.h1Tracking === '-0.2px'
     && typography.h4Margin !== null && typography.h4Margin.top === '20px' && typography.h4Margin.bottom === '8px', typography)
   check('typography: prose fills the available column at any width (no prose max-width cap)',

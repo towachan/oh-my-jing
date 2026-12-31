@@ -11,7 +11,7 @@
 - 思考区代码与浅色 Dark Hybrid token 不受正文字体设置影响（字体族由代码字体栈控制）。
 ## 排版细节（桌面与手机共用）
 
-- 断行：Markdown 标题（`h1`–`h6`）用 `text-wrap: balance`，段落与列表项、引用用 `text-wrap: pretty`；`h1`–`h3` 加 `letter-spacing: -0.01em`；`h4`–`h6` 改为上 20px / 下 8px 间距（紧凑思考 `[data-markdown-variant="compact"]` 不套用）。
+- 断行：Markdown 标题（`h1`–`h6`）用 `text-wrap: balance`；正文段落/列表/引用保持浏览器默认换行（不启用 `text-wrap: pretty`，WebKit 对中文会提前断行造成右侧留白）；`h1`–`h3` 加 `letter-spacing: -0.01em`；`h4`–`h6` 改为上 20px / 下 8px 间距（紧凑思考 `[data-markdown-variant="compact"]` 不套用）。
 - 链接：Markdown 链接与 fileLink 使用 `--dsw-alias-link`，下划线用其 55% 透明混色（覆盖宿主默认的 `color: inherit`），明暗主题各自取主题 link 色。
 - 数字：Markdown 表格单元格、消息时间 `[data-clock]`、运行行 `[data-dsh-jing-composer-status]`、底栏统计、会话信息 sheet、session activity 时间元信息使用 `font-variant-numeric: tabular-nums`。
 - 测试：`test/fonts.mjs`（桌面排版计算值、正文限宽与代码满宽、等宽数字）与 `test/mobile.mjs`（手机段落 pretty、标题 balance、表格 tabular-nums）；断行属性为渐进增强，旧浏览器自动回退。

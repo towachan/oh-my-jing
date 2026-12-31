@@ -479,8 +479,8 @@ try {
     check('390: header tab row stays on one line and scrolls horizontally', chat.tabs !== null
       && chat.tabs.wrap === 'nowrap' && chat.tabs.overflowX === 'auto' && chat.tabs.touchAction === 'pan-x'
       && chat.tabsRow === 'nowrap', chat)
-    check('390: markdown paragraphs use pretty wrapping without narrowing the phone column',
-      chat.mdPWrap === 'pretty' && chat.mdPW !== null && chat.mdW !== null && chat.mdPW === chat.mdW
+    check('390: markdown paragraphs keep normal wrapping without narrowing the phone column',
+      chat.mdPWrap === 'wrap' && chat.mdPW !== null && chat.mdW !== null && chat.mdPW === chat.mdW
       && chat.clockNumeric === 'tabular-nums', chat)
 
     mock.setScenario('mobile-table')

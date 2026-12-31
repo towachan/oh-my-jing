@@ -4427,15 +4427,13 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
   --dsw-font-markdown-table: var(--dsw-font-markdown-table-font-weight) var(--dsw-font-markdown-table-font-size) / var(--dsw-font-markdown-table-line-height) var(--dsh-jing-font-prose);
 }
 
-/* Typography pass: balanced short headings, prettier paragraph rag, tighter
-   heading hierarchy, restored link colour and tabular numerals for time/stat
-   readouts. All are progressive CSS refinements; older browsers and compact
-   thinking markdown keep their previous behaviour. */
+/* Typography pass: balanced short headings, tighter heading hierarchy,
+   restored link colour and tabular numerals for time/stat readouts. Prose
+   itself keeps the browser's normal line breaking (WebKit's CJK pretty wrap
+   leaves a ragged right edge). All are progressive CSS refinements; older
+   browsers and compact thinking markdown keep their previous behaviour. */
 body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(h1, h2, h3, h4, h5, h6) {
   text-wrap: balance;
-}
-body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(p, li, blockquote, dd) {
-  text-wrap: pretty;
 }
 body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(h1, h2, h3) {
   letter-spacing: -0.01em;

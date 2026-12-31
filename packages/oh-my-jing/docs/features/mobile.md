@@ -21,7 +21,7 @@
 - **思考块与补充信息高度**：手机端展开的已完成思考正文按 `--dsh-jing-m-content-max`（`min(40dvh, 260px)`）限高并在块内滚动（`overflow-y:auto`、`overscroll-behavior:contain`）；运行中 stepped 思考流窗口由 `installReasoningStream` 同步采用 `min(280, 40% 可视高度, 260)`；session-activity 展开的来源分组取 `min(--dsh-design-session-group-max, --dsh-jing-m-content-max)`，子条目详情 `.session-activity-lines` 取 `min(200px, --dsh-jing-m-content-max)`；桌面端维持 280px/`min(260px,35vh)`。
 - **触控**：添加/发送/停止 28→32px（圆角 9px），`_trigger` 最小高 32px；输入胶囊右侧留白与双主按钮左移同步调整。
 - **线绘**：活跃会话隐藏主内容 `::after` 线绘（首屏 hero 与侧栏保留）。
-- **排版细节**：Markdown 标题 balance、段落 pretty、h1–h3 字距、h4–h6 20/8 间距与等宽数字；Markdown 链接取主题 link 色在桌面/手机共用；正文不设额外行宽上限，跟随列宽铺满（详见 [fonts.md](fonts.md)）。
+- **排版细节**：Markdown 标题 balance、h1–h3 字距、h4–h6 20/8 间距与等宽数字；Markdown 链接取主题 link 色在桌面/手机共用；正文不设额外行宽上限，也不启用 `text-wrap: pretty`（WebKit 中文会产生行尾留白），段落跟随列宽正常铺满（详见 [fonts.md](fonts.md)）。
 - **过程条目紧凑**：turn 标题 33→28px、activity 标题 32→24px + 上距 16→8；思考/运行/上下文行高 24→20px、成员间距 4→2px；折叠思考根 `[data-variant="think"]:not([data-expanded])` 24→20px；思考正文 padding 4/22→2/16px、compact Markdown 段距 4→2px；展开正文左侧保持 2px secondary 竖线。
 - **横屏短屏**（≤480 高）：列 padding 8/14px、active seat 8/8、隐藏 `[data-composer-dock]`、标题栏 header 与 tabs 收紧（844×390 下 header 68、seat 96、面板可见高度 160px）。
 - **运行态面板与间距**：手机端压缩对话列底 padding/外边距与 composer seat 顶部留白（列 `padding-bottom:6px`、`margin-bottom:4px`，seat `padding-top:4px`）；面板底部按实际运行行/输入卡顶边计算（运行行上方 8px、输入卡上方 8px），仅在对话列底部距该边界 ≤120px 时延伸到边界，短内容仍保持**内容高度**，不撑出大块空面板。保留 `[data-chat-following-tail]` 的 `overflow-y: visible` 使临近延伸的面板可见。
