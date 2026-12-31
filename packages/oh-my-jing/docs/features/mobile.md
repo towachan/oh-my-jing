@@ -55,5 +55,5 @@
 
 - 横屏多行输入展开：不做（并入 [plan.md](../plans/plan.md) 的非目标「横屏键盘 composer 压实」）。
 - PWA/standalone 与 iOS 真机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area 刘海/Home Indicator、iOS/Android 键盘与地址栏伸缩、后台恢复滚动仍待真机验收（见 [测试指南](../guides/testing.md#手机真机验收)）。
-- 去桌面化第一批已全部落地；第二批 HIG 小项 1–6 已完成（触控热区、echo-jing 提示常驻、键盘类型、图片灯箱缩放、四键会话跳转、长会话性能测量评估）；历史排期与实现记录见 [手机端适配计划归档](../archive/plan-2026-12-mobile.md)。
+- 去桌面化第一批已全部落地；第二批 HIG 小项 1–6 已收尾（触控热区、echo-jing 提示常驻、键盘类型、图片灯箱缩放、四键会话跳转、长会话性能测量评估；2026-12-31 后续真机修复覆盖会话活动完成上滚、回底/四键条居中、顶栏收起不推动滚动、hero 头部双侧栏按钮与底栏热区遮挡）；历史排期与实现记录见 [手机端适配计划归档](../archive/plan-2026-12-mobile.md)。
 - PWA 已知平台限制：manifest 仅单色，宿主 preference=`system` 时 Host 侧无法解析实际明暗而取亮色变体；已安装 PWA 会缓存安装期 manifest，换主题不保证即时更新启动屏；`black-translucent` 在浅色主题下不使用（回退 `default`）；iOS standalone / Android 真机状态栏与安全区仍需人工验收；WebView 同任务 `pushState` 可能丢弃历史项（显式返回/关闭按钮仍可用）。

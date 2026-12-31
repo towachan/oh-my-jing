@@ -13,7 +13,7 @@
 
 ## 未完成 / 进行中
 
-- 手机端暂缓项 13/15/16/17/18 并入下方「手机端排期」：15/17 并入第一批第 3 项，16/13/18 在第二批按序推进（后续再做）。
+- 手机端暂缓项 13/15/16/17/18 已随第一批与第二批 HIG 小项落地（15/17 并入第一批第 3 项，16/13/18 在第二批完成），移动端排期无待做项。
 - 手机端 19 剩余项（全量历史依赖补登、全量变异自检）按需。
 - 真机验收仍待人工：真实 iOS/Android 键盘与安全区（清单见 [测试指南](../guides/testing.md#手机真机验收)）。
 - 无强制待办。
@@ -21,6 +21,7 @@
 ## 手机端排期（2026-12-30；第一批已落地待真机验收，第二批 1–6 已完成）
 
 > 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。进展（2026-12-31）：第一批 S4a/S0/S1/S2/S3a+S3a-2/S3b/S3c/S4b/S4c/S5/S6 已落地（真机 iOS/Android 待验收）；真机反馈后续修复已落地（缓存命中精度与统计/模型菜单动态配色、turn-tail 间距、顶栏避让与环境按钮、设置子页滚动、对话面板满宽去框、思考/补充信息上限、顶栏过渡与去位移、输入占位符字号等，细节见 [mobile.md](../features/mobile.md)）；第二批 1–3 已落地（触控热区 ≥44×44、echo-jing 提示保留到用户操作、设置/监控/echo-jing 键盘类型提示，提交 `370d2fc`）；4 图片灯箱缩放已落地（`installLightboxZoom` + `test/lightbox.mjs`），5 四键会话跳转已落地（`installMobileSessionJump` + `test/mobile-session-jump.mjs`），6 长会话性能测量完成（40 轮/7208 节点夹具，4x 节流滚动 p95 16.8ms、单次 longtask 最大 54ms，未触发预注册阈值，不启用 `content-visibility`/毛玻璃降级；数据见 [mobile.md](../features/mobile.md) 长会话性能基线）。
+> HIG 第二批收尾（2026-12-31）：真机反馈的会话活动完成上滚、四键跳转/回底控件居中、顶栏收起推动滚动、hero 头部双侧栏按钮与底栏触控热区遮挡等已修复并补守卫测试（提交 `a91b6be`/`4d03a16`/`3319d88`/`85e6316`/`98eb977`）；第二批 1–6 无待做项，真机平台项（standalone/安全区/软键盘/返回键/状态栏）仍按测试指南人工验收。
 > 参考：Apple HIG（Designing for iOS / Materials / Color / Typography / Motion / Sheets / Settings）、[Material Design 3](https://m3.material.io/)、[Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides)（Maximize content and reduce noise / Implement natural interactions / Adapt to the form factor / Stack Drill Down）、[MDN PWA 最佳实践](https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Best_practices)、[WebKit: Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。Accessibility 相关项不在本轮范围（2026-12-30 决定）。
 > 第一批（1–6）为手机端视觉「去桌面化」，优先于第二批；第二批保留原 HIG 对照小项。序号为建议顺序。
 
