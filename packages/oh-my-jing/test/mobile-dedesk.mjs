@@ -483,6 +483,19 @@ try {
       plusMenu !== null && plusMenu.pos === 'fixed' && plusMenu.top >= plusMenu.frameTop + 56
       && plusMenu.bottom <= plusMenu.frameBottom + 1 && plusMenu.bottom <= 510 + 1 && plusMenu.overlapsLeading === false
       && plusMenu.closeInView && plusMenu.overflowY === 'auto', plusMenu)
+    const scrollLock = await page.evaluate(async () => {
+      const sc = document.querySelector('[data-conversation-scroll]')
+      const menu = document.querySelector('[data-trigger-menu]')
+      const before = sc.scrollTop
+      const style = getComputedStyle(sc).overflowY
+      const attr = document.body.hasAttribute('data-dsh-jing-host-sheet-open')
+      menu.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true, cancelable: true }))
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      const after = sc.scrollTop
+      return { before: Math.round(before), after: Math.round(after), overflowY: style, attr }
+    })
+    check('390: keyboard-open + menu locks the conversation scroll container behind it',
+      scrollLock.attr === true && scrollLock.overflowY === 'hidden' && scrollLock.before === scrollLock.after, scrollLock)
     await page.locator('[data-trigger-menu] [data-dsh-jing-host-sheet-close]').click()
     await page.waitForSelector('[data-trigger-menu]', { state: 'detached', timeout: 5000 }).catch(() => {})
     await page.evaluate(async () => {

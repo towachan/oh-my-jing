@@ -2567,7 +2567,13 @@ window.__ModuleLoader__.load({
       let state = { sheet: null }
       let ignoreHistoryPops = 0
       const listeners = new Set()
-      const emit = () => { for (const listener of listeners) { try { listener() } catch {} } }
+      const emit = () => {
+        if (typeof document !== 'undefined' && document.body !== null) {
+          if (state.sheet !== null) document.body.setAttribute('data-dsh-jing-sheet-open', '')
+          else document.body.removeAttribute('data-dsh-jing-sheet-open')
+        }
+        for (const listener of listeners) { try { listener() } catch {} }
+      }
       const canOpen = () => typeof document !== 'undefined' && document.body !== null
         && document.body.hasAttribute('data-oh-my-jing') && isPhoneViewport()
       return {
@@ -2658,6 +2664,7 @@ window.__ModuleLoader__.load({
         dispose: () => {
           const sheet = state.sheet
           state = { sheet: null }
+          if (typeof document !== 'undefined' && document.body !== null) document.body.removeAttribute('data-dsh-jing-sheet-open')
           if (sheet?.historyToken !== null && sheet?.historyToken !== undefined && typeof window !== 'undefined' && window.history !== undefined
             && window.history.state?.dshJingMobileSheet === sheet.historyToken) {
             ignoreHistoryPops += 1
@@ -2975,6 +2982,7 @@ window.__ModuleLoader__.load({
       let disposed = false
       let drag = null
       const cleanup = () => {
+        document.body.removeAttribute('data-dsh-jing-host-sheet-open')
         for (const el of document.querySelectorAll('[data-dsh-jing-host-sheet]')) {
           el.removeAttribute('data-dsh-jing-host-sheet')
           el.style.removeProperty('--dsh-jing-host-sheet-dy')
@@ -3024,6 +3032,8 @@ window.__ModuleLoader__.load({
         for (const el of document.querySelectorAll('[data-dsh-jing-host-sheet]')) {
           if (!keep.has(el)) drop(el)
         }
+        if (keep.size > 0) document.body.setAttribute('data-dsh-jing-host-sheet-open', '')
+        else document.body.removeAttribute('data-dsh-jing-host-sheet-open')
       }
       const queue = () => {
         if (!disposed && frame === 0) frame = window.requestAnimationFrame(reconcile)
@@ -3110,6 +3120,24 @@ window.__ModuleLoader__.load({
         drag = null
         cleanup()
       }
+    }
+    const installMobileSheetScrollLock = () => {
+      if (typeof document === 'undefined') return () => {}
+      const onTouchMove = (event) => {
+        if (!document.body.hasAttribute('data-dsh-jing-mobile')) return
+        if (document.querySelector('[data-dsh-jing-sheet], [data-dsh-jing-host-sheet]') === null) return
+        const target = event.target
+        if (!(target instanceof Element)) { if (event.cancelable) event.preventDefault(); return }
+        if (target.closest('.dsh-jing-sheet-head, .dsh-jing-sheet-grabber') !== null) return
+        const sheet = target.closest('[data-dsh-jing-sheet], [data-dsh-jing-host-sheet]')
+        if (sheet === null) { if (event.cancelable) event.preventDefault(); return }
+        const scroller = sheet.matches('[data-dsh-jing-sheet]') ? sheet.querySelector('[data-dsh-jing-sheet-body]') : sheet
+        if (scroller === null) { if (event.cancelable) event.preventDefault(); return }
+        const canScroll = scroller.scrollHeight > scroller.clientHeight + 1
+        if (!canScroll && event.cancelable) event.preventDefault()
+      }
+      document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false })
+      return () => document.removeEventListener('touchmove', onTouchMove, true)
     }
     const installMobileSheetHistory = (sheetStore) => {
       if (typeof window === 'undefined') return () => {}
@@ -3390,6 +3418,13 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-seat]:has([data-trigg
   will-change: auto !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+/* While any phone sheet is open, the transcript and monitor scroll containers
+   behind it must not receive touch/wheel scrolling (iOS scroll chaining). */
+body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data-dsh-jing-host-sheet-open]) [data-conversation-scroll],
+body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data-dsh-jing-host-sheet-open]) .dsh-jing-mon-scroll {
+  overflow: hidden !important;
+  overscroll-behavior: contain !important;
 }
 /* S3b: host menus and non-modal popovers become bottom sheets on phones. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
@@ -16345,6 +16380,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['mobileSheetHistory', 'on', () => [
               () => installMobileSheetHistory(mobileSheet),
+            ]],
+            ['mobileSheetScrollLock', 'on', () => [
+              installMobileSheetScrollLock,
             ]],
             ['mobileShell', 'on', () => [
               () => {
