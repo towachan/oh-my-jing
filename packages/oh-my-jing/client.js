@@ -2529,6 +2529,7 @@ window.__ModuleLoader__.load({
         easeExit: 'cubic-bezier(0.4, 0, 1, 1)',
       },
       sheet: { maxHeight: 'min(55dvh, 440px)', layer: 1050 },
+      contentMax: 'min(40dvh, 260px)',
     }
     const mobileTokensCss = () => `body[data-oh-my-jing] {
   --dsh-jing-m-space-xs: ${MOBILE_TOKENS.spacing.xs}px;
@@ -2551,6 +2552,7 @@ window.__ModuleLoader__.load({
   --dsh-jing-m-ease-exit: ${MOBILE_TOKENS.motion.easeExit};
   --dsh-jing-m-sheet-max-height: ${MOBILE_TOKENS.sheet.maxHeight};
   --dsh-jing-m-sheet-layer: ${MOBILE_TOKENS.sheet.layer};
+  --dsh-jing-m-content-max: ${MOBILE_TOKENS.contentMax};
 }`
     const isPhoneViewport = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       && window.matchMedia(MOBILE_PHONE_QUERY).matches
@@ -5521,6 +5523,23 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
   body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] {
     margin-top: 4px;
+  }
+}
+
+/* Phone scroll windows: expanded completed reasoning and session-activity lists
+   keep a viewport-relative cap instead of the desktop 280px window. Running
+   stepped reasoning already gets the same cap from installReasoningStream. */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-conversation-scroll] [data-chat-flow] [data-variant="think"][data-expanded] [class*="_thinkBody"]:not(:has([data-dsh-jing-reason-window])) {
+    max-height: var(--dsh-jing-m-content-max, min(40dvh, 260px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] .session-activity-flow-group-items[data-open] > .session-activity-flow-group-inner {
+    max-height: min(var(--dsh-design-session-group-max, 280px), var(--dsh-jing-m-content-max, min(40dvh, 260px)));
+  }
+  body[data-oh-my-jing][data-dsh-jing-mobile] .session-activity-lines {
+    max-height: min(200px, var(--dsh-jing-m-content-max, min(40dvh, 260px)));
   }
 }
 
@@ -8997,6 +9016,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       const HEIGHT_PROP = '--dsh-jing-reason-window-height'
       const STEP_LINES = 2
       const CAP_PX = 280
+      // Phones use the same viewport-relative cap as the CSS scroll windows.
+      const capPxOf = () => {
+        if (!isPhoneViewport()) return CAP_PX
+        const viewport = window.visualViewport
+        const height = viewport !== null && viewport.height > 0 ? viewport.height : window.innerHeight
+        return Math.min(CAP_PX, Math.round(height * 0.4), 260)
+      }
       const HOLD_MS = getActiveDesign().motion.reasoningHoldMs
       const STEP_MS = getActiveDesign().motion.reasoningStepMs
 
@@ -9041,8 +9067,9 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         if (state.lineHeight <= 0) state.lineHeight = lineHeightOf(state.text)
         const stepPx = Math.max(1, Math.round(state.lineHeight * STEP_LINES))
         const textHeight = state.text.offsetHeight
-        const height = Math.min(textHeight, CAP_PX)
-        return { height, capped: height >= CAP_PX, reachable: Math.max(0, textHeight - height), stepPx }
+        const cap = capPxOf()
+        const height = Math.min(textHeight, cap)
+        return { height, capped: height >= cap, reachable: Math.max(0, textHeight - height), stepPx }
       }
 
       const writeHeight = (state, measure) => {
@@ -9199,6 +9226,8 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         queue()
       }
 
+      const onResize = () => { queue() }
+
       const observer = new MutationObserver(queue)
       observer.observe(document.body, {
         childList: true,
@@ -9209,12 +9238,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
       })
       document.addEventListener('visibilitychange', onVisibility)
       reduceMotion.addEventListener('change', onReduceChange)
+      window.addEventListener('resize', onResize)
       reconcile()
 
       return () => {
         observer.disconnect()
         document.removeEventListener('visibilitychange', onVisibility)
         reduceMotion.removeEventListener('change', onReduceChange)
+        window.removeEventListener('resize', onResize)
         if (frame !== 0) cancelAnimationFrame(frame)
         for (const row of [...windows.keys()]) clearWindow(row)
       }

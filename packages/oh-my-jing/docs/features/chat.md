@@ -5,12 +5,12 @@
 ## 滚动与跟随
 
 - **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到外部插件 `dsh-chat-ux`（非本项目提供、非依赖；检测契约见 [chat-dom-contract.md](../reference/chat-dom-contract.md)）启用时让位。
-- **思考流窗口（stepped）**：展开的运行中思考正文限高 280px 并滚动最新行；`prefers-reduced-motion: reduce` 时仍保留高度上限，只关闭步进动画。
+- **思考流窗口（stepped）**：展开的运行中思考正文限高 280px 并滚动最新行（手机端 `min(280px, 40% 可视高度, 260px)`；已完成的展开思考正文在手机端同样按 `min(40dvh, 260px)` 块内滚动）；`prefers-reduced-motion: reduce` 时仍保留高度上限，只关闭步进动画。
 - **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行锚定在对话区顶部下方 12px（避免贴着顶部栏；可用 CSS 变量 `--dsh-jing-answer-anchor-gap` 调整 0–96px）；用户滚动即释放。
 
 ## 折叠与摘要
 
-- **chat-fold / reasoningDisplay**：思考行运行中自动展开、结束后自动收起；三档 `stepped`（两行步进）/`continuous`/`collapsed`；思考流 280px 裁切窗口（2 行/步、840ms 节奏）；过程组自动折叠与摘要（计数分项 160ms 滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；宿主折叠动画、FLIP 与滚动位置补偿。
+- **chat-fold / reasoningDisplay**：思考行运行中自动展开、结束后自动收起；三档 `stepped`（两行步进）/`continuous`/`collapsed`；思考流 280px 裁切窗口（手机端 min(280px, 40% 可视高度, 260px)；2 行/步、840ms 节奏）；过程组自动折叠与摘要（计数分项 160ms 滚动，放不下转紧凑式）；长消息折叠（320px + 渐隐 + 展开全文/收起）；宿主折叠动画、FLIP 与滚动位置补偿。
 - **process-column（opt-in）**：设置「过程行布局」平铺（默认）/ 单列；单列把展开过程组画成 1px 边框 + 8px 圆角卡片，行间 0.5px 分隔线；手机端保持 36px 行节奏与无缝分隔（不套用平铺模式的 20px 紧凑行/2px 成员间距）；纯 CSS + body 属性，不改宿主 DOM。
 - **手机端过程条目**：≤560px 下 turn/activity 标题、思考/运行/上下文行高与间距收紧（见 [mobile.md](mobile.md)）。
 

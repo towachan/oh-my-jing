@@ -182,6 +182,68 @@ try {
   }, undefined, { timeout: 15000 }).then(() => true).catch(() => false)
   check('parent groups collapse when the assistant answer starts outputting (still streaming)', collapsedAtOutputStart)
   await context.close()
+
+  // Phone: expanded source groups and detail code lines use the phone height cap.
+  {
+    const mobileItems = Array.from({ length: 16 }, (_, index) => ({
+      id: `m-${index}`, source: 'alpha', status: 'done', text: `工具检查 ${index}`,
+      time: now - 50000 + index, description: ['模式: 自动放行'],
+      lines: Array.from({ length: 20 }, (_, n) => n === 0 ? `第 1 行详情 ${'x'.repeat(220)}` : `第 ${n + 1} 行详情`), turn: 1,
+    }))
+    await fetch(`${mock.url}/__scenario`, { method: 'POST', body: JSON.stringify({ scenario: { holdMs: 5000, text: ['开始输出。', '继续输出。'], pieceDelayMs: 400 } }) })
+    const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'zh-CN', colorScheme: 'dark' })
+    const mobilePage = await mobileContext.newPage()
+    mobilePage.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+    mobilePage.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`))
+    await mobilePage.route('**/session-activity/list', async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}')
+      const payload = body.payload ?? {}
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        type: 'server-response', rpcId: body.rpcId,
+        result: { ok: true, value: { sessionId: payload.sessionId ?? 'x', revision: 1, runId: 'groups-mobile', turnKey: '1:1000', items: mobileItems } },
+      }) })
+    })
+    await mobilePage.goto(host.url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await mobilePage.waitForSelector('[data-composer-input]', { timeout: 60000 })
+    await mobilePage.waitForTimeout(400)
+    await mobilePage.evaluate(() => document.querySelector('[data-composer-input]')?.focus())
+    await mobilePage.keyboard.type('手机端补充信息高度')
+    const mobilePrimary = mobilePage.locator('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+    if (await mobilePrimary.count() > 0) await mobilePrimary.first().click()
+    else await mobilePage.locator('[data-composer-card] button[class*="_primary"]').first().click()
+    await mobilePage.waitForSelector('.session-activity-flow', { timeout: 20000 })
+    await mobilePage.waitForTimeout(600)
+    const mobileGroup = await mobilePage.evaluate(() => {
+      const group = document.querySelector('.session-activity-flow-group[data-session-activity-group="alpha"]')
+      const inner = group?.querySelector('.session-activity-flow-group-inner')
+      return {
+        open: group?.querySelector('.session-activity-flow-group-items')?.hasAttribute('data-open') ?? false,
+        inner: inner ? {
+          maxHeight: getComputedStyle(inner).maxHeight,
+          clientHeight: inner.clientHeight,
+          scrollHeight: inner.scrollHeight,
+          overflowY: getComputedStyle(inner).overflowY,
+        } : null,
+      }
+    })
+    const childSummary = mobilePage.locator('.session-activity-flow-group[data-session-activity-group="alpha"] .session-activity-flow-group-items .session-activity-flow-summary').first()
+    if (await childSummary.count() > 0) { await childSummary.click(); await mobilePage.waitForTimeout(300) }
+    const mobileLines = await mobilePage.evaluate(() => {
+      const lines = document.querySelector('.session-activity-lines')
+      return lines ? {
+        maxHeight: getComputedStyle(lines).maxHeight,
+        clientHeight: lines.clientHeight,
+        scrollHeight: lines.scrollHeight,
+      } : null
+    })
+    check('phone session-activity group and detail lines use the phone height cap',
+      mobileGroup.open === true && mobileGroup.inner !== null
+      && mobileGroup.inner.maxHeight === '260px' && mobileGroup.inner.overflowY === 'auto'
+      && mobileGroup.inner.scrollHeight > mobileGroup.inner.clientHeight + 40
+      && mobileLines !== null && mobileLines.maxHeight === '200px'
+      && mobileLines.scrollHeight > mobileLines.clientHeight, { mobileGroup, mobileLines })
+    await mobileContext.close()
+  }
 } catch (error) {
   console.error('ERROR', error.message)
   checks.push({ name: 'run', ok: false, detail: error.message })

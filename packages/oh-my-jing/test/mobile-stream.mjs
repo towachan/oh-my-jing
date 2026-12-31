@@ -59,8 +59,44 @@ try {
       return info !== null && info.capped === true
     }, 12000)
     const info = await readReasonWindow(page)
-    check(`${label}: expanded thinking keeps its mobile height cap`, info !== null && info.capped === true && info.textHeight > info.height && info.height <= 300, info)
+    check(`${label}: expanded thinking keeps its phone height cap`, info !== null && info.capped === true && info.textHeight > info.height && info.height > 240 && info.height <= 264, info)
     if (label === 'reduce') check('reduce: stepping transition is disabled', info !== null && info.transition === '0s', info)
+    await context.close()
+  }
+
+  // Completed (non-streaming) expanded thinking uses the same phone cap and
+  // scrolls inside the block instead of growing with the transcript.
+  {
+    await fetch(mock.url + '/__scenario', { method: 'POST', body: JSON.stringify({ name: 'thinking-long' }) })
+    const { context, page } = await open()
+    await send(page, '手机已完成思考高度限制')
+    await page.waitForFunction(() => (
+      document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length > 0
+      && document.querySelectorAll('[data-chat-running]').length === 0
+    ), undefined, { timeout: 30000 })
+    await page.waitForTimeout(600)
+    const turnToggle = page.locator('[data-chat-flow-kind="turn-process"] button[aria-expanded]').first()
+    if (await turnToggle.count() > 0) { await turnToggle.click(); await page.waitForTimeout(400) }
+    const groupToggle = page.locator('[data-step-process] button[data-process-activity]').first()
+    if (await groupToggle.count() > 0 && await groupToggle.isVisible()) { await groupToggle.click(); await page.waitForTimeout(400) }
+    const thinkRow = page.locator('[data-variant="think"] [data-disclosure-row]').first()
+    if (await thinkRow.count() > 0 && await thinkRow.isVisible()) { await thinkRow.click(); await page.waitForTimeout(500) }
+    const done = await page.evaluate(() => {
+      const row = document.querySelector('[data-variant="think"][data-expanded]')
+      const body = row?.querySelector('[class*="_thinkBody"]')
+      if (!body) return null
+      const cs = getComputedStyle(body)
+      return {
+        height: Math.round(body.getBoundingClientRect().height),
+        clientHeight: body.clientHeight,
+        scrollHeight: body.scrollHeight,
+        maxHeight: cs.maxHeight,
+        overflowY: cs.overflowY,
+      }
+    })
+    check('completed expanded thinking uses the phone height cap and scrolls internally',
+      done !== null && done.maxHeight === '260px' && done.overflowY === 'auto'
+      && done.scrollHeight > done.clientHeight + 100 && done.height >= 200 && done.height <= 280, done)
     await context.close()
   }
 
