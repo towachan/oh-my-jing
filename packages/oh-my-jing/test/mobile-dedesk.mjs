@@ -612,6 +612,55 @@ try {
       home.page === 'home' && home.entries.length === 10 && home.entries.includes('fonts') && home.entries.includes('monitor')
       && home.categories.length === 3 && home.tabsDisplay === 'none' && home.docW <= home.vw && home.rootSw <= home.rootCw + 1, home)
 
+    const scrollProbe = await page.evaluate(() => {
+      const findScroller = () => {
+        let el = document.querySelector('.dsh-jing-settings')?.parentElement ?? null
+        while (el !== null) {
+          const cs = getComputedStyle(el)
+          if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') return el
+          el = el.parentElement
+        }
+        return document.scrollingElement
+      }
+      const scroller = findScroller()
+      scroller.scrollTop = 120
+      return Math.round(scroller.scrollTop)
+    })
+    await page.locator('[data-dsh-jing-settings-entry="debug"]').click()
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'debug', null, { timeout: 5000 })
+    await page.waitForTimeout(160)
+    const subScroll = await page.evaluate(() => {
+      let el = document.querySelector('.dsh-jing-settings')?.parentElement ?? null
+      while (el !== null) {
+        const cs = getComputedStyle(el)
+        if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') return Math.round(el.scrollTop)
+        el = el.parentElement
+      }
+      return -1
+    })
+    await page.evaluate(() => {
+      let el = document.querySelector('.dsh-jing-settings')?.parentElement ?? null
+      while (el !== null) {
+        const cs = getComputedStyle(el)
+        if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') { el.scrollTop = 260; return }
+        el = el.parentElement
+      }
+    })
+    await page.locator('[data-dsh-jing-settings-back]').click()
+    await page.waitForFunction(() => document.querySelector('.dsh-jing-settings')?.getAttribute('data-dsh-jing-mobile-page') === 'home', null, { timeout: 5000 })
+    await page.waitForTimeout(160)
+    const homeRestored = await page.evaluate(() => {
+      let el = document.querySelector('.dsh-jing-settings')?.parentElement ?? null
+      while (el !== null) {
+        const cs = getComputedStyle(el)
+        if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') return Math.round(el.scrollTop)
+        el = el.parentElement
+      }
+      return -1
+    })
+    check('390 settings: subpage opens at the top and back restores the outer list scroll position',
+      subScroll === 0 && Math.abs(homeRestored - scrollProbe) <= 2, { scrollProbe, subScroll, homeRestored })
+
     await page.locator('[data-dsh-jing-settings-entry="fonts"]').click()
     await page.waitForTimeout(200)
     const sub = await page.evaluate(() => {

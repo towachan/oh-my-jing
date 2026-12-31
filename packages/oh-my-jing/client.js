@@ -7942,10 +7942,26 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         const [tab, setTab] = React.useState('appearance')
         const [phoneSettings, setPhoneSettings] = React.useState(() => isPhoneViewport())
         const [mobilePage, setMobilePage] = React.useState('home')
+        const settingsRootRef = React.useRef(null)
         const mobileSettingsTokenRef = React.useRef(null)
         const mobilePageRef = React.useRef('home')
+        const mobileHomeScrollRef = React.useRef(0)
+        const mobilePendingScrollRef = React.useRef(null)
         mobilePageRef.current = mobilePage
+        const settingsScroller = () => {
+          const root = settingsRootRef.current
+          let el = root !== null ? root.parentElement : null
+          while (el !== null) {
+            const style = window.getComputedStyle(el)
+            if (style.overflowY === 'auto' || style.overflowY === 'scroll') return el
+            el = el.parentElement
+          }
+          return document.scrollingElement ?? document.documentElement
+        }
         const openMobileGroup = (groupId) => {
+          const scroller = settingsScroller()
+          mobileHomeScrollRef.current = scroller ? scroller.scrollTop : 0
+          mobilePendingScrollRef.current = 'subpage'
           setMobilePage(groupId)
           if (typeof window === 'undefined' || window.history === undefined || typeof window.history.pushState !== 'function') return
           const token = nextMobileHistoryToken('oh-my-jing-settings')
@@ -7960,6 +7976,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             return
           }
           mobileSettingsTokenRef.current = null
+          mobilePendingScrollRef.current = 'home'
           setMobilePage('home')
         }
         const cleanupMobileHistory = () => {
@@ -7984,6 +8001,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             if (token === null || mobilePageRef.current === 'home') return
             if (event.state !== null && typeof event.state === 'object' && event.state.dshJingSettingsPage === token) return
             mobileSettingsTokenRef.current = null
+            mobilePendingScrollRef.current = 'home'
             setMobilePage('home')
           }
           window.addEventListener('popstate', onPopState)
@@ -8004,6 +8022,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           const timer = window.setTimeout(() => { cleanupMobileHistory() }, 150)
           return () => window.clearTimeout(timer)
         }, [phoneSettings])
+        React.useEffect(() => {
+          if (!phoneSettings) return
+          const pending = mobilePendingScrollRef.current
+          if (pending === null) return
+          mobilePendingScrollRef.current = null
+          const scroller = settingsScroller()
+          if (scroller === null) return
+          if (pending === 'subpage') scroller.scrollTop = 0
+          else if (pending === 'home') scroller.scrollTop = mobileHomeScrollRef.current
+        }, [mobilePage, phoneSettings])
         const [, setThemeRevision] = React.useState(0)
         const [themeEditor, setThemeEditor] = React.useState(null)
         React.useEffect(() => {
@@ -8395,7 +8423,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
               }, `‹ ${t('mobileSettingsBack')}`),
               h('span', { className: 'dsh-jing-mobile-settings-subtitle' }, t(activeMobileGroup.titleKey)))
           : null
-        return h('div', { className: 'dsh-jing-settings', 'data-settings-tab': tab, 'data-dsh-jing-mobile-page': phoneSettings ? mobilePage : undefined },
+        return h('div', { ref: settingsRootRef, className: 'dsh-jing-settings', 'data-settings-tab': tab, 'data-dsh-jing-mobile-page': phoneSettings ? mobilePage : undefined },
           h('div', { className: 'dsh-jing-settings-head' },
             h('h2', { className: 'dsh-jing-settings-title' }, t('title')),
             h('p', { className: 'dsh-jing-settings-desc' }, t('desc'))),
