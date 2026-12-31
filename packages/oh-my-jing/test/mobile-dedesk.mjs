@@ -131,6 +131,20 @@ try {
     })
     check('390: phone content panel drops backdrop blur while header keeps material',
       glass !== null && glass.panel === 'none' && glass.header !== 'none', glass)
+    const panelShape = await page.evaluate(() => {
+      const panel = document.querySelector('.dsh-jing-flow-panel')
+      const col = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')
+      if (!panel || !col) return null
+      const r = panel.getBoundingClientRect(); const cs = getComputedStyle(panel)
+      return {
+        vw: innerWidth, x: Math.round(r.x), w: Math.round(r.width), right: Math.round(r.right),
+        colW: Math.round(col.getBoundingClientRect().width),
+        border: cs.borderTopWidth, radius: cs.borderTopLeftRadius,
+      }
+    })
+    check('390: conversation panel is full-bleed without a rounded frame',
+      panelShape !== null && panelShape.x === 0 && Math.abs(panelShape.w - panelShape.colW) <= 1
+      && panelShape.right >= panelShape.vw - 8 && panelShape.border === '0px' && panelShape.radius === '0px', panelShape)
     const surfaceGlass = await page.evaluate(() => {
       const el = document.createElement('div')
       el.setAttribute('data-dsh-jing-question-surface', '')

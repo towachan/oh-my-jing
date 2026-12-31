@@ -49,6 +49,7 @@ const readLayout = (page) => page.evaluate(() => {
   const R = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, right: b.right, bottom: b.bottom } }
   const cs = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el) : null }
   const panel = R('.dsh-jing-flow-panel'); const card = R('[data-composer-card]'); const dock = R('[data-composer-dock]'); const status = R('[data-dsh-jing-composer-status]')
+  const panelEl = document.querySelector('.dsh-jing-flow-panel'); const panelCs = panelEl ? getComputedStyle(panelEl) : null
   const seat = R('[data-composer-seat]')
   const pill = R('[data-composer-card][data-dsh-jing-composer="conversation"] > [data-input-scroll]')
   const colEl = document.querySelector('[data-conversation-scroll] [data-chat-flow]:not([data-step-process-content])')
@@ -89,6 +90,7 @@ const readLayout = (page) => page.evaluate(() => {
   return {
     vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth,
     panel: norm(panel), card: norm(card), dock: norm(dock), status: norm(status), seat: norm(seat),
+    panelBorder: panelCs?.borderTopWidth ?? null, panelRadius: panelCs?.borderTopLeftRadius ?? null,
     pill: norm(pill), sendBtn: norm(primaryRect),
     colWidth: colEl ? Math.round(colEl.getBoundingClientRect().width) : null, colPadL: col?.paddingLeft ?? null, colPadR: col?.paddingRight ?? null,
     activityDisplay: activity?.display ?? null, usageDisplay: usage?.display ?? null,
@@ -124,9 +126,11 @@ try {
       && m.addSize.w >= 32 && m.addSize.h >= 32 && m.primarySize.w >= 32 && m.primarySize.h >= 32
       && m.triggerSize.h >= 32, { add: m.addSize, primary: m.primarySize, trigger: m.triggerSize })
     check('390: no horizontal page overflow', m.docW <= m.vw, m)
-    check('390: panel aligns with input card', m.panel !== null && m.card !== null
-      && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
-      && m.colPadL === '14px' && m.colPadR === '14px', m)
+    check('390: conversation panel is full-bleed without a frame', m.panel !== null && m.card !== null
+      && m.panel.x === 0 && m.colWidth !== null && Math.abs(m.panel.w - m.colWidth) <= 1
+      && m.panelBorder === '0px' && m.panelRadius === '0px'
+      && m.colPadL === '16px' && m.colPadR === '16px'
+      && m.card.x >= 12 && m.card.right <= m.vw - 12, m)
     check('390: composer keeps bottom room with dock hidden on phones', m.card !== null && m.dockDisplay === 'none'
       && m.vh - m.card.bottom >= 12 && m.card.bottom <= m.vh, m)
     check('390: send button is centred in the input pill', m.pill !== null && m.sendBtn !== null
@@ -252,9 +256,10 @@ try {
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('320: no horizontal page overflow', m.docW <= m.vw, m)
-    check('320: panel aligns with card and content keeps usable width', m.panel !== null && m.card !== null
-      && Math.abs(m.panel.x - m.card.x) <= 1 && Math.abs(m.panel.right - m.card.right) <= 1
-      && m.colWidth !== null && m.colWidth - 28 >= 240, m)
+    check('320: conversation panel is full-bleed without a frame and content keeps usable width', m.panel !== null
+      && m.panel.x === 0 && m.colWidth !== null && Math.abs(m.panel.w - m.colWidth) <= 1
+      && m.panelBorder === '0px' && m.panelRadius === '0px'
+      && m.colPadL === '16px' && m.colPadR === '16px' && m.colWidth - 32 >= 240, m)
     check('320: composer keeps bottom room with dock hidden on phones', m.card !== null && m.dockDisplay === 'none'
       && m.vh - m.card.bottom >= 10 && m.card.bottom <= m.vh, m)
     check('320: message actions do not overlap timestamp or overflow row', m.actionOverlap === false && m.actionOverflow === false, m)
@@ -271,7 +276,8 @@ try {
     await page.waitForTimeout(600)
     const m = await readLayout(page)
     check('390 dark: panel/footer basics hold in dark theme', m.panel !== null && m.card !== null && m.dockDisplay === 'none'
-      && Math.abs(m.panel.x - m.card.x) <= 1 && m.vh - m.card.bottom >= 12 && m.card.bottom <= m.vh, m)
+      && m.panel.x === 0 && m.panelBorder === '0px' && m.panelRadius === '0px'
+      && m.vh - m.card.bottom >= 12 && m.card.bottom <= m.vh, m)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-dark-chat.png') })
     await context.close()
   }

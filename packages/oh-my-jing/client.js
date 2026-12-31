@@ -3586,6 +3586,8 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     backdrop-filter: var(--dsh-jing-m-content-blur, none);
     box-shadow: var(--dsh-jing-m-content-shadow, none);
     background-color: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base));
+    border-width: 0;
+    border-radius: 0;
   }
   body[data-oh-my-jing][data-dsh-jing-mobile][data-ds-dark-theme] .dsh-jing-flow-panel {
     background-color: var(--dsh-jing-panel-surface, var(--dsw-alias-bg-layer-1));
@@ -5371,12 +5373,13 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
    message action row room at 320px. */
 @media (max-width: 560px) {
   body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
-    width: calc(100% + 32px);
+    --dsh-jing-m-flow-bleed: calc(var(--dsh-composer-side-clearance, 16px) + 16px);
+    width: calc(100% + 2 * var(--dsh-jing-m-flow-bleed));
     max-width: none;
-    margin-left: -16px;
-    margin-right: -16px;
+    margin-left: calc(-1 * var(--dsh-jing-m-flow-bleed));
+    margin-right: calc(-1 * var(--dsh-jing-m-flow-bleed));
     margin-bottom: 4px;
-    padding: 12px 14px 6px;
+    padding: 12px 16px 6px;
   }
   body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
     padding-top: 4px;
@@ -5497,6 +5500,11 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
    keeps a useful viewport; drop the stats dock and bottom seat padding. */
 @media (orientation: landscape) and (max-height: 480px) {
   body[data-oh-my-jing] [data-conversation-scroll] [data-chat-flow]:not([data-step-process-content]) {
+    --dsh-jing-m-flow-bleed: calc(var(--dsh-composer-side-clearance, 16px) + 16px);
+    width: calc(100% + 2 * var(--dsh-jing-m-flow-bleed));
+    max-width: none;
+    margin-left: calc(-1 * var(--dsh-jing-m-flow-bleed));
+    margin-right: calc(-1 * var(--dsh-jing-m-flow-bleed));
     padding: 8px 20px 14px;
   }
   body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat] {
