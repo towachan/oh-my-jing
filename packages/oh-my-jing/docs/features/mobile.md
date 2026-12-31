@@ -43,9 +43,17 @@
 - **运行行长活动词**：镜像运行行文本 `.dsh-jing-composer-status-text` 为 flex 行（`flex:1 1 auto`），前缀/后缀固定、活动词 `flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis`；长活动词（如「正在运行命令：…」）在剩余宽度内收缩并自带省略号。
 - **测试**：覆盖见 [测试指南](../guides/testing.md)（mobile / mobile-stream / system-monitor-mobile / process-column 等）；真机读数可用设置「调试 → 显示调试读数」或地址后加 `#oh-my-jing-debug` 的页面内 HUD。
 
+## 长会话性能基线（2026-12-31 测量，未改行为）
+
+- **预注册阈值**（测量前定下，先量后改）：4x CPU 节流下滚动 rAF p95 > 24ms，或单次操作 longtask > 100ms，才启用候选优化（子块 `content-visibility: auto` 或手机档降低/关闭毛玻璃）。
+- **夹具与脚本**：390×844 手机视口、DSH 0.4.1-alpha.1、Chromium + CDP `Emulation.setCPUThrottlingRate(4)`；mock-llm 合成 40 轮会话（每轮 1 条用户消息 + 1 条脚本回复：思考 + 两段正文 + 16 行 TypeScript 代码块 + 1 张测试图），重载后经宿主 `[data-chat-history] button` 加载完所有更早页；实测 `[data-chat-flow-kind]` 204 项（user 40、assistant-step 80、turn-process 40、turn-tail 40 等）、DOM 节点 7208、滚动高度 64001px（可视高 844px）、`pre` 40、`img` 40。脚本固定 120 步滚到底再 120 步回顶，rAF 帧间隔 + `PerformanceObserver('longtask')`，每档 5 次取中位数；另测首轮过程组展开与会话信息 sheet 打开。
+- **结果（5 次中位数）**：无节流：滚动 rAF p50 16.7ms / p95 16.8ms / max 16.8ms，longtask 0；过程组展开 ready 2ms，longtask 0；会话信息 sheet ready 21ms，longtask 0。4x 节流：滚动 p50 16.7ms / p95 16.8ms / max 33.3ms，longtask 0；过程组展开 ready 7ms，longtask 1 次 × 54ms；会话信息 sheet ready 70ms，longtask 1 次 × 53ms。
+- **毛玻璃命中盘点**：活跃会话里实际生效的 `backdrop-filter` 仅控件层 1–2 个节点——浅色：输入卡 seat `blur(20px)`（383×116）与输入卡 `blur(20px) saturate(1.8)`（351×100）；暗色：仅输入卡 `blur(20px) saturate(1.5)`（351×100）。内容层此前已去毛玻璃，旧文案“38 处”是 CSS 声明数，不是活跃会话命中数。
+- **结论与下一步**：4x 节流下滚动 p95 16.8ms（阈值 24ms）、单次 longtask 最大 54ms（阈值 100ms），均未触发阈值；因此**不启用** `content-visibility: auto`、不降毛玻璃，保持现状。未来若低端真机或更大节点数实测超过阈值，再按候选分别评估并回归滚动跟随、面板延伸与高度估算。
+
 ## 已知限制与暂缓
 
 - 横屏多行输入展开：不做（并入 [plan.md](../plans/plan.md) 的非目标「横屏键盘 composer 压实」）。
 - PWA/standalone 与 iOS 真机未覆盖：现有 e2e 为 Playwright Chromium + WebKit 的视口模拟（`isMobile`/`hasTouch`，含 `reducedMotion`），不等同于 iOS 主屏 PWA；真实 standalone、safe-area 刘海/Home Indicator、iOS/Android 键盘与地址栏伸缩、后台恢复滚动仍待真机验收（见 [测试指南](../guides/testing.md#手机真机验收)）。
-- 去桌面化第一批已全部落地；第二批 HIG 小项 1–5（触控热区、echo-jing 提示常驻、键盘类型、图片灯箱缩放、四键会话跳转）已落地，6（长会话性能评估）待做；历史排期与实现记录见 [手机端适配计划归档](../archive/plan-2026-12-mobile.md)。
+- 去桌面化第一批已全部落地；第二批 HIG 小项 1–6 已完成（触控热区、echo-jing 提示常驻、键盘类型、图片灯箱缩放、四键会话跳转、长会话性能测量评估）；历史排期与实现记录见 [手机端适配计划归档](../archive/plan-2026-12-mobile.md)。
 - PWA 已知平台限制：manifest 仅单色，宿主 preference=`system` 时 Host 侧无法解析实际明暗而取亮色变体；已安装 PWA 会缓存安装期 manifest，换主题不保证即时更新启动屏；`black-translucent` 在浅色主题下不使用（回退 `default`）；iOS standalone / Android 真机状态栏与安全区仍需人工验收；WebView 同任务 `pushState` 可能丢弃历史项（显式返回/关闭按钮仍可用）。
