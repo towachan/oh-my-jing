@@ -360,6 +360,7 @@ export async function startMockLlm({ port = 0, log = null } = {}) {
   let scenario = SCENARIOS[scenarioName]
   let conversation = 0
   const requests = []
+  const TEST_IMAGE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#2e7d6f"/><circle cx="400" cy="300" r="150" fill="#fff"/><text x="400" y="315" text-anchor="middle" font-size="48" fill="#2e7d6f">test</text></svg>'
 
   const server = http.createServer((req, res) => {
     const chunks = []
@@ -367,6 +368,11 @@ export async function startMockLlm({ port = 0, log = null } = {}) {
     req.on('end', () => {
       const body = Buffer.concat(chunks).toString('utf8')
       const url = req.url ?? '/'
+      if (req.method === 'GET' && url === '/__test-image.svg') {
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store', 'access-control-allow-origin': '*' })
+        res.end(TEST_IMAGE_SVG)
+        return
+      }
       if (url.startsWith('/__scenario') && req.method === 'POST') {
         try {
           const parsed = JSON.parse(body || '{}')

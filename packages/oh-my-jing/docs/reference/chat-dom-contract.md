@@ -148,6 +148,10 @@
 | Lexical 输入框内部：`[data-composer-input]` 的 `__lexicalEditor`（`registerCommand`/`dispatchCommand`、`_commands` Map 中 `command.type` 为 `KEY_ENTER_COMMAND`/`INSERT_LINE_BREAK_COMMAND`）、`[data-trigger-menu]` | 手机回车换行（`mobileEnterNewline` 默认 true）：普通 Enter 前置改派换行；Ctrl/Cmd/Alt/Shift、IME 组字、候选菜单打开交回宿主；找不到命令静默退回宿主 Enter 行为 | 非公开内部形状，宿主升级需复核；守卫：`test/mobile.mjs` 390 enter 两条、`mobile-stream.mjs` / `system-monitor-mobile.mjs` 点发送按钮提交 |
 | 自有 HUD 标记：`.dsh-jing-debug-hud` / `.dsh-jing-debug-hud-close` / `#oh-my-jing-debug`、prefs `debugHud` | 调试读数浮层（最宽 `min(64vw, 280px)`，top/max-height 跟随 `--dsh-jing-vv-top/height`）；关闭按钮同步 `debugHud=false` 并清 hash 标记 | 0.4.0-alpha.2 运行态；守卫：`test/mobile.mjs` 390 debug HUD 三条 |
 
+## 图片灯箱增强（宿主 ImageLightbox，0.4.1-alpha.1 核对）
+
+宿主 `ImageLightbox` 是 `createPortal(..., document.body)` 的 `div[role="dialog"][aria-modal="true"]`（`.backdrop` > `.stage` > `.mask[aria-hidden="true"]` + `img.image` + `button.close`），无 data 属性和缩放 API。主题用 `body > div[role="dialog"][aria-modal="true"]:not([data-dsh-jing-sheet]):not([data-shortcut-modal])` 结构探测并加 `data-dsh-jing-lightbox`，在该 dialog 上 capture 监听 pointer/wheel/mousedown（拦截 mask 的 mousedown 关闭与自定义单击/拖拽冲突），对 `img[class*="_image"]` 写 `transform: translate3d(...) scale(...)`（`transform-origin:center center`），放大态标 `data-dsh-jing-lightbox-zoomed`。`window` capture 的 Esc 在 `scale>1` 时 `preventDefault` 并复位（宿主检查 defaultPrevented），菜单弹层 `[data-menu-popup], [role="menu"]` 打开时不抢 Esc；关闭只点击宿主 `.close` 按钮，不直接删节点。手机档 stage/close 叠 `env(safe-area-inset-*)`，`body[data-dsh-jing-vv]` 下约束到 `--dsh-jing-vv-top/height`；宿主结构变化找不到 `stage > img` 时不启用。
+
 ## 流程内补充信息（session-activity，验证：0.3.0-rc.4 核对）
 
 | 宿主标记 / 自有标记 | 用途 | 备注 |

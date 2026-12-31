@@ -2810,6 +2810,240 @@ window.__ModuleLoader__.load({
         document.body.removeAttribute('data-dsh-jing-mobile-header')
       }
     }
+    /**
+     * Photo lightbox enhancement: host ImageLightbox has no zoom/gesture API, so
+     * this observes its body-level portal and adds pointer/wheel zoom + clamped
+     * panning, single-tap close (delayed for double-tap), safe-area padding and
+     * Esc zoom-reset, without touching the React child list or host close logic.
+     */
+    const installLightboxZoom = () => {
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const MARK = 'data-dsh-jing-lightbox'
+      const ZOOMED = 'data-dsh-jing-lightbox-zoomed'
+      const MIN_SCALE = 1
+      const MAX_SCALE = 4
+      const DOUBLE_TAP_MS = 280
+      const MOVE_PX = 8
+      let current = null
+      let scanFrame = 0
+      let observer = null
+      const states = new WeakMap()
+      const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value))
+      const findDialog = () => {
+        for (const el of document.body.children) {
+          if (!(el instanceof HTMLElement) || !el.matches('[role="dialog"][aria-modal="true"]')) continue
+          if (el.hasAttribute('data-dsh-jing-sheet') || el.hasAttribute('data-shortcut-modal')) continue
+          const stage = el.querySelector(':scope > div')
+          const img = stage === null ? null : stage.querySelector(':scope > img')
+          if (stage === null || img === null) continue
+          return { dialog: el, stage, img, mask: stage.querySelector(':scope > div[aria-hidden="true"]'), close: stage.querySelector(':scope > button') }
+        }
+        return null
+      }
+      const apply = (st) => {
+        if (!st.img.isConnected) return
+        const sr = st.stage.getBoundingClientRect()
+        const cs = getComputedStyle(st.stage)
+        const availW = Math.max(0, sr.width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0))
+        const availH = Math.max(0, sr.height - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0))
+        const baseW = st.img.offsetWidth
+        const baseH = st.img.offsetHeight
+        const maxX = Math.max(0, (baseW * st.scale - availW) / 2)
+        const maxY = Math.max(0, (baseH * st.scale - availH) / 2)
+        if (st.scale <= 1.001) { st.scale = 1; st.x = 0; st.y = 0 }
+        st.x = clamp(st.x, -maxX, maxX)
+        st.y = clamp(st.y, -maxY, maxY)
+        const value = st.scale === 1 && st.x === 0 && st.y === 0 ? '' : `translate3d(${st.x}px, ${st.y}px, 0) scale(${st.scale})`
+        if (st.img.style.transform !== value) st.img.style.transform = value
+        if (st.scale > 1.001) st.dialog.setAttribute(ZOOMED, '')
+        else st.dialog.removeAttribute(ZOOMED)
+      }
+      const reset = (st) => {
+        st.scale = 1; st.x = 0; st.y = 0
+        st.pointers.clear(); st.gesture = null
+        clearTimeout(st.tapTimer); st.tapTimer = 0; st.lastTapAt = 0
+        apply(st)
+      }
+      const zoomAt = (st, nextScale, clientX, clientY) => {
+        const scale = clamp(nextScale, MIN_SCALE, MAX_SCALE)
+        if (Math.abs(scale - st.scale) < 0.0001) return
+        const r = st.img.getBoundingClientRect()
+        const dx = clientX - (r.left + r.width / 2)
+        const dy = clientY - (r.top + r.height / 2)
+        const ratio = scale / st.scale
+        st.x += (1 - ratio) * dx
+        st.y += (1 - ratio) * dy
+        st.scale = scale
+        apply(st)
+      }
+      const closeDialog = (st) => {
+        if (st.close !== null && st.close.isConnected) st.close.click()
+      }
+      const onPointerDown = (event) => {
+        const st = current
+        if (st === null || (event.pointerType === 'mouse' && event.button !== 0)) return
+        if (event.target instanceof Element && st.close !== null && st.close.contains(event.target)) return
+        st.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        try { st.dialog.setPointerCapture(event.pointerId) } catch {}
+        if (st.pointers.size === 1) {
+          st.gesture = { moved: false, multi: false, startX: event.clientX, startY: event.clientY, tx: st.x, ty: st.y }
+        } else {
+          const pts = [...st.pointers.values()].slice(0, 2)
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+          const midX = (pts[0].x + pts[1].x) / 2
+          const midY = (pts[0].y + pts[1].y) / 2
+          st.gesture = { ...(st.gesture ?? {}), moved: true, multi: true, startDist: Math.max(1, dist), startScale: st.scale, lastMidX: midX, lastMidY: midY }
+        }
+      }
+      const onPointerMove = (event) => {
+        const st = current
+        if (st === null || !st.pointers.has(event.pointerId)) return
+        const p = st.pointers.get(event.pointerId)
+        p.x = event.clientX; p.y = event.clientY
+        const g = st.gesture
+        if (g === null) return
+        if (st.pointers.size >= 2) {
+          const pts = [...st.pointers.values()].slice(0, 2)
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+          const midX = (pts[0].x + pts[1].x) / 2
+          const midY = (pts[0].y + pts[1].y) / 2
+          if (g.startDist !== undefined) {
+            st.x += midX - (g.lastMidX ?? midX)
+            st.y += midY - (g.lastMidY ?? midY)
+            g.lastMidX = midX; g.lastMidY = midY
+            zoomAt(st, (g.startScale ?? 1) * dist / g.startDist, midX, midY)
+            apply(st)
+          }
+          g.moved = true
+          return
+        }
+        const dx = event.clientX - g.startX
+        const dy = event.clientY - g.startY
+        if (Math.hypot(dx, dy) > 3) g.moved = true
+        if (st.scale > 1.001 && !g.multi) { st.x = g.tx + dx; st.y = g.ty + dy; apply(st) }
+      }
+      const onPointerUp = (event) => {
+        const st = current
+        if (st === null || !st.pointers.has(event.pointerId)) return
+        const g = st.gesture
+        st.pointers.delete(event.pointerId)
+        try { st.dialog.releasePointerCapture(event.pointerId) } catch {}
+        if (st.pointers.size > 0 && g !== null) {
+          const rem = [...st.pointers.values()][0]
+          st.gesture = { moved: true, multi: true, startX: rem.x, startY: rem.y, tx: st.x, ty: st.y }
+          return
+        }
+        st.gesture = null
+        const closeTarget = event.target instanceof Element && st.close !== null && st.close.contains(event.target)
+        if (closeTarget || g === null) return
+        const dx = event.clientX - g.startX
+        const dy = event.clientY - g.startY
+        if (g.moved || g.multi || Math.hypot(dx, dy) > MOVE_PX) return
+        const now = performance.now()
+        if (st.lastTapAt !== 0 && now - st.lastTapAt <= DOUBLE_TAP_MS) {
+          st.lastTapAt = 0
+          clearTimeout(st.tapTimer); st.tapTimer = 0
+          if (st.scale > 1.001) reset(st)
+          else zoomAt(st, 2.5, event.clientX, event.clientY)
+          return
+        }
+        st.lastTapAt = now
+        clearTimeout(st.tapTimer)
+        st.tapTimer = window.setTimeout(() => {
+          st.tapTimer = 0; st.lastTapAt = 0
+          if (current === st && st.img.isConnected) closeDialog(st)
+        }, DOUBLE_TAP_MS)
+      }
+      const onPointerCancel = (event) => {
+        const st = current
+        if (st === null) return
+        st.pointers.delete(event.pointerId)
+        if (st.pointers.size === 0) st.gesture = null
+      }
+      const onWheel = (event) => {
+        const st = current
+        if (st === null || !st.stage.contains(event.target)) return
+        event.preventDefault()
+        const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015))
+        zoomAt(st, st.scale * factor, event.clientX, event.clientY)
+      }
+      const attach = (found) => {
+        const st = { ...found, scale: 1, x: 0, y: 0, pointers: new Map(), gesture: null, lastTapAt: 0, tapTimer: 0 }
+        st.dialog.setAttribute(MARK, '')
+        st.img.style.transformOrigin = 'center center'
+        st.dialog.addEventListener('pointerdown', onPointerDown, true)
+        st.dialog.addEventListener('pointermove', onPointerMove, true)
+        st.dialog.addEventListener('pointerup', onPointerUp, true)
+        st.dialog.addEventListener('pointercancel', onPointerCancel, true)
+        st.dialog.addEventListener('wheel', onWheel, { passive: false, capture: true })
+        states.set(st.dialog, st)
+        if (activeMobileSheetStore !== null && activeMobileSheetStore.getSnapshot().sheet !== null) activeMobileSheetStore.close('lightbox')
+        apply(st)
+        return st
+      }
+      const detach = (st) => {
+        clearTimeout(st.tapTimer)
+        st.dialog.removeEventListener('pointerdown', onPointerDown, true)
+        st.dialog.removeEventListener('pointermove', onPointerMove, true)
+        st.dialog.removeEventListener('pointerup', onPointerUp, true)
+        st.dialog.removeEventListener('pointercancel', onPointerCancel, true)
+        st.dialog.removeEventListener('wheel', onWheel, true)
+        st.dialog.removeAttribute(MARK); st.dialog.removeAttribute(ZOOMED)
+        st.img.style.removeProperty('transform')
+        st.img.style.removeProperty('transform-origin')
+        states.delete(st.dialog)
+      }
+      const scan = () => {
+        scanFrame = 0
+        const found = findDialog()
+        if (found === null) {
+          if (current !== null) { detach(current); current = null }
+          return
+        }
+        if (current !== null && current.dialog === found.dialog && current.img === found.img) return
+        if (current !== null) { detach(current); current = null }
+        current = attach(found)
+      }
+      const schedule = () => { if (scanFrame === 0) scanFrame = requestAnimationFrame(scan) }
+      const onMouseDown = (event) => {
+        const st = current
+        if (st === null || event.button !== 0) return
+        const target = event.target
+        if (!(target instanceof Node) || !st.dialog.contains(target)) return
+        if (st.close !== null && st.close.contains(target)) return
+        if (st.stage === target || (st.mask !== null && st.mask.contains(target))) {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        }
+      }
+      const onKeyDown = (event) => {
+        if (event.key !== 'Escape' || current === null) return
+        if (event.defaultPrevented) return
+        if (document.activeElement instanceof Element && document.activeElement.closest('[data-menu-popup], [role="menu"]') !== null) return
+        if (current.scale <= 1.001) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        reset(current)
+      }
+      const onResize = () => { if (current !== null) apply(current) }
+      observer = new MutationObserver(schedule)
+      observer.observe(document.body, { childList: true, subtree: true })
+      window.addEventListener('mousedown', onMouseDown, true)
+      window.addEventListener('keydown', onKeyDown, true)
+      window.addEventListener('resize', onResize)
+      const vv = window.visualViewport ?? null
+      vv?.addEventListener('resize', onResize)
+      scan()
+      return () => {
+        observer.disconnect()
+        window.removeEventListener('mousedown', onMouseDown, true)
+        window.removeEventListener('keydown', onKeyDown, true)
+        window.removeEventListener('resize', onResize)
+        vv?.removeEventListener('resize', onResize)
+        if (scanFrame !== 0) cancelAnimationFrame(scanFrame)
+        if (current !== null) { detach(current); current = null }
+      }
+    }
     const localizedSettingsText = (key) => {
       const lang = (document.documentElement.lang || (typeof navigator !== 'undefined' ? navigator.language : '') || 'zh')
         .toLowerCase().startsWith('en') ? 'en' : 'zh'
@@ -6017,6 +6251,22 @@ body[data-oh-my-jing] .dsh-jing-debug-hud-close {
   background: transparent;
   color: #fff;
   font: inherit;
+}
+/* Photo lightbox zoom/pan enhancement (host portal, structure-matched). */
+body[data-oh-my-jing] [data-dsh-jing-lightbox] { touch-action: none; overscroll-behavior: contain; }
+body[data-oh-my-jing] [data-dsh-jing-lightbox] [class*="_stage"] { touch-action: none; }
+body[data-oh-my-jing] [data-dsh-jing-lightbox] img[class*="_image"] { transform-origin: center center; will-change: transform; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; touch-action: none; }
+body[data-oh-my-jing] [data-dsh-jing-lightbox][data-dsh-jing-lightbox-zoomed] img[class*="_image"] { cursor: grab; }
+body[data-oh-my-jing] [data-dsh-jing-lightbox] [class*="_stage"] > button[class*="_close"]::after { content: ''; position: absolute; inset: -4px; border-radius: 999px; }
+body[data-oh-my-jing][data-dsh-jing-vv] [data-dsh-jing-lightbox] { top: var(--dsh-jing-vv-top, 0px); bottom: auto; height: var(--dsh-jing-vv-height, 100dvh); }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing] [data-dsh-jing-lightbox] [class*="_stage"] {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  }
+  body[data-oh-my-jing] [data-dsh-jing-lightbox] [class*="_stage"] > button[class*="_close"] {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
 }
 
 `
@@ -16628,6 +16878,9 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             ]],
             ['mobileHeaderCollapse', 'on', () => [
               installMobileHeaderCollapse,
+            ]],
+            ['lightboxZoom', 'on', () => [
+              installLightboxZoom,
             ]],
             ['mobileMessageActions', 'on', () => [
               () => installMobileMessageActions(mobileSheet),

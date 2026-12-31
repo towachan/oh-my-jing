@@ -22,6 +22,7 @@
 - **触控**：添加/发送/停止 28→32px（圆角 9px），`_trigger` 最小高 32px；输入胶囊右侧留白与双主按钮左移同步调整。
 - **线绘**：活跃会话隐藏主内容 `::after` 线绘（首屏 hero 与侧栏保留）。
 - **键盘类型提示**：主题设置数字输入（主题表单 `ThemeNumberField`）`inputmode="decimal"` + `enterkeyhint="done"`，文本输入（字体、活动来源/标签、图标规则）`enterkeyhint="done"/"next"`，监控过滤输入 `inputmode="search"` + `enterkeyhint="search"`，监控 focus 输入 `enterkeyhint="done"` 且关闭自动大写/拼写；echo-jing 设置数字输入整数用 `inputmode="numeric"`、采样率用 `decimal`，统一 `enterkeyhint="done"`；仍不写 `maximum-scale`。
+- **图片灯箱缩放**：宿主 `ImageLightbox` portal 由主题外挂增强（不修改 React 子节点）：`body > div[role="dialog"][aria-modal="true"]`（排除自有 sheet/设置弹窗）加 `data-dsh-jing-lightbox`，读取其 stage/img/close 结构；支持桌面滚轮/双击 2.5x/拖拽平移、手机双指 pinch/双击/单指拖拽/单击关闭（280ms 双击窗口，拖拽 >8px 或多指取消）；缩放夹在 1–4x，平移按 stage 可用区域夹取；Esc 在放大时先复位 1x（阻止宿主关闭），再按一次交还宿主关闭；打开时关闭自有底部 sheet；手机 stage/close 套 `env(safe-area-inset-*)`，可见带（软键盘）用 `--dsh-jing-vv-top/height` 约束；结构化探测失败时自动不启用；测试见 `test/lightbox.mjs`。
 - **排版细节**：Markdown 标题 balance、h1–h3 字距、h4–h6 20/8 间距与等宽数字；Markdown 链接取主题 link 色在桌面/手机共用；正文不设额外行宽上限，也不启用 `text-wrap: pretty`（WebKit 中文会产生行尾留白），段落跟随列宽正常铺满（详见 [fonts.md](fonts.md)）。
 - **过程条目紧凑**：turn 标题 33→28px、activity 标题 32→24px + 上距 16→8；思考/运行/上下文行高 24→20px、成员间距 4→2px；折叠思考根 `[data-variant="think"]:not([data-expanded])` 24→20px；思考正文 padding 4/22→2/16px、compact Markdown 段距 4→2px；展开正文左侧保持 2px secondary 竖线。
 - **横屏短屏**（≤480 高）：列 padding 8/14px、active seat 8/8、隐藏 `[data-composer-dock]`、标题栏 header 与 tabs 收紧（844×390 下 header 68、seat 96、面板可见高度 160px）。

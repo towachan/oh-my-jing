@@ -20,7 +20,7 @@
 
 ## 手机端排期（2026-12-30；第一批已落地待真机验收，第二批 1–3 已落地 / 4–6 待做）
 
-> 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。进展（2026-12-31）：第一批 S4a/S0/S1/S2/S3a+S3a-2/S3b/S3c/S4b/S4c/S5/S6 已落地（真机 iOS/Android 待验收）；真机反馈后续修复已落地（缓存命中精度与统计/模型菜单动态配色、turn-tail 间距、顶栏避让与环境按钮、设置子页滚动、对话面板满宽去框、思考/补充信息上限、顶栏过渡与去位移、输入占位符字号等，细节见 [mobile.md](../features/mobile.md)）；第二批 1–3 已落地（触控热区 ≥44×44、echo-jing 提示保留到用户操作、设置/监控/echo-jing 键盘类型提示，提交 `370d2fc`），4–6（图片灯箱缩放、四键会话跳转、长会话性能）待做。
+> 第一批实施方案已定稿：[mobile-dedesk.md](mobile-dedesk.md)（切片顺序、验收与约束以该文为准；下方为排期摘要）。进展（2026-12-31）：第一批 S4a/S0/S1/S2/S3a+S3a-2/S3b/S3c/S4b/S4c/S5/S6 已落地（真机 iOS/Android 待验收）；真机反馈后续修复已落地（缓存命中精度与统计/模型菜单动态配色、turn-tail 间距、顶栏避让与环境按钮、设置子页滚动、对话面板满宽去框、思考/补充信息上限、顶栏过渡与去位移、输入占位符字号等，细节见 [mobile.md](../features/mobile.md)）；第二批 1–3 已落地（触控热区 ≥44×44、echo-jing 提示保留到用户操作、设置/监控/echo-jing 键盘类型提示，提交 `370d2fc`）；4 图片灯箱缩放已落地（`installLightboxZoom` + `test/lightbox.mjs`），5 四键会话跳转与 6 长会话性能待做。
 > 参考：Apple HIG（Designing for iOS / Materials / Color / Typography / Motion / Sheets / Settings）、[Material Design 3](https://m3.material.io/)、[Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides)（Maximize content and reduce noise / Implement natural interactions / Adapt to the form factor / Stack Drill Down）、[MDN PWA 最佳实践](https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Best_practices)、[WebKit: Designing Websites for iPhone X](https://webkit.org/blog/7929/designing-websites-for-iphone-x/)。Accessibility 相关项不在本轮范围（2026-12-30 决定）。
 > 第一批（1–6）为手机端视觉「去桌面化」，优先于第二批；第二批保留原 HIG 对照小项。序号为建议顺序。
 
