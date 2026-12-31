@@ -130,13 +130,13 @@ try {
     typography.h1Wrap === 'balance' && typography.pWrap === 'pretty'
     && typography.h1Tracking === '-0.2px'
     && typography.h4Margin !== null && typography.h4Margin.top === '20px' && typography.h4Margin.bottom === '8px', typography)
-  check('typography: prose fills the normal column and caps only wide columns near 60em while code stays full width',
+  check('typography: prose fills the available column at any width (no prose max-width cap)',
     typography.pW !== null && typography.mdW !== null && typography.preW !== null
-    && typography.pMaxWidth === 'min(100%, 840px)'
+    && typography.pMaxWidth === 'none'
     && Math.abs(typography.pW - typography.mdW) <= 1
     && typography.preW >= typography.mdW - 6
     && typography.wide !== null && typography.wide.pW !== null && typography.wide.preW !== null
-    && Math.abs(typography.wide.pW - 840) <= 1 && typography.wide.preW >= 990, typography)
+    && Math.abs(typography.wide.pW - 1000) <= 2 && Math.abs(typography.wide.preW - 1000) <= 2, typography)
   check('typography: markdown links use the theme link colour while body text stays ink',
     typography.linkColor !== null && typography.linkColor === typography.linkExpected
     && typography.pColor !== null && typography.linkColor !== typography.pColor

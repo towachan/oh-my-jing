@@ -12,7 +12,6 @@
 ## 排版细节（桌面与手机共用）
 
 - 断行：Markdown 标题（`h1`–`h6`）用 `text-wrap: balance`，段落与列表项、引用用 `text-wrap: pretty`；`h1`–`h3` 加 `letter-spacing: -0.01em`；`h4`–`h6` 改为上 20px / 下 8px 间距（紧凑思考 `[data-markdown-variant="compact"]` 不套用）。
-- 行宽：正文块（`p`、标题、`blockquote`、`ul`/`ol`，含图片/表格/代码块的块除外）限宽 `min(100%, 60em)`（约 60 个汉字，随字号缩放；仅列宽超过 60em 时收窄，默认列宽与手机不出现右侧空白）；代码块、表格、图片保持整列宽度。
 - 链接：Markdown 链接与 fileLink 使用 `--dsw-alias-link`，下划线用其 55% 透明混色（覆盖宿主默认的 `color: inherit`），明暗主题各自取主题 link 色。
 - 数字：Markdown 表格单元格、消息时间 `[data-clock]`、运行行 `[data-dsh-jing-composer-status]`、底栏统计、会话信息 sheet、session activity 时间元信息使用 `font-variant-numeric: tabular-nums`。
 - 测试：`test/fonts.mjs`（桌面排版计算值、正文限宽与代码满宽、等宽数字）与 `test/mobile.mjs`（手机段落 pretty、标题 balance、表格 tabular-nums）；断行属性为渐进增强，旧浏览器自动回退。
