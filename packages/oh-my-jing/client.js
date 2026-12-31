@@ -3440,6 +3440,12 @@ body[data-oh-my-jing] .dsh-jing-sheet-option-check { flex: none; font-weight: 60
 @media (hover: hover) {
   body[data-oh-my-jing] .dsh-jing-sheet-option:hover { background: var(--dsw-alias-bg-layer-2); }
 }
+/* Phone turns no longer end with the 32px actions row, so restore the
+   separation before the next flow row (user bubble / next turn). */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="turn-tail"] + *,
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="turn-tail"] + [hidden] + * {
+  margin-top: var(--dsh-jing-m-space-lg, 16px) !important;
+}
 /* S2: phone density — hide turn-tail actions until long-press, fold completed
    turns into a "处理过程 · N 步" summary row. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock] {

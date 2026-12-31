@@ -352,6 +352,20 @@ try {
       await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
       check('390: tapping a sheet action closes the action sheet', true)
     }
+    const turnGap = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-slot="conversation.chat.flow"] > [data-chat-flow-kind="user"]')]
+      const results = []
+      for (const row of rows) {
+        let prev = row.previousElementSibling
+        const hiddenSkipped = prev?.hasAttribute('hidden') ? prev.previousElementSibling : null
+        const source = hiddenSkipped ?? prev
+        if (source?.getAttribute('data-chat-flow-kind') !== 'turn-tail') continue
+        results.push({ marginTop: getComputedStyle(row).marginTop, gap: Math.round(row.getBoundingClientRect().top - source.getBoundingClientRect().bottom) })
+      }
+      return results
+    })
+    check('390: user bubble after a turn-tail (file-changes card) keeps a 16px turn gap',
+      turnGap.length >= 1 && turnGap.every((item) => item.marginTop === '16px'), turnGap)
 
     // S3b: host menu (model selector) becomes a bottom sheet with close button
     const modelTrigger = page.locator('[data-slot="conversation.input.model"] button').first()
