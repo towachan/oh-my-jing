@@ -149,13 +149,17 @@ try {
       const toggle = document.querySelector('[data-session-panel-toggle]')
       const parts = toggle ? [...toggle.children].filter((el) => String(el.className).includes('_part')).map((el) => getComputedStyle(el).display) : []
       const glyph = toggle ? toggle.querySelector(':scope > [class*="_glyph"]') : null
-      return { leading: R(leading), title: R(title), toggle: R(toggle), parts, glyphColumns: glyph ? getComputedStyle(glyph).gridTemplateColumns : null }
+      const preset = header?.querySelector('[class*="_headerActions"] [class*="_label"]')
+      const crumbs = header?.querySelector('[class*="_crumbs"]')
+      return { leading: R(leading), title: R(title), toggle: R(toggle), parts, glyphColumns: glyph ? getComputedStyle(glyph).gridTemplateColumns : null, preset: R(preset), crumbs: R(crumbs) }
     })
     check('390: header title clears the sidebar opener and the panel toggle stays icon-sized',
       headerLayout.leading !== null && headerLayout.title !== null && headerLayout.leading.right <= headerLayout.title.x
       && headerLayout.toggle !== null && headerLayout.toggle.w <= 32
       && headerLayout.parts.every((display) => display === 'none')
-      && headerLayout.glyphColumns !== null && headerLayout.glyphColumns !== '0fr', headerLayout)
+      && headerLayout.glyphColumns !== null && headerLayout.glyphColumns !== '0fr'
+      && headerLayout.preset !== null && headerLayout.preset.w <= 32
+      && headerLayout.title.w >= 160 && headerLayout.crumbs !== null && headerLayout.crumbs.w >= 90, headerLayout)
     const pwa = await page.evaluate(async () => {
       const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
       const manifest = await res.json()

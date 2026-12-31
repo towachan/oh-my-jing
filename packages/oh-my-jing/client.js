@@ -3480,6 +3480,24 @@ body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data
   overflow: hidden !important;
   overscroll-behavior: contain !important;
 }
+/* The _titleRow display:contents rule removes the host inline-size container, so
+   re-apply its <=540px compact preset label rule on phones (icon-only, name
+   visually hidden) to hand that width back to the session title. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header [class*="_headerActions"] [class*="_label"] {
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-start: -7px;
+  padding: 0;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header [class*="_headerActions"] [class*="_label"] [class*="_name"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 /* Keep the session-panel ("environment") header toggle icon-sized on phones:
    hide the running-work island text/count and keep the panel glyph visible. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_part"] {
@@ -3588,7 +3606,7 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     box-sizing: border-box;
     min-height: 0;
     height: 48px;
-    padding: 0 var(--dsh-jing-m-space-sm) 0 max(var(--dsh-jing-m-space-md, 12px), var(--dsh-frame-leading-clearance, 0px));
+    padding: 0 var(--dsh-jing-m-space-sm) 0 max(var(--dsh-jing-m-space-md, 12px), calc(var(--dsh-frame-leading-clearance, 0px) - 16px));
     overflow: hidden;
     transition: height var(--dsh-jing-m-duration-base) var(--dsh-jing-m-ease-standard), opacity var(--dsh-jing-m-duration-fast) linear;
   }
