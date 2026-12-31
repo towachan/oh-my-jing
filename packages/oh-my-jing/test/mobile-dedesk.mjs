@@ -489,13 +489,24 @@ try {
       const before = sc.scrollTop
       const style = getComputedStyle(sc).overflowY
       const attr = document.body.hasAttribute('data-dsh-jing-host-sheet-open')
-      menu.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, bubbles: true, cancelable: true }))
-      await new Promise((resolve) => setTimeout(resolve, 120))
+      // A touchmove inside a scrollable part of the menu must stay allowed.
+      const inner = [...menu.querySelectorAll('*')].find((el) => {
+        const cs = getComputedStyle(el)
+        return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1
+      }) ?? menu
+      const probe = new Event('touchmove', { bubbles: true, cancelable: true })
+      ;(inner === menu ? menu : inner.querySelector('*') ?? inner).dispatchEvent(probe)
+      const allowedInside = !probe.defaultPrevented
+      const outside = new Event('touchmove', { bubbles: true, cancelable: true })
+      sc.dispatchEvent(outside)
+      const blockedOutside = outside.defaultPrevented
+      await new Promise((resolve) => setTimeout(resolve, 60))
       const after = sc.scrollTop
-      return { before: Math.round(before), after: Math.round(after), overflowY: style, attr }
+      return { before: Math.round(before), after: Math.round(after), overflowY: style, attr, allowedInside, blockedOutside, menuScrollable: menu.scrollHeight > menu.clientHeight + 1 }
     })
-    check('390: keyboard-open + menu locks the conversation scroll container behind it',
-      scrollLock.attr === true && scrollLock.overflowY === 'hidden' && scrollLock.before === scrollLock.after, scrollLock)
+    check('390: keyboard-open + menu locks the conversation scroll behind it while keeping menu scrolling',
+      scrollLock.attr === true && scrollLock.overflowY === 'hidden' && scrollLock.before === scrollLock.after
+      && (!scrollLock.menuScrollable || scrollLock.allowedInside) && scrollLock.blockedOutside, scrollLock)
     await page.locator('[data-trigger-menu] [data-dsh-jing-host-sheet-close]').click()
     await page.waitForSelector('[data-trigger-menu]', { state: 'detached', timeout: 5000 }).catch(() => {})
     await page.evaluate(async () => {

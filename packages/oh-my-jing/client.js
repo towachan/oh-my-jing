@@ -3123,6 +3123,11 @@ window.__ModuleLoader__.load({
     }
     const installMobileSheetScrollLock = () => {
       if (typeof document === 'undefined') return () => {}
+      const isScrollable = (el) => {
+        if (!(el instanceof Element)) return false
+        const style = getComputedStyle(el)
+        return (style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1
+      }
       const onTouchMove = (event) => {
         if (!document.body.hasAttribute('data-dsh-jing-mobile')) return
         if (document.querySelector('[data-dsh-jing-sheet], [data-dsh-jing-host-sheet]') === null) return
@@ -3131,10 +3136,16 @@ window.__ModuleLoader__.load({
         if (target.closest('.dsh-jing-sheet-head, .dsh-jing-sheet-grabber') !== null) return
         const sheet = target.closest('[data-dsh-jing-sheet], [data-dsh-jing-host-sheet]')
         if (sheet === null) { if (event.cancelable) event.preventDefault(); return }
-        const scroller = sheet.matches('[data-dsh-jing-sheet]') ? sheet.querySelector('[data-dsh-jing-sheet-body]') : sheet
-        if (scroller === null) { if (event.cancelable) event.preventDefault(); return }
-        const canScroll = scroller.scrollHeight > scroller.clientHeight + 1
-        if (!canScroll && event.cancelable) event.preventDefault()
+        // Allow the gesture when the touched point sits inside any scrollable
+        // element of the open sheet (host menus often scroll an inner listbox).
+        let cursor = target
+        while (cursor !== null && cursor !== document.body) {
+          if (isScrollable(cursor)) return
+          if (cursor === sheet) break
+          cursor = cursor.parentElement
+        }
+        if (isScrollable(sheet) && target === sheet) return
+        if (event.cancelable) event.preventDefault()
       }
       document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false })
       return () => document.removeEventListener('touchmove', onTouchMove, true)
