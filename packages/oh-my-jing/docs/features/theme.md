@@ -56,7 +56,7 @@
 ## 运行状态行与底栏动态配色
 
 - 运行行（输入卡上方左侧）字号 `--dsh-content-font-size`（默认 14px）、行高 22px、min-height 28px，文字带 2.2s 流光扫光；图标 + 文字共用 `--dsh-jing-running-color`，可在设置里选 **发送按钮色（默认）/ 链接色 / 暖金色 / 次文字**；星轨/弦月蒙版同步；`prefers-reduced-motion` 关闭流光。
-- 底栏推理等级、上下文百分比/环（文字与 SVG 环 `_fill` 同色）、缓存命中率与 tok/s 的色标与阈值统一维护在 [palettes.md](../reference/palettes.md)「输入卡底栏动态配色」；缓存命中率与 tok/s 只染第二段文本，不改宿主 DOM。
+- 底栏推理等级、上下文百分比/环（文字与 SVG 环 `_fill` 同色）、缓存命中率与 tok/s 的色标与阈值统一维护在 [palettes.md](../reference/palettes.md)「输入卡底栏动态配色」；缓存命中率与 tok/s 只染第二段文本，不改宿主 DOM；手机端「会话信息」sheet 沿用同一组色阶，模型选择器菜单的推理等级 `cellValue` 也按同一 effort 档位着色。
 
 ## 插件图标
 - 根目录 `icon.webp`（512×512 透明 WebP，约 138KB）经 `exports["./icon"]` 提供；设置导航使用同主题 currentColor 线条图标。DSH 包元信息限制图标 ≤256 KiB；另保留约 184KB 的 `icon.svg`（内嵌同款 WebP 兼容包装，兼容旧宿主进程已缓存的 `./icon → icon.svg` 解析结果）。

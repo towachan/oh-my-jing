@@ -185,6 +185,9 @@ try {
     })
     check('390: sheet expands from its trigger corner with the sheet-in animation',
       origin !== null && Math.abs(origin.originX - origin.expected) <= 2 && origin.animation === 'dsh-jing-sheet-in', origin)
+    const coloredStats = await page.evaluate(() => [...document.querySelectorAll('[data-dsh-jing-sheet-stats] dd[data-dsh-jing-stat-colored]')].map((el) => ({ key: el.parentElement?.getAttribute('data-dsh-jing-stat'), color: getComputedStyle(el).color, text: el.textContent })))
+    check('390: session info sheet keeps the theme dynamic value colours', coloredStats.length >= 1
+      && coloredStats.every((row) => row.color !== 'rgb(0, 0, 0)' && row.text !== ''), coloredStats)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-dedesk-sheet.png') })
 
     await page.locator('[data-dsh-jing-sheet-close]').click()
@@ -370,6 +373,16 @@ try {
         closeRect: (() => { const b = menu.querySelector(':scope > [data-dsh-jing-host-sheet-close]')?.getBoundingClientRect(); return b ? { w: Math.round(b.width), h: Math.round(b.height) } : null })(),
       }
     })
+    const menuEffort = await page.evaluate(() => {
+      const menu = document.querySelector('[data-model-menu]')
+      if (!menu) return null
+      const values = [...menu.querySelectorAll('[class*="_cellValue"]')].map((el) => ({
+        text: el.textContent, tier: el.getAttribute('data-dsh-jing-effort-tier'), color: getComputedStyle(el).color,
+      }))
+      return values
+    })
+    check('390: model menu reasoning effort value uses the themed effort colour',
+      menuEffort !== null && menuEffort.some((row) => row.tier === 'high' && row.color !== menuEffort.find((other) => other.tier === null)?.color), menuEffort)
     check('390: host model menu is restyled as a bottom sheet with grabber space and close button',
       hostSheet !== null && hostSheet.attr && hostSheet.pos === 'fixed' && hostSheet.left >= 0 && hostSheet.right <= hostSheet.vw + 1
       && Math.abs(hostSheet.bottom - hostSheet.vh) <= 1 && hostSheet.h <= 440 && hostSheet.radius === 16

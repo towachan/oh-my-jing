@@ -2560,6 +2560,43 @@ window.__ModuleLoader__.load({
       if (value >= 1_000) return `${Math.round(value / 100) / 10}K`
       return String(Math.round(value))
     }
+    // Same honesty rule as the host cache-hit stat: a partial hit never rounds
+    // up to 100%; extra decimals appear only when needed (99.8 -> "99.8").
+    const formatCacheHitPercentExact = (cacheReadTokens, promptTokens) => {
+      if (!Number.isFinite(promptTokens) || promptTokens <= 0) return null
+      const cacheRead = Math.max(0, Math.min(promptTokens, Number.isFinite(cacheReadTokens) ? cacheReadTokens : 0))
+      const missed = promptTokens - cacheRead
+      if (missed <= 0) return '100'
+      const scale = 100
+      const doubledScale = scale * 2
+      const denominatorQuotient = Math.floor(promptTokens / doubledScale)
+      const denominatorRemainder = promptTokens % doubledScale
+      let lower = 0
+      let upper = scale
+      while (lower < upper) {
+        const candidate = Math.floor((lower + upper + 1) / 2)
+        const factor = candidate * 2 - 1
+        const threshold = factor * denominatorQuotient + Math.ceil(factor * denominatorRemainder / doubledScale)
+        if (cacheRead >= threshold) lower = candidate
+        else upper = candidate - 1
+      }
+      if (lower < 100) return String(lower)
+      let distinguishingPlaces = 1
+      let scaledDoubleGap = missed * 200
+      const denominatorTens = Math.floor(promptTokens / 10)
+      while (scaledDoubleGap <= denominatorTens) {
+        scaledDoubleGap *= 10
+        distinguishingPlaces += 1
+      }
+      const denominatorOnes = promptTokens % 10
+      let roundedLoss = 5
+      for (let loss = 1; loss < 5; loss += 1) {
+        const factor = loss * 2 + 1
+        const threshold = factor * denominatorTens + Math.floor(factor * denominatorOnes / 10)
+        if (scaledDoubleGap <= threshold) { roundedLoss = loss; break }
+      }
+      return `99.${'9'.repeat(distinguishingPlaces - 1)}${10 - roundedLoss}`
+    }
     let activeMobileSheetStore = null
     let mobileHistorySeq = 0
     const nextMobileHistoryToken = (prefix) => `${prefix}:${Date.now().toString(36)}:${++mobileHistorySeq}`
@@ -4092,6 +4129,13 @@ body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class
 body[data-oh-my-jing] [data-composer-card] :is([class*="_triggerEffort"], [class*="_triggerCaption"])[data-dsh-jing-effort-tier="max"] {
   --dsh-jing-effort-color: var(--dsw-alias-state-warn-label);
 }
+body[data-oh-my-jing] [data-model-menu] [class*="_cellValue"] {
+  color: var(--dsh-jing-effort-color, var(--dsw-alias-label-primary));
+}
+body[data-oh-my-jing] [data-model-menu] [class*="_cellValue"][data-dsh-jing-effort-tier="low"] { --dsh-jing-effort-color: var(--dsw-alias-label-secondary); }
+body[data-oh-my-jing] [data-model-menu] [class*="_cellValue"][data-dsh-jing-effort-tier="medium"] { --dsh-jing-effort-color: color-mix(in srgb, var(--dsw-alias-link) 60%, var(--dsw-alias-label-tertiary) 40%); }
+body[data-oh-my-jing] [data-model-menu] [class*="_cellValue"][data-dsh-jing-effort-tier="high"] { --dsh-jing-effort-color: var(--dsh-jing-secondary-accent, var(--dsw-alias-link)); }
+body[data-oh-my-jing] [data-model-menu] [class*="_cellValue"][data-dsh-jing-effort-tier="max"] { --dsh-jing-effort-color: var(--dsw-alias-state-warn-label); }
 /* Context occupancy percentage + ring ramp: calm green (≤40%), amber (62%),
    hot red (≥80%), interpolated in Oklch; JS sets the two custom properties. */
 body[data-oh-my-jing] [data-composer-dock] [class*="_trigger"][data-dsh-jing-context-tier] {
@@ -12761,6 +12805,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         for (const root of document.querySelectorAll('[data-composer-card]')) {
           for (const el of root.querySelectorAll('[class*="_triggerEffort"], [class*="_triggerCaption"]')) applyEffort(el)
         }
+        for (const el of document.querySelectorAll('[data-model-menu] [class*="_cellValue"]')) applyEffort(el)
         for (const dock of document.querySelectorAll('[data-composer-dock]')) {
           for (const el of dock.querySelectorAll('[class*="_trigger"][aria-label*="%"]')) applyContext(el, dark)
           for (const pill of dock.querySelectorAll('[data-composer-stat]')) {
@@ -12791,8 +12836,8 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (node === document.body) return true
         const el = node.nodeType === 1 ? node : node.parentElement
         if (el === null) return false
-        if (el.closest('[data-composer-card], [data-composer-dock]') !== null) return true
-        return el.matches('[data-composer-card], [data-composer-dock]') || el.querySelector('[data-composer-card], [data-composer-dock]') !== null
+        if (el.closest('[data-composer-card], [data-composer-dock], [data-model-menu]') !== null) return true
+        return el.matches('[data-composer-card], [data-composer-dock], [data-model-menu]') || el.querySelector('[data-composer-card], [data-composer-dock], [data-model-menu]') !== null
       }
       const observer = new MutationObserver((records) => {
         for (const record of records) {
@@ -16558,11 +16603,14 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           const t = ctx.locale.bind(SETTINGS_NS)
           const MobileStatsSheet = ({ stats, usage, pressure, breakdown, translate }) => {
             const rows = []
+            const dark = typeof document !== 'undefined' && document.body.hasAttribute('data-ds-dark-theme')
+            const dockDesign = getActiveDesign().dock
             if (stats !== undefined && stats.steps > 0) {
-              rows.push(['mobileStatTurns', String(stats.turns)], ['mobileStatSteps', String(stats.steps)])
+              rows.push({ key: 'mobileStatTurns', value: String(stats.turns) }, { key: 'mobileStatSteps', value: String(stats.steps) })
               if (stats.decodeMs > 0) {
                 const speed = stats.decodeTokens / (stats.decodeMs / 1000)
-                rows.push(['mobileStatSpeed', `${Number.isFinite(speed) ? (speed >= 10 ? Math.round(speed) : Math.round(speed * 10) / 10) : 0} tok/s`])
+                const shown = Number.isFinite(speed) ? (speed >= 10 ? Math.round(speed) : Math.round(speed * 10) / 10) : 0
+                rows.push({ key: 'mobileStatSpeed', value: `${shown} tok/s`, color: statRampPaint(speed, dockDesign.speedStops, dark).color })
               }
             }
             if (usage !== undefined) {
@@ -16570,15 +16618,20 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               const output = usage.outputTokens ?? 0
               const total = billed + output
               if (total > 0) {
-                rows.push(['mobileStatTokens', formatCompactTokenCount(total)])
-                if (billed > 0) rows.push(['mobileStatCacheHit', `${Math.round((usage.cacheReadTokens ?? 0) / billed * 100)}%`])
+                rows.push({ key: 'mobileStatTokens', value: formatCompactTokenCount(total) })
+                if (billed > 0) {
+                  const cacheRead = usage.cacheReadTokens ?? 0
+                  const cacheText = formatCacheHitPercentExact(cacheRead, billed)
+                  const rawPercent = Math.max(0, Math.min(100, cacheRead / billed * 100))
+                  rows.push({ key: 'mobileStatCacheHit', value: `${cacheText ?? '0'}%`, color: statRampPaint(rawPercent, dockDesign.cacheHitStops, dark).color })
+                }
               }
             }
             if (pressure !== undefined) {
               const used = pressure.projectedTokens ?? pressure.pressureTokens
               if (used !== undefined && pressure.contextWindow !== undefined && pressure.contextWindow > 0) {
                 const percent = Math.min(100, Math.round(used / pressure.contextWindow * 100))
-                rows.push(['mobileStatContext', `${percent}% (${formatCompactTokenCount(used)} / ${formatCompactTokenCount(pressure.contextWindow)})`])
+                rows.push({ key: 'mobileStatContext', value: `${percent}% (${formatCompactTokenCount(used)} / ${formatCompactTokenCount(pressure.contextWindow)})`, color: contextRampPaint(percent, dark).color })
               }
             }
             if (breakdown !== undefined) {
@@ -16587,13 +16640,13 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                 const system = `${translate('mobileStatsSystem')} ${formatCompactTokenCount(breakdown.systemTokens ?? 0)}`
                 const tools = `${translate('mobileStatsTools')} ${formatCompactTokenCount(breakdown.toolsTokens ?? 0)}`
                 const messages = `${translate('mobileStatsMessages')} ${formatCompactTokenCount(breakdown.messageTokens ?? 0)}`
-                rows.push(['mobileStatBreakdown', `${system} · ${tools} · ${messages}`])
+                rows.push({ key: 'mobileStatBreakdown', value: `${system} · ${tools} · ${messages}` })
               }
             }
             if (rows.length === 0) return h('p', { className: 'dsh-jing-sheet-empty' }, translate('mobileStatsEmpty'))
             return h('dl', { className: 'dsh-jing-sheet-stats', 'data-dsh-jing-sheet-stats': '' },
-              rows.map(([key, value]) => h('div', { key, className: 'dsh-jing-sheet-stat', 'data-dsh-jing-stat': key },
-                h('dt', null, translate(key)), h('dd', null, value))))
+              rows.map((row) => h('div', { key: row.key, className: 'dsh-jing-sheet-stat', 'data-dsh-jing-stat': row.key },
+                h('dt', null, translate(row.key)), h('dd', { style: row.color ? { color: row.color } : undefined, 'data-dsh-jing-stat-colored': row.color ? '' : undefined }, row.value))))
           }
           const MobileSheetHostSlot = (props) => {
             const [state, setState] = React.useState(() => mobileSheet.getSnapshot())
