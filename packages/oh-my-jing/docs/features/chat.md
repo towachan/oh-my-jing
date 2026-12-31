@@ -4,7 +4,7 @@
 
 ## 滚动与跟随
 
-- **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到外部插件 `dsh-chat-ux`（非本项目提供、非依赖；检测契约见 [chat-dom-contract.md](../reference/chat-dom-contract.md)）启用时让位。
+- **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位到会话列/输入卡上方并按会话列与输入卡中心居中（不按跨右栏的 `[data-conversation-scroll]` 外框中心）；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到外部插件 `dsh-chat-ux`（非本项目提供、非依赖；检测契约见 [chat-dom-contract.md](../reference/chat-dom-contract.md)）启用时让位。
 - **思考流窗口（stepped）**：展开的运行中思考正文限高 280px 并滚动最新行（手机端 `min(280px, 40% 可视高度, 260px)`；已完成的展开思考正文在手机端同样按 `min(40dvh, 260px)` 块内滚动）；`prefers-reduced-motion: reduce` 时仍保留高度上限，只关闭步进动画。
 - **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行锚定在对话区顶部下方 12px（避免贴着顶部栏；可用 CSS 变量 `--dsh-jing-answer-anchor-gap` 调整 0–96px）；用户滚动即释放。
 
