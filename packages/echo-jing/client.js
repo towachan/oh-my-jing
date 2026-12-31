@@ -80,6 +80,7 @@ window.__ModuleLoader__.load({
         generating: '正在生成建议…',
         suggestionTag: '建议',
         dismiss: '忽略建议',
+        noticeClose: '关闭提示',
         noticeFailed: '未生成建议，请重试',
         noticeTimeout: '生成超时，请重试',
         noticeEmpty: '没有合适的建议',
@@ -119,6 +120,7 @@ window.__ModuleLoader__.load({
         generating: 'Generating suggestion…',
         suggestionTag: 'Suggestion',
         dismiss: 'Dismiss suggestion',
+        noticeClose: 'Dismiss notice',
         noticeFailed: 'No suggestion generated. Try again.',
         noticeTimeout: 'Suggestion timed out. Try again.',
         noticeEmpty: 'No suitable suggestion',
@@ -149,8 +151,19 @@ window.__ModuleLoader__.load({
 .echo-jing-bar-accept{min-height:40px}
 .echo-jing-bar-close{width:40px;height:40px;font-size:18px}
 .echo-jing-trigger,.echo-jing-bar-accept,.echo-jing-bar-close{touch-action:manipulation}
+.echo-jing-trigger{position:relative}
+.echo-jing-trigger::after{content:'';position:absolute;inset:-5px;border-radius:10px}
+.echo-jing-bar-accept{position:relative}
+.echo-jing-bar-accept::after{content:'';position:absolute;inset:-2px;border-radius:8px}
+.echo-jing-bar-close{position:relative}
+.echo-jing-bar-close::after{content:'';position:absolute;inset:-2px;border-radius:999px}
+.echo-jing-notice .echo-jing-notice-close{position:relative;width:40px;height:40px;font-size:18px;touch-action:manipulation}
+.echo-jing-notice .echo-jing-notice-close::after{content:'';position:absolute;inset:-2px;border-radius:999px}
 }
-.echo-jing-notice{position:relative;z-index:30;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:4px 10px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-secondary,inherit);font-size:12px;line-height:18px}
+.echo-jing-notice{position:relative;z-index:30;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:fit-content;max-width:min(100%,var(--dsh-composer-card-max-width,100%));margin:0 auto 6px;padding:4px 6px 4px 10px;border:1px solid var(--dsw-alias-border-2,rgba(127,127,127,.28));border-radius:10px;background:var(--dsw-alias-bg-layer-1,Canvas);color:var(--dsw-alias-label-secondary,inherit);font-size:12px;line-height:18px}
+.echo-jing-notice-text{flex:1 1 auto;min-width:0}
+.echo-jing-notice-close{flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,inherit);font-size:16px;line-height:1;cursor:pointer}
+.echo-jing-notice-close:hover{background:var(--dsw-alias-bg-hover,rgba(127,127,127,.12))}
 .echo-jing-settings{display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-primary,inherit)}
 .echo-jing-settings h2{margin:0;font-size:16px;font-weight:600}
 .echo-jing-settings p{margin:0;color:var(--dsw-alias-label-secondary,inherit)}
@@ -530,17 +543,20 @@ window.__ModuleLoader__.load({
             const active = state.phase !== 'idle' || state.suggestion !== null || state.notice !== null
             if (active && (!emptyComposer || running || !isMainSession)) stores.suggestionStore.clear(sessionId)
           }, [state.phase, state.suggestion, state.notice, emptyComposer, running, isMainSession, sessionId])
-          React.useEffect(() => {
-            if (state.notice === null) return undefined
-            const timer = setTimeout(() => stores.suggestionStore.dismissNotice(sessionId), 4000)
-            return () => clearTimeout(timer)
-          }, [state.notice, sessionId])
           if (state.notice !== null && isMainSession) {
             const key = state.notice === 'timeout' ? 'noticeTimeout'
               : state.notice === 'empty' ? 'noticeEmpty'
                 : state.notice === 'unavailable' ? 'noticeUnavailable'
                   : 'noticeFailed'
-            return h('div', { className: 'echo-jing-notice', 'data-echo-jing-notice': '', role: 'status', 'aria-live': 'polite' }, tr(props, t, key))
+            return h('div', { className: 'echo-jing-notice', 'data-echo-jing-notice': '', role: 'status', 'aria-live': 'polite' },
+              h('span', { className: 'echo-jing-notice-text' }, tr(props, t, key)),
+              h('button', {
+                type: 'button',
+                className: 'echo-jing-notice-close',
+                'aria-label': tr(props, t, 'noticeClose'),
+                title: tr(props, t, 'noticeClose'),
+                onClick: () => stores.suggestionStore.dismissNotice(sessionId),
+              }, '×'))
           }
           if (state.suggestion === null || !isMainSession) return null
           const accept = () => {
@@ -656,6 +672,7 @@ window.__ModuleLoader__.load({
               h('span', null, tr(props, t, key)),
               h('input', {
                 type: 'number',
+                inputMode: 'numeric', enterKeyHint: 'done',
                 value: value[key],
                 onChange: (event) => setField(key, event.target.value),
               }))),
@@ -675,6 +692,7 @@ window.__ModuleLoader__.load({
               h('span', null, tr(props, t, 'sampleRate')),
               h('input', {
                 type: 'number', min: 0, max: 1, step: 0.05,
+                inputMode: 'decimal', enterKeyHint: 'done',
                 value: value.sampleRate,
                 onChange: (event) => setField('sampleRate', event.target.value),
               })),
@@ -682,6 +700,7 @@ window.__ModuleLoader__.load({
               h('span', null, tr(props, t, 'cooldownMs')),
               h('input', {
                 type: 'number', min: 0, max: 3600000, step: 1,
+                inputMode: 'numeric', enterKeyHint: 'done',
                 value: value.cooldownMs,
                 onChange: (event) => setField('cooldownMs', event.target.value),
               })),

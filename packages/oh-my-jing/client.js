@@ -5583,6 +5583,53 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   }
 }
 
+/* Touch targets on phones: keep the visual size, extend the hit area with a
+   transparent pseudo-element to at least 44x44 where the control is 32-40px.
+   Adjacent controls stay visually unchanged; dual composer primaries get a
+   larger gap so their 44px hit areas do not overlap. */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"] {
+    position: relative;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"]::after,
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 10px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]:has(~ button[class*="_primary"]) {
+    right: 54px;
+  }
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="conversation"]:has(button[class*="_primary"] ~ button[class*="_primary"]) > [data-input-scroll] {
+    padding-right: 92px;
+  }
+  body[data-oh-my-jing] .dsh-jing-mobile-select,
+  body[data-oh-my-jing] .dsh-jing-theme-button,
+  body[data-oh-my-jing] .dsh-jing-theme-editor-tab,
+  body[data-oh-my-jing] .dsh-jing-activity-button,
+  body[data-oh-my-jing] .dsh-jing-activity-remove,
+  body[data-oh-my-jing] .dsh-jing-mon-range,
+  body[data-oh-my-jing] .dsh-jing-mon-toggle {
+    position: relative;
+  }
+  body[data-oh-my-jing] .dsh-jing-mobile-select::after,
+  body[data-oh-my-jing] .dsh-jing-theme-button::after,
+  body[data-oh-my-jing] .dsh-jing-theme-editor-tab::after,
+  body[data-oh-my-jing] .dsh-jing-activity-button::after,
+  body[data-oh-my-jing] .dsh-jing-activity-remove::after,
+  body[data-oh-my-jing] .dsh-jing-mon-range::after,
+  body[data-oh-my-jing] .dsh-jing-mon-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+  body[data-oh-my-jing] .dsh-jing-theme-reset { position: relative; }
+  body[data-oh-my-jing] .dsh-jing-theme-reset::after { content: ''; position: absolute; inset: -11px; }
+  body[data-oh-my-jing] .dsh-jing-focus-chip button { position: relative; }
+  body[data-oh-my-jing] .dsh-jing-focus-chip button::after { content: ''; position: absolute; inset: -11px; }
+}
+
 /* Mobile polish, first batch (2026-12-26): CSS-only touch feedback, selection
    bounds, tooltip/image/message-row details, dialog footer and tab-row layout. */
 @media (pointer: coarse) and (hover: none) {
@@ -5773,7 +5820,10 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface]:not(:has(> header.dsh-jing-question-titled)):not(:has(> header span)):not(:has(> header > div + div)) > header button::after {
     content: '';
     position: absolute;
-    inset: -8px -4px;
+    /* 24px visual -> 44px hit box while keeping the 8px card inset from
+       widening the surface's horizontal scroll range (8px top/right, 12px
+       bottom/left). */
+    inset: -8px -8px -12px -12px;
     border-radius: 999px;
   }
   body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-surface]:not(:has(> header.dsh-jing-question-titled)):not(:has(> header span)):not(:has(> header > div + div)) [data-question-scroll] > div:first-child {
@@ -5818,7 +5868,7 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
   body[data-oh-my-jing][data-dsh-jing-question-card] [data-dsh-jing-question-expand]::after {
     content: '';
     position: absolute;
-    inset: -8px -4px;
+    inset: -10px;
     border-radius: 999px;
   }
   body[data-oh-my-jing][data-dsh-jing-question-card] .dsh-jing-question-flow-item[data-dsh-jing-question-full] > [data-dsh-jing-question-surface] {
@@ -7481,6 +7531,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           disabled: disabled === true,
           spellCheck: false,
           autoComplete: 'off',
+          enterKeyHint: 'done',
           onChange: (event) => setDraft(event.target.value),
           onBlur: commit,
           onKeyDown: (event) => {
@@ -7751,6 +7802,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           h('input', {
             className: 'dsh-jing-activity-input', type: 'text', value: label,
             placeholder: t('activitySourceLabel'), 'aria-label': `${t('activitySourceLabel')}: ${entry.source}`,
+            enterKeyHint: 'done',
             onChange: (event) => setLabel(event.target.value),
             onBlur: commit,
             onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); commit() } },
@@ -7829,6 +7881,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         return h('span', { className: 'dsh-jing-theme-number-wrap' },
           h('input', {
             type: 'number', step: 'any', className: 'dsh-jing-theme-input', value: text, 'aria-label': label,
+            inputMode: 'decimal', enterKeyHint: 'done',
             onChange: (event) => {
               const raw = event.target.value
               setText(raw)
@@ -8936,7 +8989,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   h('input', {
                     className: 'dsh-jing-activity-input', type: 'text', value: newFocusService,
                     placeholder: t('monitorFocusPlaceholder'), 'aria-label': t('monitorFocusTitle'),
-                    disabled: monitorOff,
+                    disabled: monitorOff, enterKeyHint: 'done', inputMode: 'text', autoCapitalize: 'none', spellCheck: false,
                     onChange: (event) => { setNewFocusService(event.target.value); setFocusError('') },
                     onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addFocusService() } },
                   }),
@@ -8963,11 +9016,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                 h('input', {
                   className: 'dsh-jing-activity-input', type: 'text', value: newActivitySource,
                   placeholder: t('activitySourceName'), 'aria-label': t('activitySourceName'),
+                  enterKeyHint: 'next',
                   onChange: (event) => { setNewActivitySource(event.target.value); setActivityError('') },
                 }),
                 h('input', {
                   className: 'dsh-jing-activity-input', type: 'text', value: newActivityLabel,
                   placeholder: t('activitySourceLabel'), 'aria-label': t('activitySourceLabel'),
+                  enterKeyHint: 'done',
                   onChange: (event) => setNewActivityLabel(event.target.value),
                 }),
                 activityIconSelect({
@@ -9007,6 +9062,7 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
                   h('input', {
                     className: 'dsh-jing-activity-input', type: 'text', value: newActivityRuleMatch,
                     placeholder: t('activityIconRulePlaceholder'), 'aria-label': t('activityIconRuleMatch'),
+                    enterKeyHint: 'done',
                     onChange: (event) => { setNewActivityRuleMatch(event.target.value); setActivityRuleError('') },
                     onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addActivityIconRule() } },
                   }),
@@ -15864,7 +15920,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
                       h('input', { type: 'checkbox', checked: showAllSystem, onChange: (event) => setShowAllSystem(event.target.checked) }),
                       t('monitor.showAll'))
                   : null,
-                h('input', { className: 'dsh-jing-mon-input', type: 'text', value: filter, placeholder: t('monitor.filter'), onChange: (event) => setFilter(event.target.value) })),
+                h('input', { className: 'dsh-jing-mon-input', type: 'text', value: filter, placeholder: t('monitor.filter'), enterKeyHint: 'search', inputMode: 'search', onChange: (event) => setFilter(event.target.value) })),
               h('div', { className: 'dsh-jing-mon-tables' },
                 h('div', null, h('h4', null, t('monitor.system')), serviceTable(systemRows, t('monitor.noServices'))),
                 h('div', null, h('h4', null, t('monitor.user')), serviceTable(userRows, t('monitor.noServices'))))),

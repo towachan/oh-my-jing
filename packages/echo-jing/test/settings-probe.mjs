@@ -51,6 +51,12 @@ try {
   check('settings section opens', await page.locator('.echo-jing-settings').count() === 1)
   const switchButton = page.locator('.echo-jing-settings [role="switch"][aria-label="启用输入建议"]')
   check('enable switch present', await switchButton.count() === 1)
+  const numberHints = await page.evaluate(() => [...document.querySelectorAll('.echo-jing-settings input[type="number"]')]
+    .map((el) => ({ aria: el.getAttribute('aria-label'), mode: el.getAttribute('inputmode'), hint: el.getAttribute('enterkeyhint') })))
+  check('number inputs request numeric/decimal keyboard and done key',
+    numberHints.length >= 7 && numberHints.every((item) => item.hint === 'done')
+    && numberHints.filter((item) => item.mode === 'decimal').length === 1
+    && numberHints.filter((item) => item.mode === 'numeric').length >= 6, numberHints)
   check('enable switch starts off', await switchButton.getAttribute('aria-checked') === 'false')
   const switchGeometry = async () => page.evaluate(() => {
     const btn = document.querySelector('.echo-jing-settings [role="switch"][aria-label="启用输入建议"]')

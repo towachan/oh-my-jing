@@ -61,6 +61,16 @@ try {
   check('trigger visible on mobile', await trigger.isVisible())
   const triggerBox = await trigger.boundingBox()
   check('trigger touch target is at least 32px', triggerBox !== null && triggerBox.width >= 32 && triggerBox.height >= 32, triggerBox)
+  const triggerHit = await page.evaluate(() => {
+    const el = document.querySelector('[data-echo-jing-trigger]')
+    if (!el) return null
+    const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after')
+    const cx = r.left + r.width / 2; const cy = r.top + r.height / 2
+    const top = document.elementFromPoint(cx, cy - 21); const bottom = document.elementFromPoint(cx, cy + 21)
+    return { w: Math.round(r.width), h: Math.round(r.height), pseudoW: a.width, pseudoH: a.height, topHit: top === el || el.contains(top), bottomHit: bottom === el || el.contains(bottom) }
+  })
+  check('trigger keeps 34px visual with 44px touch hit area', triggerHit !== null && triggerHit.w === 34 && triggerHit.h === 34
+    && triggerHit.pseudoW === '44px' && triggerHit.pseudoH === '44px' && triggerHit.topHit && triggerHit.bottomHit, triggerHit)
   await trigger.tap()
   await page.waitForSelector('[data-echo-jing-bar]', { timeout: 15000 })
   check('suggestion bar visible on mobile', await page.locator('[data-echo-jing-bar]').isVisible())
@@ -70,6 +80,19 @@ try {
   const acceptBox = await page.locator('.echo-jing-bar-accept').boundingBox()
   check('suggestion bar stays inside the viewport', barBox !== null && barBox.x >= 0 && barBox.x + barBox.width <= 390.5, barBox)
   check('close button touch target is at least 36px', closeBox !== null && closeBox.width >= 36 && closeBox.height >= 36, closeBox)
+  const barHits = await page.evaluate(() => {
+    const box = (sel) => {
+      const el = document.querySelector(sel)
+      if (!el) return null
+      const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after')
+      return { w: Math.round(r.width), h: Math.round(r.height), pseudoW: a.width, pseudoH: a.height }
+    }
+    return { close: box('.echo-jing-bar-close'), accept: box('.echo-jing-bar-accept') }
+  })
+  check('suggestion bar close/accept keep visuals with 44px touch hit areas',
+    barHits.close !== null && barHits.accept !== null
+    && barHits.close.w === 40 && barHits.close.h === 40 && barHits.close.pseudoW === '44px' && barHits.close.pseudoH === '44px'
+    && barHits.accept.h === 40 && barHits.accept.pseudoH === '44px', barHits)
   check('accept touch target is at least 36px tall', acceptBox !== null && acceptBox.height >= 36, acceptBox)
   check('page has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
   await page.screenshot({ path: path.join(SHOTS, 'mobile-probe.png') })

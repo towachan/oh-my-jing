@@ -65,7 +65,12 @@ try {
   await page.waitForTimeout(2400)
   check('late suggestion is not shown', await page.locator('[data-echo-jing-bar]').count() === 0)
   check('upstream request was aborted on timeout', mock.abortedCount >= 1, mock.abortedCount)
-  check('timeout shows a timeout notice', await page.locator('.echo-jing-notice').textContent().catch(() => null) === '生成超时，请重试')
+  check('timeout shows a timeout notice', await page.locator('.echo-jing-notice-text').textContent().catch(() => null) === '生成超时，请重试')
+  await page.waitForTimeout(4200)
+  check('manual timeout notice stays until the user acts', await page.locator('[data-echo-jing-notice]').count() === 1)
+  await page.locator('.echo-jing-notice-close').click()
+  await page.waitForSelector('[data-echo-jing-notice]', { state: 'detached', timeout: 3000 })
+  check('notice close button dismisses the timeout notice', await page.locator('[data-echo-jing-notice]').count() === 0)
   check('trigger is idle again and the spinner is replaced by the sparkle',
     await trigger.getAttribute('data-loading') === null
     && await trigger.isEnabled()

@@ -732,6 +732,19 @@ try {
     check('390 settings: group opens as a subpage with back button and row pickers instead of segments',
       sub.page === 'fonts' && sub.group === '字体' && sub.back !== null && sub.visibleSegments === 0
       && sub.pickers.length >= 1 && sub.pickers.every((picker) => picker.h >= 40), sub)
+    const pickerHit = await page.evaluate(() => {
+      const el = document.querySelector('.dsh-jing-settings-group:not([hidden]) [data-dsh-jing-mobile-select]')
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      const a = getComputedStyle(el, '::after')
+      const cx = r.left + r.width / 2
+      const top = document.elementFromPoint(cx, r.top - 1)
+      const bottom = document.elementFromPoint(cx, r.bottom + 1)
+      return { w: Math.round(r.width), h: Math.round(r.height), pseudoW: a.width, pseudoH: a.height, topHit: top === el || el.contains(top), bottomHit: bottom === el || el.contains(bottom) }
+    })
+    check('390 settings: picker keeps 40px visual with 44px touch hit area',
+      pickerHit !== null && pickerHit.h === 40 && pickerHit.pseudoH === '44px'
+      && pickerHit.topHit && pickerHit.bottomHit, pickerHit)
 
     const picker = page.locator('.dsh-jing-settings-group:not([hidden]) [data-dsh-jing-mobile-select]').first()
     const beforeValue = (await picker.locator('.dsh-jing-mobile-select-value').textContent()) ?? ''

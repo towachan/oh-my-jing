@@ -141,6 +141,28 @@ try {
       && m.sendBtn.y >= m.pill.y && m.sendBtn.bottom <= m.pill.bottom
       && m.sendBtn.x >= m.pill.x && m.sendBtn.right <= m.pill.right
       && Math.abs((m.sendBtn.y - m.pill.y) - (m.pill.bottom - m.sendBtn.bottom)) <= 1, { pill: m.pill, send: m.sendBtn })
+    const composerHits = await page.evaluate(() => {
+      const add = document.querySelector('[data-composer-card] [class*="_add"]')
+      const send = document.querySelector('[data-composer-card] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"]')
+      const probe = (el) => {
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        const after = getComputedStyle(el, '::after')
+        const cx = r.left + r.width / 2; const cy = r.top + r.height / 2
+        const points = [[0, -21], [0, 21], [-21, 0], [21, 0]]
+        const hits = points.map(([dx, dy]) => {
+          const t = document.elementFromPoint(cx + dx, cy + dy)
+          return { dx, dy, hit: t === el || el.contains(t), got: t ? t.tagName : null }
+        })
+        return { w: Math.round(r.width), h: Math.round(r.height), pseudoW: after.width, pseudoH: after.height, hits }
+      }
+      return { add: probe(add), send: probe(send) }
+    })
+    check('390: composer add/send keep 32px visuals with 44px touch hit areas',
+      composerHits.add !== null && composerHits.send !== null
+      && composerHits.add.w === 32 && composerHits.add.pseudoW === '44px' && composerHits.add.pseudoH === '44px'
+      && composerHits.send.w === 32 && composerHits.send.pseudoW === '44px' && composerHits.send.pseudoH === '44px'
+      && composerHits.add.hits.every((point) => point.hit) && composerHits.send.hits.every((point) => point.hit), composerHits)
     await page.screenshot({ path: path.join(SHOTS, 'mobile-390-chat.png') })
 
     // running status alignment
@@ -727,6 +749,7 @@ try {
       const actions = header?.querySelector(':scope > div:last-child')
       const closeBtn = actions?.querySelector(':scope > button:last-of-type')
       const cs = (el, pseudo) => el ? getComputedStyle(el, pseudo) : null
+      const afterBox = (el) => { if (!el) return null; const a = cs(el, '::after'); return { content: a.content, position: a.position, w: a.width, h: a.height } }
       const s = surface.getBoundingClientRect()
       const h = header?.getBoundingClientRect() ?? null
       return {
@@ -739,7 +762,8 @@ try {
         headerRightGap: h ? Math.round(s.right - h.right) : null,
         headerTopGap: h ? Math.round(h.top - s.top) : null,
         btnPosition: cs(btn)?.position ?? null,
-        btnHitAfter: btn ? { content: cs(btn, '::after').content, position: cs(btn, '::after').position } : null,
+        btnHitAfter: afterBox(btn),
+        expandHitAfter: afterBox(expand),
         titleWrap: cs(titleWrap)?.overflowWrap ?? null,
         titlePadRight: cs(titleWrap)?.paddingRight ?? null,
         headerButtonCount: header ? header.querySelectorAll(':scope > div > button').length : 0,
@@ -757,6 +781,8 @@ try {
       && q.headerRightGap !== null && q.headerRightGap <= 10
       && q.headerTopGap !== null && q.headerTopGap <= 10
       && q.btnPosition === 'relative' && q.btnHitAfter?.content !== 'none' && q.btnHitAfter?.position === 'absolute'
+      && q.btnHitAfter?.w === '44px' && q.btnHitAfter?.h === '44px'
+      && q.expandHitAfter?.w === '44px' && q.expandHitAfter?.h === '44px'
       && q.titleWrap === 'anywhere' && q.titlePadRight === '104px' && q.surfaceOverflow
       && q.expand !== null && q.expand.label === '展开回答' && q.expand.expanded === 'false'
       && q.expand.w === 24 && q.expand.h === 24

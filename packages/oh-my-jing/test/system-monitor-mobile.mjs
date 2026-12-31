@@ -39,6 +39,9 @@ const readMonitor = (page) => page.evaluate(() => {
   const ranges = [...root.querySelectorAll('.dsh-jing-mon-range')].map((el) => rect(el))
   const toggle = root.querySelector('.dsh-jing-mon-toggle')
   const input = root.querySelector('.dsh-jing-mon-input')
+  const hit = (el) => { if (!el) return null; const a = getComputedStyle(el, '::after'); return { w: a.width, h: a.height } }
+  const rangeHits = [...root.querySelectorAll('.dsh-jing-mon-range')].map(hit)
+  const toggleHit = hit(toggle)
   const wraps = [...root.querySelectorAll('.dsh-jing-mon-table-wrap')].map((el) => ({ overflowX: getComputedStyle(el).overflowX, clientW: el.clientWidth, scrollW: el.scrollWidth, right: rect(el).right }))
   const grids = ['grid3', 'grid2', 'tables'].map((key) => {
     const el = root.querySelector(`.dsh-jing-mon-${key}`)
@@ -58,6 +61,7 @@ const readMonitor = (page) => page.evaluate(() => {
     maxCardRight: cards.length === 0 ? null : Math.max(...cards.map((el) => rect(el).right)),
     cards: cards.length, canvases: root.querySelectorAll('canvas').length, tables: root.querySelectorAll('table').length,
     grids, rangesH: ranges.map((r) => Math.round(r.height)), toggleH: toggle ? Math.round(rect(toggle).height) : null,
+    rangeHits, toggleHit,
     inputH: input ? Math.round(rect(input).height) : null,
     inputFont: input ? parseFloat(getComputedStyle(input).fontSize) : null,
     wraps, over,
@@ -135,6 +139,8 @@ try {
     check(`${spec.label}: monitor cards collapse to one column on narrow widths`, m !== null
       && m.cards === 8 && m.canvases === 5 && m.tables >= 3 && m.grids.every((cols) => cols === 1), m)
     check(`${spec.label}: monitor touch targets, 16px filter input and internal table scrollers are usable`, touchTargetsOk
+      && m.rangeHits.length > 0 && m.rangeHits.every((h) => parseFloat(h.h) >= 44)
+      && (m.toggleHit === null || parseFloat(m.toggleHit.h) >= 44)
       && m.inputFont >= 16 && m.wraps.length >= 1 && m.wraps.every((wrap) => wrap.overflowX === 'auto' && wrap.right <= m.vw + 1), m)
     check(`${spec.label}: monitor view scrolls independently`, m !== null && m.scrollH > m.scrollClientH && m.scrollClientH > 0, m)
     await context.close()
