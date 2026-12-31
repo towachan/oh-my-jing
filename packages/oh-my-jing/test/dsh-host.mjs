@@ -64,7 +64,7 @@ export function laneEnv(home) {
  * @param options.mockUrl - base URL of the scripted model service.
  * @returns `{ url, home, profile, stop(), exited }`; `url` carries the launch token.
  */
-export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT, extraPatch = [] } = {}) {
+export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT, plugins = null, extraPatch = [] } = {}) {
   const home = path.join(E2E, 'home')
   const profile = 'web'
   if (fresh) fs.rmSync(home, { recursive: true, force: true })
@@ -72,9 +72,11 @@ export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plu
   seedWorkspace(home)
   const env = laneEnv(home)
 
-  const add = spawnSync('dsh', ['plugin', '--profile', profile, 'add', plugin], { env, encoding: 'utf8' })
-  if (add.status !== 0) {
-    throw new Error(`dsh plugin add failed (${add.status}):\n${add.stdout}\n${add.stderr}`)
+  for (const entry of plugins ?? [plugin]) {
+    const add = spawnSync('dsh', ['plugin', '--profile', profile, 'add', entry], { env, encoding: 'utf8' })
+    if (add.status !== 0) {
+      throw new Error(`dsh plugin add failed (${add.status}):\n${add.stdout}\n${add.stderr}`)
+    }
   }
 
   const overlay = path.join(home, 'e2e.patch.yml')

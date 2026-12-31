@@ -3681,7 +3681,7 @@ window.__ModuleLoader__.load({
     }
     const installMobileHostSheets = () => {
       if (typeof document === 'undefined' || document.body === null) return () => {}
-      const CANDIDATE = '[data-model-menu], [role="menu"][data-menu-material="translucent"], [data-trigger-menu], [role="dialog"]:not([aria-modal="true"]):not([data-shortcut-modal="settings"]):not([data-dsh-jing-sheet])'
+      const CANDIDATE = '[data-model-menu], [role="menu"][data-menu-material="translucent"], [data-trigger-menu], [role="dialog"]:not([aria-modal="true"]):not([data-shortcut-modal="settings"]):not([data-shortcut-modal="sidebar"]):not([data-dsh-jing-sheet])'
       let frame = 0
       let disposed = false
       let drag = null
@@ -4140,6 +4140,13 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-seat]:has([data-trigg
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+/* The input-trigger menu is absolutely anchored inside the card; a
+   backdrop-filter on the card would make it the containing block for the
+   menu's fixed bottom-sheet geometry, pushing the sheet off-screen. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-composer-card]:has([data-trigger-menu][data-dsh-jing-host-sheet]) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 /* While any phone sheet is open, the transcript and monitor scroll containers
    behind it must not receive touch/wheel scrolling (iOS scroll chaining). */
 body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data-dsh-jing-host-sheet-open]) [data-conversation-scroll],
@@ -4150,14 +4157,14 @@ body[data-oh-my-jing][data-dsh-jing-mobile]:is([data-dsh-jing-sheet-open], [data
 /* The _titleRow display:contents rule removes the host inline-size container, so
    re-apply its <=540px compact preset label rule on phones (icon-only, name
    visually hidden) to hand that width back to the session title. */
-body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header [class*="_headerActions"] [class*="_label"] {
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerActions"] [class*="_label"] {
   justify-content: center;
   width: 28px;
   height: 28px;
   margin-inline-start: -7px;
   padding: 0;
 }
-body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header [class*="_headerActions"] [class*="_label"] [class*="_name"] {
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerActions"] [class*="_label"] [class*="_name"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -4297,9 +4304,9 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-shell-leading] {
     transition: opacity var(--dsh-jing-m-duration-fast) linear;
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_titleRow"] { display: contents; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerLeading"] { order: 0; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_titleCluster"] {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_titleRow"] { display: contents; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerLeading"] { order: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_titleCluster"] {
     order: 1;
     flex: 1 1 0;
     min-width: 0;
@@ -4309,9 +4316,9 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     -webkit-mask-image: none;
     mask-image: none;
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_crumbs"] { min-width: 0; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_crumb"] { max-width: none; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"] {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_crumbs"] { min-width: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_crumb"] { max-width: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_tabs"] {
     order: 2;
     flex: 0 1 auto;
     align-items: center;
@@ -4329,22 +4336,22 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_tabs"]::-webkit-scrollbar { display: none; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_viewTabs"] {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_tabs"]::-webkit-scrollbar { display: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_viewTabs"] {
     flex-wrap: nowrap;
     gap: var(--dsh-jing-m-space-md);
     min-height: 0;
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [data-conversation-tabs] > [role="tab"] {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [data-conversation-tabs] > [role="tab"] {
     min-height: 32px;
     margin: 0;
     padding: 6px 0;
     line-height: 20px;
     white-space: nowrap;
   }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerActions"] { order: 3; flex: none; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerUtilities"] { order: 4; flex: none; margin-left: 0; }
-  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag] [class*="_headerCorner"] { order: 5; flex: none; margin-left: 0; margin-right: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerActions"] { order: 3; flex: none; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerUtilities"] { order: 4; flex: none; margin-left: 0; }
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) [class*="_headerCorner"] { order: 5; flex: none; margin-left: 0; margin-right: 0; }
   html:not([data-dsh-jing-selecting]) body[data-oh-my-jing][data-dsh-jing-mobile][data-dsh-jing-mobile-header="collapsed"]:not(:has([data-shortcut-modal="settings"])):not(:has([data-dsh-jing-question-full])) [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) {
     height: 0;
     min-height: 0;
@@ -6275,7 +6282,8 @@ body[data-oh-my-jing] [data-phase] [data-slot="conversation.header"] header[data
    Adjacent controls stay visually unchanged; dual composer primaries get a
    larger gap so their 44px hit areas do not overlap. */
 @media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
-  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"] {
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"],
+  body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer="hero"] > [class*="_row"] > [class*="_trailing"] > button[class*="_primary"] {
     position: relative;
   }
   body[data-oh-my-jing][data-dsh-jing-composer-scope] [data-composer-card][data-dsh-jing-composer] [class*="_add"]::after,

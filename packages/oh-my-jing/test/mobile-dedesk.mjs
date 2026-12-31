@@ -686,6 +686,82 @@ try {
     await context.close()
   }
 
+  // New-session hero on phones: the host grid header keeps the right-sidebar control on the right,
+  // the composer toolbar is actually tappable, and the + trigger menu lands inside the viewport.
+  {
+    const { context, page } = await openMobile(browser, host)
+    const heroHeader = await page.evaluate(() => {
+      const R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom) } }
+      const header = document.querySelector('[data-slot="conversation.header"] header')
+      const right = header?.querySelector('button[aria-label="打开右侧边栏"]')
+      const opener = document.querySelector('[data-sidebar-opener]')
+      const hr = R(header), rr = R(right), or = R(opener)
+      return {
+        phase: document.querySelector('[data-phase]')?.getAttribute('data-phase'),
+        display: header ? getComputedStyle(header).display : null,
+        hasTabs: header?.querySelector('[data-conversation-tabs]') !== null,
+        header: hr, right: rr, opener: or,
+        overlap: Boolean(rr && or && rr.x < or.right && rr.right > or.x && rr.y < or.bottom && rr.bottom > or.y),
+      }
+    })
+    check('390 hero: header keeps the host grid and the right-sidebar button does not overlap the sidebar opener',
+      heroHeader.phase === 'hero' && heroHeader.display === 'grid' && heroHeader.hasTabs === false
+      && heroHeader.right !== null && heroHeader.opener !== null && heroHeader.overlap === false
+      && heroHeader.right.x >= heroHeader.header.w - 70, heroHeader)
+
+    const heroButtons = await page.evaluate(() => [...document.querySelectorAll('[data-composer-card] button')]
+      .filter((b) => b.getBoundingClientRect().width > 0)
+      .map((b) => {
+        const r = b.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return { aria: b.getAttribute('aria-label'), same: hit === b || b.contains(hit), hitAria: hit?.closest('button')?.getAttribute('aria-label') }
+      }))
+    check('390 hero: every composer toolbar button is its own hit target (no stretched send hit area)',
+      heroButtons.length >= 4 && heroButtons.every((b) => b.same), heroButtons)
+
+    await page.locator('[data-composer-card] [class*="_add"]').first().tap()
+    await page.waitForSelector('[data-trigger-menu][data-dsh-jing-host-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(250)
+    const heroPlus = await page.evaluate(() => {
+      const menu = document.querySelector('[data-trigger-menu]')
+      const card = document.querySelector('[data-composer-card]')
+      if (!menu) return null
+      const r = menu.getBoundingClientRect()
+      return {
+        top: Math.round(r.top), bottom: Math.round(r.bottom), w: Math.round(r.width),
+        vh: innerHeight, vw: innerWidth,
+        cardBackdrop: getComputedStyle(card).backdropFilter,
+      }
+    })
+    check('390 hero: the + trigger menu is a bottom sheet inside the viewport',
+      heroPlus !== null && heroPlus.top >= 0 && heroPlus.bottom <= heroPlus.vh + 1 && heroPlus.bottom >= heroPlus.vh - 2
+      && heroPlus.w <= heroPlus.vw + 1 && heroPlus.cardBackdrop === 'none', heroPlus)
+    await page.locator('[data-trigger-menu] [data-dsh-jing-host-sheet-close]').tap()
+    await page.waitForSelector('[data-trigger-menu]', { state: 'detached', timeout: 5000 }).catch(() => {})
+
+    await page.locator('[data-sidebar-opener]').first().tap()
+    await page.waitForTimeout(350)
+    await page.locator('button', { hasText: '新会话' }).first().tap()
+    await page.waitForTimeout(700)
+    const afterNew = await page.evaluate(() => {
+      const btn = document.querySelector('[data-composer-card] button[aria-label^="选择模型"]')
+      const r = btn?.getBoundingClientRect()
+      const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null
+      return {
+        collapsed: document.querySelector('[data-sidebar-drawer]')?.getAttribute('data-sidebar-collapsed'),
+        transport: document.querySelectorAll('[data-dsh-jing-host-sheet], [data-dsh-jing-sheet]').length,
+        hostOpen: document.body.hasAttribute('data-dsh-jing-host-sheet-open'),
+        sheetOpen: document.body.hasAttribute('data-dsh-jing-sheet-open'),
+        sidebarClose: document.querySelector('[data-slot="sidebar"] [data-dsh-jing-host-sheet-close]') !== null,
+        modelHit: hit ? hit === btn || btn.contains(hit) : false,
+      }
+    })
+    check('390 hero: closing the sidebar via New Session leaves no stale host sheet and keeps the composer tappable',
+      afterNew.collapsed === 'true' && afterNew.transport === 0 && afterNew.hostOpen === false && afterNew.sheetOpen === false
+      && afterNew.sidebarClose === false && afterNew.modelHit === true, afterNew)
+    await context.close()
+  }
+
   // S3a: phone settings grouped list, drill-down and option bottom sheet
   {
     const { context, page } = await openMobile(browser, host)
