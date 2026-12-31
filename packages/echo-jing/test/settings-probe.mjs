@@ -52,10 +52,38 @@ try {
   const switchButton = page.locator('.echo-jing-settings [role="switch"][aria-label="启用输入建议"]')
   check('enable switch present', await switchButton.count() === 1)
   check('enable switch starts off', await switchButton.getAttribute('aria-checked') === 'false')
+  const switchGeometry = async () => page.evaluate(() => {
+    const btn = document.querySelector('.echo-jing-settings [role="switch"][aria-label="启用输入建议"]')
+    const thumb = btn?.querySelector('span')
+    if (!btn || !thumb) return null
+    const b = btn.getBoundingClientRect()
+    const t = thumb.getBoundingClientRect()
+    return {
+      width: +b.width.toFixed(1), height: +b.height.toFixed(1),
+      inside: t.left >= b.left - 0.5 && t.right <= b.right + 0.5 && t.top >= b.top - 0.5 && t.bottom <= b.bottom + 0.5,
+      offsetLeft: +(t.left - b.left).toFixed(1), offsetRight: +(b.right - t.right).toFixed(1),
+    }
+  })
+  const offGeo = await switchGeometry()
+  check('enable switch keeps its 38x22 pill and the thumb stays inside while off',
+    offGeo !== null && Math.abs(offGeo.width - 38) < 0.6 && Math.abs(offGeo.height - 22) < 0.6 && offGeo.inside, offGeo)
   await switchButton.click()
+  await page.waitForTimeout(250)
+  const onGeo = await switchGeometry()
+  check('enable switch thumb stays inside and mirrors the off-state inset while on',
+    onGeo !== null && Math.abs(onGeo.width - 38) < 0.6 && onGeo.inside
+    && Math.abs(onGeo.offsetLeft - offGeo.offsetRight) < 1.5
+    && Math.abs(onGeo.offsetRight - offGeo.offsetLeft) < 1.5, { offGeo, onGeo })
   await page.locator('.echo-jing-save').click()
   await page.waitForFunction(() => document.querySelector('.echo-jing-status')?.textContent === '已保存', undefined, { timeout: 5000 })
   check('save reports success', true)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(250)
+  const narrowGeo = await switchGeometry()
+  check('enable switch is not squeezed at 390px width',
+    narrowGeo !== null && Math.abs(narrowGeo.width - 38) < 0.6 && narrowGeo.inside, narrowGeo)
+  await page.setViewportSize({ width: 1280, height: 860 })
+  await page.waitForTimeout(150)
   const saved = JSON.parse(fs.readFileSync(path.join(host.home, 'echo-jing', 'prefs.json'), 'utf8'))
   check('prefs persisted enabled', saved.enabled === true, saved)
   const triggerSelect = page.locator('.echo-jing-settings label.echo-jing-field', { hasText: '触发方式' }).locator('select')
