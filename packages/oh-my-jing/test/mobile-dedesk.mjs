@@ -297,13 +297,16 @@ try {
         leadingTransition: leading ? getComputedStyle(leading).transitionProperty : null,
       }
     })
-    check('390: header and sidebar opener animate between shown and collapsed states',
+    check('390: header and sidebar opener animate between shown and collapsed states without shifting',
       headerAnim !== null
-      && /height/.test(headerAnim.headerTransition) && /transform/.test(headerAnim.headerTransition)
-      && headerAnim.leadingTransition !== null && /opacity/.test(headerAnim.leadingTransition) && /transform/.test(headerAnim.leadingTransition)
+      && /height/.test(headerAnim.headerTransition) && /opacity/.test(headerAnim.headerTransition)
+      && !/transform/.test(headerAnim.headerTransition)
+      && headerAnim.leadingTransition !== null && /opacity/.test(headerAnim.leadingTransition) && !/transform/.test(headerAnim.leadingTransition)
       && headerAnim.mid.h > 1 && headerAnim.mid.h < headerAnim.before.h - 1
       && headerAnim.mid.opacity > 0.01 && headerAnim.mid.opacity < 0.99
+      && headerAnim.mid.transform === 'none'
       && (headerAnim.mid.leadingOpacity === null || (headerAnim.mid.leadingOpacity > 0.01 && headerAnim.mid.leadingOpacity < 0.99))
+      && (headerAnim.mid.leadingTransform === null || headerAnim.mid.leadingTransform === 'none')
       && headerAnim.after.h >= headerAnim.before.h - 1 && headerAnim.after.opacity === 1
       && (headerAnim.after.leadingOpacity === null || headerAnim.after.leadingOpacity === 1), headerAnim)
 
