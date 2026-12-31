@@ -3383,7 +3383,7 @@ window.__ModuleLoader__.load({
         const bottom = statusRect !== null && statusRect.height > 0
           ? Math.round(Math.max(0, layoutHeight - statusRect.top + 8))
           : Math.round(Math.max(0, layoutHeight - cardRect.top) + 12 + (pinnedHeight === 0 ? 0 : pinnedHeight + 13))
-        bar.style.setProperty('--dsh-jing-jump-left', `${Math.round(scRect.left + scRect.width / 2)}px`)
+        bar.style.setProperty('--dsh-jing-jump-left', `${Math.round(cardRect.width > 0 ? cardRect.left + cardRect.width / 2 : scRect.left + scRect.width / 2)}px`)
         bar.style.setProperty('--dsh-jing-jump-bottom', `${bottom}px`)
         if (sizeObserver !== null) {
           if (watchedScroller !== scroller) {
@@ -14759,8 +14759,12 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         if (card === null) card = scroller.querySelector('[data-composer-seat]')
         if (card === null) return
         const scRect = scroller.getBoundingClientRect()
+        const flowRect = flow.getBoundingClientRect()
         const cardRect = card.getBoundingClientRect()
-        const left = Math.round(scRect.left + scRect.width / 2)
+        // The outer [data-conversation-scroll] spans the whole content canvas
+        // (including the right aside layer); center on the conversation column
+        // (flow / composer card) instead.
+        const left = Math.round(flowRect.width > 0 ? flowRect.left + flowRect.width / 2 : scRect.left + scRect.width / 2)
         const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
         const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
         const statusEl = document.querySelector('[data-dsh-jing-composer-status]')

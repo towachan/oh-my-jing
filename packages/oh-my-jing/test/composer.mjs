@@ -248,6 +248,22 @@ try {
     return b === null ? null : { bottom: b.getBoundingClientRect().bottom, padBottom: getComputedStyle(document.querySelector('[data-composer-card]').parentElement).paddingBottom }
   })
   check('jump-to-bottom button appears after scrolling up', arrowBefore !== null, arrowBefore)
+  const arrowCenters = await page.evaluate(() => {
+    const b = document.querySelector('[data-dsh-jing-follow-tail]')
+    if (b === null) return null
+    const center = (sel) => { const el = document.querySelector(sel); if (el === null) return null; const r = el.getBoundingClientRect(); return Math.round((r.left + r.width / 2) * 10) / 10 }
+    return {
+      button: center('[data-dsh-jing-follow-tail]'),
+      flow: center('[data-conversation-scroll] [data-chat-flow]'),
+      card: center('[data-composer-card]'),
+      scroller: center('[data-conversation-scroll]'),
+    }
+  })
+  check('jump-to-bottom button is centered on the conversation column, not the whole content canvas',
+    arrowCenters !== null && arrowCenters.flow !== null && arrowCenters.card !== null
+    && Math.abs(arrowCenters.button - arrowCenters.flow) <= 1
+    && Math.abs(arrowCenters.button - arrowCenters.card) <= 1
+    && (arrowCenters.scroller === null || arrowCenters.scroller === arrowCenters.flow || Math.abs(arrowCenters.button - arrowCenters.scroller) > 2), arrowCenters)
   await storePrefs(page, { composerBottomGap: 'roomy' })
   await page.waitForTimeout(450)
   const arrowAfter = await page.evaluate(() => {

@@ -82,6 +82,7 @@ const readState = (page) => page.evaluate(() => {
     barHidden: bar ? bar.hidden : null,
     bar: barRect ? { x: Math.round(barRect.x), right: Math.round(barRect.right), y: Math.round(barRect.y), bottom: Math.round(barRect.bottom), w: Math.round(barRect.width), h: Math.round(barRect.height) } : null,
     cardTop: card ? Math.round(card.getBoundingClientRect().top) : null,
+    cardCenter: card ? Math.round((card.getBoundingClientRect().left + card.getBoundingClientRect().width / 2) * 10) / 10 : null,
     scrollerCenter: scRect ? Math.round(scRect.left + scRect.width / 2) : null,
     buttons,
     bodyVisibleAttr: document.body.hasAttribute('data-dsh-jing-session-jump-visible'),
@@ -210,9 +211,9 @@ try {
     && shown.buttons.map((button) => button.action).join(',') === 'prev,next,top,bottom'
     && labels.prev === '上一条消息' && labels.next === '下一条消息' && labels.top === '回到顶部' && labels.bottom === '回到底部'
     && shown.native?.label === '回到底部' && shown.native?.display === 'none', shown)
-  check('jump bar sits centred above the composer card', shown.bar !== null && shown.cardTop !== null
+  check('jump bar sits centred above the composer card', shown.bar !== null && shown.cardTop !== null && shown.cardCenter !== null
     && shown.bar.bottom <= shown.cardTop && shown.bar.x >= 0 && shown.bar.right <= 390
-    && Math.abs((shown.bar.x + shown.bar.w / 2) - shown.scrollerCenter) <= 1, shown)
+    && Math.abs((shown.bar.x + shown.bar.w / 2) - shown.cardCenter) <= 1, shown)
   await page.screenshot({ path: path.join(SHOTS, 'mobile-session-jump-visible.png') })
 
   // Opening the phone sidebar drawer hides the bar; closing it restores it.
