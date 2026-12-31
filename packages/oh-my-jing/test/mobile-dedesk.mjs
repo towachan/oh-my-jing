@@ -161,19 +161,60 @@ try {
       const leading = document.querySelector('[data-shell-leading]')
       const title = header?.querySelector('[class*="_titleCluster"]')
       const toggle = document.querySelector('[data-session-panel-toggle]')
-      const parts = toggle ? [...toggle.children].filter((el) => String(el.className).includes('_part')).map((el) => getComputedStyle(el).display) : []
+      const parts = toggle ? [...toggle.children].filter((el) => String(el.className).includes('_part')).map((el) => ({ collapsed: el.hasAttribute('data-collapsed'), width: Math.round(el.getBoundingClientRect().width) })) : []
       const glyph = toggle ? toggle.querySelector(':scope > [class*="_glyph"]') : null
       const preset = header?.querySelector('[class*="_headerActions"] [class*="_label"]')
       const crumbs = header?.querySelector('[class*="_crumbs"]')
-      return { leading: R(leading), title: R(title), toggle: R(toggle), parts, glyphColumns: glyph ? getComputedStyle(glyph).gridTemplateColumns : null, preset: R(preset), crumbs: R(crumbs) }
+      return { leading: R(leading), title: R(title), toggle: R(toggle), parts, glyphColumns: glyph ? getComputedStyle(glyph).gridTemplateColumns : null, glyphCollapsed: glyph?.hasAttribute('data-collapsed') ?? null, preset: R(preset), crumbs: R(crumbs) }
     })
-    check('390: header title clears the sidebar opener and the panel toggle stays icon-sized',
+    check('390: header title clears the sidebar opener and the idle panel toggle stays icon-sized',
       headerLayout.leading !== null && headerLayout.title !== null && headerLayout.leading.right <= headerLayout.title.x
       && headerLayout.toggle !== null && headerLayout.toggle.w <= 32
-      && headerLayout.parts.every((display) => display === 'none')
-      && headerLayout.glyphColumns !== null && headerLayout.glyphColumns !== '0fr'
+      && headerLayout.parts.every((part) => part.collapsed && part.width === 0)
+      && headerLayout.glyphColumns !== null && headerLayout.glyphColumns !== '0fr' && headerLayout.glyphCollapsed === false
       && headerLayout.preset !== null && headerLayout.preset.w <= 32
       && headerLayout.title.w >= 160 && headerLayout.crumbs !== null && headerLayout.crumbs.w >= 90, headerLayout)
+    const islandRestore = await page.evaluate(() => {
+      const toggle = document.querySelector('[data-session-panel-toggle]')
+      const glyph = toggle?.querySelector(':scope > [class*="_glyph"]')
+      const part = toggle ? [...toggle.children].find((el) => String(el.className).includes('_part')) : null
+      if (!toggle || !glyph || !part) return null
+      const state = { glyph: glyph.hasAttribute('data-collapsed'), part: part.hasAttribute('data-collapsed'), running: toggle.hasAttribute('data-running') }
+      glyph.setAttribute('data-collapsed', '')
+      part.removeAttribute('data-collapsed')
+      toggle.setAttribute('data-running', '')
+      return state
+    })
+    await page.waitForTimeout(500)
+    const island = await page.evaluate(() => {
+      const toggle = document.querySelector('[data-session-panel-toggle]')
+      const glyph = toggle?.querySelector(':scope > [class*="_glyph"]')
+      const part = toggle ? [...toggle.children].find((el) => String(el.className).includes('_part')) : null
+      const r = toggle?.getBoundingClientRect()
+      const icon = part?.querySelector(':scope > * [class*="_icon"]')
+      return {
+        width: r ? Math.round(r.width) : null,
+        glyphWidth: glyph ? Math.round(glyph.getBoundingClientRect().width) : null,
+        partWidth: part ? Math.round(part.getBoundingClientRect().width) : null,
+        iconVisible: icon ? getComputedStyle(icon).visibility !== 'hidden' && icon.getBoundingClientRect().width > 0 : null,
+        running: toggle?.hasAttribute('data-running') ?? null,
+      }
+    })
+    check('390: running work swaps the idle glyph for the compact source icon island',
+      islandRestore !== null && island.width !== null && island.width > 28 && island.width <= 64
+      && island.glyphWidth === 0 && island.partWidth > 0 && island.iconVisible === true && island.running === true, { islandRestore, island })
+    if (islandRestore !== null) {
+      await page.evaluate((state) => {
+        const toggle = document.querySelector('[data-session-panel-toggle]')
+        const glyph = toggle?.querySelector(':scope > [class*="_glyph"]')
+        const part = toggle ? [...toggle.children].find((el) => String(el.className).includes('_part')) : null
+        if (!toggle || !glyph || !part) return
+        if (state.glyph) glyph.setAttribute('data-collapsed', ''); else glyph.removeAttribute('data-collapsed')
+        if (state.part) part.setAttribute('data-collapsed', ''); else part.removeAttribute('data-collapsed')
+        if (state.running) toggle.setAttribute('data-running', ''); else toggle.removeAttribute('data-running')
+      }, islandRestore)
+      await page.waitForTimeout(500)
+    }
     const pwa = await page.evaluate(async () => {
       const res = await fetch(new URL('manifest.webmanifest', document.baseURI))
       const manifest = await res.json()

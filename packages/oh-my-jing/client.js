@@ -4165,18 +4165,21 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] he
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* Keep the session-panel ("environment") header toggle icon-sized on phones:
-   hide the running-work island text/count and keep the panel glyph visible. */
-body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_part"] {
+/* Keep the session-panel header toggle compact on phones while letting the
+   host's running-work island replace the glyph when work runs (source icon +
+   count; the host already hides the title under 768px). When idle or the panel
+   is open the host keeps the glyph and collapses the parts. */
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > :is([class*="_glyph"], [class*="_part"]) {
+  min-width: 0;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > :is([class*="_glyph"], [class*="_part"])[data-collapsed] {
   display: none !important;
 }
-body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_glyph"] {
-  grid-template-columns: 1fr !important;
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_part"]:not([data-collapsed]) > * {
+  padding-inline: 5px;
 }
-body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_glyph"] > * {
-  padding-inline: 6px !important;
-  opacity: 1 !important;
-  visibility: visible !important;
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-session-panel-toggle] > [class*="_part"]:not([data-collapsed]) [class*="_count"] {
+  margin-inline-start: 3px;
 }
 /* S3b: host menus and non-modal popovers become bottom sheets on phones. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-host-sheet] {
