@@ -423,6 +423,7 @@ try {
       const pinnedDisplay = getComputedStyle(pinned).display
       tip.remove(); pinned.remove()
       const md = flow?.querySelector('[class*="_markdown"]') ?? flow?.querySelector('[data-markdown-variant]')
+      const mdP = md?.querySelector('p') ?? null
       let img = null
       if (md !== null && md !== undefined) {
         img = document.createElement('img')
@@ -460,6 +461,10 @@ try {
         attachmentMaxH, attachmentH,
         tabs: tabs ? { wrap: cs(tabs).flexWrap, overflowX: cs(tabs).overflowX, touchAction: cs(tabs).touchAction } : null,
         tabsRow: tabsRow ? cs(tabsRow).flexWrap : null,
+        mdPWrap: mdP ? cs(mdP).textWrap : null,
+        mdPW: mdP ? Math.round(mdP.getBoundingClientRect().width) : null,
+        mdW: md ? Math.round(md.getBoundingClientRect().width) : null,
+        clockNumeric: clockEnd ? cs(clockEnd).fontVariantNumeric : null,
       }
     })
     check('390: touch context matches coarse/no-hover and tap highlight is transparent', chat.coarse && chat.tap === 'rgba(0, 0, 0, 0)', chat)
@@ -474,6 +479,9 @@ try {
     check('390: header tab row stays on one line and scrolls horizontally', chat.tabs !== null
       && chat.tabs.wrap === 'nowrap' && chat.tabs.overflowX === 'auto' && chat.tabs.touchAction === 'pan-x'
       && chat.tabsRow === 'nowrap', chat)
+    check('390: markdown paragraphs use pretty wrapping without narrowing the phone column',
+      chat.mdPWrap === 'pretty' && chat.mdPW !== null && chat.mdW !== null && chat.mdPW === chat.mdW
+      && chat.clockNumeric === 'tabular-nums', chat)
 
     mock.setScenario('mobile-table')
     await send(page, '手机端宽表测试', 'mobile-table')
@@ -484,7 +492,11 @@ try {
       if (!wrap) return null
       const ths = [...wrap.querySelectorAll('th')]
       const r = wrap.getBoundingClientRect()
+      const heading = document.querySelector('.md-table-wide')?.closest('[class*="_markdown"]')?.querySelector('h2')
+      const td = wrap.querySelector('td')
       return {
+        headingWrap: heading ? getComputedStyle(heading).textWrap : null,
+        cellNumeric: td ? getComputedStyle(td).fontVariantNumeric : null,
         vw: innerWidth, docW: document.documentElement.scrollWidth,
         wrapX: getComputedStyle(wrap).overflowX,
         overflow: wrap.scrollWidth > wrap.clientWidth,
@@ -497,6 +509,8 @@ try {
     check('390: wide markdown table scrolls inside its wrapper with readable headers', table !== null
       && table.vw === 390 && table.docW <= table.vw && table.wrapX === 'auto' && table.overflow
       && table.wrapRight <= table.vw + 1 && table.thCount >= 4 && table.thMaxH !== null && table.thMaxH <= 140, table)
+    check('390: mobile markdown headings balance and table cells use tabular numerals',
+      table !== null && table.headingWrap === 'balance' && table.cellNumeric === 'tabular-nums', table)
     await context.close()
   }
 

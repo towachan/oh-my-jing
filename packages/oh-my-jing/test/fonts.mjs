@@ -86,6 +86,36 @@ try {
   await setPrefs(page, { themeEnabled: true, fontScheme: 'serif', fontProse: 'LXGW WenKai', fontUi: 'Inter', fontCode: 'JetBrains Mono' })
   await page.waitForFunction(() => document.querySelector('[data-conversation-scroll] h1') !== null, undefined, { timeout: 10000 })
   await page.waitForTimeout(600)
+  const typography = await page.evaluate(() => {
+    const md = document.querySelector('[data-conversation-scroll] [class*="_markdown"]')
+    const q = (sel) => md?.querySelector(sel) ?? null
+    const cs = (el) => el ? getComputedStyle(el) : null
+    const p = q('p'); const h1 = q('h1'); const h4 = q('h4'); const pre = q('pre')
+    const clock = document.querySelector('[data-chat-flow] [data-clock]')
+    const cell = q('td')
+    const rect = (el) => el ? el.getBoundingClientRect() : null
+    const pRect = rect(p); const mdRect = rect(md); const preRect = rect(pre)
+    return {
+      h1Wrap: cs(h1)?.textWrap ?? null,
+      pWrap: cs(p)?.textWrap ?? null,
+      h1Tracking: cs(h1)?.letterSpacing ?? null,
+      h4Margin: h4 ? { top: cs(h4).marginTop, bottom: cs(h4).marginBottom } : null,
+      pMaxWidth: cs(p)?.maxWidth ?? null,
+      pW: pRect?.width ?? null, mdW: mdRect?.width ?? null, preW: preRect?.width ?? null,
+      clockNumeric: clock ? cs(clock).fontVariantNumeric : null,
+      cellNumeric: cell ? cs(cell).fontVariantNumeric : null,
+    }
+  })
+  check('typography: balanced headings, pretty paragraphs and tighter h4 rhythm',
+    typography.h1Wrap === 'balance' && typography.pWrap === 'pretty'
+    && typography.h1Tracking === '-0.2px'
+    && typography.h4Margin !== null && typography.h4Margin.top === '20px' && typography.h4Margin.bottom === '8px', typography)
+  check('typography: desktop prose is capped near 40em while code keeps the full column',
+    typography.pW !== null && typography.mdW !== null && typography.preW !== null
+    && typography.pW <= 561.5 && typography.pW < typography.mdW - 20
+    && typography.preW >= typography.mdW - 6, typography)
+  check('typography: clocks and table cells use tabular numerals',
+    typography.clockNumeric === 'tabular-nums' && typography.cellNumeric === 'tabular-nums', typography)
   const on = await readFonts(page)
   check('font attrs on', on.attrs.every(Boolean), on.attrs)
   check('UI stack custom + host fallback', on.uiVar.startsWith("'Inter', ") && on.uiVar.includes('PingFang SC') === true, on.uiVar)

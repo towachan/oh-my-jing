@@ -4427,6 +4427,36 @@ body[data-oh-my-jing][data-dsh-jing-font-prose] [data-conversation-scroll] {
   --dsw-font-markdown-table: var(--dsw-font-markdown-table-font-weight) var(--dsw-font-markdown-table-font-size) / var(--dsw-font-markdown-table-line-height) var(--dsh-jing-font-prose);
 }
 
+/* Typography pass: balanced short headings, prettier paragraph rag, tighter
+   heading hierarchy, a readable prose measure (40em ≈ 40 Chinese characters)
+   while code/tables/images keep the full column, and tabular numerals for
+   time/stat readouts. All are progressive CSS refinements; older browsers and
+   compact thinking markdown keep their previous behaviour. */
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(p, li, blockquote, dd) {
+  text-wrap: pretty;
+}
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(h1, h2, h3) {
+  letter-spacing: -0.01em;
+}
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]):not([data-markdown-variant="compact"]) :is(h4, h5, h6) {
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol):not(:has(img, table, pre)) {
+  max-width: min(100%, 40em);
+}
+body[data-oh-my-jing] :is([class*="_markdown"], [data-markdown-variant]) :is(td, th),
+body[data-oh-my-jing] [data-chat-flow] [data-clock],
+body[data-oh-my-jing] [data-dsh-jing-composer-status],
+body[data-oh-my-jing] [data-composer-dock] [data-composer-stat],
+body[data-oh-my-jing] [data-dsh-jing-sheet-stats],
+body[data-oh-my-jing] .session-activity-flow-meta {
+  font-variant-numeric: tabular-nums;
+}
+
 
 
 /* Question-card restyle: the model question card moves to the end of the

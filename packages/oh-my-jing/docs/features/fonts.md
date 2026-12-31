@@ -9,6 +9,12 @@
 - 正文：把 `[data-conversation-scroll]` 内 8 个 `--dsw-font-markdown-*` 简写 token 重绑到 `--dsh-jing-font-prose`，不动 host 的 `[data-markdown-variant]` 结构；UI/code 分别通过 `--dsh-jing-font-ui` / `--dsh-jing-font-code` 两段式 fallback 覆盖。
 - 字体风格（`fontScheme`）只改正文/标题；界面与代码由 `fontUi`/`fontCode` 控制，默认内置 `Noto Sans SC`/`Fira Code`（清空恢复默认，不自动切换已有自定义字体）；`themeEnabled=false` 或卸载时清空所有 `--dsh-jing-font-*` 与 body 属性，回退宿主。
 - 思考区代码与浅色 Dark Hybrid token 不受正文字体设置影响（字体族由代码字体栈控制）。
+## 排版细节（桌面与手机共用）
+
+- 断行：Markdown 标题（`h1`–`h6`）用 `text-wrap: balance`，段落与列表项、引用用 `text-wrap: pretty`；`h1`–`h3` 加 `letter-spacing: -0.01em`；`h4`–`h6` 改为上 20px / 下 8px 间距（紧凑思考 `[data-markdown-variant="compact"]` 不套用）。
+- 行宽：正文块（`p`、标题、`blockquote`、`ul`/`ol`，含图片/表格/代码块的块除外）限宽 `min(100%, 40em)`（约 40 个汉字，随字号缩放）；代码块、表格、图片保持整列宽度。手机列宽小于 40em 时不改变现有布局。
+- 数字：Markdown 表格单元格、消息时间 `[data-clock]`、运行行 `[data-dsh-jing-composer-status]`、底栏统计、会话信息 sheet、session activity 时间元信息使用 `font-variant-numeric: tabular-nums`。
+- 测试：`test/fonts.mjs`（桌面排版计算值、正文限宽与代码满宽、等宽数字）与 `test/mobile.mjs`（手机段落 pretty、标题 balance、表格 tabular-nums）；断行属性为渐进增强，旧浏览器自动回退。
 ## 内置字体（OFL 1.1：Sarasa Mono SC / Fira Code / Noto Sans SC）
 
 > 以下三款字体是已随仓库分发的第三方资产（SIL OFL 1.1，非外部运行依赖，非本项目提供；版权、来源与许可见 [NOTICE.md](../../NOTICE.md) 与随附 `OFL.txt`）。重新生成子集另需外部工具 fonttools / `pyftsubset`（可选、非本项目提供；<https://fonttools.readthedocs.io/en/latest/>；核对环境未安装、版本未验证）。
