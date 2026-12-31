@@ -11,6 +11,7 @@
 - 单测（核对环境 2026-12-31）：`node --test test/*unit*.test.mjs` **46/46**（prefs-unit 6、session-activity-unit 13、system-monitor-unit 5、theme-config-unit 10、themes-unit 8、pwa-unit 4）。
 - e2e 用例：runner 自动发现 `test/` 下 34 个 `.mjs` 用例文件（排除 helper/runner 与 `*.test.mjs`）：`answer-anchor`、`bubble`、`caret`、`composer`、`dark-code`、`dark-theme`、`dock-colors`、`embedded`、`follow`、`fonts`、`light-code`、`light-theme`、`mascot`、`mobile`、`mobile-dedesk`、`mobile-stream`、`prefs-host`、`process-column`、`question-card`、`reason-mask`、`reason-reduced`、`running-align`、`running-badge`、`running-color`、`running-roll`、`session-activity-autofold`、`session-activity-groups`、`settings`、`steer`、`system-monitor`、`system-monitor-mobile`、`themes-b1`、`themes-b2`、`themes-css`。
 - 最近一次全量 e2e 基线（2026-12-31，DSH `0.4.1-alpha.1`，含手机端去桌面化第一批全部切片）：Chromium 34 例，4 并发 34/34 通过；WebKit 移动子集（`mobile`、`mobile-dedesk`、`mobile-stream`、`system-monitor-mobile`）2 并发 4/4 通过。
+- 手机端真机反馈修复后复跑（2026-12-31，同上宿主）：Chromium `mobile` 57 项、`mobile-dedesk` 54 项、`mobile-stream` 6 项、`session-activity-groups` 11 项、`process-column` 8 项、`question-card` 20 项；WebKit `mobile-dedesk` 54 项、`mobile-stream` 6 项；`oh-my-jing` 单测 46/46；未重跑非移动全量。
 - 单测与 e2e 的具体用例数会随测试增删变化，以实跑输出为准；分文档只保留测试文件链接，不手抄计数。
 
 ## 组成
