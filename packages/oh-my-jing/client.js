@@ -4272,6 +4272,11 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
 /* S1: compact mobile header single row, scroll collapse and the composer-only bottom area. */
 @media (max-width: 560px), (orientation: landscape) and (max-height: 480px) {
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.header"] header[data-window-drag]:has([data-conversation-tabs]) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 6;
     display: flex;
     align-items: center;
     gap: var(--dsh-jing-m-space-sm);
@@ -4281,6 +4286,13 @@ body[data-oh-my-jing][data-dsh-jing-mobile] .dsh-jing-host-sheet-close {
     padding: 0 var(--dsh-jing-m-space-sm) 0 max(var(--dsh-jing-m-space-md, 12px), calc(var(--dsh-frame-leading-clearance, 0px) - 16px));
     overflow: hidden;
     transition: height var(--dsh-jing-m-duration-base) var(--dsh-jing-m-ease-standard), opacity var(--dsh-jing-m-duration-fast) linear;
+  }
+  /* The phone header floats over the scrollport instead of occupying a flex row:
+     collapsing or expanding it must not resize the scroller, or the transcript
+     jumps while scrolling. A constant top padding keeps content below the
+     visible header at scrollTop 0 and lets it scroll underneath when scrolled. */
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-conversation-scroll] {
+    padding-top: 48px;
   }
   body[data-oh-my-jing][data-dsh-jing-mobile] [data-shell-leading] {
     transition: opacity var(--dsh-jing-m-duration-fast) linear;

@@ -357,7 +357,10 @@ try {
     const scrollInfo = await page.evaluate(async () => {
       const el = document.querySelector('[data-conversation-scroll]')
       if (!el) return null
+      const flow = el.querySelector('[data-chat-flow]')
+      const flowDocTop = () => flow ? Math.round((flow.getBoundingClientRect().top + el.scrollTop) * 10) / 10 : null
       const max = el.scrollHeight - el.clientHeight
+      const flowTopBefore = flowDocTop()
       el.scrollTop = 0
       await new Promise((resolve) => setTimeout(resolve, 120))
       for (let i = 0; i < 14; i += 1) {
@@ -369,6 +372,7 @@ try {
       const collapsedAttr = document.body.getAttribute('data-dsh-jing-mobile-header')
       const header = document.querySelector('[data-slot="conversation.header"] header[data-window-drag]')
       const collapsedH = header ? Math.round(header.getBoundingClientRect().height) : null
+      const flowTopCollapsed = flowDocTop()
       const collapseOpacity = header ? getComputedStyle(header).opacity : null
       const leading = document.querySelector('[data-shell-leading]')
       const leadingCollapsed = leading ? { opacity: getComputedStyle(leading).opacity, pointer: getComputedStyle(leading).pointerEvents } : null
@@ -381,15 +385,19 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 360))
       const expandedAttr = document.body.getAttribute('data-dsh-jing-mobile-header')
       const expandedH = header ? Math.round(header.getBoundingClientRect().height) : null
+      const flowTopExpanded = flowDocTop()
       const leadingExpanded = leading ? { opacity: getComputedStyle(leading).opacity, pointer: getComputedStyle(leading).pointerEvents } : null
-      return { max: Math.round(max), collapsedAttr, collapsedH, collapseOpacity, leadingCollapsed, expandedAttr, expandedH, leadingExpanded }
+      return { max: Math.round(max), collapsedAttr, collapsedH, collapseOpacity, leadingCollapsed, expandedAttr, expandedH, leadingExpanded, flowTopBefore, flowTopCollapsed, flowTopExpanded }
     })
     check('390: scrolling down collapses the header and sidebar opener together, scrolling up restores both',
       scrollInfo !== null && scrollInfo.max >= 140 && scrollInfo.collapsedAttr === 'collapsed'
       && scrollInfo.collapsedH === 0 && scrollInfo.collapseOpacity === '0'
       && (scrollInfo.leadingCollapsed === null || (scrollInfo.leadingCollapsed.opacity === '0' && scrollInfo.leadingCollapsed.pointer === 'none'))
       && scrollInfo.expandedAttr === null && scrollInfo.expandedH === 48
-      && (scrollInfo.leadingExpanded === null || (scrollInfo.leadingExpanded.opacity === '1' && scrollInfo.leadingExpanded.pointer !== 'none')), scrollInfo)
+      && (scrollInfo.leadingExpanded === null || (scrollInfo.leadingExpanded.opacity === '1' && scrollInfo.leadingExpanded.pointer !== 'none'))
+      && scrollInfo.flowTopBefore !== null
+      && Math.abs(scrollInfo.flowTopCollapsed - scrollInfo.flowTopBefore) <= 1
+      && Math.abs(scrollInfo.flowTopExpanded - scrollInfo.flowTopBefore) <= 1, scrollInfo)
 
     await send(page, '运行行压缩测试', 'running-hold')
     await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
