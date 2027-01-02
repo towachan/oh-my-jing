@@ -3513,13 +3513,15 @@ window.__ModuleLoader__.load({
       return SETTINGS_TEXT[lang]?.[key] ?? SETTINGS_TEXT.zh[key] ?? key
     }
     const installMobileMessageActions = (sheetStore) => {
-      if (typeof document === 'undefined') return () => {}
-      let timer = 0
-      let start = null
-      const clearPress = () => {
-        if (timer !== 0) { window.clearTimeout(timer); timer = 0 }
-        start = null
-      }
+      if (typeof document === 'undefined' || document.body === null) return () => {}
+      const ROW_ATTR = 'data-dsh-jing-message-more-row'
+      const BUTTON_ATTR = 'data-dsh-jing-message-more'
+      const rows = new Map()
+      let frame = 0
+      let disposed = false
+      const active = () => document.body.hasAttribute('data-oh-my-jing')
+        && document.body.hasAttribute('data-dsh-jing-mobile')
+        && isPhoneViewport()
       const findActions = (target) => {
         const turnHost = target.closest('[data-chat-turn]')
         const turn = turnHost?.getAttribute('data-chat-turn')
@@ -3559,54 +3561,95 @@ window.__ModuleLoader__.load({
               }, item.label))),
         })
       }
-      const onPointerDown = (event) => {
-        if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile') || !document.body.hasAttribute('data-oh-my-jing')) return
-        if (event.pointerType === 'mouse' && event.button !== 0) return
-        const target = event.target
-        if (!(target instanceof Element)) return
-        if (target.closest('button, a, img, picture, svg, video, canvas, input, textarea, select, [contenteditable], [role="button"], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
-        if (event.clientX < 20 || event.clientX > window.innerWidth - 20) return
-        const actionsEl = findActions(target)
-        if (actionsEl === null) return
-        clearPress()
-        start = { x: event.clientX, y: event.clientY, actionsEl, target }
-        timer = window.setTimeout(() => {
-          const current = start
-          clearPress()
-          if (current === null || !isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile')) return
-          const selection = typeof window.getSelection === 'function' ? window.getSelection() : null
-          if (selection !== null && String(selection).trim() !== '') return
-          openActions(current.actionsEl, current.target)
-        }, 450)
+      const actionsOf = (tail) => {
+        const el = tail.querySelector('[data-turn-tail] > [data-clock]')
+        return el !== null && el.querySelector('button') !== null ? el : null
       }
-      const onPointerMove = (event) => {
-        if (start === null) return
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) clearPress()
+      const removeRow = (tail) => {
+        const row = rows.get(tail)
+        if (row === undefined) return
+        row.remove()
+        rows.delete(tail)
       }
-      const onContextMenu = (event) => {
-        if (!isPhoneViewport() || !document.body.hasAttribute('data-dsh-jing-mobile') || !document.body.hasAttribute('data-oh-my-jing')) return
-        const target = event.target
-        if (!(target instanceof Element)) return
-        if (target.closest('button, a, img, picture, svg, video, canvas, input, textarea, select, [contenteditable], [role="dialog"], [data-dsh-jing-mobile-more]') !== null) return
-        const actionsEl = findActions(target)
-        if (actionsEl === null) return
-        const selection = typeof window.getSelection === 'function' ? window.getSelection() : null
-        if (selection !== null && String(selection).trim() !== '') return
-        event.preventDefault()
-        openActions(actionsEl, target)
+      const makeRow = (tail) => {
+        const row = document.createElement('div')
+        row.className = 'dsh-jing-message-more-row'
+        row.setAttribute(ROW_ATTR, '')
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'dsh-jing-message-more'
+        button.setAttribute(BUTTON_ATTR, '')
+        button.setAttribute('aria-haspopup', 'dialog')
+        const label = localizedSettingsText('mobileMessageActionsTitle')
+        button.setAttribute('aria-label', label)
+        button.title = label
+        const glyph = document.createElement('span')
+        glyph.setAttribute('aria-hidden', 'true')
+        glyph.textContent = '⋯'
+        button.append(glyph)
+        button.addEventListener('click', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          const actionsEl = findActions(button)
+          if (actionsEl !== null) openActions(actionsEl, button)
+        })
+        row.append(button)
+        rows.set(tail, row)
+        return row
       }
-      document.addEventListener('pointerdown', onPointerDown, true)
-      document.addEventListener('pointermove', onPointerMove, { capture: true, passive: true })
-      document.addEventListener('pointerup', clearPress, true)
-      document.addEventListener('pointercancel', clearPress, true)
-      document.addEventListener('contextmenu', onContextMenu, true)
+      const sync = () => {
+        frame = 0
+        if (disposed) return
+        const on = active()
+        const tails = new Set(on ? [...document.querySelectorAll('[data-chat-flow-kind="turn-tail"]')] : [])
+        for (const tail of [...rows.keys()]) {
+          if (!tails.has(tail) || !tail.isConnected || tail.hidden || actionsOf(tail) === null) removeRow(tail)
+        }
+        if (!on) return
+        const label = localizedSettingsText('mobileMessageActionsTitle')
+        for (const tail of tails) {
+          if (tail.hidden || actionsOf(tail) === null) {
+            removeRow(tail)
+            continue
+          }
+          let row = rows.get(tail)
+          if (row === undefined) row = makeRow(tail)
+          if (row.parentElement !== tail) tail.append(row)
+          if (row.hidden) row.hidden = false
+          const button = row.querySelector(`[${BUTTON_ATTR}]`)
+          if (button !== null) {
+            if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label)
+            if (button.title !== label) button.title = label
+          }
+        }
+      }
+      const queue = () => {
+        if (frame !== 0 || disposed) return
+        frame = requestAnimationFrame(sync)
+      }
+      const observer = new MutationObserver(queue)
+      observer.observe(document.body, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ['data-dsh-jing-mobile'],
+      })
+      window.addEventListener('resize', queue)
+      const media = typeof window.matchMedia === 'function' ? window.matchMedia(MOBILE_PHONE_QUERY) : null
+      if (media !== null) {
+        if (typeof media.addEventListener === 'function') media.addEventListener('change', queue)
+        else if (typeof media.addListener === 'function') media.addListener(queue)
+      }
+      sync()
       return () => {
-        clearPress()
-        document.removeEventListener('pointerdown', onPointerDown, true)
-        document.removeEventListener('pointermove', onPointerMove, true)
-        document.removeEventListener('pointerup', clearPress, true)
-        document.removeEventListener('pointercancel', clearPress, true)
-        document.removeEventListener('contextmenu', onContextMenu, true)
+        disposed = true
+        observer.disconnect()
+        window.removeEventListener('resize', queue)
+        if (media !== null) {
+          if (typeof media.removeEventListener === 'function') media.removeEventListener('change', queue)
+          else if (typeof media.removeListener === 'function') media.removeListener(queue)
+        }
+        if (frame !== 0) cancelAnimationFrame(frame)
+        for (const row of rows.values()) row.remove()
+        rows.clear()
       }
     }
     const installMobileProcessFold = () => {
@@ -4145,10 +4188,47 @@ body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.chat.flow"]
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="turn-tail"] + [hidden] + * {
   margin-top: var(--dsh-jing-m-space-lg, 16px) !important;
 }
-/* S2: phone density — hide turn-tail actions until long-press, fold completed
-   turns into a "处理过程 · N 步" summary row. */
+/* S2: phone density — hide turn-tail actions, expose a compact more button on
+   the turn tail so long-press on message text stays free for native selection. */
 body[data-oh-my-jing][data-dsh-jing-mobile] [data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock] {
   display: none !important;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-message-more-row] {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-message-more] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-message-more]::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+}
+@media (hover: hover) {
+  body[data-oh-my-jing][data-dsh-jing-mobile] [data-dsh-jing-message-more]:hover {
+    color: var(--dsw-alias-label-primary);
+    background: var(--dsw-alias-bg-layer-2);
+  }
 }
 body[data-oh-my-jing][data-dsh-jing-mobile] button[data-turn-process] > [class*="_label"] {
   display: none;

@@ -220,8 +220,8 @@
 
 | 宿主标记 / 自有标记 | 用途 | 备注 |
 | --- | --- | --- |
-| `[data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock]` | 手机档隐藏回答操作行 | 宿主 `TurnTailNodeView` 的 `.actions` 行同时挂 `data-clock="end"`（含复制/分支/插件 actions/用量/时间）；≤560 且 `data-dsh-jing-mobile` 时 `display:none !important`，其他 turnTail 卡槽（计划/交付物等）保留 |
-| `[data-chat-turn]`、`[data-conversation-content]` | 长按定位所属轮次的 turn-tail | 长按目标向上找 `closest('[data-chat-turn]')` 取 turn，再在同 `[data-conversation-content]` 内找同 turn 的 `[data-chat-flow-kind="turn-tail"]` 的 `[data-turn-tail] > [data-clock]`；该行按钮按 `aria-label` 生成 sheet 按钮，点击调用原按钮 `.click()`；时间取 `[class*="_timeStart"], [class*="_timeEnd"]` |
+| `[data-chat-flow-kind="turn-tail"] [data-turn-tail] > [data-clock]` | 手机档隐藏回答操作行 | 宿主 `TurnTailNodeView` 的 `.actions` 行同时挂 `data-clock="end"`（含复制/分支/插件 actions/用量/时间）；≤560 且 `data-dsh-jing-mobile` 时 `display:none !important`，其他 turnTail 卡槽（计划/交付物等）保留；同一 turn-tail flowItem 尾部由插件追加更多按钮行 |
+| `[data-chat-turn]`、`[data-conversation-content]` | 更多按钮定位所属轮次的 turn-tail | 每个有 `[data-turn-tail] > [data-clock]` 按钮的 turn-tail 注入 `[data-dsh-jing-message-more-row] > button[data-dsh-jing-message-more]`（32px 视觉、`::after` 扩至 44px 命中区、`aria-label` 回答操作/Answer actions）；点击后在同 `[data-conversation-content]` 按 `data-chat-turn` 找该 turn-tail 的 `[data-turn-tail] > [data-clock]`，按钮按 `aria-label` 生成 sheet 按钮，点击调用原按钮 `.click()`；时间取 `[class*="_timeStart"], [class*="_timeEnd"]`；正文长按/contextmenu 不拦截，保留系统选字 |
 | `button[data-turn-process]`、`aria-expanded`、`data-turn-process-messages/-tool-calls/-subagents` | 手机档过程折叠与摘要计数 | 宿主 `TurnProcessNodeView`，仅 Turn 关闭时渲染；手机档隐藏子级 `[class*="_label"]`、注入 `[data-dsh-jing-turn-summary]`「处理过程 · N 步」；`aria-expanded="true"` 且非用户手动展开时点击按钮折叠（保持滚动位置）；`Trusted click` 采集用户手动展开/收起（`WeakSet`）；清理时移除摘要节点 |
 | `[data-dsh-jing-sheet-actions]`、`[data-dsh-jing-sheet-action]`、`[data-dsh-jing-sheet-action-info]` | 「回答操作」sheet 内容 | 自有锚点；按钮 48px 高；点击动作按钮后关闭 sheet 再触发原按钮（`mobileSheet.close('action')`） |
 

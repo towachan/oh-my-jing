@@ -458,26 +458,57 @@ try {
 
     const answer = page.locator('[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member]):not([hidden])').last()
     const box = await answer.boundingBox()
-    check('390: last answer row is visible before long-press', box !== null && box.width > 0 && box.height > 0, box)
+    check('390: last answer row is visible before message actions', box !== null && box.width > 0 && box.height > 0, box)
     if (box !== null) {
       await page.mouse.move(box.x + Math.min(box.width - 12, 60), box.y + Math.min(box.height - 8, 16))
       await page.mouse.down()
       await page.waitForTimeout(650)
       await page.mouse.up()
-      await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
-      await page.waitForTimeout(300)
-      const actionSheet = await page.evaluate(() => {
-        const sheet = document.querySelector('[data-dsh-jing-sheet]')
-        const actions = [...(sheet?.querySelectorAll('[data-dsh-jing-sheet-action]') ?? [])].map((el) => el.getAttribute('data-dsh-jing-sheet-action'))
-        return { id: sheet?.getAttribute('data-dsh-jing-sheet-id'), title: sheet?.querySelector('.dsh-jing-sheet-title')?.textContent ?? null, actions }
+      await page.waitForTimeout(250)
+      const longPress = await page.evaluate(() => {
+        const answer = document.querySelector('[data-chat-flow-kind="assistant-step"]:not([data-turn-process-member])')
+        return {
+          sheet: document.querySelector('[data-dsh-jing-sheet]') !== null,
+          selectable: answer ? getComputedStyle(answer).userSelect : null,
+          flowSelectable: getComputedStyle(document.querySelector('[data-chat-flow]')).userSelect,
+          moreButtons: document.querySelectorAll('[data-dsh-jing-message-more]').length,
+        }
       })
-      check('390: long-press on an answer opens the action sheet with proxy buttons',
-        actionSheet.id === 'oh-my-jing-message-actions' && actionSheet.title === '回答操作'
-        && actionSheet.actions.length >= 2 && actionSheet.actions.includes('复制'), actionSheet)
-      await page.locator('[data-dsh-jing-sheet-action]').first().click()
-      await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
-      check('390: tapping a sheet action closes the action sheet', true)
+      check('390: long-press on answer text leaves selection to the system without opening the action sheet',
+        longPress.sheet === false && (longPress.selectable === 'text' || longPress.selectable === 'auto')
+        && longPress.flowSelectable === 'text', longPress)
     }
+    const moreButton = page.locator('[data-dsh-jing-message-more]').last()
+    await moreButton.waitFor({ state: 'visible', timeout: 5000 })
+    const more = await moreButton.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const after = getComputedStyle(el, '::after')
+      return {
+        label: el.getAttribute('aria-label'),
+        hasPopup: el.getAttribute('aria-haspopup'),
+        text: el.textContent,
+        w: Math.round(r.width), h: Math.round(r.height),
+        hitInset: after.inset,
+        inTurnTail: el.closest('[data-chat-flow-kind="turn-tail"]') !== null,
+      }
+    })
+    check('390: phone turns expose a compact visible more button for answer actions',
+      more.label === '回答操作' && more.hasPopup === 'dialog' && more.text.trim() === '⋯'
+      && more.w > 0 && more.h > 0 && more.inTurnTail, more)
+    await moreButton.click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { timeout: 5000 })
+    await page.waitForTimeout(300)
+    const actionSheet = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-dsh-jing-sheet]')
+      const actions = [...(sheet?.querySelectorAll('[data-dsh-jing-sheet-action]') ?? [])].map((el) => el.getAttribute('data-dsh-jing-sheet-action'))
+      return { id: sheet?.getAttribute('data-dsh-jing-sheet-id'), title: sheet?.querySelector('.dsh-jing-sheet-title')?.textContent ?? null, actions }
+    })
+    check('390: tapping the message more button opens the action sheet with proxy buttons',
+      actionSheet.id === 'oh-my-jing-message-actions' && actionSheet.title === '回答操作'
+      && actionSheet.actions.length >= 2 && actionSheet.actions.includes('复制'), actionSheet)
+    await page.locator('[data-dsh-jing-sheet-action]').first().click()
+    await page.waitForSelector('[data-dsh-jing-sheet]', { state: 'detached', timeout: 5000 })
+    check('390: tapping a sheet action closes the action sheet', true)
     const turnGap = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('[data-slot="conversation.chat.flow"] > [data-chat-flow-kind="user"]')]
       const results = []
