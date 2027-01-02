@@ -62,9 +62,12 @@ export function laneEnv(home) {
 
 /**
  * @param options.mockUrl - base URL of the scripted model service.
+ * @param options.preset - default agent preset id (`standard` keeps the legacy
+ *   preset enabled for native-tool mock scenarios; `ptc` runs the alpha default
+ *   preset with legacy presets off).
  * @returns `{ url, home, profile, stop(), exited }`; `url` carries the launch token.
  */
-export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT, plugins = null, extraPatch = [] } = {}) {
+export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plugin = ROOT, plugins = null, extraPatch = [], preset = 'standard' } = {}) {
   const home = path.join(E2E, 'home')
   const profile = 'web'
   if (fresh) fs.rmSync(home, { recursive: true, force: true })
@@ -93,8 +96,8 @@ export async function startHost({ mockUrl, timeoutMs = 120000, fresh = true, plu
     '    credentialOnboarding: false',
     '- id: agent-preset-registry',
     '  config:',
-    '    default: standard',
-    '    legacyEnabled: true',
+    `    default: ${preset}`,
+    ...(preset === 'standard' ? ['    legacyEnabled: true'] : []),
     ...extraPatch,
     '',
   ].join('\n'))
