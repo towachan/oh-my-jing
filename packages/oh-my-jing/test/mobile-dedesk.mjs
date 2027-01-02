@@ -787,6 +787,42 @@ try {
     await context.close()
   }
 
+  // Phone mirrored running row: refresh-safe when the host omits its in-transcript row while a stop control is visible.
+  {
+    const { context, page } = await openMobile(browser, host)
+    await send(page, '运行行兜底测试', 'multi-tool-slow')
+    await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
+    const read = () => page.evaluate(() => {
+      const status = document.querySelector('[data-dsh-jing-composer-status]')
+      const row = document.querySelector('[data-chat-running]')
+      return {
+        status: status ? { h: Math.round(status.getBoundingClientRect().height), text: status.textContent.slice(0, 30) } : null,
+        rowHolding: row?.hasAttribute('data-holding') ?? null,
+        rowDisplay: row ? getComputedStyle(row).display : null,
+        attr: document.querySelector('[data-conversation-content]')?.hasAttribute('data-dsh-jing-composer-running') ?? false,
+      }
+    })
+    await page.evaluate(() => { document.querySelector('[data-chat-running]')?.setAttribute('data-holding', '') })
+    await page.waitForTimeout(350)
+    const held = await read()
+    check('390: mirrored running row stays visible when the host row is holding while the composer still offers Stop',
+      held.status !== null && held.status.h > 0 && held.status.text !== '' && held.rowHolding === true, held)
+
+    const unmarked = await page.evaluate(async () => {
+      document.querySelector('[data-chat-running]')?.removeAttribute('data-holding')
+      const row = document.querySelector('[data-chat-running]')
+      const status = document.querySelector('[data-dsh-jing-composer-status]')
+      status?.remove()
+      const display = row ? getComputedStyle(row).display : null
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      const restored = document.querySelector('[data-dsh-jing-composer-status]')
+      return { display, restoredH: restored ? Math.round(restored.getBoundingClientRect().height) : 0 }
+    })
+    check('390: the host running row is only hidden while its mirrored replacement actually exists',
+      unmarked.display !== null && unmarked.display !== 'none' && unmarked.restoredH > 0, unmarked)
+    await context.close()
+  }
+
   // S3a: phone settings grouped list, drill-down and option bottom sheet
   {
     const { context, page } = await openMobile(browser, host)

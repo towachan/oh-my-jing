@@ -4866,7 +4866,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-wait-badge {
   margin-left: 2px;
   flex: none;
 }
-body[data-oh-my-jing] [data-conversation-content][data-dsh-jing-composer-running] [data-chat-running] {
+body[data-oh-my-jing] [data-conversation-content][data-dsh-jing-composer-running]:has([data-dsh-jing-composer-status]) [data-chat-running] {
   display: none !important;
 }
 body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]:has([data-dsh-jing-composer-status]) {
@@ -11474,7 +11474,13 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
         for (const content of contents) {
           const row = content.querySelector('[data-chat-running]')
           const seat = content.querySelector('[data-composer-seat]')
-          if (row === null || seat === null || row.hasAttribute('data-holding')) continue
+          if (seat === null) continue
+          const liveRow = row !== null && !row.hasAttribute('data-holding')
+          // The host can keep the session running with a stop control while its
+          // in-transcript running row is omitted (for example while a turn waits
+          // on a background wait). Keep the mirrored row for the same composer.
+          const stopControl = seat.querySelector('[data-composer-card] button[class*="_primary"] svg rect') !== null
+          if (!liveRow && !stopControl) continue
           seen.add(content)
           let state = states.get(content)
           if (state === undefined || state.seat !== seat) {
@@ -11487,6 +11493,14 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
             seat.insertBefore(state.status, seat.firstChild)
           }
           content.setAttribute(RUNNING_ATTR, '')
+          if (!liveRow) {
+            if (state.textEl !== null && state.textEl.textContent === '') {
+              state.textEl.textContent = (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+                ? '深度求索中'
+                : 'Deep diving'
+            }
+            continue
+          }
           const hostText = row.querySelector('[class*="_runningText"]')
           const text = hostText === null ? '' : hostText.textContent ?? ''
           syncMirrorText(state, row, text)

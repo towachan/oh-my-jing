@@ -103,7 +103,7 @@
 | --- | --- | --- |
 | `[data-chat-running]` 内 `[class*="_runningIcon"]`、`[class*="_runningText"]`、`[data-dsh-jing-wait-badge]` | 宿主运行行图标/文案/等待徽标 | 插件不移动宿主节点；隐藏宿主行后克隆图标、镜像文本/徽标到输入卡上方状态行；主题图标样式选择器已扩展为 `:is([data-chat-running], [data-dsh-jing-composer-status]) [class*="_runningIcon"]` |
 | `[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]` | 状态行挂载位置 | 状态行插为 seat 首个子元素；有状态行时 seat `padding-top:8px`（否则 16px）；`installFlowPanel` 以 seat 顶部收面板底边 |
-| 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 宿主行 `display:none !important`；`installRunningPin` 跳过隐藏行；`installFollowTail` 在状态行上方定位按钮；主题关闭/同场让位时移除状态行并恢复宿主行 |
+| 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 宿主行仅在 content 同时带 `data-dsh-jing-composer-running` 且存在 `[data-dsh-jing-composer-status]` 时 `display:none !important`；镜像在宿主行缺失/`data-holding` 但输入卡停止按钮（`button[class*="_primary"] svg rect`）仍在时保留上次文案；`installRunningPin` 跳过隐藏行；`installFollowTail` 在状态行上方定位按钮；主题关闭/同场让位时移除状态行并恢复宿主行 |
 
 
 ## 主题氛围 / 玻璃 / 线绘 / 混合代码块选择器
