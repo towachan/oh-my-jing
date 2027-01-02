@@ -3072,7 +3072,10 @@ window.__ModuleLoader__.load({
       let gap = hasStatus ? 8 : 12
       const scope = card.closest('[data-conversation-content]') ?? document
       for (const slot of scope.querySelectorAll('[data-slot="conversation.input.dock"]')) {
-        for (const el of slot.children) {
+        // Slot entries are wrapped in display:contents wrappers, so direct
+        // children have no box; walk visible descendants instead (suggestion
+        // strips, timeline/task cards, goal bars and our status row alike).
+        for (const el of slot.querySelectorAll('*')) {
           const rect = el.getBoundingClientRect()
           if (rect.width <= 0 || rect.height <= 0) continue
           if (rect.bottom > cardRect.top + 2) continue

@@ -217,10 +217,13 @@ try {
   const dockBarOn = await page.evaluate(async () => {
     const card = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-card]')
     const slot = card.closest('[data-conversation-content]').querySelector('[data-slot="conversation.input.dock"]')
+    const wrap = document.createElement('div')
+    wrap.style.display = 'contents'
     const bar = document.createElement('div')
     bar.setAttribute('data-suggestion-strip', '')
     bar.style.cssText = 'height:52px;width:300px;margin:0 auto 6px;border:1px solid #555;border-radius:10px;background:#222;'
-    slot.appendChild(bar)
+    wrap.appendChild(bar)
+    slot.appendChild(wrap)
     await new Promise((resolve) => setTimeout(resolve, 450))
     const R = (el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) } }
     const jump = document.querySelector('[data-dsh-jing-session-jump]:not([hidden])')
