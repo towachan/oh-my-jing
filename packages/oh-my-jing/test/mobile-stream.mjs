@@ -13,6 +13,10 @@ import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+// The turn-end regression needs a composer task-dock card. Load the Host's
+// bundled Timeline plugin (external, a direct dependency of the installed
+// `@deepseek-ai/dsh` package; not an oh-my-jing dependency) from the host
+// CLI's module tree, so the fixture matches what the Host ships.
 const dshBin = execFileSync('which', ['dsh'], { encoding: 'utf8' }).trim()
 const dshRequire = createRequire(fs.realpathSync(dshBin))
 const timelinePlugin = path.dirname(dshRequire.resolve('@deepseek-ai/dsh-timeline/package.json'))
