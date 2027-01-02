@@ -17477,6 +17477,32 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
             }
           }
 
+          /**
+           * The host's composer toolbar buttons call keepDraftFocus on mousedown,
+           * which unconditionally focuses the editor to continue typing. On a
+           * phone, when the keyboard is already dismissed, tapping Stop (or Add /
+           * Send) would pop it back up. Let the host keep an active draft focused,
+           * but swallow mousedown for those buttons when no composer editor owns
+           * focus.
+           */
+          function installMobileToolbarFocusGuard() {
+            if (typeof document === 'undefined' || document.body === null) return () => {}
+            const COMPOSER_INPUT = '[data-composer-input]'
+            const CONTROL = '[data-composer-card] button[class*="_primary"], [data-composer-card] button[class*="_add"]'
+            const onMouseDown = (event) => {
+              if (event.button !== 0) return
+              if (!document.body.hasAttribute('data-dsh-jing-mobile')) return
+              const target = event.target
+              if (!(target instanceof Element)) return
+              if (target.closest(CONTROL) === null) return
+              const active = document.activeElement
+              if (active instanceof Element && active.closest(COMPOSER_INPUT) !== null) return
+              event.stopPropagation()
+            }
+            document.addEventListener('mousedown', onMouseDown, true)
+            return () => document.removeEventListener('mousedown', onMouseDown, true)
+          }
+
           const wanted = [
             ['core', withDesign(!peer && prefs.chatAnimations ? 'on' : 'off'), () => [
               installChatFollow,
@@ -17581,6 +17607,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               installMobileSheetScrollLock,
             ]],
             ['mobileShell', 'on', () => [
+              installMobileToolbarFocusGuard,
               () => {
                 if (typeof window.matchMedia !== 'function') return () => {}
                 const media = window.matchMedia(MOBILE_PHONE_QUERY)

@@ -762,6 +762,31 @@ try {
     await context.close()
   }
 
+  // Phone toolbar buttons: tapping Stop with a dismissed keyboard must not refocus the composer editor.
+  {
+    const { context, page } = await openMobile(browser, host)
+    const composerFocused = () => page.evaluate(() => {
+      const active = document.activeElement
+      return active instanceof Element && active.closest('[data-composer-input]') !== null
+    })
+    const stopButton = page.locator('[data-composer-card] button[aria-label="停止生成"]').first()
+
+    await send(page, '停止按钮失焦测试', 'multi-tool-many')
+    await page.waitForSelector('[data-chat-running]', { state: 'attached', timeout: 15000 })
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+    await page.waitForTimeout(150)
+    const blurredBefore = await composerFocused()
+    await stopButton.tap()
+    await page.waitForTimeout(200)
+    const blurredAfter = await composerFocused()
+    await page.waitForFunction(() => document.querySelector('[data-chat-running]') === null, undefined, { timeout: 15000 }).catch(() => {})
+    const stopped = await page.evaluate(() => document.querySelector('[data-chat-running]') === null)
+    check('390: tapping Stop with the keyboard dismissed does not focus the composer editor',
+      blurredBefore === false && blurredAfter === false && stopped, { blurredBefore, blurredAfter, stopped })
+
+    await context.close()
+  }
+
   // S3a: phone settings grouped list, drill-down and option bottom sheet
   {
     const { context, page } = await openMobile(browser, host)

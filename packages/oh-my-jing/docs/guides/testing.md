@@ -13,6 +13,7 @@
 - 最近一次全量 e2e 基线（2026-12-31，DSH `0.4.1-alpha.1`，含手机端去桌面化第一批全部切片）：Chromium 34 例，4 并发 34/34 通过；WebKit 移动子集（`mobile`、`mobile-dedesk`、`mobile-stream`、`system-monitor-mobile`）2 并发 4/4 通过。
 - 手机端真机反馈修复后复跑（2026-12-31，同上宿主）：Chromium `mobile` 57 项、`mobile-dedesk` 54 项、`mobile-stream` 6 项、`session-activity-groups` 11 项、`process-column` 8 项、`question-card` 20 项；WebKit `mobile-dedesk` 54 项、`mobile-stream` 6 项；`oh-my-jing` 单测 46/46；未重跑非移动全量。
 - HIG 第二批 4–6 项收口复跑（2026-12-31，同上宿主）：Chromium `lightbox` 13 项、`mobile-session-jump` 18 项、`mobile` 60 项、`mobile-dedesk` 56 项、`follow` 7 项；WebKit `lightbox` 13 项、`mobile-session-jump` 18 项、`mobile` 57 项、`mobile-dedesk` 56 项；单测 46/46；未重跑全量。
+- 手机停止按钮不聚焦（2027-01-02，同上宿主）：`mobile-dedesk` 61/61（Chromium + WebKit，新增「编辑器失焦后点停止不重新聚焦输入框且生成被中止」断言）；`mobile` 60/60、`mobile-session-jump` 18/18、`mobile-stream` 通过（Chromium）。
 - 会话切换滚动还原（2026-12-31，同上宿主）：`session-scroll` 6/6（Chromium + WebKit，双回合两会话切换、常规与近尾部位置）；同时回归 `mobile` 60/60、`mobile-dedesk` 60/60、`mobile-session-jump` 18/18、`follow` 7/7、`composer` 46/46；WebKit 的 `ResizeObserver loop completed with undelivered notifications.` 为宿主宽度观察器的既有浏览器提示，测试仅忽略该条。
 - HIG 第二批收尾复跑（2026-12-31，同上宿主）：Chromium `mobile` 60 项、`mobile-dedesk` 60 项（新增 hero 头部/底栏命中与 `+` 菜单 4 项）、`mobile-session-jump` 18 项、`composer` 46 项；WebKit `mobile` 57 项、`mobile-dedesk` 60 项；单测未重跑（上次 46/46）；`doc-check` 通过；未重跑非移动全量。
 - session-activity 滚动回归（2026-12-31，同上宿主）：`session-activity-scroll` 3/3（Chromium + WebKit 多次复跑）；`session-activity-autofold` 13/13、`session-activity-groups` 11/11、`embedded` 15/15、`session-activity-unit` 13/13。
