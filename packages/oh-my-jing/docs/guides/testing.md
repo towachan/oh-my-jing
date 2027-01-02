@@ -17,7 +17,6 @@
 - 运行行鲸尾动画（2027-01-02，同上宿主）：深海蓝改用内嵌宿主 APNG 蒙版 + 静态 SVG 回退；Chromium/WebKit 逐帧截图哈希确认图标随帧变化；`running-color` 28/28（新增蒙版动画断言）。
 - 回合结束贴底（2027-01-02，同上宿主）：`mobile-stream` 7/7（Chromium + WebKit，新增带任务卡/时间线 dock 的发送后回合结束保持 `following-tail`、贴底且无可见回底按钮断言）；`follow` 7/7；回退旧折叠滑入实现时新断言失败（可复现）。
 - 卡片内条对齐（2027-01-02，同上宿主）：`mobile-stream` 8/8（Chromium + WebKit，新增 1922 宽屏下 `.timeline-dock`/`.timeline-dock-bar`、`[data-goal-bar]`/其内层 `_bar` 与输入卡左右边对齐断言；回退内层样式时断言失败，内条 680 vs 卡片 712）。
-- 镜像运行行兜底（2027-01-02，同上宿主）：`mobile-dedesk` 63/63（Chromium + WebKit，新增宿主行 holding/缺失时保留镜像、无镜像时宿主行不被隐藏两条断言）；`mobile` 60/60、`running-align` 通过；`doc-check` 通过。
 - 输入建议条避让（2027-01-02，同上宿主）：`mobile-session-jump` 19/19（Chromium 重跑 19/19、WebKit 19/19）、`composer` 47/47（Chromium + WebKit）、`follow` 7/7、`mobile-dedesk` 61/61（WebKit）、`doc-check` 通过；未重跑全量。
 - 手机停止按钮不聚焦（2027-01-02，同上宿主）：`mobile-dedesk` 61/61（Chromium + WebKit，新增「编辑器失焦后点停止不重新聚焦输入框且生成被中止」断言）；`mobile` 60/60、`mobile-session-jump` 18/18、`mobile-stream` 通过（Chromium）。
 - 会话切换滚动还原（2026-12-31，同上宿主）：`session-scroll` 6/6（Chromium + WebKit，双回合两会话切换、常规与近尾部位置）；同时回归 `mobile` 60/60、`mobile-dedesk` 60/60、`mobile-session-jump` 18/18、`follow` 7/7、`composer` 46/46；WebKit 的 `ResizeObserver loop completed with undelivered notifications.` 为宿主宽度观察器的既有浏览器提示，测试仅忽略该条。
@@ -33,6 +32,8 @@
 | `test/run.mjs` | 启动 mock + 隔离宿主 + 无头 Chromium（Playwright，zh-CN，1440×1000），发一条消息，逐帧采样与关键帧截图，结束后测试手动展开，输出 summary |
 
 依赖（以下均为外部第三方工具/软件包，非本项目提供；仅开发/测试可选，不随插件运行）：[Playwright](https://playwright.dev/) `1.63.0`（`test/package.json` 固定版本；`cd test && pnpm install`，另需 pnpm——核对环境 `12.18.0`，官方文档 <https://pnpm.io/>；浏览器二进制/系统库由 Playwright 安装，版本未固定）；Chromium 在 `~/.cache/ms-playwright`（`pnpm exec playwright install chromium`）；系统字体包 [fonts-noto-cjk](https://packages.debian.org/fonts-noto-cjk)（中文渲染，随发行版、未固定版本；字体来自 [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk)，SIL OFL 1.1）。WebKit 通道：`node node_modules/playwright/cli.js install webkit`（系统库不足时加 `--with-deps`），随后 `E2E_BROWSER=webkit node test/mobile.mjs` / `node test/mobile-dedesk.mjs` / `node test/mobile-session-jump.mjs` / `node test/system-monitor-mobile.mjs` / `node test/mobile-stream.mjs`；Playwright WebKit 覆盖引擎/触控/视口/`reducedMotion`，不等同于 iOS Safari 主屏 PWA（无真实 standalone、safe-area、键盘与前后台行为）。WebKit 系统库需先用 `install-deps webkit` 补齐。沙箱内跑时 `dsh-host.mjs` 把 `XDG_RUNTIME_DIR`、pnpm store 放在 `.dsh/tmp/e2e/` 下，避免 `/run/user` 锁文件权限问题。
+
+`test/mobile-stream.mjs` 的回合结束贴底/宽屏卡片对齐用例还需要宿主自带的 `@deepseek-ai/dsh-timeline` 插件来构造任务卡场景：测试通过已安装 `dsh` CLI 的模块树解析该包（它是 `@deepseek-ai/dsh` 的直接依赖，不是本项目的依赖；缺失时该用例无法运行，其余插件功能不受影响）。
 
 ## 用法
 ```bash
