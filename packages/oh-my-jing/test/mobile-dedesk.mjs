@@ -787,39 +787,54 @@ try {
     await context.close()
   }
 
-  // Phone mirrored running row: refresh-safe when the host omits its in-transcript row while a stop control is visible.
+  // Phone state-driven running row: refreshes from the Session state, independent of the host's in-transcript row.
   {
     const { context, page } = await openMobile(browser, host)
-    await send(page, '运行行兜底测试', 'multi-tool-slow')
+    await send(page, '运行行状态驱动测试', 'multi-tool-slow')
     await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
     const read = () => page.evaluate(() => {
       const status = document.querySelector('[data-dsh-jing-composer-status]')
+      const textEl = status?.querySelector('.dsh-jing-composer-status-text')
       const row = document.querySelector('[data-chat-running]')
       return {
-        status: status ? { h: Math.round(status.getBoundingClientRect().height), text: status.textContent.slice(0, 30) } : null,
+        status: status ? { h: Math.round(status.getBoundingClientRect().height), text: textEl?.textContent ?? '' } : null,
         rowHolding: row?.hasAttribute('data-holding') ?? null,
         rowDisplay: row ? getComputedStyle(row).display : null,
         attr: document.querySelector('[data-conversation-content]')?.hasAttribute('data-dsh-jing-composer-running') ?? false,
       }
     })
+    const before = await read()
     await page.evaluate(() => { document.querySelector('[data-chat-running]')?.setAttribute('data-holding', '') })
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(1400)
     const held = await read()
-    check('390: mirrored running row stays visible when the host row is holding while the composer still offers Stop',
-      held.status !== null && held.status.h > 0 && held.status.text !== '' && held.rowHolding === true, held)
+    check('390: state-driven running row stays visible and keeps its own clock when the host row is holding',
+      held.status !== null && held.status.h > 0 && held.status.text.includes('用时') && held.attr
+      && held.rowHolding === true && held.status.text !== before.status.text, { before, held })
 
-    const unmarked = await page.evaluate(async () => {
-      document.querySelector('[data-chat-running]')?.removeAttribute('data-holding')
+    await page.evaluate(() => { document.querySelector('[data-chat-running]')?.remove() })
+    await page.waitForTimeout(1400)
+    const absent = await read()
+    check('390: state-driven running row stays visible and keeps timing with no host running row in the DOM',
+      absent.status !== null && absent.status.h > 0 && absent.status.text.includes('用时')
+      && absent.status.text !== held.status.text, { held, absent })
+    await context.close()
+  }
+
+  // Fallback: while our row exists it hides the host row; removing our row reveals the host row again.
+  {
+    const { context, page } = await openMobile(browser, host)
+    await send(page, '宿主运行行兜底测试', 'multi-tool-slow')
+    await page.waitForSelector('[data-dsh-jing-composer-status]', { timeout: 15000 })
+    const fallback = await page.evaluate(() => {
       const row = document.querySelector('[data-chat-running]')
       const status = document.querySelector('[data-dsh-jing-composer-status]')
+      const hiddenWhileStatus = row ? getComputedStyle(row).display : null
       status?.remove()
-      const display = row ? getComputedStyle(row).display : null
-      await new Promise((resolve) => setTimeout(resolve, 350))
-      const restored = document.querySelector('[data-dsh-jing-composer-status]')
-      return { display, restoredH: restored ? Math.round(restored.getBoundingClientRect().height) : 0 }
+      const revealed = row ? getComputedStyle(row).display : null
+      return { hiddenWhileStatus, revealed }
     })
-    check('390: the host running row is only hidden while its mirrored replacement actually exists',
-      unmarked.display !== null && unmarked.display !== 'none' && unmarked.restoredH > 0, unmarked)
+    check('390: the host running row is only hidden while the state-driven replacement exists',
+      fallback.hiddenWhileStatus === 'none' && fallback.revealed !== null && fallback.revealed !== 'none', fallback)
     await context.close()
   }
 

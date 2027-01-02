@@ -1,6 +1,6 @@
 /**
- * Running-status wording roll e2e: the mirrored composer status line keeps the
- * clock text still while the activity phrase rolls upward (out -8px, in +8px).
+ * Running-status wording roll e2e: the state-driven composer status line keeps
+ * the clock text still while the activity phrase rolls upward (out -8px, in +8px).
  */
 import { chromium } from './node_modules/playwright/index.mjs'
 import { startMockLlm } from './mock-llm.mjs'
@@ -10,7 +10,7 @@ const checks = []
 const consoleErrors = []
 const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(ok ? {} : { detail }) }); if (!ok) console.error('FAIL', name, JSON.stringify(detail)) }
 const installProbe = (page) => page.evaluate(() => {
-  window.__roll = { calls: [], hostOuts: [], words: [] }
+  window.__roll = { calls: [], words: [] }
   const original = Element.prototype.animate
   Element.prototype.animate = function (keyframes, options) {
     if (this instanceof Element && this.classList.contains('dsh-jing-composer-status-word')) {
@@ -20,11 +20,6 @@ const installProbe = (page) => page.evaluate(() => {
         transforms: Array.isArray(keyframes) ? keyframes.map((frame) => frame.transform ?? null) : [],
         duration: options && typeof options === 'object' ? options.duration : null,
       })
-    } else if (this instanceof Element && this.hasAttribute('data-dsh-jing-status-word')
-      && this.closest('[data-chat-running]') !== null
-      && Array.isArray(keyframes) && keyframes[0]?.transform === 'translateY(0px)'
-      && keyframes[1]?.transform === 'translateY(-8px)') {
-      window.__roll.hostOuts.push({ at: Math.round(performance.now()), word: this.textContent })
     }
     return original.call(this, keyframes, options)
   }
@@ -83,10 +78,9 @@ try {
     cancelAnimationFrame(window.__roll.ghostRaf)
     return {
       calls,
-      hostOuts: window.__roll.hostOuts,
       words: window.__roll.words,
       ghostFrames: window.__roll.ghostFrames,
-      text: status?.textContent?.trim() ?? null,
+      text: status?.querySelector('.dsh-jing-composer-status-text')?.textContent?.trim() ?? null,
       wordText: word?.textContent ?? null,
       wordBg: cs?.backgroundImage ?? null,
       wordAnim: cs?.animationName ?? null,
@@ -99,21 +93,18 @@ try {
     && result.wordBg?.includes('linear-gradient') === true && result.wordAnim?.includes('shimmer') === true, result)
   check('activity wording change plays an upward out animation', out !== undefined && out.transforms[0] === 'translateY(0px)'
     && out.transforms[1] === 'translateY(-8px)' && out.duration === 120, { out, calls: result.calls })
-  check('new wording enters from below and text follows host', inn !== undefined && inn.transforms[0] === 'translateY(8px)'
+  check('new wording enters from below and text follows the activity', inn !== undefined && inn.transforms[0] === 'translateY(8px)'
     && inn.transforms[1] === 'translateY(0px)' && inn.duration === 150
     && out !== undefined && inn.at >= out.at && inn.word !== out.word
     && result.words.length >= 2 && result.text?.includes(result.wordText) === true
     && result.text?.startsWith('用时') === true
-    && result.text.indexOf('用时') < result.text.indexOf(result.wordText)
-    && result.hostText?.includes(result.wordText) === true, { inn, out, words: result.words, text: result.text, hostText: result.hostText, word: result.wordText })
+    && result.text.indexOf('用时') < result.text.indexOf(result.wordText), { inn, out, words: result.words, text: result.text, word: result.wordText })
   check('animation pairs only swap different wording (clock ticks stay still)', result.calls.length >= 2
     && result.calls.length % 2 === 0
     && result.calls.every((call, index) => index % 2 === 1 || call.word !== result.calls[index + 1]?.word), result.calls)
-  const promptPairs = result.calls
-    .map((call) => ({ mirrorOut: call, hostOut: result.hostOuts.find((host) => host.word === call.word && host.at <= call.at && call.at - host.at < 90) }))
-    .filter((pair) => pair.hostOut !== undefined)
-  check('mirror starts its out roll in the same frame as the host target change', promptPairs.length >= 1
-    && promptPairs.some((pair) => pair.mirrorOut.at - pair.hostOut.at <= 45), { calls: result.calls, hostOuts: result.hostOuts })
+  check('activity wording comes from the state row itself, not the hidden host row',
+    result.wordText !== null && result.wordText.length > 0
+    && result.hostText?.includes(result.wordText) === false, { word: result.wordText, hostText: result.hostText })
   check('out layer is cancelled before the incoming word, no residual ghost layer', result.ghostFrames === 0, { ghostFrames: result.ghostFrames })
   await context.close()
 

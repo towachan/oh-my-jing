@@ -4534,7 +4534,6 @@ body[data-oh-my-jing] [data-dsh-jing-reason-window][data-dsh-jing-reason-capped]
   }
 }
 body[data-oh-my-jing] [data-dsh-jing-summary-replaced] { display: none; }
-body[data-oh-my-jing] [data-dsh-jing-status-word] { display: inline-block; white-space: pre; }
 body[data-oh-my-jing] [data-dsh-jing-sending] { visibility: hidden !important; }
 body[data-oh-my-jing] [data-dsh-jing-ghost] { margin: 0 !important; max-width: none !important; pointer-events: none !important; }
 body[data-oh-my-jing] {
@@ -4797,6 +4796,26 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   font-size: var(--dsh-content-font-size, 14px);
   line-height: calc(var(--dsh-design-running-line-height) + var(--dsh-content-font-delta, 0px));
 }
+body[data-oh-my-jing] [data-dsh-jing-composer-status] [class*="_runningIcon"] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+body[data-oh-my-jing] [data-dsh-jing-composer-status] [class*="_runningIcon"] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+body[data-oh-my-jing] .dsh-jing-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-composer-status-icon {
   display: inline-flex;
   align-items: center;
@@ -4866,7 +4885,7 @@ body[data-oh-my-jing] [data-dsh-jing-composer-status] .dsh-jing-wait-badge {
   margin-left: 2px;
   flex: none;
 }
-body[data-oh-my-jing] [data-conversation-content][data-dsh-jing-composer-running]:has([data-dsh-jing-composer-status]) [data-chat-running] {
+body[data-oh-my-jing] [data-conversation-content]:has([data-dsh-jing-composer-status]) [data-chat-running] {
   display: none !important;
 }
 body[data-oh-my-jing] [data-conversation-content]:is([data-conversation-variant="main"], [data-conversation-variant="embedded"])[data-content-phase="active"] [data-composer-seat]:has([data-dsh-jing-composer-status]) {
@@ -11246,301 +11265,372 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
      * The host row stays mounted and keeps updating, so its timers, word swaps
      * and wait badge remain authoritative; we only mirror their result.
      */
-    function installComposerRunningStatus() {
-      if (typeof document === 'undefined' || document.body === null) return () => {}
-      const STATUS = 'data-dsh-jing-composer-status'
-      const RUNNING_ATTR = 'data-dsh-jing-composer-running'
-      const states = new Map()
-      let queued = false
-      let frame = 0
-
-      const cancelMirror = (state) => {
-        const mirror = state.mirror
-        if (mirror === null) return
-        if (mirror.swap !== null) {
-          try { mirror.swap.outAnim?.cancel() } catch {}
-          try { mirror.swap.inAnim?.cancel() } catch {}
-          mirror.swap = null
+    // The running row is driven by the Session state (`useSession`/`useChat`)
+    // instead of mirroring the host's in-transcript row. It owns its clock,
+    // activity wording, wait badge and icon so a host row re-render or omission
+    // cannot hide the visible row. The host row is only hidden while this row
+    // is mounted (see CSS :has()).
+    const RUNNING_STATUS_WHALE_PATH = 'M8.844 13.742C8.967 12.328 8.45 10.4 8.45 9.65C8.45 8.94 8.88 8.43 9.6 8.43C11.285 8.43 12.106 8.281 12.685 8.104C13.71 7.791 14.585 6.768 15.055 5.945C15.137 5.803 14.99 5.641 14.829 5.671C13.829 5.86 12.828 5.376 11.827 4.978C10.659 4.514 9.491 4.707 8.935 4.876C8.805 4.915 8.658 4.819 8.636 4.686C8.468 3.643 7.405 2.615 5.498 2.238C4.54 2.048 3.748 1.574 3.347 1.202C3.252 1.113 3.088 1.125 3.03 1.242C2.628 2.059 2.168 3.82 5.248 6.115C5.82 6.494 6.31 6.785 6.574 7.637C6.72 8.104 6.157 9.168 6.061 9.368C5.157 11.27 5.089 12.19 4.926 13.742'
+    const runningStatusIsZh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
+    const runningStatusDefaultPhrase = () => (runningStatusIsZh() ? '深度求索中' : 'Deep diving')
+    const runningStatusWaitBadgeText = () => (runningStatusIsZh() ? '暂未响应' : 'No response yet')
+    const runningStatusWordsOf = () => runningStatusIsZh()
+      ? {
+          read: '正在读取文件', readImage: '正在读取图片', search: '正在搜索代码', write: '正在写入文件',
+          edit: '正在编辑文件', commands: '正在运行命令', code: '正在运行代码', webSearch: '正在搜索网页',
+          webFetch: '正在访问网页', subagents: '正在协调子智能体', plan: '正在更新计划', questions: '等待你的操作',
+          tools: '正在调用工具',
+          'preparing.read': '准备读取文件', 'preparing.readImage': '准备读取图片', 'preparing.search': '准备搜索代码',
+          'preparing.write': '准备写入文件', 'preparing.edit': '准备编辑文件', 'preparing.commands': '准备运行命令',
+          'preparing.code': '准备运行代码', 'preparing.webSearch': '准备搜索网页', 'preparing.webFetch': '准备访问网页',
+          'preparing.subagents': '准备协调子智能体', 'preparing.plan': '准备更新计划',
+          'preparing.questions': '准备提问', 'preparing.tools': '准备调用工具',
         }
-        state.mirror = null
+      : {
+          read: 'Reading files', readImage: 'Reading images', search: 'Searching code', write: 'Writing files',
+          edit: 'Editing files', commands: 'Running commands', code: 'Running code',
+          webSearch: 'Searching the web', webFetch: 'Visiting web pages', subagents: 'Coordinating subagents',
+          plan: 'Updating the plan', questions: 'Waiting for your action', tools: 'Calling tools',
+          'preparing.read': 'Preparing to read files', 'preparing.readImage': 'Preparing to read images',
+          'preparing.search': 'Preparing to search code', 'preparing.write': 'Preparing to write files',
+          'preparing.edit': 'Preparing to edit files', 'preparing.commands': 'Preparing to run commands',
+          'preparing.code': 'Preparing to run code', 'preparing.webSearch': 'Preparing to search the web',
+          'preparing.webFetch': 'Preparing to visit web pages', 'preparing.subagents': 'Preparing to coordinate subagents',
+          'preparing.plan': 'Preparing to update the plan', 'preparing.questions': 'Preparing questions',
+          'preparing.tools': 'Preparing tool calls',
+        }
+    const runningStatusActivityOf = (name) => {
+      if (name === 'read') return 'read'
+      if (name === 'read_image') return 'readImage'
+      if (name === 'grep' || name === 'glob' || name.endsWith('_inspect')) return 'search'
+      if (name === 'write') return 'write'
+      if (name === 'edit' || name === 'apply_patch') return 'edit'
+      if (['bash', 'pwsh', 'exec_command', 'write_stdin'].includes(name) || name.startsWith('terminal_')) return 'commands'
+      if (name === 'run_code' || name === 'cua_run_code') return 'code'
+      if (name === 'web_search') return 'webSearch'
+      if (name === 'web_fetch') return 'webFetch'
+      if (name === 'subagent' || name.startsWith('subagent_')) return 'subagents'
+      if (['todo_write', 'create_goal', 'update_goal', 'get_goal'].includes(name)) return 'plan'
+      if (name === 'ask_user_question' || name === 'request_user_input') return 'questions'
+      return 'tools'
+    }
+    const RUNNING_STATUS_STATE_WORDS = ['运行中', 'Running', '実行中', 'corriendo', '正在运行']
+    const runningStatusSummaryOf = (row) => {
+      if (!(row instanceof HTMLElement)) return ''
+      const lines = row.innerText.split('\n').map((line) => line.trim()).filter(Boolean)
+      while (lines.length > 0 && RUNNING_STATUS_STATE_WORDS.includes(lines[0])) lines.shift()
+      if (lines.length < 2) return ''
+      return lines.slice(1).join(' · ').replace(/\s+/g, ' ').trim()
+    }
+    const runningStatusActivityNow = (flow) => {
+      if (flow === null || flow === undefined) return null
+      const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state], [data-sample][data-state], [data-team-command][data-state]')
+      for (let i = rows.length - 1; i >= 0; i -= 1) {
+        const row = rows[i]
+        const state = row.getAttribute('data-state')
+        if (state !== 'running' && state !== 'preparing') continue
+        let activity = 'commands'
+        if (row.hasAttribute('data-tool')) activity = runningStatusActivityOf(row.getAttribute('data-tool') || '')
+        else if (row.hasAttribute('data-program-call')) activity = runningStatusActivityOf(row.getAttribute('data-program-call') || '')
+        else if (row.hasAttribute('data-sample')) activity = row.getAttribute('data-sample') === 'bash' ? 'commands' : 'tools'
+        return { activity, preparing: state === 'preparing', detail: state === 'running' ? runningStatusSummaryOf(row) : '' }
       }
+      return null
+    }
+    const runningStatusSameActivity = (left, right) => {
+      if (left === right) return true
+      if (left === null || right === null) return false
+      return left.activity === right.activity && left.preparing === right.preparing && left.detail === right.detail
+    }
+    const runningStatusTargetWord = (activity) => {
+      if (activity === null) return null
+      const table = runningStatusWordsOf()
+      const word = table[(activity.preparing ? 'preparing.' : '') + activity.activity] ?? table[activity.activity] ?? null
+      if (activity.preparing || activity.detail === '' || word === null) return word
+      const clean = activity.detail.length > 32 ? `${activity.detail.slice(0, 31).trimEnd()}…` : activity.detail
+      if (activity.activity === 'read' || activity.activity === 'readImage') return runningStatusIsZh() ? `正在读取 ${clean}` : `Reading ${clean}`
+      if (activity.activity === 'edit') return runningStatusIsZh() ? `正在编辑 ${clean}` : `Editing ${clean}`
+      if (activity.activity === 'write') return runningStatusIsZh() ? `正在写入 ${clean}` : `Writing ${clean}`
+      return runningStatusIsZh() ? `${word}：${clean}` : `${word}: ${clean}`
+    }
+    const runningStatusDurationText = (ms, zhLang) => {
+      const total = Math.max(0, Math.floor(ms / 1000))
+      const hours = Math.floor(total / 3600)
+      const minutes = Math.floor(total / 60) % 60
+      const seconds = total % 60
+      if (zhLang) {
+        const parts = []
+        if (hours > 0) parts.push(`${hours}小时`)
+        if (total >= 60) parts.push(`${minutes}分`)
+        parts.push(`${seconds}秒`)
+        return parts.join('')
+      }
+      const parts = []
+      if (hours > 0) parts.push(`${hours}h `)
+      if (total >= 60) parts.push(`${minutes}m `)
+      parts.push(`${seconds}s`)
+      return parts.join('')
+    }
+    function createRunningStatusRow(React, h) {
+      const readRunning = (snapshot) => Boolean(snapshot && snapshot.running)
+      const readTurnStart = (snapshot) => {
+        const timeline = snapshot && snapshot.timeline
+        if (timeline === undefined || timeline === null) return null
+        const order = timeline.turnOrder
+        const last = order[order.length - 1]
+        const turn = last === undefined ? undefined : timeline.turns.get(last)
+        return turn && turn.status === 'open' && turn.start && typeof turn.start.time === 'number' ? turn.start.time : null
+      }
+      return function RunningStatusRow(props) {
+        const running = typeof props.useSession === 'function'
+          ? props.useSession(readRunning)
+          : Boolean(props.session && props.session.running)
+        const turnStart = typeof props.useChat === 'function' ? props.useChat(readTurnStart) : null
+        const [now, setNow] = React.useState(() => Date.now())
+        const [activity, setActivity] = React.useState(null)
+        const [badge, setBadge] = React.useState(false)
+        const [localStart, setLocalStart] = React.useState(null)
+        const [renderedWord, setRenderedWord] = React.useState(() => runningStatusDefaultPhrase())
+        const rootRef = React.useRef(null)
+        const wordRef = React.useRef(null)
+        const activityRef = React.useRef(null)
+        const idleSinceRef = React.useRef(0)
+        const appliedWordRef = React.useRef(null)
+        const swapRef = React.useRef(null)
+        const pendingWordRef = React.useRef(null)
 
-      const beginMirrorSwap = (state, from, to) => {
-        const mirror = state.mirror
-        const wordEl = mirror?.wordEl
-        if (!(wordEl instanceof HTMLElement) || state.textEl === null) return
-        const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (reduce || typeof wordEl.animate !== 'function') {
-          wordEl.textContent = to
-          mirror.swap = null
-          return
+        const [active, setActive] = React.useState(running)
+        // Keep the row for one frame after `running` turns false. The host
+        // follows the tail with native scrolling while its turn closes; if the
+        // row unmounts in that same commit the composer shrinks first and the
+        // host can drop `data-chat-following-tail`. The old DOM-mirror path
+        // unmounted on the next animation frame, so match that timing.
+        React.useLayoutEffect(() => {
+          if (running) {
+            if (!active) setActive(true)
+            return undefined
+          }
+          if (!active) return undefined
+          let frame = 0
+          frame = requestAnimationFrame(() => { setActive(false) })
+          return () => { if (frame !== 0) cancelAnimationFrame(frame) }
+        }, [running, active])
+        const shown = running || active
+        const cancelSwap = () => {
+          const swap = swapRef.current
+          swapRef.current = null
+          if (swap === null) return
+          try { swap.outAnim?.cancel() } catch {}
+          try { swap.inAnim?.cancel() } catch {}
         }
-        const swap = { from, to, phase: 'out', outAnim: null, inAnim: null }
-        mirror.swap = swap
-        wordEl.textContent = from
-        swap.outAnim = wordEl.animate(
-          [
-            { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
-            { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
-          ],
-          { duration: getActiveDesign().motion.wordOutMs, easing: getActiveDesign().motion.wordEase, fill: 'forwards' },
-        )
-        swap.outAnim.finished.then(() => {
-          if (state.mirror !== mirror || mirror.swap !== swap || state.textEl === null || !state.textEl.isConnected) return undefined
-          // Cancel the outgoing animation before swapping the text. Keeping its
-          // fill-forwards layer alive while the new text enters makes Chromium
-          // paint the old text snapshot beside the incoming word (residual ghost).
-          try { swap.outAnim.cancel() } catch {}
-          swap.phase = 'in'
-          wordEl.textContent = to
-          swap.inAnim = wordEl.animate(
+        const runSwap = (from, to) => {
+          const el = wordRef.current
+          if (!(el instanceof HTMLElement)) return
+          const motion = getActiveDesign().motion
+          const swap = { from, to, phase: 'out', outAnim: null, inAnim: null }
+          swapRef.current = swap
+          el.textContent = from
+          swap.outAnim = el.animate(
             [
-              { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
               { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+              { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
             ],
-            { duration: getActiveDesign().motion.wordInMs, easing: getActiveDesign().motion.wordEase },
+            { duration: motion.wordOutMs, easing: motion.wordEase, fill: 'forwards' },
           )
-          return swap.inAnim.finished
-        }).then(() => {
-          if (state.mirror !== mirror || mirror.swap !== swap) return
-          try { swap.outAnim?.cancel() } catch {}
-          try { swap.inAnim?.cancel() } catch {}
-          mirror.swap = null
-          const next = mirror.pending
-          mirror.pending = undefined
-          if (state.mirror === mirror && wordEl.isConnected && next !== undefined && next !== mirror.appliedWord) {
-            const previous = mirror.appliedWord
-            mirror.appliedWord = next
-            beginMirrorSwap(state, previous, next)
-          } else if (state.mirror === mirror && wordEl.isConnected) {
-            wordEl.textContent = mirror.appliedWord
-          }
-        }).catch(() => {
-          if (state.mirror !== mirror || mirror.swap !== swap) return
-          mirror.swap = null
-          try { swap.outAnim?.cancel() } catch {}
-          try { swap.inAnim?.cancel() } catch {}
-          if (state.mirror === mirror && wordEl.isConnected) wordEl.textContent = mirror.appliedWord
-        })
-      }
-
-      const formatMirrorParts = (prefix, suffix) => {
-        // The elapsed time is always present while a Turn runs; keep it in
-        // front so the wording after it is the only part that rolls. Host
-        // suffixes look like "，用时 4秒 ···" (zh) or " for 4s ···" (en).
-        const trailingMatch = suffix.match(/^(.*?)(\s*·{3})$/s)
-        const core = trailingMatch === null ? suffix : trailingMatch[1]
-        const trailing = trailingMatch === null ? '' : trailingMatch[2]
-        let rest = core
-        let lead = ''
-        const leadMatch = rest.match(/^[\s，,、:：]+/)
-        if (leadMatch !== null) {
-          lead = leadMatch[0]
-          rest = rest.slice(lead.length)
-        }
-        const timeText = rest.trim()
-        if (timeText === '') return { prefix, suffix }
-        const separator = /[\u4e00-\u9fff]/.test(timeText) || lead.includes('，') ? '，' : ' · '
-        return { prefix: `${timeText}${separator}${prefix}`, suffix: trailing }
-      }
-
-      const syncMirrorText = (state, row, text) => {
-        const textEl = state.textEl
-        if (textEl === null) return
-        const hostWordEl = row.querySelector('[data-dsh-jing-status-word]')
-        const hostWord = hostWordEl instanceof HTMLElement ? hostWordEl.textContent ?? '' : ''
-        const hostTarget = row.getAttribute('data-dsh-jing-status-target')
-        const targetWord = hostTarget !== null && hostTarget !== '' ? hostTarget : null
-        let word = null
-        let prefix = ''
-        let suffix = ''
-        if (targetWord !== null) {
-          const splitWord = text.includes(targetWord) ? targetWord
-            : hostWord !== '' && text.includes(hostWord) ? hostWord : null
-          if (splitWord !== null) {
-            const at = text.indexOf(splitWord)
-            prefix = text.slice(0, at)
-            suffix = text.slice(at + splitWord.length)
-            word = targetWord
-          } else if (state.mirror !== null && state.mirror.mode === 'word') {
-            prefix = state.mirror.rawPrefix
-            suffix = state.mirror.rawSuffix
-            word = targetWord
-          }
-        }
-        if (word === null && hostWord !== '' && text.includes(hostWord)) {
-          const at = text.indexOf(hostWord)
-          prefix = text.slice(0, at)
-          suffix = text.slice(at + hostWord.length)
-          word = hostWord
-        }
-        if (word === null) {
-          cancelMirror(state)
-          if (textEl.textContent !== text) textEl.textContent = text
-          return
-        }
-        if (state.mirror === null || state.mirror.mode !== 'word') {
-          cancelMirror(state)
-          textEl.textContent = ''
-          const prefixNode = document.createElement('span')
-          prefixNode.className = 'dsh-jing-composer-status-part'
-          const wordEl = document.createElement('span')
-          wordEl.className = 'dsh-jing-composer-status-word'
-          wordEl.setAttribute('data-dsh-jing-composer-word', '')
-          const suffixNode = document.createElement('span')
-          suffixNode.className = 'dsh-jing-composer-status-part'
-          textEl.append(prefixNode, wordEl, suffixNode)
-          state.mirror = { mode: 'word', prefixNode, wordEl, suffixNode, rawPrefix: '', rawSuffix: '', appliedWord: null, swap: null, pending: undefined }
-        }
-        const mirror = state.mirror
-        mirror.rawPrefix = prefix
-        mirror.rawSuffix = suffix
-        const display = formatMirrorParts(prefix, suffix)
-        if (mirror.prefixNode.textContent !== display.prefix) mirror.prefixNode.textContent = display.prefix
-        if (mirror.suffixNode.textContent !== display.suffix) mirror.suffixNode.textContent = display.suffix
-        if (mirror.appliedWord === null) {
-          mirror.appliedWord = word
-          mirror.wordEl.textContent = word
-          return
-        }
-        if (mirror.appliedWord === word) {
-          if (mirror.pending !== undefined) mirror.pending = undefined
-          if (mirror.swap === null && mirror.wordEl.textContent !== word) mirror.wordEl.textContent = word
-          return
-        }
-        if (mirror.swap !== null) {
-          mirror.pending = word
-          return
-        }
-        const previous = mirror.appliedWord
-        mirror.appliedWord = word
-        mirror.pending = undefined
-        beginMirrorSwap(state, previous, word)
-      }
-
-      const createState = (seat) => {
-        const status = document.createElement('div')
-        status.setAttribute(STATUS, '')
-        status.setAttribute('role', 'status')
-        const iconWrap = document.createElement('span')
-        iconWrap.className = 'dsh-jing-composer-status-icon'
-        const textEl = document.createElement('span')
-        textEl.className = 'dsh-jing-composer-status-text'
-        const badgeEl = document.createElement('span')
-        badgeEl.className = 'dsh-jing-wait-badge'
-        badgeEl.setAttribute('data-dsh-jing-composer-badge', '')
-        badgeEl.style.display = 'none'
-        status.append(iconWrap, textEl, badgeEl)
-        seat.insertBefore(status, seat.firstChild)
-        return {
-          seat, status, iconWrap, textEl, badgeEl,
-          content: null, iconSrc: null, iconClone: null, iconHtml: '', mirror: null,
-        }
-      }
-
-      const clearState = (state) => {
-        cancelMirror(state)
-        if (state.content !== null) state.content.removeAttribute(RUNNING_ATTR)
-        state.status.remove()
-      }
-
-      const syncIcon = (state, row) => {
-        const src = row.querySelector('[class*="_runningIcon"]')
-        if (src === null) return
-        const html = src.innerHTML
-        if (state.iconSrc !== src) {
-          state.iconSrc = src
-          state.iconHtml = html
-          state.iconClone = src.cloneNode(true)
-          if (state.iconClone instanceof Element) state.iconClone.setAttribute('aria-hidden', 'true')
-          state.iconWrap.replaceChildren(state.iconClone)
-          return
-        }
-        if (state.iconHtml !== html && state.iconClone !== null) {
-          state.iconHtml = html
-          state.iconClone.innerHTML = html
-        }
-      }
-
-      const sync = () => {
-        queued = false
-        frame = 0
-        const contents = [...document.querySelectorAll('[data-conversation-content][data-content-phase="active"]')]
-          .filter((content) => {
-            const variant = content.getAttribute('data-conversation-variant')
-            return variant === 'main' || variant === 'embedded'
-          })
-        const seen = new Set()
-        for (const content of contents) {
-          const row = content.querySelector('[data-chat-running]')
-          const seat = content.querySelector('[data-composer-seat]')
-          if (seat === null) continue
-          const liveRow = row !== null && !row.hasAttribute('data-holding')
-          // The host can keep the session running with a stop control while its
-          // in-transcript running row is omitted (for example while a turn waits
-          // on a background wait). Keep the mirrored row for the same composer.
-          const stopControl = seat.querySelector('[data-composer-card] button[class*="_primary"] svg rect') !== null
-          if (!liveRow && !stopControl) continue
-          seen.add(content)
-          let state = states.get(content)
-          if (state === undefined || state.seat !== seat) {
-            if (state !== undefined) clearState(state)
-            state = createState(seat)
-            state.content = content
-            states.set(content, state)
-          }
-          if (state.status.parentElement !== seat || seat.firstElementChild !== state.status) {
-            seat.insertBefore(state.status, seat.firstChild)
-          }
-          content.setAttribute(RUNNING_ATTR, '')
-          if (!liveRow) {
-            if (state.textEl !== null && state.textEl.textContent === '') {
-              state.textEl.textContent = (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
-                ? '深度求索中'
-                : 'Deep diving'
+          swap.outAnim.finished.then(() => {
+            if (swapRef.current !== swap || !el.isConnected) return undefined
+            try { swap.outAnim.cancel() } catch {}
+            swap.phase = 'in'
+            el.textContent = to
+            setRenderedWord(to)
+            swap.inAnim = el.animate(
+              [
+                { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
+                { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
+              ],
+              { duration: motion.wordInMs, easing: motion.wordEase },
+            )
+            return swap.inAnim.finished
+          }).then(() => {
+            if (swapRef.current !== swap) return
+            try { swap.outAnim?.cancel() } catch {}
+            try { swap.inAnim?.cancel() } catch {}
+            swapRef.current = null
+            const next = pendingWordRef.current
+            pendingWordRef.current = null
+            if (next !== null && next !== undefined && el.isConnected && next !== appliedWordRef.current) {
+              const previous = appliedWordRef.current
+              appliedWordRef.current = next
+              runSwap(previous, next)
+            } else if (el.isConnected && el.textContent !== appliedWordRef.current) {
+              el.textContent = appliedWordRef.current
+              setRenderedWord(appliedWordRef.current)
             }
-            continue
-          }
-          const hostText = row.querySelector('[class*="_runningText"]')
-          const text = hostText === null ? '' : hostText.textContent ?? ''
-          syncMirrorText(state, row, text)
-          const hostBadge = row.querySelector('[data-dsh-jing-wait-badge]')
-          const badgeText = hostBadge === null ? '' : hostBadge.textContent ?? ''
-          if (badgeText === '') {
-            if (state.badgeEl.style.display !== 'none') state.badgeEl.style.display = 'none'
-          } else {
-            if (state.badgeEl.textContent !== badgeText) state.badgeEl.textContent = badgeText
-            if (state.badgeEl.style.display !== 'inline-flex') state.badgeEl.style.display = 'inline-flex'
-          }
-          syncIcon(state, row)
+          }).catch(() => {
+            if (swapRef.current !== swap) return
+            swapRef.current = null
+            try { swap.outAnim?.cancel() } catch {}
+            try { swap.inAnim?.cancel() } catch {}
+            if (el.isConnected && appliedWordRef.current !== null) {
+              el.textContent = appliedWordRef.current
+              setRenderedWord(appliedWordRef.current)
+            }
+          })
         }
-        for (const [content, state] of [...states]) {
-          if (!seen.has(content) || !content.isConnected) {
-            clearState(state)
-            states.delete(content)
-          }
-        }
-      }
 
-      const queue = () => {
-        if (queued) return
-        queued = true
-        frame = requestAnimationFrame(sync)
-      }
-      const observer = new MutationObserver(queue)
-      observer.observe(document.body, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ['data-chat-running', 'data-content-phase', 'data-conversation-variant', 'data-holding', 'data-dsh-jing-status-target'],
-      })
-      sync()
-      return () => {
-        observer.disconnect()
-        if (frame !== 0) cancelAnimationFrame(frame)
-        for (const state of states.values()) clearState(state)
-        states.clear()
+        React.useEffect(() => {
+          if (!shown) {
+            cancelSwap()
+            appliedWordRef.current = null
+            pendingWordRef.current = null
+            setRenderedWord(runningStatusDefaultPhrase())
+            setActivity(null)
+            activityRef.current = null
+            idleSinceRef.current = 0
+            setBadge(false)
+            setLocalStart(null)
+            return
+          }
+          if (typeof turnStart === 'number') {
+            setLocalStart(null)
+            return
+          }
+          setLocalStart((previous) => previous === null ? Date.now() : previous)
+        }, [shown, turnStart])
+
+        React.useEffect(() => {
+          if (!shown) return undefined
+          const root = rootRef.current
+          const content = root === null ? null : root.closest('[data-conversation-content]')
+          if (content === null) return undefined
+          content.setAttribute('data-dsh-jing-composer-running', '')
+          return () => {
+            if (content.hasAttribute('data-dsh-jing-composer-running')) content.removeAttribute('data-dsh-jing-composer-running')
+          }
+        }, [shown])
+
+        React.useEffect(() => {
+          if (!shown) return undefined
+          const root = rootRef.current
+          const content = root === null ? null : root.closest('[data-conversation-content]')
+          const flowOf = () => content === null ? null : content.querySelector('[data-chat-flow]')
+          let disposed = false
+          let raf = 0
+          const syncActivity = () => {
+            if (disposed) return null
+            const flow = flowOf()
+            const act = flow === null ? null : runningStatusActivityNow(flow)
+            if (!runningStatusSameActivity(activityRef.current, act)) {
+              activityRef.current = act
+              setActivity(act)
+            }
+            if (act !== null) {
+              idleSinceRef.current = 0
+              setBadge(false)
+            }
+            return act
+          }
+          const sample = () => {
+            if (disposed) return
+            const act = syncActivity()
+            const flow = flowOf()
+            const idle = act === null && (flow === null
+              || (flow.querySelector('[data-variant="think"][data-state="running"]') === null
+                && flow.querySelector('[data-streaming]') === null))
+            if (idle) {
+              if (idleSinceRef.current === 0) idleSinceRef.current = performance.now()
+              setBadge(performance.now() - idleSinceRef.current >= getActiveDesign().motion.overtimeMs)
+            } else {
+              idleSinceRef.current = 0
+              setBadge(false)
+            }
+            setNow(Date.now())
+          }
+          syncActivity()
+          sample()
+          const observer = content === null || typeof MutationObserver !== 'function' ? null : new MutationObserver(() => {
+            if (raf !== 0) return
+            raf = requestAnimationFrame(() => { raf = 0; syncActivity() })
+          })
+          if (observer !== null && content !== null) {
+            observer.observe(content, {
+              subtree: true, childList: true, attributes: true,
+              attributeFilter: ['data-state', 'data-tool', 'data-program-call', 'data-sample', 'data-team-command', 'data-variant', 'data-streaming', 'hidden'],
+            })
+          }
+          const timer = setInterval(sample, 400)
+          return () => {
+            disposed = true
+            if (observer !== null) observer.disconnect()
+            if (raf !== 0) cancelAnimationFrame(raf)
+            clearInterval(timer)
+            activityRef.current = null
+            idleSinceRef.current = 0
+          }
+        }, [shown])
+
+        const word = runningStatusTargetWord(activity) ?? runningStatusDefaultPhrase()
+        React.useEffect(() => {
+          if (!shown) return
+          const el = wordRef.current
+          if (!(el instanceof HTMLElement)) return
+          if (appliedWordRef.current === null) {
+            appliedWordRef.current = word
+            pendingWordRef.current = null
+            if (el.textContent !== word) el.textContent = word
+            if (renderedWord !== word) setRenderedWord(word)
+            return
+          }
+          if (appliedWordRef.current === word) {
+            pendingWordRef.current = null
+            return
+          }
+          const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          if (reduce || typeof el.animate !== 'function') {
+            appliedWordRef.current = word
+            pendingWordRef.current = null
+            cancelSwap()
+            el.textContent = word
+            if (renderedWord !== word) setRenderedWord(word)
+            return
+          }
+          if (swapRef.current !== null) {
+            pendingWordRef.current = word
+            return
+          }
+          const from = appliedWordRef.current
+          appliedWordRef.current = word
+          pendingWordRef.current = null
+          runSwap(from, word)
+        }, [word, shown])
+
+        React.useEffect(() => () => {
+          cancelSwap()
+        }, [])
+
+        if (!shown) return null
+        const zhLang = runningStatusIsZh()
+        const startTime = typeof turnStart === 'number' ? turnStart : (typeof localStart === 'number' ? localStart : null)
+        const elapsed = startTime === null ? null : Math.max(1000, now - startTime)
+        const duration = elapsed === null ? null : runningStatusDurationText(elapsed, zhLang)
+        const prefix = duration === null ? '' : (zhLang ? `用时 ${duration}，` : `for ${duration} · `)
+        const suffix = duration === null ? '' : ' ···'
+        const icon = h('span', { className: 'dsh-jing-composer-status-icon', 'aria-hidden': 'true' },
+          h('span', { className: 'dsh-jing__runningIcon' },
+            h('svg', { viewBox: '0 0 16 16', fill: 'none', width: '100%', height: '100%' },
+              h('path', { d: RUNNING_STATUS_WHALE_PATH, stroke: 'currentColor', strokeWidth: 1 }))))
+        const badgeEl = h('span', {
+          className: 'dsh-jing-wait-badge', 'data-dsh-jing-composer-badge': '',
+          style: { display: badge ? 'inline-flex' : 'none' },
+        }, badge ? runningStatusWaitBadgeText() : '')
+        return h('div', { ref: rootRef, className: 'dsh-jing-composer-status', 'data-dsh-jing-composer-status': '' },
+          icon,
+          h('span', { className: 'dsh-jing-composer-status-text' },
+            prefix === '' ? null : h('span', { key: 'prefix', className: 'dsh-jing-composer-status-part' }, prefix),
+            h('span', { key: 'word', ref: wordRef, className: 'dsh-jing-composer-status-word', 'data-dsh-jing-composer-word': '' }, renderedWord),
+            suffix === '' ? null : h('span', { key: 'suffix', className: 'dsh-jing-composer-status-part' }, suffix)),
+          badgeEl,
+          h('span', { className: 'dsh-jing-sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, runningStatusDefaultPhrase()))
       }
     }
 
@@ -15673,449 +15763,6 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
      * its own text every second, so the swap is re-applied right after each
      * render, before the browser paints).
      */
-    function installRunningStatus() {
-      if (typeof document === 'undefined' || document.body === null) return () => {}
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-      const RUNNING = '[data-chat-running]'
-      const PHRASES = ['深度求索中', 'Deep diving', '深掘り中']
-      const zh = () => (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('zh')
-      const wordsOf = () => zh()
-        ? {
-            read: '正在读取文件', readImage: '正在读取图片', search: '正在搜索代码', write: '正在写入文件',
-            edit: '正在编辑文件', commands: '正在运行命令', code: '正在运行代码', webSearch: '正在搜索网页',
-            webFetch: '正在访问网页', subagents: '正在协调子智能体', plan: '正在更新计划', questions: '等待你的操作',
-            tools: '正在调用工具',
-            'preparing.read': '准备读取文件', 'preparing.readImage': '准备读取图片', 'preparing.search': '准备搜索代码',
-            'preparing.write': '准备写入文件', 'preparing.edit': '准备编辑文件', 'preparing.commands': '准备运行命令',
-            'preparing.code': '准备运行代码', 'preparing.webSearch': '准备搜索网页', 'preparing.webFetch': '准备访问网页',
-            'preparing.subagents': '准备协调子智能体', 'preparing.plan': '准备更新计划',
-            'preparing.questions': '准备提问', 'preparing.tools': '准备调用工具',
-          }
-        : {
-            read: 'Reading files', readImage: 'Reading images', search: 'Searching code', write: 'Writing files',
-            edit: 'Editing files', commands: 'Running commands', code: 'Running code',
-            webSearch: 'Searching the web', webFetch: 'Visiting web pages', subagents: 'Coordinating subagents',
-            plan: 'Updating the plan', questions: 'Waiting for your action', tools: 'Calling tools',
-            'preparing.read': 'Preparing to read files', 'preparing.readImage': 'Preparing to read images',
-            'preparing.search': 'Preparing to search code', 'preparing.write': 'Preparing to write files',
-            'preparing.edit': 'Preparing to edit files', 'preparing.commands': 'Preparing to run commands',
-            'preparing.code': 'Preparing to run code', 'preparing.webSearch': 'Preparing to search the web',
-            'preparing.webFetch': 'Preparing to visit web pages', 'preparing.subagents': 'Preparing to coordinate subagents',
-            'preparing.plan': 'Preparing to update the plan', 'preparing.questions': 'Preparing questions',
-            'preparing.tools': 'Preparing tool calls',
-          }
-      const activityOf = (name) => {
-        if (name === 'read') return 'read'
-        if (name === 'read_image') return 'readImage'
-        if (name === 'grep' || name === 'glob' || name.endsWith('_inspect')) return 'search'
-        if (name === 'write') return 'write'
-        if (name === 'edit' || name === 'apply_patch') return 'edit'
-        if (['bash', 'pwsh', 'exec_command', 'write_stdin'].includes(name) || name.startsWith('terminal_')) return 'commands'
-        if (name === 'run_code' || name === 'cua_run_code') return 'code'
-        if (name === 'web_search') return 'webSearch'
-        if (name === 'web_fetch') return 'webFetch'
-        if (name === 'subagent' || name.startsWith('subagent_')) return 'subagents'
-        if (['todo_write', 'create_goal', 'update_goal', 'get_goal'].includes(name)) return 'plan'
-        if (name === 'ask_user_question' || name === 'request_user_input') return 'questions'
-        return 'tools'
-      }
-      const STATE_WORDS = ['运行中', 'Running', '実行中', 'corriendo', '正在运行']
-      const summaryOf = (row) => {
-        if (!(row instanceof HTMLElement)) return ''
-        const lines = row.innerText.split('\n').map((line) => line.trim()).filter(Boolean)
-        while (lines.length > 0 && STATE_WORDS.includes(lines[0])) lines.shift()
-        if (lines.length < 2) return ''
-        return lines.slice(1).join(' · ').replace(/\s+/g, ' ').trim()
-      }
-      const activityNow = (flow = document.querySelector('[data-chat-flow]')) => {
-        if (flow === null) return null
-        const rows = flow.querySelectorAll('[data-tool][data-state], [data-program-call][data-state], [data-variant="others"][data-state], [data-sample][data-state], [data-team-command][data-state]')
-        for (let i = rows.length - 1; i >= 0; i -= 1) {
-          const row = rows[i]
-          const state = row.getAttribute('data-state')
-          if (state !== 'running' && state !== 'preparing') continue
-          let activity = 'commands'
-          if (row.hasAttribute('data-tool')) activity = activityOf(row.getAttribute('data-tool') || '')
-          else if (row.hasAttribute('data-program-call')) activity = activityOf(row.getAttribute('data-program-call') || '')
-          else if (row.hasAttribute('data-sample')) activity = row.getAttribute('data-sample') === 'bash' ? 'commands' : 'tools'
-          return { activity, preparing: state === 'preparing', detail: state === 'running' ? summaryOf(row) : '' }
-        }
-        return null
-      }
-      const states = new WeakMap()
-      const openStates = new Map()
-      // Carried across rebuilt running rows inside a turn: the host builds a
-      // fresh row at a step boundary (thinking ends, a tool starts), and the
-      // new row should still swap from the previous wording. Scoped per
-      // Conversation so main and embedded subagent rows do not share a phrase.
-      const lastWords = new Map()
-      // Overtime badge: the model has said nothing for this long while the turn waits on it.
-      const OVERTIME_MS = getActiveDesign().motion.overtimeMs
-      const baseTextNode = (running) => {
-        const walker = document.createTreeWalker(running, NodeFilter.SHOW_TEXT)
-        let node = walker.nextNode()
-        while (node !== null) {
-          const parent = node.parentElement
-          if (parent !== null
-            && parent.closest('[role="status"]') === null
-            && parent.closest('[aria-hidden="true"]') === null) return node
-          node = walker.nextNode()
-        }
-        return null
-      }
-      // Split the host label into an animatable wording span and a static
-      // remainder (the ", 用时 X 分 Y 秒 ···" clock suffix), so a wording swap
-      // never moves the elapsed time.
-      const setupState = (running, state) => {
-        const node = baseTextNode(running)
-        if (node === null || node.parentElement === null) return false
-        const raw = node.data
-        const phrase = PHRASES.find((item) => raw.includes(item))
-        if (phrase === undefined) return false
-        const at = raw.indexOf(phrase)
-        const span = document.createElement('span')
-        span.setAttribute('data-dsh-jing-status-word', '')
-        if (at === 0) node.parentElement.insertBefore(span, node)
-        else node.parentElement.insertBefore(span, node.nextSibling)
-        state.raw = raw
-        state.phrase = phrase
-        state.prefix = at === 0
-        state.suffixText = at === 0 ? raw.slice(phrase.length) : raw.slice(0, at)
-        state.textNode = node
-        state.wordSpan = span
-        return true
-      }
-      const sync = (running, state, word) => {
-        if (state.textNode === null || state.wordSpan === null) return
-        const value = state.textNode.data
-        const phrase = PHRASES.find((item) => value.includes(item))
-        if (phrase !== undefined) {
-          state.raw = value
-          state.phrase = phrase
-          state.suffixText = state.prefix ? value.slice(phrase.length) : value.slice(0, value.indexOf(phrase))
-        }
-        const shown = word === null ? state.phrase : word
-        if (state.textNode.data !== state.suffixText) state.textNode.data = state.suffixText
-        if (state.wordSpan.textContent !== shown) state.wordSpan.textContent = shown
-        const full = state.prefix ? shown + state.suffixText : state.suffixText + shown
-        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
-          if (element.getAttribute('data-shimmer-text') !== full) element.setAttribute('data-shimmer-text', full)
-        }
-      }
-      const beginSwap = (running, state, from, to) => {
-        const span = state.wordSpan
-        if (span === null || reduceMotion.matches) {
-          state.applied = to
-          state.swap = null
-          sync(running, state, to)
-          return
-        }
-        const swap = {
-          from,
-          to,
-          phase: 'out',
-          outAnim: span.animate(
-            [
-              { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
-              { transform: 'translateY(-8px)', opacity: 0, filter: 'blur(2px)' },
-            ],
-            { duration: getActiveDesign().motion.wordOutMs, easing: getActiveDesign().motion.wordEase, fill: 'forwards' },
-          ),
-          inAnim: null,
-        }
-        state.swap = swap
-        sync(running, state, from)
-        swap.outAnim.finished.then(() => {
-          if (state.swap !== swap || !running.isConnected) return undefined
-          swap.phase = 'in'
-          state.applied = to
-          sync(running, state, to)
-          swap.inAnim = span.animate(
-            [
-              { transform: 'translateY(8px)', opacity: 0, filter: 'blur(2px)' },
-              { transform: 'translateY(0px)', opacity: 1, filter: 'blur(0px)' },
-            ],
-            { duration: getActiveDesign().motion.wordInMs, easing: getActiveDesign().motion.wordEase },
-          )
-          return swap.inAnim.finished
-        }).then(() => {
-          if (state.swap !== swap) return
-          try { swap.outAnim.cancel() } catch {}
-          if (swap.inAnim !== null) {
-            try { swap.inAnim.cancel() } catch {}
-          }
-          state.swap = null
-          const next = state.pending
-          state.pending = undefined
-          if (running.isConnected && next !== undefined && next !== state.applied) {
-            const previous = state.applied
-            state.applied = next
-            beginSwap(running, state, previous, next)
-          } else {
-            sync(running, state, state.applied)
-          }
-        }).catch(() => {
-          if (state.swap !== swap) return
-          state.swap = null
-          try { swap.outAnim.cancel() } catch {}
-          if (swap.inAnim !== null) {
-            try { swap.inAnim.cancel() } catch {}
-          }
-        })
-      }
-      const stateOf = (running) => {
-        let state = states.get(running)
-        if (state === undefined) {
-          state = {
-            applied: undefined, swap: null, pending: undefined,
-            wordSpan: null, textNode: null, raw: '', phrase: '', prefix: true, suffixText: '',
-            waitStart: 0, badge: null, badgeAnim: null, badgeTimer: 0,
-          }
-          states.set(running, state)
-          openStates.set(running, state)
-        }
-        return state
-      }
-      const restoreState = (running, state) => {
-        if (state.swap !== null) {
-          try { state.swap.outAnim.cancel() } catch {}
-          if (state.swap.inAnim !== null) {
-            try { state.swap.inAnim.cancel() } catch {}
-          }
-          state.swap = null
-        }
-        if (state.wordSpan !== null) state.wordSpan.remove()
-        state.wordSpan = null
-        if (state.textNode !== null && state.raw !== '' && state.textNode.isConnected) state.textNode.data = state.raw
-        for (const element of running.querySelectorAll('[data-shimmer-text]')) {
-          if (state.raw !== '') element.setAttribute('data-shimmer-text', state.raw)
-        }
-        running.removeAttribute('data-dsh-jing-status-target')
-        state.textNode = null
-      }
-      const clearBadgeLeave = (state) => {
-        if (state.badgeAnim !== null) {
-          state.badgeAnim.onfinish = null
-          state.badgeAnim.oncancel = null
-          try { state.badgeAnim.cancel() } catch {}
-          state.badgeAnim = null
-        }
-        if (state.badgeTimer !== 0) {
-          clearTimeout(state.badgeTimer)
-          state.badgeTimer = 0
-        }
-      }
-      const removeBadge = (state, immediate = false) => {
-        const element = state.badge
-        state.badge = null
-        clearBadgeLeave(state)
-        if (element === null || !element.isConnected) return
-        if (immediate || reduceMotion.matches) {
-          element.remove()
-          return
-        }
-        const anim = element.animate(
-          [
-            { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
-            { transform: 'translate(-6px, 6px) scale(0)', opacity: 0, filter: 'blur(2px)' },
-          ],
-          { duration: getActiveDesign().motion.badgeOutMs, easing: getActiveDesign().motion.badgeOutEase },
-        )
-        const done = () => {
-          if (state.badgeAnim === anim) state.badgeAnim = null
-          if (state.badgeTimer !== 0) { clearTimeout(state.badgeTimer); state.badgeTimer = 0 }
-          element.remove()
-        }
-        state.badgeAnim = anim
-        anim.onfinish = done
-        anim.oncancel = done
-        state.badgeTimer = setTimeout(done, Math.max(200, getActiveDesign().motion.badgeOutMs + 80))
-      }
-      const showBadge = (running, state) => {
-        if (state.badge !== null && state.badge.isConnected) return
-        clearBadgeLeave(state)
-        if (state.badge !== null) state.badge.remove()
-        const content = running.querySelector('[class*="_runningContent"]') ?? running
-        const element = document.createElement('span')
-        element.className = 'dsh-jing-wait-badge'
-        element.setAttribute('data-dsh-jing-wait-badge', '')
-        element.textContent = zh() ? '暂未响应' : 'No response yet'
-        content.appendChild(element)
-        state.badge = element
-        if (!reduceMotion.matches) {
-          element.animate(
-            [
-              { transform: 'translate(-8px, 8px) scale(0)', opacity: 0, filter: 'blur(2px)' },
-              { transform: 'translate(0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
-            ],
-            { duration: getActiveDesign().motion.badgeInMs, easing: getActiveDesign().motion.badgeInEase },
-          )
-        }
-      }
-      const checkOvertime = (running, state, act) => {
-        if (running === null || running.hasAttribute('data-holding')) {
-          state.waitStart = 0
-          removeBadge(state)
-          return
-        }
-        const flow = running.closest('[data-chat-flow]')
-        const idle = act === null
-          && (flow === null || flow.querySelector('[data-variant="think"][data-state="running"]') === null)
-          && (flow === null || flow.querySelector('[data-streaming]') === null)
-        if (!idle) {
-          state.waitStart = 0
-          removeBadge(state)
-          return
-        }
-        const now = performance.now()
-        if (state.waitStart === 0) state.waitStart = now
-        if (now - state.waitStart >= OVERTIME_MS) showBadge(running, state)
-      }
-      const update = () => {
-        const runningElements = [...document.querySelectorAll(RUNNING)]
-        const alive = new Set(runningElements)
-        for (const [element, state] of [...openStates]) {
-          if (alive.has(element)) continue
-          if (element.isConnected) restoreState(element, state)
-          removeBadge(state, true)
-          openStates.delete(element)
-        }
-        const table = wordsOf()
-        const activeScopes = new Set()
-        for (const running of runningElements) {
-          const flow = running.closest('[data-chat-flow]')
-          const scope = running.closest('[data-conversation-content]') ?? flow ?? document.body
-          activeScopes.add(scope)
-          const act = activityNow(flow)
-          const word = act === null ? null
-            : table[(act.preparing ? 'preparing.' : '') + act.activity] ?? table[act.activity] ?? null
-          const state = stateOf(running)
-          const detail = (() => {
-            if (act === null || act.preparing || act.detail === '') return null
-            const clean = act.detail.length > 32 ? `${act.detail.slice(0, 31).trimEnd()}…` : act.detail
-            if (word === null) return null
-            if (act.activity === 'read' || act.activity === 'readImage') return zh() ? `正在读取 ${clean}` : `Reading ${clean}`
-            if (act.activity === 'edit') return zh() ? `正在编辑 ${clean}` : `Editing ${clean}`
-            if (act.activity === 'write') return zh() ? `正在写入 ${clean}` : `Writing ${clean}`
-            return zh() ? `${word}：${clean}` : `${word}: ${clean}`
-          })()
-          const targetWord = detail ?? word
-          checkOvertime(running, state, act)
-          if (state.wordSpan !== null && !state.wordSpan.isConnected) {
-            // The host re-rendered its label and dropped the injected span.
-            state.wordSpan = null
-            if (state.textNode !== null && state.textNode.isConnected && state.textNode.parentElement !== null) {
-              const span = document.createElement('span')
-              span.setAttribute('data-dsh-jing-status-word', '')
-              if (state.prefix) state.textNode.parentElement.insertBefore(span, state.textNode)
-              else state.textNode.parentElement.insertBefore(span, state.textNode.nextSibling)
-              state.wordSpan = span
-            } else {
-              state.textNode = null
-            }
-          }
-          if (state.textNode === null && !setupState(running, state)) continue
-          // Publish the effective target wording before starting the swap so the
-          // visible mirrored status line can start its upward roll in the same
-          // frame instead of waiting for the hidden host word span to change text
-          // at the end of its 120ms out phase.
-          const effectiveWord = targetWord ?? state.phrase
-          const targetAttr = effectiveWord ?? ''
-          if (running.getAttribute('data-dsh-jing-status-target') !== targetAttr) {
-            if (targetAttr === '') running.removeAttribute('data-dsh-jing-status-target')
-            else running.setAttribute('data-dsh-jing-status-target', targetAttr)
-          }
-          const lastWord = lastWords.get(scope)
-          if (state.applied === undefined && lastWord !== undefined && lastWord !== targetWord) {
-            const previousWord = lastWord
-            state.applied = targetWord
-            lastWords.set(scope, targetWord)
-            state.pending = undefined
-            beginSwap(running, state, previousWord, targetWord)
-            continue
-          }
-          lastWords.set(scope, targetWord)
-          if (state.swap !== null) {
-            sync(running, state, state.swap.phase === 'out' ? state.swap.from : state.swap.to)
-            if (targetWord !== state.swap.to) state.pending = targetWord
-            continue
-          }
-          if (state.applied === undefined) {
-            state.applied = targetWord
-            sync(running, state, targetWord)
-            continue
-          }
-          if (state.applied === targetWord) {
-            state.pending = undefined
-            sync(running, state, targetWord)
-            continue
-          }
-          const from = state.applied
-          state.applied = targetWord
-          state.pending = undefined
-          beginSwap(running, state, from, targetWord)
-        }
-        for (const scope of [...lastWords.keys()]) {
-          if (!activeScopes.has(scope) || (scope instanceof Element && !scope.isConnected)) lastWords.delete(scope)
-        }
-      }
-      const observer = new MutationObserver((records) => {
-        let relevant = false
-        for (const record of records) {
-          const target = record.target
-          const element = target instanceof Element ? target : target.parentElement
-          if (element !== null && element.closest(RUNNING) !== null) {
-            relevant = true
-            break
-          }
-          if (record.type === 'attributes') {
-            const name = record.attributeName
-            if (name === 'data-state' || name === 'data-tool' || name === 'data-program-call'
-              || name === 'hidden' || name === 'data-chat-running') {
-              relevant = true
-              break
-            }
-          } else if (record.type === 'childList') {
-            for (const node of [...record.addedNodes, ...record.removedNodes]) {
-              if (!(node instanceof Element)) continue
-              if (node.matches(RUNNING) || node.querySelector(RUNNING) !== null
-                || node.matches('[data-tool],[data-program-call],[data-variant="others"]')
-                || node.querySelector('[data-tool],[data-program-call],[data-variant="others"]') !== null) {
-                relevant = true
-                break
-              }
-            }
-            if (relevant) break
-          }
-        }
-        if (relevant) update()
-      })
-      observer.observe(document.body, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ['data-shimmer-text', 'data-state', 'data-tool', 'data-program-call', 'data-chat-running', 'hidden'],
-      })
-      const overtimeTimer = setInterval(() => {
-        for (const [running, state] of [...openStates]) {
-          if (!running.isConnected) continue
-          checkOvertime(running, state, activityNow(running.closest('[data-chat-flow]')))
-        }
-      }, 400)
-      update()
-      return () => {
-        clearInterval(overtimeTimer)
-        observer.disconnect()
-        for (const [element, state] of [...openStates]) {
-          removeBadge(state, true)
-          if (element.isConnected) restoreState(element, state)
-          openStates.delete(element)
-        }
-        lastWords.clear()
-      }
-    }
-
   const MONITOR_NS = 'systemMonitor'
   const MONITOR_API = '/oh-my-jing/monitor/api'
   const MONITOR_ZH = {
@@ -17062,6 +16709,16 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
           }
         })
 
+        const OwnRunningStatusRow = h !== null && React !== null ? createRunningStatusRow(React, h) : null
+        const installOwnRunningStatus = () => {
+          if (OwnRunningStatusRow === null || typeof ctx.slots?.inject !== 'function') return () => {}
+          const dispose = ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+            name: 'conversation.input.dock',
+            id: 'oh-my-jing-running-status',
+            order: -100,
+          }, OwnRunningStatusRow))
+          return () => { if (typeof dispose === 'function') dispose() }
+        }
         // Feature groups reconcile by preference signature: a setting change
         // disposes and rebuilds only the groups whose effective condition moved,
         // so unrelated user state (touched folds, expanded messages) survives.
@@ -17559,8 +17216,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
               () => installAnswerAnchor(prefs),
             ]],
             ['runningStatus', withDesign(peer ? 'off' : 'on'), () => [
-              installRunningStatus,
-              installComposerRunningStatus,
+              installOwnRunningStatus,
             ]],
             ['flowPanel', 'on', () => [
               installFlowPanel,

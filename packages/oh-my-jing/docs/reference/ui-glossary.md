@@ -10,15 +10,15 @@
 
 | 规范名称 | 常见说法 / 别名 | 指什么 | DOM / 代码锚点 |
 | --- | --- | --- | --- |
-| **镜像运行行** | 运行行、运行状态行、输入框上面那行、输入卡上方状态行 | 主题把**本会话**的宿主运行行镜像到本会话**输入卡上方左侧**的可见一行：图标 + 用时前缀 + 活动词 + 尾部 `···` + 超时徽标。主会话与右侧栏 embedded 子代理会话各自一份、互不共享状态；**默认说「运行行」时指可见这份**，除非明确说「宿主运行行」 | `[data-dsh-jing-composer-status]`（主/嵌入会话各自 seat 首行）；文字 `.dsh-jing-composer-status-text`；图标 `.dsh-jing-composer-status-icon`；活动词 `.dsh-jing-composer-status-word`；隐藏宿主行 `[data-dsh-jing-composer-running]` |
-| **运行行图标** | 运行图标、运行行图标、状态图标、鲸尾图标、星芒/星星图标、月亮/弦月图标 | 镜像运行行最左侧的 24px 图标（从宿主运行行 `[class*="_runningIcon"]` 克隆到 `.dsh-jing-composer-status-icon`）。**按配色三选一**：深海蓝=宿主鲸尾（`RunningWhaleTail`）；星界紫=四角星/星芒线条（`::before` mask，2.2s 微闪）；夜曲蓝=凸月/弦月线条（`::before` mask，2.6s 轻浮）。颜色跟随「运行状态颜色」`runningColor` 的 `--dsh-jing-running-color`（发送按钮色/链接色/暖金色/次文字）；`prefers-reduced-motion` 关闭微动。宿主行隐藏但图标节点仍会被克隆。**不是**设置导航图标/插件图标/右下角线绘 | 镜像容器 `.dsh-jing-composer-status-icon`；克隆的宿主图标 `[class*="_runningIcon"]`；宿主原图标 `[data-chat-running] [class*="_runningIcon"]`；mask 变量 `--dsh-jing-running-mask`；动画 `dsh-jing-icon-twinkle` / `dsh-jing-icon-float`；颜色 `--dsh-jing-running-color` |
-| **宿主运行行** | DSH 运行行、原运行行、隐藏宿主行 | DSH 自己的 `[data-chat-running]` 节点。主题启用时它在对话流内被隐藏，但继续计时/轮换/更新，是镜像行的数据源 | `[data-chat-running]`（`[data-dsh-jing-composer-running]` 内容上隐藏）；图标 `[class*="_runningIcon"]`；文字 `[class*="_runningText"]`；活动词 span `[data-dsh-jing-status-word]`；目标词属性 `data-dsh-jing-status-target` |
-| **活动词** | 行动词、当前行动、运行文案、深度求索中/正在运行命令… | 运行行里随当前动作变化的文字（`深度求索中`、`正在运行命令：…`、`正在读取…` 等）。镜像行只让**活动词**上下滚动；用时与尾部 `···` 保持静态 | `.dsh-jing-composer-status-word`（镜像）；`[data-dsh-jing-status-word]`（宿主）；目标词 `data-dsh-jing-status-target`（宿主行属性） |
-| **用时前缀** | 用时、运行时间、用时多少分多少秒、X分Y秒 | 镜像运行行最前面的耗时片段，显示为 `用时 4秒，`（超过 60 秒为 `用时 1分2秒，`）。时钟持续更新，但只改静态前缀，不参与滚动。宿主原文仍在活动词后缀，仅镜像重排 | `.dsh-jing-composer-status-text` 的前导文本节点；代码 `formatMirrorParts` |
-| **运行行尾部省略号** | 三个点、···、省略号 | 镜像运行行末尾的静态 `···`（宿主运行行原有） | `.dsh-jing-composer-status-text` 的后缀文本节点 |
-| **等待徽标 / 超时徽标** | 暂未响应、超时徽标、等待徽标、「No response yet」 | 运行行空闲 ≥10 秒后显示的小徽标；镜像运行行内也有对应徽标，紧跟可见运行文本之后（不 grow 占满剩余宽度、不贴行右端） | 宿主 `[data-dsh-jing-wait-badge]`；镜像 `[data-dsh-jing-composer-badge]`；样式 `.dsh-jing-wait-badge` |
+| **运行行**（旧称镜像运行行） | 运行行、镜像运行行（旧称）、运行状态行、输入框上面那行、输入卡上方状态行 | 主题在**本会话输入卡上方左侧**渲染的可见一行：图标 + 用时前缀 + 活动词 + 尾部 `···` + 超时徽标；数据直接来自会话状态（`useSession` 的 `running`）与聊天快照（`useChat` 的 `timeline` 回合开始时间），不再镜像宿主运行行。主会话与右侧栏 embedded 子代理会话各自一份、互不共享状态；**默认说「运行行」时指可见这份**，除非明确说「宿主运行行」 | `[data-dsh-jing-composer-status]`（主/嵌入会话各自 `conversation.input.dock` 槽位首项，order -100）；文字 `.dsh-jing-composer-status-text`；图标 `.dsh-jing-composer-status-icon`；活动词 `.dsh-jing-composer-status-word`；隐藏宿主行 `[data-dsh-jing-composer-running]`（content 标记） |
+| **运行行图标** | 运行图标、运行行图标、状态图标、鲸尾图标、星芒/星星图标、月亮/弦月图标 | 运行行最左侧的 24px 图标（插件自渲染，不再克隆宿主节点）。**按配色三选一**：深海蓝=鲸尾线稿（内嵌 SVG，`currentColor` 描边）；星界紫=四角星/星芒线条（`::before` mask，2.2s 微闪）；夜曲蓝=凸月/弦月线条（`::before` mask，2.6s 轻浮）。颜色跟随「运行状态颜色」`runningColor` 的 `--dsh-jing-running-color`（发送按钮色/链接色/暖金色/次文字）；`prefers-reduced-motion` 关闭微动。**不是**设置导航图标/插件图标/右下角线绘 | 图标容器 `.dsh-jing-composer-status-icon`；内层图标 `[class*="_runningIcon"]`（`dsh-jing__runningIcon`）；mask 变量 `--dsh-jing-running-mask`；动画 `dsh-jing-icon-twinkle` / `dsh-jing-icon-float`；颜色 `--dsh-jing-running-color` |
+| **宿主运行行** | DSH 运行行、原运行行、隐藏宿主行 | DSH 自己的 `[data-chat-running]` 节点。主题启用且本会话运行行挂载时它在对话流内被 CSS 隐藏，仅作兜底；不再驱动插件运行行的文案/图标/计时 | `[data-chat-running]`（`[data-conversation-content]:has([data-dsh-jing-composer-status])` 内隐藏）；图标 `[class*="_runningIcon"]`；文字 `[class*="_runningText"]` |
+| **活动词** | 行动词、当前行动、运行文案、深度求索中/正在运行命令… | 运行行里随当前动作变化的文字（`深度求索中`、`正在运行命令：…`、`正在读取…` 等），由插件读取 `[data-chat-flow]` 工具行状态计算。运行行只让**活动词**上下滚动；用时与尾部 `···` 保持静态 | `.dsh-jing-composer-status-word`；`[data-dsh-jing-composer-word]` |
+| **用时前缀** | 用时、运行时间、用时多少分多少秒、X分Y秒 | 运行行最前面的耗时片段，显示为 `用时 4秒，`（超过 60 秒为 `用时 1分2秒，`；英文为 `for 4s · `）。时钟持续更新，但只改静态前缀，不参与滚动；起点取 `useChat` 当前 open 回合的 `start.time`，缺失时本地起算 | `.dsh-jing-composer-status-part` 前导 span；代码 `runningStatusDurationText` |
+| **运行行尾部省略号** | 三个点、···、省略号 | 运行行末尾的静态 `···` | `.dsh-jing-composer-status-part` 后缀 span |
+| **等待徽标 / 超时徽标** | 暂未响应、超时徽标、等待徽标、「No response yet」 | 运行行空闲 ≥10 秒后显示的小徽标，紧跟可见运行文本之后（不 grow 占满剩余宽度、不贴行右端）；由插件基于活动词为空且无运行中思考/流式回答计时 | `[data-dsh-jing-composer-badge]`；样式 `.dsh-jing-wait-badge` |
 
-> 不要用「运行行」指过程行里的「运行命令」行；那是下文的**过程成员行**（命令行）。「用时」在镜像运行行前缀，位于活动词之前。
+> 不要用「运行行」指过程行里的「运行命令」行；那是下文的**过程成员行**（命令行）。「用时」在运行行前缀，位于活动词之前。
 
 ## 2. 过程区（思考 / 工具 / 运行命令行）
 
@@ -30,7 +30,7 @@
 | **过程成员区 / 过程内容** | 过程内容、成员容器、思考/运行命令列表 | 过程体内实际列出成员行的容器；主题 `process-column` 的作用范围 | `[data-step-process-content]`（同时带 `data-chat-flow=""`，选择器需用 `:not([data-step-process-content])` 排除） |
 | **过程成员行 / 过程行** | 思考行、思考块、命令行、运行命令行、工具行、上下文行 | 过程区里的单个成员行：思考（reasoning）、工具调用、命令/运行命令、上下文注入等；可单独折叠/展开 | 成员行本身 `[data-chat-flow-kind]`（如 `assistant-step`/`tool-call`/`context` 等）与 `[data-variant="think"]`、`[data-variant="bash"]`/`[data-variant="others"]`、`[data-disclosure-row]`；外层带 `data-turn-process-member`、`data-turn-process-hidden` |
 | **思考行** | 思考、reasoning、思考折叠行、思考标题、思考流 | 过程组里的思考成员行：折叠标题 + 展开正文；主题对思考流做窗口裁切与字号/竖线强调 | `[data-variant="think"]`；展开状态 `[data-expanded]`、`[data-open]`；正文 `[data-disclosure-header]` 后续、`[data-markdown-variant]` |
-| **命令行 / 运行命令行** | 运行命令、bash 行、终端输出、命令块 | 过程组里执行命令的成员行/命令体；**不是**顶部镜像运行行 | `[data-variant="bash"]` / `[data-variant="others"]` 及 `pre`；过程组内 `[data-chat-flow-kind]` 行 |
+| **命令行 / 运行命令行** | 运行命令、bash 行、终端输出、命令块 | 过程组里执行命令的成员行/命令体；**不是**顶部运行行 | `[data-variant="bash"]` / `[data-variant="others"]` 及 `pre`；过程组内 `[data-chat-flow-kind]` 行 |
 | **外层 Turn 过程标题** | 「已完成，用时 6秒」那行、Turn 过程行 | 阶段/轮次结束后位于过程组**上方**的 Turn 级过程折叠标题（`TurnProcessNodeView`）；Turn 未关闭时不渲染；与过程组自己的标题不是同一节点；手机档默认折叠并把宿主 label 换成注入的「处理过程 · N 步」摘要（`installMobileProcessFold`，用户手动展开后不再自动折叠） | `[data-chat-flow-kind="turn-process"]`；内部 `data-turn-process`、`button[aria-expanded]`；手机端 `[data-dsh-jing-turn-summary]`、属性 `data-turn-process-messages/-tool-calls/-subagents` |
 | **过程组计数摘要** | 过程摘要、计数条、「X 次思考 / Y 次工具」 | 过程组标题里按类别统计的摘要与数字滚动（计数替换/滚动动画） | `.dsh-jing-process-summary`、`.dsh-jing-process-summary-roll` 等（由 `installProcessSummary` 注入） |
 | **补充信息行（流程内）** | 补充信息、附加信息、session-activity、来源分组、过程行下方的信息、过程区下方那行 | 每轮过程区下方的补充信息 disclosure 行（位于该轮最后一个过程组的 `[data-step-process-content]` 末尾；无过程组时挂在该轮首条 assistant-step 前）；分组、折叠、图标与详情行为见 [session-activity.md](../features/session-activity.md) | 行块 `.session-activity-flow`（`[data-session-activity-flow]`、`data-session-activity-turn`；兜底独立块 `data-session-activity-standalone`）；单条 `.session-activity-flow-item`（`[data-session-activity-item]`）；摘要 `.session-activity-flow-summary`；详情 `.session-activity-details`（流程内带 `.session-activity-collapse` + `data-open` + 内层 `.session-activity-collapse-inner`）；等宽块 `.session-activity-lines`；leading `.session-activity-flow-leading/-icon/-chevron-down/-chevron-up`；`[data-running]` 流光 |
@@ -52,7 +52,7 @@
 | **对话流面板** | 面板、对话面板、视觉面板、玻璃面板 | 主题在会话列外画的背景/边框/圆角/玻璃层（与消息列同高、bottom clamp 到输入卡座位上方）；纯视觉层 | `.dsh-jing-flow-panel`（`installFlowPanel` 注入的列外兄弟层） |
 | **右侧栏** | 右栏、右侧面板、文件预览栏、右侧边栏 | DSH 右侧整块侧栏容器；可显示文件预览或会话信息面板 | `[data-sidebar-right-panel]`；文件预览根 `[data-document-preview]` |
 | **右侧会话面板 / session panel** | 会话面板、信息面板、右栏里的「环境/上下文/统计」面板 | 右侧栏内的会话信息面板（含环境、上下文、会话统计、Token 用量、子智能体等插件活动源）；**不要简称「会话面板」**以免和对话流面板混淆；当前没有「补充信息」分区 | DSH `conversation.session.panel.*` 槽；活动源由 `sessionPanelActivities` 注册（oh-my-jing 的 `session-activity` 活动源已移除） |
-| **嵌入式子代理聊天** | 子agent那里、右侧子代理会话、子会话、embedded chat | 右侧栏中嵌入的子代理/子会话聊天视图，使用单独会话 ID，与主会话隔离。**主题会为它应用自己的运行行镜像、输入框重绘与桌面角色跟随**（与主会话独立实例）；流程内补充信息行（session-activity）也按它自己的 `data-conversation-session` 订阅并显示（任意生产方条目，与主会话互不串台）；会话面板不再有补充信息分区 | `[data-conversation-content][data-conversation-variant="embedded"][data-content-phase="active"]`；`[data-sidebar-chat]`；带自己的 `data-conversation-session` |
+| **嵌入式子代理聊天** | 子agent那里、右侧子代理会话、子会话、embedded chat | 右侧栏中嵌入的子代理/子会话聊天视图，使用单独会话 ID，与主会话隔离。**主题会为它渲染自己的运行行、输入框重绘与桌面角色跟随**（与主会话独立实例）；流程内补充信息行（session-activity）也按它自己的 `data-conversation-session` 订阅并显示（任意生产方条目，与主会话互不串台）；会话面板不再有补充信息分区 | `[data-conversation-content][data-conversation-variant="embedded"][data-content-phase="active"]`；`[data-sidebar-chat]`；带自己的 `data-conversation-session` |
 | **用户气泡 / 用户消息** | 用户消息、我的消息、发送的灰色气泡、提问气泡 | 用户发出的消息行里的气泡（78% 右对齐、主题配色平涂、左上暖金 L 角标）；不是助手回答 | `[data-message-bubble]`（用户消息行内）；样式变量 `--dsh-jing-bubble-*` |
 | **助手回答 / 正文** | 回复、回答、正文、Markdown 正文、流式回答 | 模型输出正文（Markdown）；流式期间带 `[data-streaming]`，`chat-reveal` 对其中新文字做淡入；不是思考正文 | 助手消息 row 内的 Markdown 正文；流式根 `[data-streaming]` |
 | **消息操作行 / 回合尾部** | 复制/重试那一排、回答下面的按钮、回合操作 | 助手回答/回合结束后的操作按钮或尾部卡片；手机档默认隐藏操作行（`[data-turn-tail] > [data-clock]`），长按消息行 450ms 打开底部「回答操作」sheet（`oh-my-jing-message-actions`，按钮点击代理原按钮） | `[data-chat-flow-kind="turn-tail"]`；`conversation.chat.turnTail` / `conversation.chat.assistant-actions` 槽；手机端 `[data-dsh-jing-sheet-actions]`、`[data-dsh-jing-sheet-action]` |
@@ -66,7 +66,7 @@
 | **输入卡** | 输入框、输入框卡片、composer 卡片、底部输入框 | 整个输入组件卡片（含编辑区、按钮、工具栏/底栏、附件等）；说「输入框」有歧义时优先用输入卡 | `[data-composer-card]`；直接父级 InputBar `.root`；主题对话页根标记 `data-dsh-jing-composer-root="conversation"` |
 | **输入区 / 编辑区** | 输入框、输入区域、编辑器、草稿区、Lexical 编辑器 | 可打字的内容编辑区域（`contenteditable`），不含按钮/工具栏 | `[data-composer-input]`；输入壳 `[data-input-scroll]`；光标动画的目标 |
 | **输入胶囊 / 输入壳** | 胶囊、输入胶囊、对话页胶囊、输入框圆角框 | 对话页输入重绘后的胶囊外壳（画背景/边框/聚焦环），包着编辑区和内嵌发送/停止按钮 | `[data-input-scroll]`（位于 `[data-composer-card]` 内；首页 hero 不套此胶囊） |
-| **输入卡座位 / 座位** | seat、composer seat、底部座位区 | 包住「镜像运行行 + 输入卡 + dock」的底部区域；有状态行时 padding-top 8px；面板底边 clamp 到 seat.top-1 | `[data-composer-seat]`；主题 `data-dsh-jing-composer-scope` 影响其内样式 |
+| **输入卡座位 / 座位** | seat、composer seat、底部座位区 | 包住「输入 dock（运行行 + 任务/时间线卡）+ 输入卡」的底部区域；有状态行时 padding-top 8px；面板底边 clamp 到 seat.top-1 | `[data-composer-seat]`；主题 `data-dsh-jing-composer-scope` 影响其内样式 |
 | **输入卡工具行 / 卡片底栏** | 底栏、工具栏、按钮行、发送按钮那行、输入卡底栏 | 输入卡内部「+ / 权限 / 模型选择器 / 发送·停止」那一行；主题会把统计与模型选择器在空间足够时合并到同一行 | `[data-composer-card] > [class*="_row"]`，内部 `[class*="_tools"]`、`[class*="_trailing"]`、`[class*="_standardControls"]`、`[class*="_add"]`、`button[class*="_primary"]` |
 | **dock 统计栏** | 底栏、统计栏、轮/步·tok/s 那行、底栏统计、dock | 输入卡下方（对话页）的统计胶囊与上下文百分比区域：轮/步、tok/s、缓存命中、上下文百分比；**与工具行不同**，不要混称「底栏」 | `[data-composer-dock]`；统计项 `[data-composer-dock] [data-composer-stat]`；上下文百分比 `[class*="_trigger"]`；模型选择器可能合并到此处/工具行 |
 | **发送 / 停止按钮** | 发送按钮、停止按钮、主按钮、箭头/方块按钮 | 输入卡右下角的主按钮；运行中变为停止；双主按钮并存时左移避让 | `button[class*="_primary"]`；样式片段 `_primary`；颜色设置 `runningColor` 用于运行行而非此按钮（发送按钮色是 token 引用） |
@@ -116,7 +116,7 @@
 
 | 用户说 | 首选规范名称 | 备注 |
 | --- | --- | --- |
-| 运行行 / 运行状态行 / 输入框上面那行 | 镜像运行行 | 若指会话流里被隐藏的原生节点，说「宿主运行行」 |
+| 运行行 / 运行状态行 / 输入框上面那行 | 运行行 | 若指会话流里被隐藏的原生节点，说「宿主运行行」 |
 | 运行行那个图标 / 运行图标 | 运行行图标 | 三套配色分别是鲸尾（深海蓝）/四角星（星界紫）/凸月（夜曲蓝），不是插件图标也不是设置导航图标 |
 | 补充信息 / 附加信息 / 来源分组那几个 | 补充信息行（流程内） | 每轮过程区下方、过程行样式、默认折叠；主会话右上角会话面板不再重复显示补充信息（含旧条目也不在面板显示） |
 | 某个来源那一组 / 来源分组 | 来源父分组 | 每轮过程区下方按 source 分组；标签/图标在设置页「来源显示配置」按 source 配置，未配置为 `<source>（N）`；子行展开后才出现 |
@@ -129,7 +129,7 @@
 | 对话面板 / 会话面板 | 对话流面板（视觉层）或 右侧会话面板（DSH 信息面板） | 前者是主题画的容器外观，后者在右侧栏；当前「补充信息」只在流程区，不在会话面板；说「右侧栏」指整个右侧区域 |
 | 子agent那里 | 嵌入式子代理聊天（右侧栏） | 与主会话 `variant="main"` 隔离；运行行/输入框/吉祥物/流程内补充信息均按该会话独立实例主题化 |
 | 角色 / 宠物 | 桌面角色（mascot） | 「角色包」是导入素材包；「角色」不要与人格/会话角色混用 |
-| 用时 | 用时前缀 | 镜像运行行开头的 `用时 X分Y秒，`；不带动画 |
+| 用时 | 用时前缀 | 运行行开头的 `用时 X分Y秒，`；不带动画 |
 | 光标 | 输入光标 / 光标层 | 不是鼠标指针；设置里的「光标动画 / 光标形状 / 光标颜色」指它 |
 
 ## 7. 维护约定

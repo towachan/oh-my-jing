@@ -48,12 +48,12 @@
 
 ## 运行行字号与冷光
 
-- `[data-dsh-jing-composer-status]` 字号 12→`var(--dsh-content-font-size, 14px)`（默认 14px），行高 20→22px，min-height 26→28px；镜像文字 `.dsh-jing-composer-status-text` 恢复**流光**：用运行色 `--dsh-jing-running-color` 做 105° 线性渐变（38%–62% 中段掺 45% 白高光）+ `background-clip:text` + 260% 背景 2.2s 循环扫过；`prefers-reduced-motion` 下关闭动画并回退纯色。
+- `[data-dsh-jing-composer-status]` 字号 12→`var(--dsh-content-font-size, 14px)`（默认 14px），行高 20→22px，min-height 26→28px；运行行文字 `.dsh-jing-composer-status-text` 恢复**流光**：用运行色 `--dsh-jing-running-color` 做 105° 线性渐变（38%–62% 中段掺 45% 白高光）+ `background-clip:text` + 260% 背景 2.2s 循环扫过；`prefers-reduced-motion` 下关闭动画并回退纯色。
 
 ## 运行状态颜色设置
 
 - 偏好 `runningColor`: `brand`（默认，发送按钮色）/ `link`（链接色）/ `warm`（暖金色）/ `secondary`（次文字）；设置页「输入框」分组有「运行状态颜色」四段选择，保存到 Host prefs（浏览器缓存键 `oh-my-jing:prefs`），立即生效；旧值/缺省 `theme` 自动归一到 `brand`。
-- `body[data-dsh-jing-running-color]` 与 CSS 变量 `--dsh-jing-running-color` 统一驱动运行行：状态文字 `[data-dsh-jing-composer-status]`、宿主/镜像 `[class*="_runningIcon"]`（深海蓝鲸尾 currentColor）以及 violet/nocturne 的星轨/弦月 `::before` 蒙版背景色，图标与文字始终同色。
+- `body[data-dsh-jing-running-color]` 与 CSS 变量 `--dsh-jing-running-color` 统一驱动运行行：状态文字 `[data-dsh-jing-composer-status]`、`[class*="_runningIcon"]`（深海蓝鲸尾 currentColor）以及 violet/nocturne 的星轨/弦月 `::before` 蒙版背景色，图标与文字始终同色。
 - `brand` 取 `--dsw-alias-button-primary-fill`（明暗均由顶层 `secondary` 种子派生），`link` 取 `--dsw-alias-link`（浅色来自 `secondary`、暗色来自 `accent`，有意区分），`warm` 取 `--dsw-alias-state-warn-label`（来自 `warm` 种子），`secondary` 取 `--dsw-alias-label-secondary`（来自各模式 `secondaryText` 次文字色，不是顶层 `secondary` 种子）；关闭主题时移除 body 属性。Dock 色阶来自 `design.dock`（非种子），Monitor Canvas/底栏/气泡/代码块/字体等均走 CSS 变量或携带主题签名的重绘路径。
 
 ## 用户消息气泡

@@ -214,10 +214,9 @@ try {
       mainStatus: Boolean(main?.querySelector('[data-dsh-jing-composer-status]')),
       mainHostHidden: main?.querySelector('[data-chat-running]') ? getComputedStyle(main.querySelector('[data-chat-running]')).display : null,
       embStatus: Boolean(status),
-      embStatusText: status?.textContent ?? '',
+      embStatusText: status?.querySelector('.dsh-jing-composer-status-text')?.textContent ?? '',
       embStatusHasWord: status?.querySelector('.dsh-jing-composer-status-word') !== null,
       embHostHidden: hostRow ? getComputedStyle(hostRow).display : null,
-      embHostValue: hostRow?.getAttribute('data-dsh-jing-status-target') ?? null,
       embRunningAttr: emb?.hasAttribute('data-dsh-jing-composer-running') ?? false,
       embCardMark: card?.getAttribute('data-dsh-jing-composer') ?? null,
       embRootMark: card?.parentElement?.getAttribute('data-dsh-jing-composer-root') ?? null,
@@ -228,7 +227,7 @@ try {
       mascotCard: card?.getBoundingClientRect ? { x: Math.round(card.getBoundingClientRect().x), y: Math.round(card.getBoundingClientRect().y), w: Math.round(card.getBoundingClientRect().width) } : null,
     }
   })
-  check('embedded subagent conversation mirrors its own running line and hides the host row', embedded.mainStatus && embedded.mainHostHidden === 'none'
+  check('embedded subagent conversation renders its own state-driven running line and hides the host row', embedded.mainStatus && embedded.mainHostHidden === 'none'
     && embedded.embStatus && embedded.embRunningAttr && embedded.embHostHidden === 'none'
     && embedded.embStatusText.includes('用时') && embedded.embStatusHasWord, embedded)
   check('embedded composer receives conversation marks, root marker and seat padding', embedded.embCardMark === 'conversation'

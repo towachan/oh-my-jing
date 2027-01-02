@@ -10,6 +10,12 @@ from their authors. Reference-only projects are not runtime dependencies of this
 plugin; bundled fonts are third-party assets distributed under the SIL Open Font
 License 1.1 with license texts included alongside the files.
 
+## DeepSeek Harness (dsh)
+
+- Source: <https://github.com/deepseek-ai/deepseek-harness> (verified against dsh 0.4.1-alpha.1)
+- License: MIT License, Copyright (c) 2026 DeepSeek
+- Use here: the running-status whale outline path is adapted from the Host's `RunningWhaleTail` component for the plugin's own state-driven running row.
+
 ## dsh-claude-style
 
 - Source: <https://github.com/Nwflower/dsh-claude-style>

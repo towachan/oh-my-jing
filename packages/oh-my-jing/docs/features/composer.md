@@ -1,6 +1,6 @@
 # 输入框重绘与底栏
 
-> 对应 `client.js` 中 composer 相关样式与 `installComposerMarks` / `installDockColors` / `installComposerRunningStatus`；测试见 [test/composer.mjs](../../test/composer.mjs) 与 [test/dock-colors.mjs](../../test/dock-colors.mjs)。
+> 对应 `client.js` 中 composer 相关样式与 `installComposerMarks` / `installDockColors` / `createRunningStatusRow`；测试见 [test/composer.mjs](../../test/composer.mjs) 与 [test/dock-colors.mjs](../../test/dock-colors.mjs)。
 
 ## 范围与布局
 
@@ -35,6 +35,6 @@
 
 ## 运行状态行
 
-- 按会话实例化：主会话与每个 embedded 子代理会话各自把本会话的 `[data-chat-running]` 镜像到本会话 `[data-composer-seat]` 首行 `[data-dsh-jing-composer-status]`，各自的宿主行隐藏但继续更新；活动词/计时/等待徽标不跨会话共享。`closest('[data-conversation-content]')` 区分会话，`data-conversation-session` 切换时自动清理。
+- 按会话实例化：主会话与每个 embedded 子代理会话各自在 `conversation.input.dock` 槽位渲染 `[data-dsh-jing-composer-status]`，数据取本会话 `useSession(s => s.running)` 与 `useChat` 回合时间线；各自隐藏本会话的宿主 `[data-chat-running]`；活动词/计时/等待徽标不跨会话共享。`closest('[data-conversation-content]')` 区分会话。
 - 字号 14px、行高 22px、文字流光、图标与文字同色（可选发送按钮色/链接色/暖金/次文字）。
 - 有状态行时 seat padding-top 8px（主会话与 embedded active 同一规则）；seat 底色/淡出渐变同样扩展到 `variant="main" | "embedded"` 的 active 阶段；浅色标题栏下的面板底部/运行行间距等细节见 mobile 与 palettes 文档。
