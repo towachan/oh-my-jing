@@ -272,6 +272,27 @@ try {
   })
   check('follow-tail button tracks composer seat gap', arrowBefore !== null && arrowAfter !== null
     && arrowAfter.padBottom === '16px' && Math.abs((arrowBefore.bottom - arrowAfter.bottom) - 16) <= 2, { arrowBefore, arrowAfter })
+  const dockBarControl = await page.evaluate(async () => {
+    const card = document.querySelector('[data-conversation-content][data-conversation-variant="main"] [data-composer-card]')
+    const slot = card.closest('[data-conversation-content]').querySelector('[data-slot="conversation.input.dock"]')
+    const status = document.querySelector('[data-dsh-jing-composer-status]')
+    const prior = status?.style.display ?? null
+    if (status) status.style.display = 'none'
+    const bar = document.createElement('div')
+    bar.setAttribute('data-suggestion-strip', '')
+    bar.style.cssText = 'height:52px;width:300px;margin:0 auto 6px;border:1px solid #555;border-radius:10px;background:#222;'
+    slot.appendChild(bar)
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    const R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) } }
+    const result = { arrow: R(document.querySelector('[data-dsh-jing-follow-tail]')), dockBar: R(bar) }
+    bar.remove()
+    if (status) status.style.display = prior ?? ''
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    return result
+  })
+  check('desktop return-to-bottom button lifts above a visible input-dock suggestion strip',
+    dockBarControl.arrow !== null && dockBarControl.dockBar !== null
+    && dockBarControl.arrow.bottom <= dockBarControl.dockBar.top - 4, dockBarControl)
   await storePrefs(page, { composerBottomGap: 'theme' })
 
   // Conversation-only scope: active marked, embedded previews untouched.

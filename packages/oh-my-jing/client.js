@@ -3047,6 +3047,35 @@ window.__ModuleLoader__.load({
       }
     }
     /**
+     * Vertical distance from the viewport floor for a control floating above
+     * the composer. Besides the composer card and the mirrored running row,
+     * lift it above any visible bar in the composer's input dock (for example
+     * an input-suggestion strip) so the two pills never overlap.
+     */
+    const composerFloatingBottom = (card, scroller) => {
+      const layoutHeight = document.documentElement.clientHeight || window.innerHeight
+      const cardRect = card.getBoundingClientRect()
+      const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
+      const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
+      const hasStatus = statusRect !== null && statusRect.height > 0
+      let top = hasStatus ? Math.min(cardRect.top, statusRect.top) : cardRect.top
+      let gap = hasStatus ? 8 : 12
+      const scope = card.closest('[data-conversation-content]') ?? document
+      for (const slot of scope.querySelectorAll('[data-slot="conversation.input.dock"]')) {
+        for (const el of slot.children) {
+          const rect = el.getBoundingClientRect()
+          if (rect.width <= 0 || rect.height <= 0) continue
+          if (rect.bottom > cardRect.top + 2) continue
+          if (rect.top >= top) continue
+          top = rect.top
+          gap = 8
+        }
+      }
+      const pinned = scroller === null || scroller === undefined ? null : scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
+      const pinnedHeight = pinned === null || hasStatus ? 0 : pinned.getBoundingClientRect().height
+      return Math.round(Math.max(0, layoutHeight - top) + gap + (pinnedHeight === 0 ? 0 : pinnedHeight + 13))
+    }
+    /**
      * Phone message jump bar: four thumb-reachable buttons (prev/next message,
      * top, bottom). Host paginates via [data-chat-history] and keeps its own
      * bottom button; on phones this bar replaces that button and drives loadOlder
@@ -3375,14 +3404,7 @@ window.__ModuleLoader__.load({
         if (targetCard === null) return
         const scRect = scroller.getBoundingClientRect()
         const cardRect = targetCard.getBoundingClientRect()
-        const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
-        const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
-        const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
-        const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
-        const layoutHeight = document.documentElement.clientHeight || window.innerHeight
-        const bottom = statusRect !== null && statusRect.height > 0
-          ? Math.round(Math.max(0, layoutHeight - statusRect.top + 8))
-          : Math.round(Math.max(0, layoutHeight - cardRect.top) + 12 + (pinnedHeight === 0 ? 0 : pinnedHeight + 13))
+        const bottom = composerFloatingBottom(targetCard, scroller)
         bar.style.setProperty('--dsh-jing-jump-left', `${Math.round(cardRect.width > 0 ? cardRect.left + cardRect.width / 2 : scRect.left + scRect.width / 2)}px`)
         bar.style.setProperty('--dsh-jing-jump-bottom', `${bottom}px`)
         if (sizeObserver !== null) {
@@ -14957,14 +14979,7 @@ body[data-oh-my-jing][data-dsh-jing-process-column] [data-step-process-content] 
         // (including the right aside layer); center on the conversation column
         // (flow / composer card) instead.
         const left = Math.round(flowRect.width > 0 ? flowRect.left + flowRect.width / 2 : scRect.left + scRect.width / 2)
-        const pinned = scroller.querySelector('[data-chat-running][data-dsh-jing-pin]')
-        const pinnedHeight = pinned === null ? 0 : pinned.getBoundingClientRect().height
-        const statusEl = document.querySelector('[data-dsh-jing-composer-status]')
-        const statusRect = statusEl === null ? null : statusEl.getBoundingClientRect()
-        const layoutHeight = document.documentElement.clientHeight || window.innerHeight
-        const bottom = statusRect !== null && statusRect.height > 0
-          ? Math.round(Math.max(0, layoutHeight - statusRect.top + 8))
-          : Math.round(Math.max(0, layoutHeight - cardRect.top) + 12 + (pinned === null ? 0 : pinnedHeight + 13))
+        const bottom = composerFloatingBottom(card, scroller)
         button.setAttribute(ATTR, '')
         button.style.setProperty(LEFT, `${left}px`)
         button.style.setProperty(BOTTOM, `${bottom}px`)
