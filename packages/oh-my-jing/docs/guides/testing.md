@@ -16,6 +16,7 @@
 - 运行行改为会话状态驱动（2027-01-02，同上宿主）：`running-align` 7/7、`running-badge` 2/2、`running-color` 28/28、`running-roll` 7/7；`embedded` 15/15、`follow` 7/7；`mobile-dedesk` 64/64（Chromium + WebKit，含宿主行 holding/移除后自有运行行仍显示与计时、移除自有行宿主行恢复两条新断言）、`mobile` Chromium 60/60 / WebKit 57/57、`composer` 47/47、`dark-theme` 25/25、`session-scroll` 6/6、`question-card` 20/20、`steer` 6/6、`mobile-session-jump` 19/19（Chromium + WebKit）、`mobile-stream` WebKit 6/6、`answer-anchor` 通过；`doc-check` 通过。
 - 运行行鲸尾动画（2027-01-02，同上宿主）：深海蓝改用内嵌宿主 APNG 蒙版 + 静态 SVG 回退；Chromium/WebKit 逐帧截图哈希确认图标随帧变化；`running-color` 28/28（新增蒙版动画断言）。
 - 回合结束贴底（2027-01-02，同上宿主）：`mobile-stream` 7/7（Chromium + WebKit，新增带任务卡/时间线 dock 的发送后回合结束保持 `following-tail`、贴底且无可见回底按钮断言）；`follow` 7/7；回退旧折叠滑入实现时新断言失败（可复现）。
+- 卡片内条对齐（2027-01-02，同上宿主）：`mobile-stream` 8/8（Chromium + WebKit，新增 1922 宽屏下 `.timeline-dock`/`.timeline-dock-bar`、`[data-goal-bar]`/其内层 `_bar` 与输入卡左右边对齐断言；回退内层样式时断言失败，内条 680 vs 卡片 712）。
 - 镜像运行行兜底（2027-01-02，同上宿主）：`mobile-dedesk` 63/63（Chromium + WebKit，新增宿主行 holding/缺失时保留镜像、无镜像时宿主行不被隐藏两条断言）；`mobile` 60/60、`running-align` 通过；`doc-check` 通过。
 - 输入建议条避让（2027-01-02，同上宿主）：`mobile-session-jump` 19/19（Chromium 重跑 19/19、WebKit 19/19）、`composer` 47/47（Chromium + WebKit）、`follow` 7/7、`mobile-dedesk` 61/61（WebKit）、`doc-check` 通过；未重跑全量。
 - 手机停止按钮不聚焦（2027-01-02，同上宿主）：`mobile-dedesk` 61/61（Chromium + WebKit，新增「编辑器失焦后点停止不重新聚焦输入框且生成被中止」断言）；`mobile` 60/60、`mobile-session-jump` 18/18、`mobile-stream` 通过（Chromium）。

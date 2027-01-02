@@ -210,6 +210,43 @@ try {
       && settled.desktopButton === false && settled.visibleBack === 0 && settled.jumpVisible === false, settled)
     await context.close()
   }
+  // Wide viewport: the timeline and goal cards (including their inner bars)
+  // share the composer card edges; their own inner max-width used to subtract
+  // four dock insets once the card hit its max width.
+  {
+    await fetch(mock.url + '/__scenario', { method: 'POST', body: JSON.stringify({ scenario: { steps: [
+      { thinking: ['先建任务树和目标。'], toolUse: [
+        { name: 'timeline_tree', input: { action: 'start', title: '任务进度' } },
+        { name: 'create_goal', input: { objective: '验证卡片对齐' } },
+      ] },
+      { text: ['卡片已建好。'], pieceDelayMs: 10 },
+    ] } }) })
+    const { context, page } = await open({ viewport: { width: 1922, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+    await send(page, '看卡片对齐')
+    await page.waitForSelector('.timeline-dock', { timeout: 15000 })
+    await page.waitForSelector('[data-goal-bar]', { timeout: 15000 })
+    await page.waitForTimeout(500)
+    const alignment = await page.evaluate(() => {
+      const R = (el) => {
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return { x: Math.round(r.x * 10) / 10, right: Math.round(r.right * 10) / 10, w: Math.round(r.width * 10) / 10 }
+      }
+      const card = R(document.querySelector('[data-composer-card]'))
+      const timeline = R(document.querySelector('.timeline-dock'))
+      const timelineBar = R(document.querySelector('.timeline-dock > .timeline-dock-bar'))
+      const goal = R(document.querySelector('[data-goal-bar]'))
+      const goalBar = R(document.querySelector('[data-goal-bar] > [class*="_bar"]'))
+      const aligned = (rect) => rect !== null && card !== null
+        && Math.abs(rect.x - card.x) <= 1 && Math.abs(rect.right - card.right) <= 1
+      return { card, timeline, timelineBar, goal, goalBar, aligned: aligned(timeline) && aligned(timelineBar) && aligned(goal) && aligned(goalBar) }
+    })
+    check('wide viewport: timeline and goal cards align with the composer card edges', alignment.card !== null
+      && alignment.card.w > 680 && alignment.timeline && alignment.timelineBar && alignment.goal && alignment.goalBar
+      && alignment.aligned, alignment)
+    await context.close()
+  }
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3))
   await context.close()
   const failed = checks.filter((item) => !item.ok)

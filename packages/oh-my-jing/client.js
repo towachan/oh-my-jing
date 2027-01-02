@@ -4792,6 +4792,15 @@ body[data-oh-my-jing] .timeline-dock {
   margin-left: auto;
   margin-right: auto;
 }
+/* The host's goal bar and timeline bar keep an inner max-width that subtracts
+   four dock insets; once the outer dock reaches the composer card cap, that
+   leaves the visible bar narrower than the input card on wide viewports. Let
+   the inner bars fill the dock so all three cards share the card edges. */
+body[data-oh-my-jing] [data-goal-bar] > [class*="_bar"],
+body[data-oh-my-jing] .timeline-dock > .timeline-dock-bar {
+  width: 100%;
+  max-width: none;
+}
 body[data-oh-my-jing] [data-dsh-jing-composer-status] {
   box-sizing: border-box;
   display: flex;
