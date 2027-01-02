@@ -7,6 +7,7 @@
 - **会话切换滚动还原**：桌面/主会话切回已访问的 Session 时，宿主在布局阶段用尚未发布的列宽测量语义锚点，宽度变化会让段落重新折行并把落点算偏；`installSessionScrollAnchor` 在滚动时按 `[data-chat-anchor-key]` 记录当前会话的可见锚点行与相对偏移（跟随尾部时记空），切换后在 `--dsh-conversation-column-width` 已发布、布局稳定的一帧后重新对齐该锚点，避免两个会话的滚动位置互相串位；点击侧栏会话行/新会话前同步记录离场位置，尾部跟随状态不覆盖宿主行为。守卫：`test/session-scroll.mjs`。
 
 - **chat-follow**：流式整列滑入（按真实 `scrollTop` 位移补偿、到达间隔自适应）；读者上滚即接管并停止滑入（`readerHoldUntil`）；被限高过程组内部追赶；「回到底部」按钮重定位到会话列/输入卡上方并按会话列与输入卡中心居中（不按跨右栏的 `[data-conversation-scroll]` 外框中心），同时向上避让状态行及输入 dock 槽内可见的建议/提示条；`runningPin`/`followTail` 与 `[data-composer-seat]` 联动；检测到外部插件 `dsh-chat-ux`（非本项目提供、非依赖；检测契约见 [chat-dom-contract.md](../reference/chat-dom-contract.md)）启用时让位。
+- **回合结束贴底**：`installFoldGlide` 在过程组折叠/收起动画中恢复滚动位置时，若读者原本在跟随尾部（`data-chat-following-tail` 存在或距底 ≤25px）就落到当前最新 floor，而不是旧的 `savedTop`；否则回合结束时 turn-tail 行或任务卡/时间线 dock 同帧生长会把旧位置恢复，拉离底部并让宿主丢掉跟随状态（手机端会露出桌面式回到底部按钮）。
 - **思考流窗口（stepped）**：展开的运行中思考正文限高 280px 并滚动最新行（手机端 `min(280px, 40% 可视高度, 260px)`；已完成的展开思考正文在手机端同样按 `min(40dvh, 260px)` 块内滚动）；`prefers-reduced-motion: reduce` 时仍保留高度上限，只关闭步进动画。
 - **answerAnchor（opt-in）**：`answerAnchor: true` 时回答开始生成且读者在尾部，首行锚定在对话区顶部下方 12px（避免贴着顶部栏；可用 CSS 变量 `--dsh-jing-answer-anchor-gap` 调整 0–96px）；用户滚动即释放。
 

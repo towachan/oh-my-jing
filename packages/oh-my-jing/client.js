@@ -10201,9 +10201,16 @@ body[data-oh-my-jing][data-dsh-jing-mascot] [data-dsh-jing-composer-status] {
           // Reading the collapsed height above made the browser clamp scrollTop
           // to the shorter content; once the first animated frame restores the
           // old height, put the reader's position back before this frame paints.
+          // When the reader was following the tail, land on the *current* floor:
+          // a turn closing can grow the flow (for example its turn-tail row)
+          // while this fold glides, and restoring the stale savedTop would pull
+          // the view off the tail and make the host drop following-tail.
           void root.getBoundingClientRect()
           const max = scroller.scrollHeight - scroller.clientHeight
-          scroller.scrollTop = Math.max(0, Math.min(savedTop, max))
+          const followingTail = root.closest('[data-chat-following-tail]') !== null
+            || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 25
+          const target = followingTail ? max : Math.max(0, Math.min(savedTop, max))
+          if (Math.abs(scroller.scrollTop - target) > 1) scroller.scrollTop = target
         }
         const done = () => {
           activeAnims.delete(anim)

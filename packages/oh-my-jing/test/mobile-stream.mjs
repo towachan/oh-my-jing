@@ -3,9 +3,19 @@
  * chat auto-follow on a 390x844 touch viewport. Runs on Chromium or WebKit via
  * E2E_BROWSER=webkit.
  */
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { launchBrowser } from './browser.mjs'
 import { startMockLlm } from './mock-llm.mjs'
 import { startHost } from './dsh-host.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const dshBin = execFileSync('which', ['dsh'], { encoding: 'utf8' }).trim()
+const dshRequire = createRequire(fs.realpathSync(dshBin))
+const timelinePlugin = path.dirname(dshRequire.resolve('@deepseek-ai/dsh-timeline/package.json'))
 
 const checks = []
 const consoleErrors = []
@@ -20,7 +30,7 @@ let mock
 let browser
 try {
   mock = await startMockLlm()
-  host = await startHost({ mockUrl: mock.url })
+  host = await startHost({ mockUrl: mock.url, plugins: [ROOT, timelinePlugin] })
   browser = await launchBrowser()
   const open = async (options = {}) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'zh-CN', colorScheme: 'light', ...options })
@@ -140,6 +150,62 @@ try {
     }
   })
   check('mobile streaming keeps following the tail and reaches the floor', followed.count > 0 && followed.bad.length === 0 && followed.maxDelta <= 4, followed)
+  // A turn closing while the textarea seat also holds a task-dock card: the
+  // process fold glide must keep following the current floor instead of
+  // restoring a stale scrollTop (which used to show the desktop back-to-bottom
+  // button on phones after sending a message).
+  {
+    await fetch(mock.url + '/__scenario', { method: 'POST', body: JSON.stringify({ scenario: { steps: [
+      { thinking: ['先建任务树。'], toolUse: [{ name: 'timeline_tree', input: { action: 'start', title: '任务进度' } }] },
+      { text: longHistory, pieceDelayMs: 1 },
+      { text: ['第一轮完成。'], pieceDelayMs: 10 },
+    ] } }) })
+    const { context, page } = await open()
+    await send(page, '铺长历史并挂任务卡')
+    await page.waitForFunction(() => (
+      document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length > 0
+      && document.querySelectorAll('[data-chat-running]').length === 0
+      && document.querySelectorAll('[data-streaming]').length === 0
+      && document.querySelector('.timeline-dock') !== null
+    ), undefined, { timeout: 30000 })
+    await page.waitForTimeout(400)
+    await fetch(mock.url + '/__scenario', { method: 'POST', body: JSON.stringify({ scenario: { steps: [
+      { text: Array.from({ length: 12 }, (_, i) => `第二轮输出第 ${i + 1} 段。`), pieceDelayMs: 200 },
+      { text: ['第二轮完成。'], pieceDelayMs: 10 },
+    ] } }) })
+    await send(page, '发送后保持贴底')
+    await page.waitForFunction(() => (
+      document.querySelectorAll('[data-chat-flow-kind="turn-tail"]').length > 1
+      && document.querySelectorAll('[data-chat-running]').length === 0
+      && document.querySelectorAll('[data-streaming]').length === 0
+    ), undefined, { timeout: 20000 })
+    await page.waitForTimeout(500)
+    const settled = await page.evaluate(() => {
+      const flow = document.querySelector('[data-conversation-scroll] [data-chat-flow]')
+      const scroller = flow?.closest('[data-conversation-scroll]')
+      const top = scroller ? Math.round(scroller.scrollTop) : null
+      const floor = scroller ? Math.round(scroller.scrollHeight - scroller.clientHeight) : null
+      const visibleBack = [...document.querySelectorAll('button')]
+        .filter((b) => ['回到底部', 'Back to bottom'].includes(b.getAttribute('aria-label') ?? ''))
+        .filter((b) => {
+          const r = b.getBoundingClientRect()
+          const cs = getComputedStyle(b)
+          return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'
+        })
+      return {
+        dock: document.querySelector('.timeline-dock') !== null,
+        following: flow?.closest('[data-chat-following-tail]') !== null,
+        top, floor,
+        desktopButton: document.querySelector('[data-dsh-jing-follow-tail]') !== null,
+        visibleBack: visibleBack.length,
+        jumpVisible: document.body.hasAttribute('data-dsh-jing-session-jump-visible'),
+      }
+    })
+    check('phone stays at the tail after a turn closes beside a task-dock card', settled.dock && settled.following
+      && settled.top !== null && settled.floor !== null && Math.abs(settled.floor - settled.top) <= 2
+      && settled.desktopButton === false && settled.visibleBack === 0 && settled.jumpVisible === false, settled)
+    await context.close()
+  }
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3))
   await context.close()
   const failed = checks.filter((item) => !item.ok)
