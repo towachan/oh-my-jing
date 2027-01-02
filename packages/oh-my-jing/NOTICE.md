@@ -14,7 +14,7 @@ License 1.1 with license texts included alongside the files.
 
 - Source: <https://github.com/deepseek-ai/deepseek-harness> (verified against dsh 0.4.1-alpha.1)
 - License: MIT License, Copyright (c) 2026 DeepSeek
-- Use here: the running-status whale outline path is adapted from the Host's `RunningWhaleTail` component for the plugin's own state-driven running row.
+- Use here: the running-status whale outline path is adapted from the Host's `RunningWhaleTail` component, and the animated whale mask frames (`running-whale@2x.png`) are embedded as a data URL for the plugin's own state-driven running row.
 
 ## dsh-claude-style
 

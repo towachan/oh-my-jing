@@ -18,7 +18,7 @@
     - `light` / `dark`：主题相关的自定义 CSS 变量（浅色 wash、线绘、玻璃、面板；深色微光、shiki token、hero 线绘）；
     - `lightCode`：浅色 Dark Hybrid 代码块在 `[data-code-wrap]` 内的局部变量覆盖；
     - `bubble.light` / `bubble.dark`：用户气泡变量；
-    - `runningIcon`：`{ kind: 'host' }`（保留宿主鲸尾）或 `{ kind: 'mask', mask, animation }`（隐藏宿主子节点 + `::before` 蒙版/动画）。
+    - `runningIcon`：`{ kind: 'host' }`（内嵌宿主鲸尾 APNG 动画，减少动态/不支持蒙版时回退 SVG 线稿）或 `{ kind: 'mask', mask, animation }`（隐藏子节点 + `::before` 蒙版/动画）。
   - 字体：`fonts.schemes` 每项 `{ id, name, prose, isHostDefault? }`；默认方案 `builtin`（`'OhMyJing Sarasa Mono SC', 'Sarasa Mono SC', var(--dsw-font-family)`）、`host`、`serif`、`kai` 与 fallback 均集中在 `theme.config.js`；`fonts.defaults`（`ui: 'Noto Sans SC'`、`code: 'Fira Code'`）为界面/代码默认值；用户 prefs `fontProse/fontUi/fontCode` 仍优先覆盖，设置页字体选项由配置生成（详见 [fonts.md](fonts.md)）。
 - **共享设计参数（`design`）**：`theme.config.js` 的 `design.defaults` 集中跨主题共享的视觉参数；每个 `themes/<id>.js` 可选 `design` 只覆盖想改的字段（运行时深合并，数组整体替换），优先级 **主题 `design` → `design.defaults`**，无需改 `client.js`。当前分组：
   - `codeBlock`：圆角/边框宽/内边距/banner 分隔线/阴影；`thinking`：非代码文字主次墨色比例、左竖线宽/比例/内缩、内联 chip 底色/边框比例；`bubble`：最大宽/padding/圆角/角标宽/尺寸/圆角；

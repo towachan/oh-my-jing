@@ -27,7 +27,7 @@
 
 ## 暗色：真黑底 + 主题点缀
 
-- 三套暗色统一以近黑为底，不整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（压暗到仅与主画布略微分隔）：sapphire `#0D111E` / violet `#0F0A19` / nocturne `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.12)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原动画），星界紫/夜曲蓝用 `[data-chat-running] [class*="_runningIcon"]::before` 的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；原鲸尾子节点隐藏。
+- 三套暗色统一以近黑为底，不整片铺主题色，并区分四层：主会话画布（`bg-base`，`ConversationRoot` 用它）近黑 `#07080B` / `#08060C` / `#07080C`；侧栏用调色板主色淡染的深蓝 `mix(background, primary, 0.30)`（压暗到仅与主画布略微分隔）：sapphire `#0D111E` / violet `#0F0A19` / nocturne `#0E1020`（浅色侧栏仍为 `mix(background, secondary, 0.12)`）；**运行图标（「深度求索中」小鲸尾）**：`applyFeatures` 在 `body` 上写 `data-dsh-jing-palette`；深海蓝保留宿主鲸尾（原 APNG 动画，由内嵌蒙版帧在自有状态行绘制；减少动态/不支持时回退 SVG 线稿），星界紫/夜曲蓝用运行行 `[class*="_runningIcon"]::before`（宿主行与自有状态行同选择器）的 SVG 蒙版分别画空心四角星与空心月牙（月牙为凸月/接近满月的月相，`fill='none'`、`stroke-width='1'` 线稿，统一与鲸尾相同的 1 单位线宽），图标颜色统一取 `--dsw-alias-link`（鲸尾也改取 link 色）：星界紫暗 `#C846D4` / 亮 `#644BB4`，夜曲蓝暗 `#5D9CEC`；配轻量 twinkle / float 动画，`prefers-reduced-motion` 下关闭；蒙版主题隐藏子节点。
 
 ## 输入卡底栏动态配色
 

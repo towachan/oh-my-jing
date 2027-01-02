@@ -102,7 +102,7 @@
 | 标记 | 用途 | 备注 |
 | --- | --- | --- |
 | `[data-conversation-content][data-conversation-variant="main"][data-content-phase="active"] [data-composer-seat]` | 状态行挂载位置 | 使用 `conversation.input.dock` 会话槽位（order -100，早于 todo/时间线卡）；有状态行时 seat `padding-top:8px`（否则 16px）；`installFlowPanel` 以 seat 顶部收面板底边 |
-| 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[class*="_runningIcon"]`、`[data-dsh-jing-composer-badge]`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 状态行由槽位组件按 `useSession(s => s.running)` 挂载；`useChat` 的 `timeline` 回合 `start.time` 提供计时起点（缺失时本地起算）；活动词来自 `[data-chat-flow]` 工具行状态，等待徽标由空闲计时触发，图标/文案/时钟均由插件自渲染；宿主行仅在 `[data-conversation-content]:has([data-dsh-jing-composer-status])` 时 `display:none !important`，状态行卸载后宿主行自动恢复可见；`[data-chat-running]` 内的 `[class*="_runningIcon"]`/`[class*="_runningText"]` 仅作兜底样式保留，不再是数据源 |
+| 我们的 `[data-dsh-jing-composer-status]`、`.dsh-jing-composer-status-icon/-text`、`[class*="_runningIcon"]`、`[data-dsh-jing-composer-badge]`、`[data-dsh-jing-composer-running]`（加在 content 上） | 状态行与隐藏宿主行 | 状态行由槽位组件按 `useSession(s => s.running)` 挂载；`useChat` 的 `timeline` 回合 `start.time` 提供计时起点（缺失时本地起算）；活动词来自 `[data-chat-flow]` 工具行状态，等待徽标由空闲计时触发，图标/文案/时钟均由插件自渲染（深海蓝鲸尾在状态行内用内嵌 APNG 蒙版重放宿主动画，`.dsh-jing-whale-still` 为静态线稿回退；星界紫/夜曲蓝仍用 `::before` mask）；宿主行仅在 `[data-conversation-content]:has([data-dsh-jing-composer-status])` 时 `display:none !important`，状态行卸载后宿主行自动恢复可见；`[data-chat-running]` 内的 `[class*="_runningIcon"]`/`[class*="_runningText"]` 仅作兜底样式保留，不再是数据源 |
 
 
 ## 主题氛围 / 玻璃 / 线绘 / 混合代码块选择器

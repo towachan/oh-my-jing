@@ -34,6 +34,9 @@ const readRunning = (page) => page.evaluate(() => {
   const tc = textEl ? getComputedStyle(textEl) : null
   const before = icon ? getComputedStyle(icon, '::before') : null
   const child = icon?.firstElementChild ?? null
+  const childStyle = child ? getComputedStyle(child) : null
+  const still = icon?.querySelector('svg') ?? null
+  const stillStyle = still ? getComputedStyle(still) : null
   return {
     attr: document.body.getAttribute('data-dsh-jing-running-color'),
     palette: document.body.getAttribute('data-dsh-jing-palette'),
@@ -43,7 +46,9 @@ const readRunning = (page) => page.evaluate(() => {
     iconBefore: before?.content ?? null,
     iconMask: before?.maskImage ?? before?.webkitMaskImage ?? null,
     iconAnimation: before?.animationName ?? null,
-    childDisplay: child ? getComputedStyle(child).display : null,
+    childDisplay: childStyle?.display ?? null,
+    childMask: childStyle ? (childStyle.maskImage !== 'none' ? childStyle.maskImage : childStyle.webkitMaskImage) : null,
+    stillDisplay: stillStyle?.display ?? null,
     textAnim: tc?.animationName ?? null,
     textBg: tc?.backgroundImage ?? null,
     text: status?.textContent?.trim().slice(0, 24) ?? null,
@@ -107,7 +112,9 @@ try {
         && (r.textAnim ?? '').includes('shimmer') && (r.textBg ?? '').includes('linear-gradient'),
       { font: r.statusFont, anim: r.textAnim, bg: (r.textBg ?? '').slice(0, 140) })
       if (palette === 'sapphire') {
-        check(`${mode}/${palette}: host running icon is kept (no pseudo mask)`, r.childDisplay !== 'none'
+        check(`${mode}/${palette}: host running icon keeps the animated whale mask (no pseudo mask)`,
+          r.childDisplay === 'block' && r.stillDisplay === 'none'
+          && (r.childMask ?? '').includes('data:image/png')
           && (r.iconBefore === 'none' || r.iconBefore === 'normal' || r.iconBefore === null), { ...r })
       } else {
         check(`${mode}/${palette}: mask running icon hides host child and animates`, r.childDisplay === 'none'
